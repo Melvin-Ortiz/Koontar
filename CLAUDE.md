@@ -1,0 +1,29 @@
+# Sistema de Finanzas Personales — memoria del proyecto
+
+## Qué es
+Sistema web de gestión de finanzas personales, mobile-first, 100% configurable/parametrizable. Sirve a principiantes y a usuarios avanzados con un mismo motor (Modo Simple / Modo Avanzado), nunca dos productos ni dos interfaces paralelas.
+
+## Fuente de verdad
+`documento-maestro-diseno.md` en la raíz del repo. Fase 1 (investigación, con fórmulas exactas de cada módulo) y Fase 2 (arquitectura y stack) están completas ahí. Ante cualquier duda de negocio, fórmula o decisión de arquitectura, se lee ese documento antes de asumir o de preguntar.
+
+## Stack
+Next.js 16 (App Router, TypeScript) + Vercel · Supabase (Postgres, Auth, Storage, Realtime, Edge Functions, Cron) · Tailwind v4 + shadcn/ui (Base UI) + Tremor + Recharts · React Hook Form + Zod · Dinero.js v2 · Drizzle ORM (queries complejas) · Serwist (PWA) · Vitest + Playwright.
+
+## Reglas que no se rompen
+- El dinero nunca pasa por `number`/`float` de JS. Siempre Dinero.js en código, siempre `NUMERIC` en Postgres.
+- 5 tipos de movimiento: ingreso, gasto, transferencia interna, pago de deuda (interés≠capital), ajuste. Una transferencia interna nunca es un gasto.
+- RLS desde la primera tabla, vía `espacio_id` (no `user_id` suelto).
+- Soft delete universal — nunca `DELETE`, todo registro lleva estado.
+- Cero números mágicos en código — todo umbral, tasa o plazo es parámetro configurable.
+- Un motor de presupuesto, no cinco — las metodologías (ZBB, 50/30/20, Kakeibo, etc.) son configuraciones o vistas del mismo motor.
+- Modo Simple/Avanzado es un componente con densidad variable, no dos interfaces.
+- Toda fórmula financiera (amortización, KPIs, metas) lleva test en Vitest con los ejemplos numéricos del documento como fixture.
+
+## Qué NO construir todavía
+Sin microservicios, sin colas de mensajes, sin app nativa, sin APIs de precios en tiempo real, sin Prisma u ORM pesado obligatorio. Ver sección 7.5 del documento maestro si aparece la tentación.
+
+## Estilo de trabajo
+Incrementos verificables, no corridas silenciosas largas. Si el documento maestro choca con una "mejor práctica" genérica, gana el documento. Ante ambigüedad real, preguntar con una opción concreta sugerida, no con una pregunta abierta.
+
+## Comandos
+(completar aquí a medida que el proyecto los defina: dev, test, build, lint, db:migrate)
