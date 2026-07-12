@@ -26,4 +26,7 @@ Sin microservicios, sin colas de mensajes, sin app nativa, sin APIs de precios e
 Incrementos verificables, no corridas silenciosas largas. Si el documento maestro choca con una "mejor práctica" genérica, gana el documento. Ante ambigüedad real, preguntar con una opción concreta sugerida, no con una pregunta abierta.
 
 ## Comandos
-(completar aquí a medida que el proyecto los defina: dev, test, build, lint, db:migrate)
+- `supabase start` — levanta Postgres local (requiere Docker Desktop).
+- `supabase db reset` — aplica todas las migraciones de `supabase/migrations/` + seed desde cero.
+- `supabase migration new <nombre>` — crea el siguiente archivo de migración numerado.
+(completar el resto aquí a medida que el proyecto los defina: dev, test, build, lint)
