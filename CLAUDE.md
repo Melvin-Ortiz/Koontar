@@ -25,8 +25,13 @@ Sin microservicios, sin colas de mensajes, sin app nativa, sin APIs de precios e
 ## Estilo de trabajo
 Incrementos verificables, no corridas silenciosas largas. Si el documento maestro choca con una "mejor práctica" genérica, gana el documento. Ante ambigüedad real, preguntar con una opción concreta sugerida, no con una pregunta abierta.
 
+## Proyecto Supabase
+Proyecto de producción: **Koontar** (`mecrhqjggybmwmmvrjkl`, Ohio us-east-2), ya linkeado con el CLI. Credenciales en `.env.local` (gitignorado).
+
 ## Comandos
-- `supabase start` — levanta Postgres local (requiere Docker Desktop).
-- `supabase db reset` — aplica todas las migraciones de `supabase/migrations/` + seed desde cero.
-- `supabase migration new <nombre>` — crea el siguiente archivo de migración numerado.
+- `npx supabase start` — levanta Postgres local (requiere Docker Desktop).
+- `npx supabase db reset` — aplica todas las migraciones de `supabase/migrations/` + seed desde cero, contra la base **local**.
+- `npx supabase db push` — aplica migraciones nuevas contra el proyecto remoto ya linkeado (Koontar). El historial local/remoto está sincronizado — no reintenta las 17 ya aplicadas.
+- `npx supabase migration new <nombre>` — crea el siguiente archivo de migración numerado.
+- `npx supabase migration list` — compara historial local vs remoto.
 (completar el resto aquí a medida que el proyecto los defina: dev, test, build, lint)
