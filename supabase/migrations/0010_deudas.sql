@@ -122,10 +122,13 @@ returns trigger
 language plpgsql
 as $$
 begin
-  if old is not null and old.estado = 'activo' and old.tipo = 'pago_deuda' and old.deuda_id is not null then
+  -- TG_OP, no "old/new is not null" -- ver el comentario en
+  -- fn_movimientos_actualizar_saldo_cuentas (0006) sobre por qué ese chequeo
+  -- de fila no funciona con columnas nullable.
+  if TG_OP = 'UPDATE' and old.estado = 'activo' and old.tipo = 'pago_deuda' and old.deuda_id is not null then
     update deudas set saldo_actual = saldo_actual + old.monto_capital where id = old.deuda_id;
   end if;
-  if new is not null and new.estado = 'activo' and new.tipo = 'pago_deuda' and new.deuda_id is not null then
+  if TG_OP in ('INSERT', 'UPDATE') and new.estado = 'activo' and new.tipo = 'pago_deuda' and new.deuda_id is not null then
     update deudas set saldo_actual = saldo_actual - new.monto_capital where id = new.deuda_id;
   end if;
   return coalesce(new, old);

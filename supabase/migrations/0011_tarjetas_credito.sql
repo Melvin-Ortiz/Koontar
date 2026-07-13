@@ -52,14 +52,17 @@ declare
   v_deuda_id_old uuid;
   v_deuda_id_new uuid;
 begin
-  if old is not null and old.estado = 'activo' and old.tipo = 'gasto' and old.tarjeta_id is not null then
+  -- TG_OP, no "old/new is not null" -- ver el comentario en
+  -- fn_movimientos_actualizar_saldo_cuentas (0006) sobre por qué ese chequeo
+  -- de fila no funciona con columnas nullable.
+  if TG_OP = 'UPDATE' and old.estado = 'activo' and old.tipo = 'gasto' and old.tarjeta_id is not null then
     select deuda_id into v_deuda_id_old from tarjetas_credito where id = old.tarjeta_id;
     if v_deuda_id_old is not null then
       update deudas set saldo_actual = saldo_actual - old.monto where id = v_deuda_id_old;
     end if;
   end if;
 
-  if new is not null and new.estado = 'activo' and new.tipo = 'gasto' and new.tarjeta_id is not null then
+  if TG_OP in ('INSERT', 'UPDATE') and new.estado = 'activo' and new.tipo = 'gasto' and new.tarjeta_id is not null then
     select deuda_id into v_deuda_id_new from tarjetas_credito where id = new.tarjeta_id;
     if v_deuda_id_new is not null then
       update deudas set saldo_actual = saldo_actual + new.monto where id = v_deuda_id_new;

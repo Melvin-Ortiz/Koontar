@@ -54,25 +54,25 @@ with p1 as (
   insert into plantillas_porcentuales (nombre, espacio_id) values ('50/30/20 (Elizabeth Warren)', null) returning id
 )
 insert into plantilla_porcentual_lineas (plantilla_id, macro_categoria, porcentaje, orden)
-select id, 'necesidad', 50, 1 from p1
-union all select id, 'deseo', 30, 2 from p1
-union all select id, 'ahorro_deuda', 20, 3 from p1;
+select id, 'necesidad'::macro_categoria, 50, 1 from p1
+union all select id, 'deseo'::macro_categoria, 30, 2 from p1
+union all select id, 'ahorro_deuda'::macro_categoria, 20, 3 from p1;
 
 with p2 as (
   insert into plantillas_porcentuales (nombre, espacio_id) values ('70/20/10', null) returning id
 )
 insert into plantilla_porcentual_lineas (plantilla_id, macro_categoria, porcentaje, orden)
-select id, 'necesidad', 70, 1 from p2
-union all select id, 'deseo', 0, 2 from p2
-union all select id, 'ahorro_deuda', 30, 3 from p2;
+select id, 'necesidad'::macro_categoria, 70, 1 from p2
+union all select id, 'deseo'::macro_categoria, 0, 2 from p2
+union all select id, 'ahorro_deuda'::macro_categoria, 30, 3 from p2;
 
 with p3 as (
   insert into plantillas_porcentuales (nombre, espacio_id) values ('80/20 (simplificado)', null) returning id
 )
 insert into plantilla_porcentual_lineas (plantilla_id, macro_categoria, porcentaje, orden)
-select id, 'necesidad', 80, 1 from p3
-union all select id, 'deseo', 0, 2 from p3
-union all select id, 'ahorro_deuda', 20, 3 from p3;
+select id, 'necesidad'::macro_categoria, 80, 1 from p3
+union all select id, 'deseo'::macro_categoria, 0, 2 from p3
+union all select id, 'ahorro_deuda'::macro_categoria, 20, 3 from p3;
 
 -- Escala de riesgo por clase de activo (5.9.4)
 insert into clase_activo_riesgo (clase, riesgo_default, descripcion) values

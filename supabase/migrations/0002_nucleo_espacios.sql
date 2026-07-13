@@ -35,14 +35,21 @@ create index idx_espacio_miembros_usuario on espacio_miembros(usuario_id) where 
 -- Función base de RLS: espacios activos a los que pertenece el usuario autenticado.
 -- security definer para poder leer espacio_miembros sin quedar atrapada en su
 -- propia política (evita recursión de RLS).
+--
+-- Decisión de modelado: retorna uuid[] (un array), no `setof uuid`. Postgres
+-- prohíbe funciones de conjunto (set-returning) dentro de expresiones de
+-- política RLS ("set-returning functions are not allowed in policy
+-- expressions") — con `any(array)` en vez de `any(setof)` el patrón
+-- `espacio_id = any (fn_espacios_usuario_actual())`, usado en todas las
+-- políticas de este esquema, sigue funcionando igual sin tocar cada policy.
 create or replace function fn_espacios_usuario_actual()
-returns setof uuid
+returns uuid[]
 language sql
 security definer
 stable
 set search_path = public
 as $$
-  select espacio_id
+  select coalesce(array_agg(espacio_id), '{}')
   from espacio_miembros
   where usuario_id = auth.uid()
     and estado = 'activo'

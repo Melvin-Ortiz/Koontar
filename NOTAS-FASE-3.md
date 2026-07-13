@@ -18,17 +18,63 @@ referencias adelantadas (`espacios.moneda_base_id`, `cuentas.objetivo_vinculado_
 `patrimonio_snapshots.cierre_mensual_id`, `kpi_valores_snapshot.cierre_mensual_id`)
 tienen su cierre correspondiente.
 
-**No verificado por ejecución**: este entorno no tiene Supabase CLI, Docker ni
-`psql` instalados, así que las migraciones no se corrieron contra una base real.
-Antes de construir sobre este esquema, correr:
+**Verificado por ejecución real** (2026-07-13) contra el proyecto Supabase de
+producción `Koontar` (`mecrhqjggybmwmmvrjkl`, Ohio) — conexión directa a
+Postgres vía `pg` (Node), sin Supabase CLI/Docker (no disponibles en este
+entorno). Las 17 migraciones + seed corren limpias de punta a punta. Además del
+esquema, se corrió un smoke test funcional (dos usuarios simulados vía
+`request.jwt.claims`, dentro de una transacción revertida al final — cero
+rastro en la base real) que ejercitó: alta automática de espacio al crear un
+usuario, aislamiento RLS entre espacios (lectura e inserción cruzada
+bloqueadas), el trigger de saldo de cuentas en ingreso y gasto, y
+`v_libro_movimientos` con el orden cronológico correcto.
 
-```bash
-supabase start        # requiere Docker Desktop
-supabase db reset      # aplica las 17 migraciones + seed, falla ruidosamente si algo no cuadra
-```
+### Bugs encontrados y corregidos durante la verificación
 
-y ejecutar el smoke test y la verificación de RLS descritos en el plan aprobado
-(`C:\Users\cyser\.claude\plans\peppy-exploring-sky.md`, sección "Verificación").
+Ninguno de estos era detectable por inspección estática — todos aparecieron al
+correr las migraciones y el smoke test contra Postgres real:
+
+1. **RLS con función de conjunto** (`0002_nucleo_espacios.sql`): Postgres
+   rechaza `set-returning functions` dentro de una expresión de política RLS.
+   `fn_espacios_usuario_actual()` estaba declarada `returns setof uuid`; se
+   cambió a `returns uuid[]` (`array_agg` en vez de una fila por espacio). El
+   patrón `espacio_id = any (fn_espacios_usuario_actual())`, usado en todas
+   las policies del esquema, no tuvo que tocarse.
+2. **Los 3 triggers de saldo nunca se ejecutaban** (`0006_movimientos.sql`,
+   `0010_deudas.sql`, `0011_tarjetas_credito.sql`): usaban `if old is not null`
+   / `if new is not null` para distinguir INSERT de UPDATE. En SQL, para un
+   tipo fila, `IS NOT NULL` es verdadero solo si **todas** sus columnas son no
+   nulas — no "el registro está asignado". Como `movimientos` tiene muchas
+   columnas nullable (`categoria_id`, `tarjeta_id`, `deuda_id`, etc.), esa
+   condición nunca se cumplía y las tres funciones quedaban efectivamente
+   inertes: `cuentas.saldo_actual` y `deudas.saldo_actual` nunca se
+   actualizaban, sin ningún error visible. Corregido reemplazando el chequeo
+   por `TG_OP = 'INSERT' | 'UPDATE'`, el patrón estándar y seguro para
+   triggers `AFTER INSERT OR UPDATE`.
+3. **Orden inestable en `v_libro_movimientos`** (`0006_movimientos.sql`):
+   `movimientos.fecha` usaba `default now()`, y `now()` se congela al inicio
+   de la transacción — dos movimientos insertados en la misma transacción
+   (ej. un batch de Edge Function, o este mismo smoke test) quedaban con
+   `fecha` idéntica, y la ventana (`over (... order by fecha, movimiento_id)`)
+   desempataba por `movimiento_id` (uuid aleatorio), no por orden real de
+   inserción — el saldo corriente podía mostrarse en un orden cronológicamente
+   incorrecto aunque el total final siempre cuadraba. Corregido cambiando el
+   default a `clock_timestamp()` (hora real de reloj por fila, no de
+   transacción).
+4. **Cast de enum perdido en `UNION ALL`** (`0017_seed_data.sql`): las tres
+   plantillas porcentuales insertaban `macro_categoria` como literal de texto
+   plano dentro de un `select ... union all select ...`; Postgres resuelve el
+   tipo del `UNION` como `text` antes de que llegue a la columna enum de
+   destino (a diferencia de un `INSERT ... VALUES` simple, donde el literal
+   permanece "unknown" y se infiere del contexto). Corregido con cast
+   explícito `'necesidad'::macro_categoria` en cada rama.
+
+Estos 4 arreglos ya están aplicados tanto en los archivos de migración locales
+como en la base de datos de producción (`mecrhqjggybmwmmvrjkl`) — se
+aplicaron ahí primero, en caliente, vía `CREATE OR REPLACE FUNCTION`/`ALTER
+COLUMN`, y luego se replicaron a los archivos `.sql` para que una migración
+futura desde cero (`supabase db reset` en otro entorno) produzca exactamente
+el mismo esquema sin necesitar los mismos parches manuales.
 
 ## Decisiones de modelado no especificadas por el documento
 

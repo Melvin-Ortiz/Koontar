@@ -16,7 +16,12 @@ create table movimientos (
   id uuid primary key default gen_random_uuid(),
   espacio_id uuid not null references espacios(id),
   tipo tipo_movimiento not null,
-  fecha timestamptz not null default now(),
+  -- clock_timestamp(), no now(): now() se congela al inicio de la transacción,
+  -- así que varios movimientos insertados en una misma transacción (ej. un
+  -- batch de Edge Function) quedarían con fecha idéntica y v_libro_movimientos
+  -- desempataría por movimiento_id (uuid aleatorio) en vez de por orden real
+  -- de inserción -- encontrado corriendo el smoke test real.
+  fecha timestamptz not null default clock_timestamp(),
   monto numeric(14,2) not null,
   monto_destino numeric(14,2), -- solo si la transferencia cruza de moneda
   cuenta_origen_id uuid references cuentas(id),
@@ -141,7 +146,12 @@ returns trigger
 language plpgsql
 as $$
 begin
-  if old is not null and old.estado = 'activo' then
+  -- Nota: se usa TG_OP, no "old is not null" / "new is not null" -- para un
+  -- tipo fila (record), "x IS NOT NULL" en SQL es verdadero solo si TODAS sus
+  -- columnas son no-nulas, no si el registro está asignado. `movimientos`
+  -- tiene muchas columnas nullable, así que ese chequeo nunca se cumplía y
+  -- el trigger quedaba inerte -- encontrado corriendo el smoke test real.
+  if TG_OP = 'UPDATE' and old.estado = 'activo' then
     if old.cuenta_origen_id is not null then
       update cuentas set saldo_actual = saldo_actual + (case
         when old.tipo in ('gasto', 'transferencia_interna', 'pago_deuda') then old.monto
@@ -160,7 +170,7 @@ begin
     end if;
   end if;
 
-  if new is not null and new.estado = 'activo' then
+  if TG_OP in ('INSERT', 'UPDATE') and new.estado = 'activo' then
     if new.cuenta_origen_id is not null then
       update cuentas set saldo_actual = saldo_actual + (case
         when new.tipo in ('gasto', 'transferencia_interna', 'pago_deuda') then -new.monto
