@@ -34,4 +34,10 @@ Proyecto de producción: **Koontar** (`mecrhqjggybmwmmvrjkl`, Ohio us-east-2), y
 - `npx supabase db push` — aplica migraciones nuevas contra el proyecto remoto ya linkeado (Koontar). El historial local/remoto está sincronizado — no reintenta las 17 ya aplicadas.
 - `npx supabase migration new <nombre>` — crea el siguiente archivo de migración numerado.
 - `npx supabase migration list` — compara historial local vs remoto.
-(completar el resto aquí a medida que el proyecto los defina: dev, test, build, lint)
+- `npm run dev` — levanta el cliente Next.js (Turbopack) en http://localhost:3000.
+- `npm run build` — build de producción (corre TypeScript; debe pasar limpio antes de commitear).
+- `npm run lint` — ESLint.
+(completar `test` cuando se agregue Vitest/Playwright en Fase 5)
+
+## Estructura del cliente (Fase 4)
+`src/app/(app)/` — rutas del MVP (dashboard, presupuesto, metas, cuentas, movimientos) bajo un shell compartido. `src/components/ui/` primitivos, `src/components/layout/` navegación, resto por módulo. `src/lib/` utils, formato de dinero (display), cliente Supabase y `demo-data.ts` (datos de muestra con la forma del esquema — se sustituye por consultas reales en Fase 5). Sistema de diseño en `src/app/globals.css` (OKLCH, tema claro/oscuro). Modo Simple/Avanzado en `src/components/providers/density-provider.tsx`.
