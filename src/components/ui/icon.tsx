@@ -28,6 +28,10 @@ import {
   Receipt,
   Scale,
   Building2,
+  Smartphone,
+  Laptop,
+  Sparkles,
+  LayoutGrid,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -67,6 +71,10 @@ const REGISTRO: Record<string, LucideIcon> = {
   Receipt,
   Scale,
   Building2,
+  Smartphone,
+  Laptop,
+  Sparkles,
+  LayoutGrid,
 };
 
 export function DynamicIcon({
@@ -78,6 +86,34 @@ export function DynamicIcon({
 }) {
   const Cmp = (name && REGISTRO[name]) || Receipt;
   return <Cmp className={cn("size-5", className)} aria-hidden />;
+}
+
+/**
+ * Tile de categoría del prototipo: cuadrado redondeado de color pleno con
+ * ícono blanco. `color` es un token chart-N.
+ */
+export function IconTile({
+  name,
+  color = "chart-1",
+  className,
+  iconClassName,
+}: {
+  name?: string;
+  color?: string;
+  className?: string;
+  iconClassName?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "flex size-10 shrink-0 items-center justify-center rounded-xl text-white",
+        className,
+      )}
+      style={{ background: `var(--${color})` }}
+    >
+      <DynamicIcon name={name} className={cn("size-5", iconClassName)} />
+    </span>
+  );
 }
 
 export { REGISTRO as iconRegistry };

@@ -6,7 +6,11 @@ const Card = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
     <div
       ref={ref}
       className={cn(
-        "rounded-2xl border border-border bg-card text-card-foreground shadow-sm",
+        // min-w-0: sin esto, una Card dentro de un grid/flex no se encoge
+        // por debajo del contenido que trae adentro (un gráfico, una tabla,
+        // texto largo sin salto) y fuerza desborde horizontal de toda la
+        // página -- la causa raíz más común de "todo se sale de los cuadros".
+        "min-w-0 rounded-2xl border border-border bg-card text-card-foreground shadow-sm",
         className,
       )}
       {...props}

@@ -1,33 +1,46 @@
-import type { Metadata } from "next";
-import { HeroBalance } from "@/components/dashboard/hero-balance";
-import { KpiStrip } from "@/components/dashboard/kpi-strip";
-import { PatrimonioChart } from "@/components/dashboard/patrimonio-chart";
-import { GastoCategoria } from "@/components/dashboard/gasto-categoria";
-import { MovimientosRecientes } from "@/components/dashboard/movimientos-recientes";
-import { PresupuestoMini } from "@/components/dashboard/presupuesto-mini";
-import { MetasMini } from "@/components/dashboard/metas-mini";
-import { HormigaInsight } from "@/components/dashboard/hormiga-insight";
+"use client";
 
-export const metadata: Metadata = { title: "Inicio" };
+import { ScoreCard } from "@/components/dashboard/score-card";
+import { StatCards } from "@/components/dashboard/stat-cards";
+import { ResumenMes } from "@/components/dashboard/resumen-mes";
+import { GastoCategoria } from "@/components/dashboard/gasto-categoria";
+import { QuickActions } from "@/components/dashboard/quick-actions";
+import { CuentasMini } from "@/components/dashboard/cuentas-mini";
+import { BannerMotivacional } from "@/components/dashboard/banner-motivacional";
+import { useRegistrar } from "@/components/layout/app-shell";
+import { espacio } from "@/lib/demo-data";
 
 export default function DashboardPage() {
-  return (
-    <div className="space-y-6 sm:space-y-7">
-      <HeroBalance />
-      <KpiStrip />
+  const { abrir } = useRegistrar();
+  const nombre = espacio.usuario.split(" ")[0];
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <PatrimonioChart />
+  return (
+    <div className="space-y-4 sm:space-y-5">
+      {/* Saludo */}
+      <div>
+        <h1 className="text-[22px] font-extrabold tracking-tight sm:text-2xl">
+          ¡Buenos días, {nombre}! 👋
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Aquí tienes un resumen de tu salud financiera.
+        </p>
+      </div>
+
+      <ScoreCard />
+      <StatCards />
+      <ResumenMes />
+
+      <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-5">
+        <div className="lg:col-span-3">
           <GastoCategoria />
-          <MovimientosRecientes />
         </div>
-        <div className="space-y-6">
-          <PresupuestoMini />
-          <HormigaInsight />
-          <MetasMini />
+        <div className="lg:col-span-2">
+          <CuentasMini />
         </div>
       </div>
+
+      <QuickActions onRegistrar={abrir} />
+      <BannerMotivacional />
     </div>
   );
 }

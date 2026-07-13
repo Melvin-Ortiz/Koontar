@@ -54,10 +54,11 @@ export function formatMoney(
   const simbolo = simboloMoneda(codigo);
   const num = nf.format(seguro);
 
-  // El signo va antes del símbolo: -RD$1,200 / +RD$1,200
-  if (num.startsWith("-")) return `-${simbolo}${num.slice(1)}`;
-  if (num.startsWith("+")) return `+${simbolo}${num.slice(1)}`;
-  return `${simbolo}${num}`;
+  // Estilo del prototipo: "RD$ 8,450" (espacio tras el símbolo); el signo va
+  // antes del símbolo: -RD$ 1,200 / +RD$ 1,200
+  if (num.startsWith("-")) return `-${simbolo} ${num.slice(1)}`;
+  if (num.startsWith("+")) return `+${simbolo} ${num.slice(1)}`;
+  return `${simbolo} ${num}`;
 }
 
 /** Solo la parte numérica, sin símbolo (para tablas donde el símbolo va en el encabezado). */

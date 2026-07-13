@@ -1,43 +1,44 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Logomark de Koontar. Una "K" geométrica dentro de un cuadrado redondeado con
- * degradado de marca; el trazo diagonal insinúa una flecha de crecimiento
- * (ascendente) — dinero que sube. Va acompañado del wordmark opcional.
+ * Marca Koontar v2 (calibrada contra el prototipo aprobado): una "K"
+ * geométrica en azul de acción — el trazo superior termina en flecha
+ * ascendente (crecimiento) — acompañada del wordmark en tinta navy.
  */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 40 40"
-      className={cn("size-9", className)}
+      viewBox="0 0 36 36"
+      className={cn("size-8", className)}
       role="img"
       aria-label="Koontar"
     >
       <defs>
-        <linearGradient id="koontar-mark" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="oklch(0.60 0.13 162)" />
-          <stop offset="100%" stopColor="oklch(0.72 0.12 150)" />
+        <linearGradient id="k-grad" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stopColor="oklch(0.5 0.21 262)" />
+          <stop offset="100%" stopColor="oklch(0.63 0.19 258)" />
         </linearGradient>
       </defs>
-      <rect width="40" height="40" rx="11" fill="url(#koontar-mark)" />
-      {/* Trazo vertical de la K */}
-      <rect x="11" y="10" width="4.4" height="20" rx="2.2" fill="white" />
-      {/* Diagonal ascendente (brazo superior de la K = flecha de crecimiento) */}
+      {/* Trazo vertical */}
+      <rect x="4" y="3" width="7" height="30" rx="3.5" fill="url(#k-grad)" />
+      {/* Brazo superior: diagonal ascendente con punta de flecha */}
       <path
-        d="M17 20 L26 10"
-        stroke="white"
-        strokeWidth="4.4"
+        d="M14.5 18.5 L26.5 6.5"
+        stroke="url(#k-grad)"
+        strokeWidth="7"
         strokeLinecap="round"
       />
-      {/* Diagonal inferior */}
       <path
-        d="M17 20 L27 31"
-        stroke="white"
-        strokeWidth="4.4"
+        d="M27.5 14 L29.5 4.5 L20 6.5 Z"
+        fill="oklch(0.63 0.19 258)"
+      />
+      {/* Pierna inferior */}
+      <path
+        d="M14.5 17.5 L27 31"
+        stroke="url(#k-grad)"
+        strokeWidth="7"
         strokeLinecap="round"
       />
-      {/* Punta de flecha sutil (oro) sobre el brazo ascendente */}
-      <circle cx="27" cy="9" r="2.6" fill="oklch(0.85 0.13 84)" />
     </svg>
   );
 }
@@ -50,12 +51,12 @@ export function Wordmark({
   showTagline?: boolean;
 }) {
   return (
-    <div className={cn("flex items-center gap-2.5", className)}>
+    <div className={cn("flex items-center gap-2", className)}>
       <LogoMark />
       <div className="flex flex-col leading-none">
-        <span className="text-lg font-extrabold tracking-tight">Koontar</span>
+        <span className="text-xl font-extrabold tracking-tight">Koontar</span>
         {showTagline && (
-          <span className="text-[11px] font-medium text-muted-foreground">
+          <span className="mt-0.5 text-[11px] font-medium text-muted-foreground">
             Cada decisión cuenta
           </span>
         )}
