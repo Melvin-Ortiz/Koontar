@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowUp, Info } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ArrowUp, Info } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { saludFinanciera } from "@/lib/demo-data";
 import { useCountUp } from "@/lib/use-count-up";
@@ -8,11 +9,10 @@ import { useCountUp } from "@/lib/use-count-up";
 const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun"];
 
 /**
- * Tarjeta hero del dashboard: superficie navy, anillo animado con el score
- * 0-100, etiqueta cualitativa y un mini-gráfico con cuadrícula + etiquetas de
- * mes debajo (no un sparkline decorativo escondido). Con vida: el número
- * cuenta hacia arriba, el anillo se dibuja, el fondo respira con un glow
- * sutil y el área del gráfico entra deslizándose.
+ * Tarjeta hero del dashboard, calibrada contra la referencia: anillo + texto
+ * + CTA a la izquierda, gráfico con eje Y y meses a la derecha, misma altura
+ * — compacta, no dos bloques apilados. Con vida: el score cuenta hacia
+ * arriba, el anillo se dibuja en sincronía, el fondo respira con un glow.
  */
 export function ScoreCard() {
   const { score, etiqueta, mensaje, deltaVsMesAnterior, serie } = saludFinanciera;
@@ -20,7 +20,7 @@ export function ScoreCard() {
   const scoreAnimado = useCountUp(score, 1100);
 
   return (
-    <section className="navy-surface relative overflow-hidden rounded-2xl p-5 shadow-lg sm:p-6">
+    <section className="navy-surface relative overflow-hidden rounded-2xl p-4 shadow-lg sm:p-6">
       {/* Glow ambiental — respira suavemente, le da "vida" a la superficie */}
       <div
         className="pointer-events-none absolute -right-10 -top-16 size-56 rounded-full bg-positive/25 blur-3xl"
@@ -33,64 +33,88 @@ export function ScoreCard() {
 
       <div className="relative">
         <div className="flex items-start justify-between gap-3">
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-navy-foreground/90">
+          <p className="flex items-center gap-1.5 text-[13px] font-semibold text-navy-foreground/90 sm:text-sm">
             Salud financiera
             <Info className="size-3.5 text-navy-muted" />
           </p>
-          <span className="flex shrink-0 items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs font-bold text-positive">
+          <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-white/10 px-2 py-1 text-[11px] font-bold text-positive sm:text-xs">
             <ArrowUp className="size-3.5" />
             {deltaVsMesAnterior} pts
             <span className="font-medium text-navy-muted">vs mayo</span>
           </span>
         </div>
 
-        <div className="mt-4 flex items-center gap-4 sm:gap-6">
-          <ScoreRing animado={scoreAnimado} />
-          <div className="min-w-0">
-            <p className="text-xl font-extrabold text-positive sm:text-2xl">{etiqueta}</p>
-            <p className="text-sm text-navy-muted">{mensaje}</p>
+        <div className="mt-3.5 flex items-stretch gap-3 sm:mt-4 sm:gap-5">
+          {/* Izquierda: anillo + estado + CTA */}
+          <div className="flex shrink-0 flex-col justify-between">
+            <div className="flex items-center gap-2.5">
+              <ScoreRing animado={scoreAnimado} />
+              <div className="min-w-0">
+                <p className="text-base font-extrabold leading-tight text-positive sm:text-xl">
+                  {etiqueta}
+                </p>
+                <p className="text-[11px] leading-tight text-navy-muted sm:text-sm">
+                  {mensaje}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/reportes"
+              className="mt-2.5 flex w-fit items-center gap-1 whitespace-nowrap rounded-full bg-white/10 px-2.5 py-1.5 text-[10.5px] font-semibold text-navy-foreground transition-colors hover:bg-white/15 sm:mt-3 sm:px-3 sm:text-xs"
+            >
+              Ver análisis
+              <ArrowRight className="size-3 sm:size-3.5" />
+            </Link>
           </div>
-        </div>
 
-        {/* Mini-gráfico con cuadrícula y meses — visible siempre, no oculto en móvil */}
-        <div className="animate-slide-up mt-5 h-28 w-full sm:h-32">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={serieVisible} margin={{ top: 4, right: 8, left: 8, bottom: 0 }}>
-              <defs>
-                <linearGradient id="score-area" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--positive)" stopOpacity={0.4} />
-                  <stop offset="100%" stopColor="var(--positive)" stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid
-                stroke="color-mix(in oklch, white 13%, transparent)"
-                strokeDasharray="3 4"
-                vertical
-                horizontal
-              />
-              <XAxis
-                dataKey="mes"
-                tickLine={false}
-                axisLine={false}
-                interval={0}
-                padding={{ left: 6, right: 6 }}
-                tick={{ fontSize: 10, fill: "var(--navy-muted)" }}
-                dy={4}
-              />
-              <YAxis hide width={0} domain={["dataMin - 8", "dataMax + 8"]} />
-              <Area
-                type="monotone"
-                dataKey="valor"
-                stroke="var(--positive)"
-                strokeWidth={2.5}
-                fill="url(#score-area)"
-                isAnimationActive
-                animationDuration={1200}
-                dot={{ r: 2.5, fill: "var(--positive)", strokeWidth: 0 }}
-                activeDot={{ r: 4.5, fill: "var(--positive)", stroke: "var(--navy)", strokeWidth: 2 }}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
+          {/* Derecha: mini-gráfico con eje Y y meses */}
+          <div className="animate-slide-up h-[116px] min-w-0 flex-1 sm:h-[136px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={serieVisible} margin={{ top: 10, right: 4, left: 0, bottom: 4 }}>
+                <defs>
+                  <linearGradient id="score-area" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--positive)" stopOpacity={0.4} />
+                    <stop offset="100%" stopColor="var(--positive)" stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid
+                  stroke="color-mix(in oklch, white 12%, transparent)"
+                  strokeDasharray="3 4"
+                  vertical
+                  horizontal
+                />
+                <XAxis
+                  dataKey="mes"
+                  tickLine={false}
+                  axisLine={false}
+                  interval={0}
+                  padding={{ left: 4, right: 4 }}
+                  tick={{ fontSize: 9, fill: "var(--navy-muted)" }}
+                  dy={4}
+                />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  width={26}
+                  interval={0}
+                  ticks={[0, 25, 50, 75, 100]}
+                  domain={[0, 100]}
+                  tick={{ fontSize: 9, fill: "var(--navy-muted)" }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="valor"
+                  stroke="var(--positive)"
+                  strokeWidth={2.25}
+                  fill="url(#score-area)"
+                  isAnimationActive
+                  animationDuration={1200}
+                  dot={{ r: 2, fill: "var(--positive)", strokeWidth: 0 }}
+                  activeDot={{ r: 4, fill: "var(--positive)", stroke: "var(--navy)", strokeWidth: 2 }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
         </div>
       </div>
 
@@ -105,8 +129,8 @@ export function ScoreCard() {
 }
 
 function ScoreRing({ animado }: { animado: number }) {
-  const size = 96;
-  const stroke = 8;
+  const size = 72;
+  const stroke = 7;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const offset = c - (animado / 100) * c;
@@ -135,8 +159,8 @@ function ScoreRing({ animado }: { animado: number }) {
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
-        <span className="tabular text-3xl font-extrabold">{Math.round(animado)}</span>
-        <span className="mt-0.5 text-[10px] font-semibold text-navy-muted">/100</span>
+        <span className="tabular text-xl font-extrabold sm:text-2xl">{Math.round(animado)}</span>
+        <span className="mt-0.5 text-[9px] font-semibold text-navy-muted">/100</span>
       </div>
     </div>
   );

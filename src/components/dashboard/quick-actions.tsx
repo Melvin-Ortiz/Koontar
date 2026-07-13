@@ -1,57 +1,41 @@
-"use client";
-
 import Link from "next/link";
-import { Plus, Target, CreditCard, PieChart, ArrowRightLeft, LayoutGrid } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { IconTile } from "@/components/ui/icon";
 
 /**
- * "Accesos rápidos" del prototipo: tiles de ícono con color pleno.
- * En móvil scrollean horizontal; en pantallas anchas caben todos.
+ * "Accesos rápidos": solo páginas que NO están ya en el menú inferior
+ * (Inicio, Transacciones, Metas, Más). 4 tiles fijos, centrados, sin scroll
+ * horizontal — pensados para caber en pantallas de 375 a 425px. Íconos con
+ * el mismo tratamiento de degradado que el resto de la app (IconTile).
  */
 const ACCIONES = [
-  { label: "Nueva transacción", icon: Plus, bg: "bg-primary", accion: "registrar" as const },
-  { label: "Nueva meta", icon: Target, bg: "bg-[var(--chart-2)]", href: "/metas" },
-  { label: "Pagar tarjeta", icon: CreditCard, bg: "bg-[var(--chart-3)]", href: "/deudas" },
-  { label: "Presupuesto", icon: PieChart, bg: "bg-[var(--chart-4)]", href: "/presupuesto" },
-  { label: "Transferir", icon: ArrowRightLeft, bg: "bg-[var(--chart-6)]", accion: "registrar" as const },
-  { label: "Más acciones", icon: LayoutGrid, bg: "bg-[var(--chart-8)]", href: "/mas" },
+  { label: "Presupuesto", icon: "PieChart", color: "chart-1", href: "/presupuesto" },
+  { label: "Cuentas", icon: "Landmark", color: "chart-2", href: "/cuentas" },
+  { label: "Deudas", icon: "Scale", color: "chart-3", href: "/deudas" },
+  { label: "Más opciones", icon: "LayoutGrid", color: "chart-8", href: "/mas" },
 ];
 
-export function QuickActions({ onRegistrar }: { onRegistrar: () => void }) {
+export function QuickActions() {
   return (
     <section>
       <h2 className="mb-3 text-[15px] font-bold">Accesos rápidos</h2>
-      <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-6 sm:overflow-visible sm:px-0">
-        {ACCIONES.map((a) => {
-          const Icon = a.icon;
-          const contenido = (
-            <>
-              <span
-                className={cn(
-                  "flex size-11 items-center justify-center rounded-full text-white shadow-sm transition-transform group-hover:scale-105 group-active:scale-95",
-                  a.bg,
-                )}
-              >
-                <Icon className="size-5" />
-              </span>
-              <span className="w-full text-center text-[11px] font-semibold leading-tight text-foreground">
-                {a.label}
-              </span>
-            </>
-          );
-          const clases =
-            "group flex w-[76px] shrink-0 flex-col items-center gap-2 rounded-2xl border border-border bg-card px-1.5 py-3 shadow-xs transition-shadow hover:shadow-sm sm:w-auto";
-
-          return a.href ? (
-            <Link key={a.label} href={a.href} className={clases}>
-              {contenido}
-            </Link>
-          ) : (
-            <button key={a.label} type="button" onClick={onRegistrar} className={clases}>
-              {contenido}
-            </button>
-          );
-        })}
+      <div className="mx-auto grid max-w-sm grid-cols-4 gap-2 sm:gap-3">
+        {ACCIONES.map((a) => (
+          <Link
+            key={a.label}
+            href={a.href}
+            className="group flex flex-col items-center gap-1.5 rounded-2xl border border-border bg-card px-1 py-3 shadow-xs transition-shadow hover:shadow-md active:scale-[0.97]"
+          >
+            <IconTile
+              name={a.icon}
+              color={a.color}
+              className="size-10 rounded-full transition-transform group-hover:scale-105 sm:size-11"
+              iconClassName="size-[18px] sm:size-5"
+            />
+            <span className="line-clamp-2 w-full text-center text-[10.5px] font-semibold leading-tight text-foreground sm:text-[11px]">
+              {a.label}
+            </span>
+          </Link>
+        ))}
       </div>
     </section>
   );

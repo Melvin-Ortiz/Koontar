@@ -1,5 +1,3 @@
-"use client";
-
 import { ScoreCard } from "@/components/dashboard/score-card";
 import { StatCards } from "@/components/dashboard/stat-cards";
 import { ResumenMes } from "@/components/dashboard/resumen-mes";
@@ -7,11 +5,9 @@ import { GastoCategoria } from "@/components/dashboard/gasto-categoria";
 import { QuickActions } from "@/components/dashboard/quick-actions";
 import { CuentasMini } from "@/components/dashboard/cuentas-mini";
 import { BannerMotivacional } from "@/components/dashboard/banner-motivacional";
-import { useRegistrar } from "@/components/layout/app-shell";
 import { espacio } from "@/lib/demo-data";
 
 export default function DashboardPage() {
-  const { abrir } = useRegistrar();
   const nombre = espacio.usuario.split(" ")[0];
 
   return (
@@ -39,7 +35,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <QuickActions onRegistrar={abrir} />
+      <QuickActions />
       <BannerMotivacional />
     </div>
   );
