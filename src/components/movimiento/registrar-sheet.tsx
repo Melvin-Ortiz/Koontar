@@ -34,6 +34,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import type { Movimiento, MetodoPago } from "@/lib/demo-data";
 
 /* ─── Constantes y Configuración de Negocio ───────────────── */
 
@@ -212,6 +213,21 @@ function MonedaPrefix({ simbolo }: { simbolo: string }) {
 
 /* ─── Componente principal ────────────────────────────────── */
 
+function obtenerEtiqueta(cat: string, subcat: string): string {
+  if (cat === "vivienda" || cat === "educacion" || cat === "servicios") return "Fijo";
+  if (cat === "comida") {
+    if (subcat === "Supermercado") return "Semanal";
+    if (subcat === "Cafetería" || subcat === "Delivery") return "Ocio";
+    return "Ocasional";
+  }
+  if (cat === "transporte") {
+    if (subcat === "Gasolina" || subcat === "Transporte público") return "Movilidad";
+    return "Ocasional";
+  }
+  if (cat === "entretenimiento") return "Ocio";
+  return "Ocasional";
+}
+
 export function RegistrarSheet({
   open,
   onOpenChange,
@@ -219,19 +235,31 @@ export function RegistrarSheet({
   open: boolean;
   onOpenChange: (o: boolean) => void;
 }) {
+  const [descripcion, setDescripcion] = useState("");
   const [tipo, setTipo] = useState<string>("gasto");
   const [monto, setMonto] = useState("");
   const [moneda, setMoneda] = useState<string>("DOP");
   const [cuenta, setCuenta] = useState("efectivo");
+  const [metodoPago, setMetodoPago] = useState<MetodoPago>("efectivo");
   const [categoria, setCategoria] = useState("comida");
   const [subcategoria, setSubcategoria] = useState("");
+  const [centroCosto, setCentroCosto] = useState("");
+  const [proyecto, setProyecto] = useState("");
+  const [etiqueta, setEtiqueta] = useState("");
+  const [notas, setNotas] = useState("");
   const [avanzadasAbiertas, setAvanzadasAbiertas] = useState(false);
   const [conciliado, setConciliado] = useState(false);
+  const [recurrente, setRecurrente] = useState(false);
+  const [hasta, setHasta] = useState("");
 
   const [hoy, setHoy] = useState("");
   useEffect(() => {
     setHoy(new Date().toISOString().split("T")[0]);
   }, []);
+
+  useEffect(() => {
+    setEtiqueta(obtenerEtiqueta(categoria, subcategoria));
+  }, [categoria, subcategoria]);
 
   const tipoActual = TIPOS.find((t) => t.valor === tipo) ?? TIPOS[0];
   const monedaActual = MONEDAS.find((m) => m.valor === moneda) ?? MONEDAS[0];
@@ -268,7 +296,7 @@ export function RegistrarSheet({
       >
         <div className="space-y-4 pb-2">
           {/* ══ SECCIÓN 1: Información principal ══════════════════ */}
-          <section className="rounded-2xl border border-border/80 bg-card/40 dark:bg-card/20 p-4 shadow-xs backdrop-blur-md space-y-4">
+          <section className="rounded-2xl border border-border/80 bg-muted/60 dark:bg-muted/20 p-4 shadow-sm space-y-4">
             <h3 className="flex items-center gap-2 text-xs font-extrabold tracking-wider uppercase text-primary/95">
               <FileText className="size-4 shrink-0" />
               Información principal
@@ -295,6 +323,21 @@ export function RegistrarSheet({
                 <p className="text-[11px] font-semibold text-muted-foreground/80 pl-1 italic">
                   {tipoActual.descripcion}
                 </p>
+              </div>
+
+              {/* Descripción */}
+              <div className="flex flex-col gap-1.5">
+                <FL req>Descripción</FL>
+                <Input
+                  placeholder="Ej: Compra mensual, Salario, etc."
+                  value={descripcion}
+                  onChange={(e) => setDescripcion(e.target.value)}
+                  className={cn(
+                    "h-11 font-semibold bg-card/60 dark:bg-card/40 border-input/80",
+                    "hover:bg-card/85 dark:hover:bg-card/60",
+                    "focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/10 focus-visible:outline-none focus-visible:ring-offset-0",
+                  )}
+                />
               </div>
 
               {/* Monto + Moneda */}
@@ -338,20 +381,38 @@ export function RegistrarSheet({
                 </div>
               </div>
 
-              {/* Cuenta */}
-              <div className="flex flex-col gap-1.5">
-                <FL req>Cuenta</FL>
-                <NativeSelect
-                  value={cuenta}
-                  onChange={(e) => setCuenta(e.target.value)}
-                  leading={renderCuentaIcon()}
-                >
-                  {CUENTAS.map((c) => (
-                    <option key={c.valor} value={c.valor}>
-                      {c.etiqueta}
-                    </option>
-                  ))}
-                </NativeSelect>
+              {/* Cuenta + Método de pago */}
+              <div className="grid grid-cols-2 gap-3">
+                {/* Cuenta */}
+                <div className="flex flex-col gap-1.5">
+                  <FL req>Cuenta</FL>
+                  <NativeSelect
+                    value={cuenta}
+                    onChange={(e) => setCuenta(e.target.value)}
+                    leading={renderCuentaIcon()}
+                  >
+                    {CUENTAS.map((c) => (
+                      <option key={c.valor} value={c.valor}>
+                        {c.etiqueta}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </div>
+
+                {/* Método de pago */}
+                <div className="flex flex-col gap-1.5">
+                  <FL req>Método de pago</FL>
+                  <NativeSelect
+                    value={metodoPago}
+                    onChange={(e) => setMetodoPago(e.target.value as MetodoPago)}
+                  >
+                    <option value="efectivo">Efectivo</option>
+                    <option value="debito">Débito</option>
+                    <option value="credito">Crédito</option>
+                    <option value="transferencia">Transferencia</option>
+                    <option value="digital">Billetera digital</option>
+                  </NativeSelect>
+                </div>
               </div>
 
               {/* Categoría y Subcategoría (Alineados en una sola columna para evitar cortes de texto) */}
@@ -431,29 +492,59 @@ export function RegistrarSheet({
           </section>
 
           {/* ══ SECCIÓN 2: Detalles (Etiquetas, notas, adjunto) ════ */}
-          <section className="rounded-2xl border border-border/80 bg-card/40 dark:bg-card/20 p-4 shadow-xs backdrop-blur-md space-y-4">
+          <section className="rounded-2xl border border-border/80 bg-muted/60 dark:bg-muted/20 p-4 shadow-sm space-y-4">
             <h3 className="flex items-center gap-2 text-xs font-extrabold tracking-wider uppercase text-primary/95">
               <Tag className="size-4 shrink-0" />
               Detalles adicionales
             </h3>
 
             <div className="space-y-3.5">
-              {/* Etiquetas */}
-              <div className="flex flex-col gap-1.5">
-                <FL>Etiquetas (Tags)</FL>
-                <div className="relative group">
-                  <Tag className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors" />
+              {/* Centro de costo & Proyecto */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <FL>Centro de costo</FL>
                   <Input
-                    placeholder="Ej: oficina, recurrente, urgente"
+                    placeholder="Ej: Hogar, Oficina"
+                    value={centroCosto}
+                    onChange={(e) => setCentroCosto(e.target.value)}
                     className={cn(
-                      "h-11 pl-10 font-medium bg-card/60 dark:bg-card/40 border-input/80",
+                      "h-11 font-medium bg-card/60 dark:bg-card/40 border-input/80",
                       "hover:bg-card/85 dark:hover:bg-card/60",
                       "focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/10 focus-visible:outline-none focus-visible:ring-offset-0",
                     )}
                   />
                 </div>
-                <p className="text-[10px] font-medium text-muted-foreground/80 pl-1">
-                  Separa con comas para filtrar después
+                <div className="flex flex-col gap-1.5">
+                  <FL>Proyecto</FL>
+                  <Input
+                    placeholder="Ej: Casa, Negocio"
+                    value={proyecto}
+                    onChange={(e) => setProyecto(e.target.value)}
+                    className={cn(
+                      "h-11 font-medium bg-card/60 dark:bg-card/40 border-input/80",
+                      "hover:bg-card/85 dark:hover:bg-card/60",
+                      "focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/10 focus-visible:outline-none focus-visible:ring-offset-0",
+                    )}
+                  />
+                </div>
+              </div>
+
+              {/* Etiquetas */}
+              <div className="flex flex-col gap-1.5">
+                <FL>Etiqueta (Tag)</FL>
+                <div className="relative group opacity-85">
+                  <Tag className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    disabled
+                    placeholder="Asignado automáticamente"
+                    value={etiqueta}
+                    className={cn(
+                      "h-11 pl-10 font-bold bg-muted/60 text-muted-foreground border-input/40 cursor-not-allowed",
+                    )}
+                  />
+                </div>
+                <p className="text-[10px] font-semibold text-muted-foreground/80 pl-1">
+                  Clasificación automática del sistema para honestidad y salud financiera
                 </p>
               </div>
 
@@ -462,6 +553,8 @@ export function RegistrarSheet({
                 <FL>Notas y detalles</FL>
                 <Textarea
                   placeholder="Ej: Pago mensual de servicios básicos..."
+                  value={notas}
+                  onChange={(e) => setNotas(e.target.value)}
                   className={cn(
                     "min-h-[76px] font-medium bg-card/60 dark:bg-card/40 border-input/80 rounded-xl",
                     "hover:bg-card/85 dark:hover:bg-card/60",
@@ -496,7 +589,7 @@ export function RegistrarSheet({
           </section>
 
           {/* ══ SECCIÓN 3: Opciones avanzadas (colapsable) ════════ */}
-          <section className="overflow-hidden rounded-2xl border border-border/80 bg-card/40 dark:bg-card/20 shadow-xs backdrop-blur-md">
+          <section className="overflow-hidden rounded-2xl border border-border/80 bg-muted/60 dark:bg-muted/20 shadow-sm">
             <button
               type="button"
               onClick={() => setAvanzadasAbiertas((a) => !a)}
@@ -514,38 +607,49 @@ export function RegistrarSheet({
             {avanzadasAbiertas && (
               <div className="space-y-4 border-t border-border/80 px-4 pb-4 pt-3.5">
                 {/* Recurrencia + Hasta */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1.5">
-                    <FL>Recurrencia</FL>
-                    <NativeSelect
-                      defaultValue="una"
-                      compact
-                      leading={<RefreshCw className="size-4 text-blue-500 dark:text-blue-400" />}
+                <div className="flex flex-col gap-3">
+                  {/* Toggle recurrente */}
+                  <button
+                    type="button"
+                    onClick={() => setRecurrente((r) => !r)}
+                    className="flex w-full items-center gap-3 rounded-xl border border-border/60 bg-card/30 dark:bg-card/10 px-3.5 py-2.5 text-left transition-all hover:bg-card/60 hover:border-border"
+                  >
+                    <span
+                      className={cn(
+                        "flex size-5 shrink-0 items-center justify-center rounded-md border transition-all",
+                        recurrente
+                          ? "border-primary bg-primary text-primary-foreground scale-105"
+                          : "border-input bg-card",
+                      )}
                     >
-                      <option value="una">Una sola vez</option>
-                      <option value="semanal">Semanal</option>
-                      <option value="quincenal">Quincenal</option>
-                      <option value="mensual">Mensual</option>
-                    </NativeSelect>
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <FL>Hasta</FL>
-                    <div className="relative group">
-                      <Calendar className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                      <Input
-                        type="date"
-                        suppressHydrationWarning
-                        className={cn(
-                          "h-11 pl-10 font-semibold bg-card/60 dark:bg-card/40 border-input/80",
-                          "hover:bg-card/85 dark:hover:bg-card/60",
-                          "focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/10 focus-visible:outline-none focus-visible:ring-offset-0",
-                        )}
-                      />
+                      {recurrente && (
+                        <Check className="size-3.5 text-primary-foreground" strokeWidth={3} />
+                      )}
+                    </span>
+                    <span className="text-xs font-bold tracking-wide uppercase text-foreground/90">
+                      Movimiento Recurrente
+                    </span>
+                  </button>
+
+                  {recurrente && (
+                    <div className="flex flex-col gap-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
+                      <FL>Hasta cuándo</FL>
+                      <div className="relative group">
+                        <Calendar className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                        <Input
+                          type="date"
+                          value={hasta}
+                          onChange={(e) => setHasta(e.target.value)}
+                          suppressHydrationWarning
+                          className={cn(
+                            "h-11 pl-10 font-semibold bg-card/60 dark:bg-card/40 border-input/80",
+                            "hover:bg-card/85 dark:hover:bg-card/60",
+                            "focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/10 focus-visible:outline-none focus-visible:ring-offset-0",
+                          )}
+                        />
+                      </div>
                     </div>
-                    <p className="text-[10px] font-medium leading-tight text-muted-foreground/80 pl-1">
-                      Si es recurrente, ¿hasta cuándo?
-                    </p>
-                  </div>
+                  )}
                 </div>
 
                 {/* Conciliado con banco */}

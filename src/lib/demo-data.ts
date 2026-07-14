@@ -78,6 +78,8 @@ export const tarjetas: Tarjeta[] = [
 ];
 
 // ── Transacciones ────────────────────────────────────────────────────────
+export type MetodoPago = "debito" | "credito" | "efectivo" | "transferencia" | "digital";
+
 export interface Movimiento {
   id: string;
   tipo: TipoMovimiento;
@@ -90,29 +92,169 @@ export interface Movimiento {
   monto: number;
   moneda: CodigoMoneda;
   cuenta: string;
+  cuentaMascara?: string;  // últimos 4 dígitos de la cuenta
   cuentaDestino?: string;
   notas?: string;
   esHormiga?: boolean;
   esExtraordinario?: boolean;
   conciliado?: boolean;
+  // Campos nuevos para fila expandible
+  metodoPago?: MetodoPago;
+  recurrente?: boolean;
+  centroCosto?: string;
+  proyecto?: string;
+  etiqueta?: string;   // tag único (Semanal, Fijo, Ocasional, Ocio…)
+  adjunto?: string;    // nombre de archivo adjunto
 }
 
 export const movimientos: Movimiento[] = [
-  { id: "m1", tipo: "gasto", fecha: "2026-07-12T08:45:00", descripcion: "Supermercado Nacional", categoria: "Alimentación", subcategoria: "Supermercado", categoriaIcono: "ShoppingCart", categoriaColor: "chart-2", monto: 850, moneda: "DOP", cuenta: "Visa Clásica Popular", notas: "Compra semanal de despensa", conciliado: true },
-  { id: "m2", tipo: "ingreso", fecha: "2026-07-12T08:00:00", descripcion: "Salario", categoria: "Ingresos", subcategoria: "Salario quincenal", categoriaIcono: "Wallet", categoriaColor: "chart-1", monto: 2800, moneda: "DOP", cuenta: "Popular Nómina", conciliado: true },
-  { id: "m3", tipo: "gasto", fecha: "2026-07-12T07:30:00", descripcion: "Uber", categoria: "Transporte", categoriaIcono: "Car", categoriaColor: "chart-3", monto: 320, moneda: "DOP", cuenta: "Visa Clásica Popular", esHormiga: true },
-  { id: "m4", tipo: "gasto", fecha: "2026-07-11T20:15:00", descripcion: "Restaurante La Terraza", categoria: "Estilo de vida", subcategoria: "Restaurantes", categoriaIcono: "UtensilsCrossed", categoriaColor: "chart-7", monto: 1250, moneda: "DOP", cuenta: "Mastercard Oro" },
-  { id: "m5", tipo: "transferencia_interna", fecha: "2026-07-11T17:40:00", descripcion: "Transferencia a Ahorros", categoria: "Transferencia", categoriaIcono: "ArrowRightLeft", categoriaColor: "chart-5", monto: 2000, moneda: "DOP", cuenta: "Popular Nómina", cuentaDestino: "Ahorros", conciliado: true },
-  { id: "m6", tipo: "gasto", fecha: "2026-07-11T18:20:00", descripcion: "Cine", categoria: "Entretenimiento", categoriaIcono: "Clapperboard", categoriaColor: "chart-4", monto: 450, moneda: "DOP", cuenta: "Efectivo", esHormiga: true },
-  { id: "m7", tipo: "gasto", fecha: "2026-07-10T19:50:00", descripcion: "Pago de alquiler", categoria: "Vivienda", categoriaIcono: "Home", categoriaColor: "chart-1", monto: 12000, moneda: "DOP", cuenta: "Popular Nómina", conciliado: true },
-  { id: "m8", tipo: "gasto", fecha: "2026-07-10T12:30:00", descripcion: "Electricidad", categoria: "Servicios", subcategoria: "EDESUR", categoriaIcono: "Zap", categoriaColor: "chart-6", monto: 1650, moneda: "DOP", cuenta: "Popular Nómina", conciliado: true },
-  { id: "m9", tipo: "ingreso", fecha: "2026-07-10T09:00:00", descripcion: "Proyecto freelance", categoria: "Ingresos", subcategoria: "Trabajo independiente", categoriaIcono: "TrendingUp", categoriaColor: "chart-2", monto: 5000, moneda: "DOP", cuenta: "Wise" },
-  { id: "m10", tipo: "gasto", fecha: "2026-07-09T13:15:00", descripcion: "Compra en Amazon", categoria: "Compras", categoriaIcono: "Gift", categoriaColor: "chart-4", monto: 1980, moneda: "DOP", cuenta: "Mastercard Oro", esExtraordinario: true, notas: "Audífonos de regalo" },
-  { id: "m11", tipo: "gasto", fecha: "2026-07-09T09:10:00", descripcion: "Café Santo Domingo", categoria: "Alimentación", categoriaIcono: "Coffee", categoriaColor: "chart-2", monto: 120, moneda: "DOP", cuenta: "Efectivo", esHormiga: true },
-  { id: "m12", tipo: "pago_deuda", fecha: "2026-07-08T10:15:00", descripcion: "Pago préstamo vehículo", categoria: "Deudas", categoriaIcono: "Car", categoriaColor: "chart-8", monto: 6500, moneda: "DOP", cuenta: "Popular Nómina", notas: "Cuota 28 de 60 · interés RD$ 2,120 · capital RD$ 4,380", conciliado: true },
-  { id: "m13", tipo: "gasto", fecha: "2026-07-07T16:40:00", descripcion: "Farmacia Carol", categoria: "Salud", categoriaIcono: "HeartPulse", categoriaColor: "chart-7", monto: 940, moneda: "DOP", cuenta: "Efectivo" },
-  { id: "m14", tipo: "gasto", fecha: "2026-07-06T21:00:00", descripcion: "Netflix", categoria: "Entretenimiento", subcategoria: "Suscripciones", categoriaIcono: "Clapperboard", categoriaColor: "chart-4", monto: 649, moneda: "DOP", cuenta: "Visa Clásica Popular", esHormiga: true, conciliado: true },
-  { id: "m15", tipo: "gasto", fecha: "2026-07-05T11:00:00", descripcion: "Colegio", categoria: "Educación", subcategoria: "Mensualidad", categoriaIcono: "GraduationCap", categoriaColor: "chart-6", monto: 8000, moneda: "DOP", cuenta: "Popular Nómina", conciliado: true },
+  {
+    id: "m1", tipo: "gasto", fecha: "2026-07-12T08:45:00",
+    descripcion: "Supermercado Nacional",
+    categoria: "Alimentación", subcategoria: "Supermercado",
+    categoriaIcono: "ShoppingCart", categoriaColor: "chart-2",
+    monto: 850, moneda: "DOP",
+    cuenta: "Visa Clásica Popular", cuentaMascara: "4242",
+    notas: "Compra semanal de despensa",
+    conciliado: true, metodoPago: "credito", recurrente: true,
+    centroCosto: "Hogar", proyecto: "Casa",
+    etiqueta: "Semanal", adjunto: "Factura.pdf",
+  },
+  {
+    id: "m2", tipo: "ingreso", fecha: "2026-07-12T08:00:00",
+    descripcion: "Salario",
+    categoria: "Ingresos", subcategoria: "Salario quincenal",
+    categoriaIcono: "Wallet", categoriaColor: "chart-1",
+    monto: 2800, moneda: "DOP",
+    cuenta: "Cuenta Nómina", cuentaMascara: "1234",
+    conciliado: true, metodoPago: "transferencia", recurrente: true,
+    etiqueta: "Fijo",
+  },
+  {
+    id: "m3", tipo: "gasto", fecha: "2026-07-12T07:30:00",
+    descripcion: "Uber",
+    categoria: "Transporte", subcategoria: "Movilidad",
+    categoriaIcono: "Car", categoriaColor: "chart-3",
+    monto: 320, moneda: "DOP",
+    cuenta: "Visa Clásica", cuentaMascara: "4242",
+    esHormiga: true, metodoPago: "credito",
+    etiqueta: "Movilidad",
+  },
+  {
+    id: "m4", tipo: "gasto", fecha: "2026-07-11T20:15:00",
+    descripcion: "Restaurante La Terraza",
+    categoria: "Estilo de vida", subcategoria: "Comida",
+    categoriaIcono: "UtensilsCrossed", categoriaColor: "chart-7",
+    monto: 1250, moneda: "DOP",
+    cuenta: "Visa Clásica", cuentaMascara: "4242",
+    metodoPago: "credito", etiqueta: "Ocasional",
+  },
+  {
+    id: "m5", tipo: "transferencia_interna", fecha: "2026-07-11T17:40:00",
+    descripcion: "Transferencia a Ahorros",
+    categoria: "Transferencia", subcategoria: "Interna",
+    categoriaIcono: "ArrowRightLeft", categoriaColor: "chart-5",
+    monto: 2000, moneda: "DOP",
+    cuenta: "Cuenta Nómina", cuentaMascara: "1234",
+    cuentaDestino: "Ahorros",
+    conciliado: true, metodoPago: "transferencia",
+  },
+  {
+    id: "m6", tipo: "gasto", fecha: "2026-07-11T18:20:00",
+    descripcion: "Cine",
+    categoria: "Entretenimiento", subcategoria: "Películas",
+    categoriaIcono: "Clapperboard", categoriaColor: "chart-4",
+    monto: 450, moneda: "DOP",
+    cuenta: "Efectivo",
+    esHormiga: true, metodoPago: "efectivo", etiqueta: "Ocio",
+  },
+  {
+    id: "m7", tipo: "gasto", fecha: "2026-07-10T19:50:00",
+    descripcion: "Pago de alquiler",
+    categoria: "Vivienda", subcategoria: "Alquiler",
+    categoriaIcono: "Home", categoriaColor: "chart-1",
+    monto: 12000, moneda: "DOP",
+    cuenta: "Transferencia", cuentaMascara: "1234",
+    conciliado: true, metodoPago: "transferencia",
+    recurrente: true, centroCosto: "Hogar", etiqueta: "Fijo",
+  },
+  {
+    id: "m8", tipo: "gasto", fecha: "2026-07-10T12:30:00",
+    descripcion: "Electricidad",
+    categoria: "Servicios", subcategoria: "EDESUR",
+    categoriaIcono: "Zap", categoriaColor: "chart-6",
+    monto: 1650, moneda: "DOP",
+    cuenta: "Popular Nómina", cuentaMascara: "1234",
+    conciliado: true, metodoPago: "debito",
+    recurrente: true, centroCosto: "Hogar", etiqueta: "Fijo",
+  },
+  {
+    id: "m9", tipo: "ingreso", fecha: "2026-07-10T09:00:00",
+    descripcion: "Proyecto freelance",
+    categoria: "Ingresos", subcategoria: "Trabajo independiente",
+    categoriaIcono: "TrendingUp", categoriaColor: "chart-2",
+    monto: 5000, moneda: "DOP",
+    cuenta: "Wise",
+    metodoPago: "digital", proyecto: "Diseño web",
+  },
+  {
+    id: "m10", tipo: "gasto", fecha: "2026-07-09T13:15:00",
+    descripcion: "Compra en Amazon",
+    categoria: "Compras", subcategoria: "Electrónicos",
+    categoriaIcono: "Gift", categoriaColor: "chart-4",
+    monto: 1980, moneda: "DOP",
+    cuenta: "Mastercard Oro",
+    esExtraordinario: true, metodoPago: "credito",
+    notas: "Audífonos de regalo",
+  },
+  {
+    id: "m11", tipo: "gasto", fecha: "2026-07-09T09:10:00",
+    descripcion: "Café Santo Domingo",
+    categoria: "Alimentación", subcategoria: "Cafetería",
+    categoriaIcono: "Coffee", categoriaColor: "chart-2",
+    monto: 120, moneda: "DOP",
+    cuenta: "Efectivo",
+    esHormiga: true, metodoPago: "efectivo",
+  },
+  {
+    id: "m12", tipo: "pago_deuda", fecha: "2026-07-08T10:15:00",
+    descripcion: "Pago préstamo vehículo",
+    categoria: "Deudas", subcategoria: "Préstamo vehicular",
+    categoriaIcono: "Car", categoriaColor: "chart-8",
+    monto: 6500, moneda: "DOP",
+    cuenta: "Popular Nómina", cuentaMascara: "1234",
+    notas: "Cuota 28 de 60 · interés RD$ 2,120 · capital RD$ 4,380",
+    conciliado: true, metodoPago: "debito", recurrente: true, etiqueta: "Fijo",
+  },
+  {
+    id: "m13", tipo: "gasto", fecha: "2026-07-07T16:40:00",
+    descripcion: "Farmacia Carol",
+    categoria: "Salud", subcategoria: "Farmacia",
+    categoriaIcono: "HeartPulse", categoriaColor: "chart-7",
+    monto: 940, moneda: "DOP",
+    cuenta: "Efectivo",
+    metodoPago: "efectivo",
+  },
+  {
+    id: "m14", tipo: "gasto", fecha: "2026-07-06T21:00:00",
+    descripcion: "Netflix",
+    categoria: "Entretenimiento", subcategoria: "Suscripciones",
+    categoriaIcono: "Clapperboard", categoriaColor: "chart-4",
+    monto: 649, moneda: "DOP",
+    cuenta: "Visa Clásica Popular", cuentaMascara: "4242",
+    esHormiga: true, conciliado: true, metodoPago: "credito",
+    recurrente: true, etiqueta: "Fijo",
+  },
+  {
+    id: "m15", tipo: "gasto", fecha: "2026-07-05T11:00:00",
+    descripcion: "Colegio",
+    categoria: "Educación", subcategoria: "Mensualidad",
+    categoriaIcono: "GraduationCap", categoriaColor: "chart-6",
+    monto: 8000, moneda: "DOP",
+    cuenta: "Popular Nómina", cuentaMascara: "1234",
+    conciliado: true, metodoPago: "debito",
+    recurrente: true, etiqueta: "Fijo",
+  },
 ];
 
 export const totalesMes = {

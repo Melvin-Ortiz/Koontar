@@ -165,3 +165,30 @@ y se benefician del mismo cambio a `token_hash`.
   directorio `src/`. Causa un fallo silencioso (parece compilar bien, pero el
   archivo nunca se ejecuta) si se coloca mal -- ya corregido, dejar esta nota
   para no repetir el error si se crea otro archivo de convención especial.
+
+---
+
+## Deuda Técnica: Fase de Transacciones y Formulario de Registro (14 jul 2026)
+
+### 1. Base de datos (Esquema de Supabase)
+- **Campos del modelo extendido**: La tabla `movimientos` debe actualizarse en Supabase para soportar las columnas `metodo_pago` (mapeado como `metodoPago` en frontend), `recurrente` (boolean), `centro_costo` (text), `proyecto` (text), `etiqueta` (text), `adjunto` (text) y `cuenta_mascara` (text). Actualmente solo se encuentran en los mocks de Typescript.
+
+### 2. Lógica del Formulario de Registro (`registrar-sheet.tsx`)
+- **Acción de guardar**: El botón "Guardar Movimiento" llama a la función mock `guardar()`. Se debe migrar a un Server Action real que inserte registros en la base de datos Supabase usando RLS para el usuario autenticado.
+- **Parametrización dinámica del mapeo Categoría + Subcategoría -> Etiqueta**: El helper `obtenerEtiqueta` está cableado en código. Se debe mover a una tabla de base de datos o almacenamiento local de configuración del usuario una vez se desarrolle la pantalla de parametrización, para permitir la edición personalizada por el usuario.
+
+### 3. Pantallas e Integraciones de Acciones Rápidas
+- **Conciliador Bancario**: El botón rápido "Conciliar banco" es un enlace/placeholder. Se debe desarrollar la pantalla del conciliador donde solo se muestren movimientos de cuentas/tarjetas de crédito, y excluir transacciones de efectivo (ya que no tienen flujo bancario).
+- **Transacciones Programadas**: El botón "Programadas" necesita la vista/calendario de programación mensual para gestionar, modificar y aprobar recurrencias automáticas.
+- **Pantalla de Categorías**: Requiere la interfaz para que el usuario edite y cree sus propias categorías y subcategorías vinculadas a etiquetas del sistema.
+- **Papelera de Reciclaje**: El botón "Papelera" debe conectar con una papelera real que contenga registros de transacciones eliminadas, con una política de borrado definitivo automático (ej. 30 días) y opción de restauración rápida.
+
+### 4. Archivos Adjuntos (Pólizas / Recibos)
+- **Almacenamiento (Supabase Storage)**: El botón de arrastrar/cargar archivos en el formulario debe subir los documentos a un bucket seguro de Supabase, generar el enlace firmado y guardar el nombre/ruta del archivo en la columna `adjunto` de la transacción.
+- **Descarga/Visualización**: El enlace del archivo en `FilaTransaccion` debe resolver la URL firmada de descarga de forma segura y temporal.
+
+### 5. Métricas y KPIs de la Página de Transacciones (`page.tsx`)
+- **Cruce de Saldos**: Las métricas de "Saldo disponible" se calculan sumando el saldo de las cuentas en mock. Deben obtenerse de las sumas de saldos reales de la tabla `cuentas`.
+- **Cálculo de Promedio Diario y Variaciones**: `promDiario` y `totalesMes.variacion...` están cableados. Requieren consultas SQL de agregación para comparar el mes corriente contra el anterior de forma dinámica según el periodo seleccionado.
+- **Traducción de Terminología**: La propiedad de base de datos `metodo_pago` se presenta en la UI detallada como **"Efecto"** (ej. *Crédito (C)*, *Débito (D)*). Documentar esta traducción para futuros mantenimientos del código.
+

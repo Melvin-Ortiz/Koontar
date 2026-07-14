@@ -6,6 +6,8 @@ import { LogoMark } from "./brand";
 import { ThemeToggle } from "./theme-toggle";
 import { espacio } from "@/lib/demo-data";
 
+import { MenuPerfil } from "./menu-perfil";
+
 /**
  * Encabezado superior (solo móvil/tablet), según el prototipo: logo a la
  * izquierda; campana con indicador y avatar a la derecha.
@@ -28,13 +30,7 @@ export function TopBar() {
             <Bell className="size-[19px]" />
             <span className="absolute right-2 top-2 size-2 rounded-full bg-primary ring-2 ring-background" />
           </button>
-          <Link
-            href="/mas"
-            aria-label="Perfil"
-            className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
-          >
-            {espacio.inicial}
-          </Link>
+          <MenuPerfil align="bottom" />
         </div>
       </div>
     </header>

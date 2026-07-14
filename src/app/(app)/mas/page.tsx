@@ -66,13 +66,13 @@ export default function MasPage() {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <h1 className="text-[22px] font-extrabold tracking-tight sm:text-2xl">Más</h1>
-        <button
-          type="button"
+        <Link
+          href="/configuracion"
           aria-label="Configuración"
-          className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground border border-border/50 bg-card shadow-xs"
         >
           <Settings className="size-5" />
-        </button>
+        </Link>
       </div>
 
       {/* Perfil */}

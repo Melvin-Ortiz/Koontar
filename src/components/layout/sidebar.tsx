@@ -9,6 +9,8 @@ import { Wordmark } from "./brand";
 import { ThemeToggle } from "./theme-toggle";
 import { espacio } from "@/lib/demo-data";
 
+import { MenuPerfil } from "./menu-perfil";
+
 /**
  * Barra lateral de escritorio (≥ lg): navegación agrupada, acción principal,
  * perfil y tema. En móvil no existe — ahí mandan la barra inferior y "Más".
@@ -74,15 +76,13 @@ export function Sidebar({ onRegistrar }: { onRegistrar: () => void }) {
 
       <div className="border-t border-sidebar-border p-3">
         <div className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-sidebar-accent/50">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-            {espacio.inicial}
-          </div>
+          <MenuPerfil align="top" className="shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{espacio.usuario}</p>
             <p className="truncate text-xs text-muted-foreground">{espacio.email}</p>
           </div>
           <Link
-            href="/mas"
+            href="/configuracion"
             aria-label="Configuración"
             className="flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
