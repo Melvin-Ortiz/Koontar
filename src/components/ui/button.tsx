@@ -26,7 +26,7 @@ const buttonVariants = cva(
       size: {
         sm: "h-9 px-3.5 text-sm [&_svg]:size-4",
         default: "h-11 px-5 text-sm [&_svg]:size-[18px]",
-        lg: "h-13 px-7 text-base [&_svg]:size-5",
+        lg: "h-12 px-7 text-base [&_svg]:size-5",
         icon: "size-11 [&_svg]:size-[18px]",
         "icon-sm": "size-9 [&_svg]:size-4",
       },

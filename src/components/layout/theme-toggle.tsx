@@ -15,7 +15,13 @@ export function ThemeToggle({ className }: { className?: string }) {
   return (
     <button
       type="button"
-      aria-label={esOscuro ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
+      aria-label={
+        montado
+          ? esOscuro
+            ? "Cambiar a tema claro"
+            : "Cambiar a tema oscuro"
+          : "Cambiar tema"
+      }
       onClick={() => setTheme(esOscuro ? "light" : "dark")}
       className={cn(
         "flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",

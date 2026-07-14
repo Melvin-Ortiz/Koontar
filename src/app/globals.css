@@ -17,6 +17,7 @@
  */
 
 :root {
+  color-scheme: light;
   /* Superficies y texto */
   --background: oklch(0.972 0.005 250);
   --foreground: oklch(0.24 0.035 262);
@@ -93,6 +94,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   /* Navy balanceado: profundo pero legible, nunca negro absoluto */
   --background: oklch(0.2 0.032 258);
   --foreground: oklch(0.94 0.01 252);
@@ -274,6 +276,18 @@
   *::-webkit-scrollbar-thumb {
     background-color: color-mix(in oklch, var(--foreground) 16%, transparent);
     border-radius: 9999px;
+  }
+
+  /* Desplegables nativos legibles en modo claro y oscuro */
+  select option {
+    background-color: var(--card);
+    color: var(--foreground);
+    font-weight: 500;
+  }
+  
+  .dark select option {
+    background-color: var(--popover);
+    color: var(--foreground);
   }
 }
 

@@ -1,59 +1,216 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Check,
   ChevronDown,
   FileText,
   Paperclip,
+  RefreshCw,
   Save,
   Scale,
   Tag,
   UploadCloud,
+  Wallet,
+  ArrowDownRight,
+  ArrowUpLeft,
+  CreditCard,
+  Sliders,
+  Utensils,
+  Home,
+  Car,
+  Zap,
+  HeartPulse,
+  GraduationCap,
+  Tv,
+  Sparkles,
+  ShoppingBag,
+  DollarSign,
+  Coins,
+  Calendar,
 } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Input, Field } from "@/components/ui/input";
-import { Select, Textarea } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
-/**
- * "Agregar movimiento" — formulario completo calibrado contra el prototipo:
- * Información principal (tipo, monto+moneda, cuenta, categoría+subcategoría,
- * fecha, efecto contable), etiquetas/notas/adjunto, y Opciones avanzadas
- * plegables (recurrencia, hasta, conciliado). Los 5 tipos de movimiento del
- * esquema (5.1.2) son de primera clase desde el primer campo.
- */
+/* ─── Constantes y Configuración de Negocio ───────────────── */
 
 const TIPOS = [
-  { valor: "gasto", etiqueta: "Gasto", punto: "bg-negative" },
-  { valor: "ingreso", etiqueta: "Ingreso", punto: "bg-positive" },
-  { valor: "transferencia_interna", etiqueta: "Transferencia interna", punto: "bg-primary" },
-  { valor: "pago_deuda", etiqueta: "Pago de deuda", punto: "bg-[var(--chart-3)]" },
-  { valor: "ajuste", etiqueta: "Ajuste de conciliación", punto: "bg-[var(--chart-8)]" },
+  {
+    valor: "gasto",
+    etiqueta: "Gasto",
+    iconColor: "text-red-500 dark:text-red-400",
+    borderColor: "border-red-500/30 dark:border-red-500/20 focus-within:border-red-500 focus-within:ring-red-500/10",
+    textColor: "text-red-600 dark:text-red-400",
+    bgColor: "bg-red-500/5 dark:bg-red-500/10",
+    icon: ArrowDownRight,
+    descripcion: "Registra una salida de dinero de tus cuentas",
+  },
+  {
+    valor: "ingreso",
+    etiqueta: "Ingreso",
+    iconColor: "text-emerald-500 dark:text-emerald-400",
+    borderColor: "border-emerald-500/30 dark:border-emerald-500/20 focus-within:border-emerald-500 focus-within:ring-emerald-500/10",
+    textColor: "text-emerald-600 dark:text-emerald-400",
+    bgColor: "bg-emerald-500/5 dark:bg-emerald-500/10",
+    icon: ArrowUpLeft,
+    descripcion: "Registra una entrada de dinero a tus cuentas",
+  },
+  {
+    valor: "transferencia_interna",
+    etiqueta: "Transferencia interna",
+    iconColor: "text-blue-500 dark:text-blue-400",
+    borderColor: "border-blue-500/30 dark:border-blue-500/20 focus-within:border-blue-500 focus-within:ring-blue-500/10",
+    textColor: "text-blue-600 dark:text-blue-400",
+    bgColor: "bg-blue-500/5 dark:bg-blue-500/10",
+    icon: RefreshCw,
+    descripcion: "Mueve dinero entre tus propias cuentas",
+  },
+  {
+    valor: "pago_deuda",
+    etiqueta: "Pago de deuda",
+    iconColor: "text-amber-500 dark:text-amber-400",
+    borderColor: "border-amber-500/30 dark:border-amber-500/20 focus-within:border-amber-500 focus-within:ring-amber-500/10",
+    textColor: "text-amber-600 dark:text-amber-400",
+    bgColor: "bg-amber-500/5 dark:bg-amber-500/10",
+    icon: CreditCard,
+    descripcion: "Abona o liquida el saldo de tus deudas",
+  },
+  {
+    valor: "ajuste",
+    etiqueta: "Ajuste de conciliación",
+    iconColor: "text-slate-500 dark:text-slate-400",
+    borderColor: "border-slate-500/30 dark:border-slate-500/20 focus-within:border-slate-500 focus-within:ring-slate-500/10",
+    textColor: "text-slate-600 dark:text-slate-400",
+    bgColor: "bg-slate-500/5 dark:bg-slate-500/10",
+    icon: Sliders,
+    descripcion: "Corrige saldos para conciliación",
+  },
+] as const;
+
+const MONEDAS = [
+  { valor: "DOP", simbolo: "RD$", nombre: "DOP" },
+  { valor: "USD", simbolo: "US$", nombre: "USD" },
+  { valor: "EUR", simbolo: "€", nombre: "EUR" },
 ] as const;
 
 const CUENTAS = [
-  "Efectivo",
-  "Popular Nómina",
-  "Ahorros — Banreservas",
-  "Wise (USD)",
-  "Visa Clásica Popular",
-  "Mastercard Oro",
+  { valor: "efectivo", etiqueta: "Efectivo", tipo: "efectivo" },
+  { valor: "popular_nomina", etiqueta: "Popular Nómina", tipo: "banco" },
+  { valor: "banreservas", etiqueta: "Ahorros — Banreservas", tipo: "banco" },
+  { valor: "wise_usd", etiqueta: "Wise (USD)", tipo: "banco" },
+  { valor: "visa_popular", etiqueta: "Visa Clásica Popular", tipo: "tarjeta" },
+  { valor: "mc_oro", etiqueta: "Mastercard Oro", tipo: "tarjeta" },
 ];
 
 const CATEGORIAS = [
-  "Comida y bebidas",
-  "Vivienda",
-  "Transporte",
-  "Servicios",
-  "Salud",
-  "Educación",
-  "Entretenimiento",
-  "Estilo de vida",
-  "Compras",
-  "Otros",
+  { valor: "comida", etiqueta: "Comida y bebidas", icon: Utensils, colorClass: "text-orange-500 dark:text-orange-400" },
+  { valor: "vivienda", etiqueta: "Vivienda", icon: Home, colorClass: "text-cyan-500 dark:text-cyan-400" },
+  { valor: "transporte", etiqueta: "Transporte", icon: Car, colorClass: "text-blue-500 dark:text-blue-400" },
+  { valor: "servicios", etiqueta: "Servicios", icon: Zap, colorClass: "text-yellow-500 dark:text-yellow-400" },
+  { valor: "salud", etiqueta: "Salud", icon: HeartPulse, colorClass: "text-red-500 dark:text-red-400" },
+  { valor: "educacion", etiqueta: "Educación", icon: GraduationCap, colorClass: "text-indigo-500 dark:text-indigo-400" },
+  { valor: "entretenimiento", etiqueta: "Entretenimiento", icon: Tv, colorClass: "text-purple-500 dark:text-purple-400" },
+  { valor: "estilo_vida", etiqueta: "Estilo de vida", icon: Sparkles, colorClass: "text-pink-500 dark:text-pink-400" },
+  { valor: "compras", etiqueta: "Compras", icon: ShoppingBag, colorClass: "text-emerald-500 dark:text-emerald-400" },
+  { valor: "otros", etiqueta: "Otros", icon: DollarSign, colorClass: "text-slate-500 dark:text-slate-400" },
 ];
+
+const SUBCATEGORIAS: Record<string, string[]> = {
+  comida: ["Supermercado", "Restaurantes", "Delivery", "Cafetería"],
+  vivienda: ["Alquiler", "Hipoteca", "Servicios", "Mantenimiento"],
+  transporte: ["Gasolina", "Transporte público", "Uber/Taxi", "Parking"],
+  servicios: ["Electricidad", "Agua", "Internet", "Teléfono"],
+  salud: ["Médico", "Farmacia", "Seguro", "Gimnasio"],
+  educacion: ["Matrícula", "Materiales", "Cursos en línea"],
+  entretenimiento: ["Streaming", "Cine", "Eventos", "Juegos"],
+  estilo_vida: ["Ropa", "Cosméticos", "Cuidado personal"],
+  compras: ["Electrónicos", "Hogar", "Regalos"],
+  otros: [],
+};
+
+/* ─── Sub-componentes Visuales Refinados ──────────────────── */
+
+function FL({
+  children,
+  req,
+}: {
+  children: React.ReactNode;
+  req?: boolean;
+}) {
+  return (
+    <span className="text-xs font-bold tracking-wide uppercase text-muted-foreground/80 dark:text-muted-foreground/90">
+      {children}
+      {req && (
+        <span className="text-negative ml-0.5" aria-hidden>
+          *
+        </span>
+      )}
+    </span>
+  );
+}
+
+interface NativeSelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
+  leading?: React.ReactNode;
+  compact?: boolean;
+  borderAndRingClass?: string;
+  selectBgClass?: string;
+  selectTextClass?: string;
+}
+
+function NativeSelect({
+  leading,
+  compact,
+  borderAndRingClass,
+  selectBgClass,
+  selectTextClass,
+  children,
+  className,
+  ...props
+}: NativeSelectProps) {
+  return (
+    <div className={cn("relative group", className)}>
+      {leading && (
+        <span className="pointer-events-none absolute left-3.5 top-1/2 flex -translate-y-1/2 items-center transition-colors group-focus-within:text-primary">
+          {leading}
+        </span>
+      )}
+      <select
+        className={cn(
+          "h-11 w-full appearance-none rounded-xl border text-sm font-bold shadow-xs transition-all",
+          borderAndRingClass || "border-input/80 focus:border-primary focus:ring-4 focus:ring-primary/10",
+          selectBgClass || "bg-card/60 dark:bg-card/40 hover:bg-card/85 dark:hover:bg-card/60",
+          selectTextClass || "text-foreground",
+          "focus-visible:outline-none",
+          leading ? "pl-10" : "pl-4",
+          compact ? "pr-8" : "pr-10",
+          "disabled:cursor-not-allowed disabled:opacity-50",
+        )}
+        {...props}
+      >
+        {children}
+      </select>
+      <ChevronDown
+        className={cn(
+          "pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 text-muted-foreground/80 transition-transform group-focus-within:rotate-180",
+          compact ? "right-2.5" : "right-3.5",
+        )}
+      />
+    </div>
+  );
+}
+
+function MonedaPrefix({ simbolo }: { simbolo: string }) {
+  return (
+    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-extrabold text-muted-foreground/70 dark:text-muted-foreground/80">
+      {simbolo}
+    </span>
+  );
+}
+
+/* ─── Componente principal ────────────────────────────────── */
 
 export function RegistrarSheet({
   open,
@@ -64,13 +221,41 @@ export function RegistrarSheet({
 }) {
   const [tipo, setTipo] = useState<string>("gasto");
   const [monto, setMonto] = useState("");
+  const [moneda, setMoneda] = useState<string>("DOP");
+  const [cuenta, setCuenta] = useState("efectivo");
+  const [categoria, setCategoria] = useState("comida");
+  const [subcategoria, setSubcategoria] = useState("");
   const [avanzadasAbiertas, setAvanzadasAbiertas] = useState(false);
   const [conciliado, setConciliado] = useState(false);
 
+  const [hoy, setHoy] = useState("");
+  useEffect(() => {
+    setHoy(new Date().toISOString().split("T")[0]);
+  }, []);
+
   const tipoActual = TIPOS.find((t) => t.valor === tipo) ?? TIPOS[0];
+  const monedaActual = MONEDAS.find((m) => m.valor === moneda) ?? MONEDAS[0];
+  const subcats = SUBCATEGORIAS[categoria] ?? [];
+
+  // Mapear icono dinámico para la cuenta seleccionada
+  const cuentaActual = CUENTAS.find((c) => c.valor === cuenta) ?? CUENTAS[0];
+  const renderCuentaIcon = () => {
+    switch (cuentaActual.tipo) {
+      case "tarjeta":
+        return <CreditCard className="size-4 text-purple-500 dark:text-purple-400" />;
+      case "efectivo":
+        return <Coins className="size-4 text-emerald-500 dark:text-emerald-400" />;
+      default:
+        return <Wallet className="size-4 text-blue-500 dark:text-blue-400" />;
+    }
+  };
+
+  // Mapear icono y color dinámico para la categoría seleccionada
+  const categoriaActual = CATEGORIAS.find((c) => c.valor === categoria) ?? CATEGORIAS[0];
+  const CategoriaIcon = categoriaActual.icon;
+  const TipoIcon = tipoActual.icon;
 
   function guardar() {
-    // Fase 4: sin persistencia; Fase 5 lo conecta a Supabase + Dinero.js.
     onOpenChange(false);
   }
 
@@ -81,174 +266,310 @@ export function RegistrarSheet({
         description="Registra tus ingresos, gastos o transferencias"
         size="lg"
       >
-        <div className="space-y-4">
-          {/* ── Información principal ── */}
-          <section className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
-            <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-primary">
-              <FileText className="size-4" />
+        <div className="space-y-4 pb-2">
+          {/* ══ SECCIÓN 1: Información principal ══════════════════ */}
+          <section className="rounded-2xl border border-border/80 bg-card/40 dark:bg-card/20 p-4 shadow-xs backdrop-blur-md space-y-4">
+            <h3 className="flex items-center gap-2 text-xs font-extrabold tracking-wider uppercase text-primary/95">
+              <FileText className="size-4 shrink-0" />
               Información principal
             </h3>
 
             <div className="space-y-3.5">
-              <Field label="Tipo de movimiento">
-                <Select
+              {/* Tipo de movimiento (ComboBox premium con colores vivos) */}
+              <div className="flex flex-col gap-1.5">
+                <FL req>Tipo de movimiento</FL>
+                <NativeSelect
                   value={tipo}
                   onChange={(e) => setTipo(e.target.value)}
-                  leading={<span className={cn("size-2.5 rounded-full", tipoActual.punto)} />}
+                  leading={<TipoIcon className={cn("size-4 transition-transform duration-200 scale-110", tipoActual.iconColor)} />}
+                  borderAndRingClass={tipoActual.borderColor}
+                  selectBgClass={tipoActual.bgColor}
+                  selectTextClass={tipoActual.textColor}
                 >
                   {TIPOS.map((t) => (
-                    <option key={t.valor} value={t.valor}>
+                    <option key={t.valor} value={t.valor} className="text-foreground bg-card font-semibold">
                       {t.etiqueta}
                     </option>
                   ))}
-                </Select>
-                <span className="text-xs text-muted-foreground">
-                  Define cómo afecta este movimiento a tu patrimonio
-                </span>
-              </Field>
+                </NativeSelect>
+                <p className="text-[11px] font-semibold text-muted-foreground/80 pl-1 italic">
+                  {tipoActual.descripcion}
+                </p>
+              </div>
 
+              {/* Monto + Moneda */}
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Monto">
-                  <div className="relative">
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-muted-foreground">
-                      RD$
-                    </span>
+                {/* Monto */}
+                <div className="flex flex-col gap-1.5">
+                  <FL req>Monto</FL>
+                  <div className="relative group">
+                    <MonedaPrefix simbolo={monedaActual.simbolo} />
                     <Input
                       inputMode="decimal"
                       placeholder="0.00"
                       value={monto}
-                      onChange={(e) => setMonto(e.target.value.replace(/[^0-9.]/g, ""))}
-                      className="tabular pl-12 font-semibold"
+                      onChange={(e) =>
+                        setMonto(e.target.value.replace(/[^0-9.]/g, ""))
+                      }
+                      className={cn(
+                        "h-11 tabular font-extrabold text-base bg-card/60 dark:bg-card/40 border-input/80",
+                        "hover:bg-card/85 dark:hover:bg-card/60",
+                        "focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/10 focus-visible:outline-none focus-visible:ring-offset-0",
+                        monedaActual.simbolo === "€" ? "pl-8" : "pl-12",
+                      )}
                     />
                   </div>
-                </Field>
-                <Field label="Moneda">
-                  <Select defaultValue="DOP" leading={<span className="text-sm">🇩🇴</span>}>
-                    <option value="DOP">RD$ (Dominicano)</option>
-                    <option value="USD">US$ (Dólar)</option>
-                    <option value="EUR">€ (Euro)</option>
-                  </Select>
-                </Field>
-              </div>
+                </div>
 
-              <Field label="Cuenta o tarjeta">
-                <Select defaultValue="Efectivo">
-                  {CUENTAS.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </Select>
-              </Field>
-
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Categoría">
-                  <Select defaultValue="Comida y bebidas">
-                    {CATEGORIAS.map((c) => (
-                      <option key={c}>{c}</option>
+                {/* Moneda */}
+                <div className="flex flex-col gap-1.5">
+                  <FL req>Moneda</FL>
+                  <NativeSelect
+                    value={moneda}
+                    onChange={(e) => setMoneda(e.target.value)}
+                    compact
+                  >
+                    {MONEDAS.map((m) => (
+                      <option key={m.valor} value={m.valor}>
+                        {m.simbolo} ({m.nombre})
+                      </option>
                     ))}
-                  </Select>
-                </Field>
-                <Field label="Subcategoría">
-                  <Select defaultValue="">
+                  </NativeSelect>
+                </div>
+              </div>
+
+              {/* Cuenta */}
+              <div className="flex flex-col gap-1.5">
+                <FL req>Cuenta</FL>
+                <NativeSelect
+                  value={cuenta}
+                  onChange={(e) => setCuenta(e.target.value)}
+                  leading={renderCuentaIcon()}
+                >
+                  {CUENTAS.map((c) => (
+                    <option key={c.valor} value={c.valor}>
+                      {c.etiqueta}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </div>
+
+              {/* Categoría y Subcategoría (Alineados en una sola columna para evitar cortes de texto) */}
+              <div className="flex flex-col gap-3.5">
+                {/* Categoría */}
+                <div className="flex flex-col gap-1.5">
+                  <FL req>Categoría</FL>
+                  <NativeSelect
+                    value={categoria}
+                    onChange={(e) => {
+                      setCategoria(e.target.value);
+                      setSubcategoria(""); // Resetear subcategoría
+                    }}
+                    leading={<CategoriaIcon className={cn("size-4", categoriaActual.colorClass)} />}
+                  >
+                    {CATEGORIAS.map((c) => (
+                      <option key={c.valor} value={c.valor}>
+                        {c.etiqueta}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </div>
+
+                {/* Subcategoría */}
+                <div className="flex flex-col gap-1.5">
+                  <FL>Subcategoría</FL>
+                  <NativeSelect
+                    value={subcategoria}
+                    onChange={(e) => setSubcategoria(e.target.value)}
+                  >
                     <option value="">(ninguna)</option>
-                    <option>Supermercado</option>
-                    <option>Restaurantes</option>
-                    <option>Delivery</option>
-                  </Select>
-                </Field>
+                    {subcats.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </div>
               </div>
 
+              {/* Fecha + Efecto contable */}
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Fecha">
-                  <Input type="date" defaultValue="2026-07-13" />
-                </Field>
-                <Field label="Efecto contable" hint="Define qué columna afecta en el libro">
-                  <Select defaultValue="normal" leading={<Scale className="text-muted-foreground" />}>
-                    <option value="normal">Normal (Débito/Crédito)</option>
-                    <option value="ajuste_pos">Ajuste positivo</option>
-                    <option value="ajuste_neg">Ajuste negativo</option>
-                  </Select>
-                </Field>
+                <div className="flex flex-col gap-1.5">
+                  <FL req>Fecha</FL>
+                  <div className="relative group">
+                    <Calendar className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                    <Input
+                      type="date"
+                      value={hoy}
+                      onChange={(e) => setHoy(e.target.value)}
+                      suppressHydrationWarning
+                      className={cn(
+                        "h-11 pl-10 font-semibold bg-card/60 dark:bg-card/40 border-input/80",
+                        "hover:bg-card/85 dark:hover:bg-card/60",
+                        "focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/10 focus-visible:outline-none focus-visible:ring-offset-0",
+                      )}
+                    />
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <FL>Efecto contable</FL>
+                  <NativeSelect
+                    defaultValue="normal"
+                    compact
+                    leading={<Scale className="size-4 text-blue-500 dark:text-blue-400" />}
+                  >
+                    <option value="normal">Normal (D/C)</option>
+                    <option value="ajuste_pos">Ajuste +</option>
+                    <option value="ajuste_neg">Ajuste −</option>
+                  </NativeSelect>
+                  <p className="text-[10px] font-medium leading-tight text-muted-foreground/80 pl-1">
+                    Define qué columna afecta en el libro
+                  </p>
+                </div>
               </div>
             </div>
           </section>
 
-          {/* ── Detalles ── */}
-          <section className="space-y-3.5 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
-            <Field label="Etiquetas (Tags)" hint="Separa con comas para filtrar después">
-              <div className="relative">
-                <Tag className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input placeholder="Ej: oficina, recurrente, urgente" className="pl-9" />
+          {/* ══ SECCIÓN 2: Detalles (Etiquetas, notas, adjunto) ════ */}
+          <section className="rounded-2xl border border-border/80 bg-card/40 dark:bg-card/20 p-4 shadow-xs backdrop-blur-md space-y-4">
+            <h3 className="flex items-center gap-2 text-xs font-extrabold tracking-wider uppercase text-primary/95">
+              <Tag className="size-4 shrink-0" />
+              Detalles adicionales
+            </h3>
+
+            <div className="space-y-3.5">
+              {/* Etiquetas */}
+              <div className="flex flex-col gap-1.5">
+                <FL>Etiquetas (Tags)</FL>
+                <div className="relative group">
+                  <Tag className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                  <Input
+                    placeholder="Ej: oficina, recurrente, urgente"
+                    className={cn(
+                      "h-11 pl-10 font-medium bg-card/60 dark:bg-card/40 border-input/80",
+                      "hover:bg-card/85 dark:hover:bg-card/60",
+                      "focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/10 focus-visible:outline-none focus-visible:ring-offset-0",
+                    )}
+                  />
+                </div>
+                <p className="text-[10px] font-medium text-muted-foreground/80 pl-1">
+                  Separa con comas para filtrar después
+                </p>
               </div>
-            </Field>
 
-            <Field label="Notas y detalles">
-              <Textarea placeholder="Ej: Pago mensual de servicios básicos..." />
-            </Field>
+              {/* Notas */}
+              <div className="flex flex-col gap-1.5">
+                <FL>Notas y detalles</FL>
+                <Textarea
+                  placeholder="Ej: Pago mensual de servicios básicos..."
+                  className={cn(
+                    "min-h-[76px] font-medium bg-card/60 dark:bg-card/40 border-input/80 rounded-xl",
+                    "hover:bg-card/85 dark:hover:bg-card/60",
+                    "focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/10 focus-visible:outline-none focus-visible:ring-offset-0",
+                  )}
+                />
+              </div>
 
-            <div className="space-y-1.5">
-              <p className="flex items-center gap-1.5 text-sm font-semibold">
-                <Paperclip className="size-4 text-muted-foreground" />
-                Archivo adjunto (recibo/póliza)
-              </p>
-              <button
-                type="button"
-                className="flex w-full flex-col items-center gap-1 rounded-xl border border-dashed border-input bg-muted/30 px-4 py-5 text-center transition-colors hover:border-primary/50 hover:bg-primary-subtle/40"
-              >
-                <UploadCloud className="size-6 text-primary" />
-                <span className="text-[13px] font-semibold text-primary">
-                  Arrastra tu archivo o haz clic para buscar
+              {/* Archivo adjunto */}
+              <div className="space-y-2">
+                <span className="text-xs font-bold tracking-wide uppercase text-muted-foreground/80">
+                  Archivo adjunto (recibo/póliza)
                 </span>
-                <span className="text-xs text-muted-foreground">PDF, JPG, PNG (máx. 5MB)</span>
-              </button>
+                <button
+                  type="button"
+                  className={cn(
+                    "flex w-full flex-col items-center gap-1.5 rounded-xl border border-dashed border-input/80 bg-card/30 dark:bg-card/10 px-4 py-4.5 text-center transition-all",
+                    "hover:border-primary/50 hover:bg-primary-subtle/30 dark:hover:bg-primary/5",
+                    "focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20",
+                  )}
+                >
+                  <UploadCloud className="size-6.5 text-primary" />
+                  <span className="text-[13px] font-bold text-primary">
+                    Arrastra tu archivo o haz clic para buscar
+                  </span>
+                  <span className="text-[11px] font-semibold text-muted-foreground/75">
+                    PDF, JPG, PNG (máx. 5MB)
+                  </span>
+                </button>
+              </div>
             </div>
           </section>
 
-          {/* ── Opciones avanzadas ── */}
-          <section className="rounded-2xl border border-border bg-card shadow-xs">
+          {/* ══ SECCIÓN 3: Opciones avanzadas (colapsable) ════════ */}
+          <section className="overflow-hidden rounded-2xl border border-border/80 bg-card/40 dark:bg-card/20 shadow-xs backdrop-blur-md">
             <button
               type="button"
               onClick={() => setAvanzadasAbiertas((a) => !a)}
-              className="flex w-full items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
+              className="flex w-full items-center justify-center gap-2 px-4 py-3 text-xs font-extrabold tracking-wider uppercase text-muted-foreground transition-all hover:text-foreground active:bg-muted/10"
             >
               Opciones avanzadas
               <ChevronDown
-                className={cn("size-4 transition-transform", avanzadasAbiertas && "rotate-180")}
+                className={cn(
+                  "size-4 transition-transform duration-300",
+                  avanzadasAbiertas && "rotate-180",
+                )}
               />
             </button>
 
             {avanzadasAbiertas && (
-              <div className="space-y-3.5 border-t border-border p-4 sm:p-5">
+              <div className="space-y-4 border-t border-border/80 px-4 pb-4 pt-3.5">
+                {/* Recurrencia + Hasta */}
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label="Recurrencia">
-                    <Select defaultValue="una">
+                  <div className="flex flex-col gap-1.5">
+                    <FL>Recurrencia</FL>
+                    <NativeSelect
+                      defaultValue="una"
+                      compact
+                      leading={<RefreshCw className="size-4 text-blue-500 dark:text-blue-400" />}
+                    >
                       <option value="una">Una sola vez</option>
                       <option value="semanal">Semanal</option>
                       <option value="quincenal">Quincenal</option>
                       <option value="mensual">Mensual</option>
-                    </Select>
-                  </Field>
-                  <Field label="Hasta" hint="Si es recurrente, ¿hasta cuándo?">
-                    <Input type="date" />
-                  </Field>
+                    </NativeSelect>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <FL>Hasta</FL>
+                    <div className="relative group">
+                      <Calendar className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors" />
+                      <Input
+                        type="date"
+                        suppressHydrationWarning
+                        className={cn(
+                          "h-11 pl-10 font-semibold bg-card/60 dark:bg-card/40 border-input/80",
+                          "hover:bg-card/85 dark:hover:bg-card/60",
+                          "focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/10 focus-visible:outline-none focus-visible:ring-offset-0",
+                        )}
+                      />
+                    </div>
+                    <p className="text-[10px] font-medium leading-tight text-muted-foreground/80 pl-1">
+                      Si es recurrente, ¿hasta cuándo?
+                    </p>
+                  </div>
                 </div>
 
+                {/* Conciliado con banco */}
                 <button
                   type="button"
                   onClick={() => setConciliado((c) => !c)}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-1 py-1 text-left"
+                  className="flex w-full items-center gap-3 rounded-xl border border-border/60 bg-card/30 dark:bg-card/10 px-3.5 py-2.5 text-left transition-all hover:bg-card/60 hover:border-border"
                 >
                   <span
                     className={cn(
-                      "flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors",
+                      "flex size-5 shrink-0 items-center justify-center rounded-md border transition-all",
                       conciliado
-                        ? "border-primary bg-primary text-primary-foreground"
+                        ? "border-primary bg-primary text-primary-foreground scale-105"
                         : "border-input bg-card",
                     )}
                   >
-                    {conciliado && <Check className="size-3.5" strokeWidth={3} />}
+                    {conciliado && (
+                      <Check className="size-3.5 text-primary-foreground" strokeWidth={3} />
+                    )}
                   </span>
-                  <span className="text-sm font-semibold">Conciliado con banco</span>
-                  <span className="rounded-md bg-primary-subtle px-1.5 py-0.5 text-[11px] font-bold text-primary">
+                  <span className="text-xs font-bold tracking-wide uppercase text-foreground/90">
+                    Conciliado con banco
+                  </span>
+                  <span className="ml-auto rounded-full bg-primary/10 px-2 py-0.5 text-[9px] font-extrabold tracking-wider uppercase text-primary">
                     Opcional
                   </span>
                 </button>
@@ -256,14 +577,22 @@ export function RegistrarSheet({
             )}
           </section>
 
-          {/* ── Acciones ── */}
-          <div className="grid grid-cols-2 gap-3 pb-1">
-            <Button variant="outline" size="lg" onClick={() => onOpenChange(false)}>
+          {/* ══ ACCIONES ══════════════════════════════════════════ */}
+          <div className="grid grid-cols-[2fr_3fr] gap-3 pb-1 pt-2">
+            <Button
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              className="h-12 whitespace-nowrap px-4 text-xs font-extrabold tracking-wider uppercase rounded-xl border-border/80 hover:bg-muted/30"
+            >
               Cancelar
             </Button>
-            <Button size="lg" disabled={!monto || Number(monto) <= 0} onClick={guardar}>
-              <Save className="size-4" />
-              Guardar
+            <Button
+              disabled={!monto || Number(monto) <= 0}
+              onClick={guardar}
+              className="h-12 gap-2 whitespace-nowrap px-4 text-xs font-extrabold tracking-wider uppercase rounded-xl shadow-md hover:shadow-lg transition-all"
+            >
+              <Save className="size-4 shrink-0" />
+              Guardar movimiento
             </Button>
           </div>
         </div>
