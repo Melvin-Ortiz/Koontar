@@ -1,0 +1,167 @@
+# Pendientes antes de lanzar
+
+Lista viva de todo lo que queda pendiente antes de que usuarios reales usen
+Koontar. Se actualiza cada vez que aparece algo nuevo durante el desarrollo —
+no es un plan de fases, es un checklist de "no lanzar sin esto" (o "sin
+decidir conscientemente que no hace falta").
+
+---
+
+## Correo transaccional (bloqueante para producción)
+
+**Estado actual:** el mailer por defecto de Supabase (`noreply@mail.app.supabase.io`)
+está enviando los correos de confirmación. Es **solo para desarrollo/pruebas**
+— Supabase lo documenta así explícitamente, con un límite de tasa muy bajo
+(pocos correos por hora). Con más de un puñado de registros reales por hora,
+empezará a fallar silenciosamente.
+
+**Encontrado en esta sesión:** el enlace de confirmación por defecto (formato
+PKCE, `?code=...`) además expiró antes de poder usarse en al menos un intento
+-- muy probablemente porque el escáner de seguridad de Gmail pre-visita los
+enlaces de correos entrantes y consume tokens de un solo uso antes de que el
+usuario haga clic. Esto es un problema conocido de los flujos de confirmación
+por link, no un bug de Koontar, pero afecta a cualquier usuario real que use
+Gmail/Outlook.
+
+**Qué hace falta:**
+1. Dominio propio (ej. `koontar.com`) -- **no puede ser un Gmail** (`info.koontar@gmail.com`
+   no funcionará como remitente: Gmail rechaza que terceros envíen "en su
+   nombre" por SPF/DKIM/DMARC, es anti-suplantación, no una limitación de
+   Supabase).
+2. Cuenta en un proveedor de correo transaccional -- **Resend** ya fue la
+   decisión tomada (14 jul 2026). Alternativas si cambia: Postmark, AWS SES,
+   Mailgun.
+3. Verificar el dominio contra Resend (registros DNS: SPF, DKIM).
+4. Conectar Resend como SMTP personalizado en Supabase: Authentication →
+   Emails → SMTP Settings.
+5. **Recién con SMTP propio configurado, Supabase desbloquea editar el
+   cuerpo/HTML de las plantillas** (antes de eso, el editor de plantillas del
+   dashboard está bloqueado -- confirmado en esta sesión, no es un permiso,
+   es una restricción del producto). Con el editor desbloqueado:
+   - Cambiar el link de confirmación de `{{ .ConfirmationURL }}` (PKCE) a
+     `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`
+     -- este formato no depende de una cookie de navegador y es más
+     resistente a escáneres de correo que pre-visitan links.
+   - Aplicar el diseño de marca (borrador ya escrito, ver abajo).
+
+**Plantilla "Confirm signup" ya redactada, lista para pegar cuando haya SMTP:**
+
+```html
+<!DOCTYPE html>
+<html>
+  <body style="margin:0; padding:0; background-color:#F4F6FB; font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#F4F6FB; padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:420px; background-color:#FFFFFF; border-radius:16px; overflow:hidden;">
+            <tr>
+              <td style="padding:32px 32px 8px 32px; text-align:center;">
+                <span style="font-size:22px; font-weight:800; color:#0F1E3D; letter-spacing:-0.3px;">Koontar</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:8px 32px 0 32px; text-align:center;">
+                <h1 style="margin:0; font-size:20px; font-weight:700; color:#0F1E3D;">Confirma tu correo</h1>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:12px 32px 24px 32px; text-align:center;">
+                <p style="margin:0; font-size:14px; line-height:1.6; color:#5B6479;">
+                  Falta un paso para activar tu cuenta y empezar a controlar tus finanzas.
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:0 32px 32px 32px; text-align:center;">
+                <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email"
+                   style="display:inline-block; background-color:#2554EB; color:#FFFFFF; font-size:15px; font-weight:700; text-decoration:none; padding:13px 32px; border-radius:999px;">
+                  Confirmar correo
+                </a>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:0 32px 32px 32px; text-align:center;">
+                <p style="margin:0; font-size:12px; line-height:1.6; color:#9AA2B4;">
+                  Si el botón no funciona, copia y pega este enlace en tu navegador:<br />
+                  <span style="color:#2554EB; word-break:break-all;">{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email</span>
+                </p>
+              </td>
+            </tr>
+          </table>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:420px;">
+            <tr>
+              <td style="padding:20px 32px; text-align:center;">
+                <p style="margin:0; font-size:11px; color:#9AA2B4;">
+                  Si no creaste esta cuenta, puedes ignorar este correo.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
+```
+
+Colores en hex (no OKLCH) a propósito: los clientes de correo no soportan de
+forma confiable `oklch()`/CSS moderno. `#2554EB`/`#0F1E3D` aproximan el azul
+de acción y el navy del sistema de diseño de la app.
+
+**Mismo cambio de plantilla aplica a:** Magic Link, Reset password, Change
+email address -- todas usan por defecto el mismo formato PKCE/`ConfirmationURL`
+y se benefician del mismo cambio a `token_hash`.
+
+---
+
+## Seguridad / credenciales
+
+- **`service_role` key**: deliberadamente no se guardó en ningún archivo
+  durante Fase 5 (ver `DESIGN-fase5.md`, sección de riesgos). Si una tarea
+  futura necesita saltarse RLS (ej. una Edge Function admin), evaluarlo
+  explícitamente en ese momento -- no reintroducirla "por si acaso".
+- **`DATABASE_URL` en `.env.local`**: contiene la contraseña de Postgres en
+  texto plano. El archivo está gitignorado (verificado), pero antes de
+  producción vale la pena confirmar que esa contraseña nunca se compartió por
+  un canal no seguro (chat, captura de pantalla, etc.) y rotarla si hay duda.
+
+---
+
+## Motor financiero
+
+- **Tests Vitest de fórmulas** (regla del proyecto en `CLAUDE.md`: "Toda
+  fórmula financiera lleva test en Vitest con los ejemplos numéricos del
+  documento como fixture"): Vitest todavía no está instalado. Ninguna fórmula
+  de amortización, KPI o meta tiene test todavía -- pendiente antes de confiar
+  en esos cálculos con datos reales.
+- **Motor de KPIs / score de salud financiera**: hoy el dashboard sigue
+  mostrando el score (82, "Excelente") desde `demo-data.ts`, no calculado.
+  Pendiente de una tarea propia (fuera del alcance de Fase 5, ver
+  `DESIGN-fase5.md`).
+
+---
+
+## Fase 5 -- resto del trabajo (ver `DESIGN-fase5.md`)
+
+- [x] Entorno (Supabase remoto, `.env.local` real)
+- [x] Borde de dinero (`src/lib/money.ts`, Dinero.js)
+- [x] Auth real (`/login`, `/registro`, `/auth/confirm`, logout, middleware)
+- [ ] Registrar-movimiento como Server Action (escritura real a `movimientos`)
+- [ ] Dashboard + Transacciones leyendo datos reales del espacio autenticado
+      (hoy siguen mostrando `demo-data.ts` incluso con sesión iniciada)
+- [ ] Resto de pantallas (Presupuesto, Metas, Deudas, Patrimonio, etc.) migradas
+      de mocks a queries reales, misma receta que la rebanada vertical
+
+---
+
+## Notas de sesión (14 jul 2026)
+
+- Docker/WSL quedó a medias en la máquina de desarrollo (kernel instalado,
+  sin distro, Docker sin poder arrancar sin reiniciar Windows). Se optó por
+  trabajar contra Supabase remoto en vez de local -- documentado como decisión
+  consciente, no como pendiente technical debt.
+- `middleware.ts` en Next.js 16.2.10 debe llamarse `proxy.ts` (convención
+  renombrada) y vivir en `src/` (no en la raíz) porque el proyecto usa
+  directorio `src/`. Causa un fallo silencioso (parece compilar bien, pero el
+  archivo nunca se ejecuta) si se coloca mal -- ya corregido, dejar esta nota
+  para no repetir el error si se crea otro archivo de convención especial.
