@@ -22,10 +22,13 @@ import {
   Scale,
   TrendingUp,
   LineChart,
+  LogOut,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { espacio } from "@/lib/demo-data";
+import { signOutAction } from "./actions";
 
 /**
  * "Más" — hub de navegación y configuración del prototipo: perfil, accesos de
@@ -120,6 +123,16 @@ export default function MasPage() {
         <Card className="p-0">
           <FilaConfig icono={Headphones} color="chart-5" titulo="Centro de ayuda" detalle="Preguntas frecuentes y soporte" />
         </Card>
+      </Seccion>
+
+      {/* Cuenta */}
+      <Seccion titulo="Cuenta">
+        <form action={signOutAction}>
+          <Button type="submit" variant="outline" className="w-full justify-center gap-2 text-negative">
+            <LogOut className="size-4" />
+            Cerrar sesión
+          </Button>
+        </form>
       </Seccion>
 
       <p className="pb-2 text-center text-[11px] text-muted-foreground">
