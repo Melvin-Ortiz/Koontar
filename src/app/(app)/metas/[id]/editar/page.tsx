@@ -12,7 +12,7 @@ export default function EditarMetaPage({ params }: { params: Promise<{ id: strin
   if (!meta) return notFound();
 
   return (
-    <div className="pb-20">
+    <div className="pb-4">
       <MetaForm
         meta={meta}
         onGuardar={(data) => {

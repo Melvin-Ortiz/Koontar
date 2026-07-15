@@ -33,7 +33,7 @@ export default function MetaDetailPage({ params }: { params: Promise<{ id: strin
   const [sheetAbierto, setSheetAbierto] = useState(false);
 
   return (
-    <div className="space-y-4 pb-20">
+    <div className="space-y-4 pb-4">
       {/* Header (Top Nav) */}
       <div className="flex items-center justify-between">
         <button
@@ -101,14 +101,11 @@ export default function MetaDetailPage({ params }: { params: Promise<{ id: strin
               className="h-full w-full object-cover"
             />
           </div>
-          <div>
-            <h2 className="text-xl font-extrabold">{meta.nombre}</h2>
-            {meta.descripcion && (
-              <p className="mt-1 text-sm text-muted-foreground">
-                {meta.descripcion}
-              </p>
-            )}
-          </div>
+          {meta.descripcion && (
+            <p className="px-1 text-sm text-muted-foreground">
+              {meta.descripcion}
+            </p>
+          )}
         </div>
       ) : (
         <div className="flex items-center gap-4 py-2">
