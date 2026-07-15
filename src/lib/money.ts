@@ -16,6 +16,7 @@ import {
   dinero,
   toDecimal,
   add,
+  subtract,
   type Dinero,
   DOP,
   USD,
@@ -112,3 +113,14 @@ export function sumarMontos(montos: Dinero<number>[]): Dinero<number> {
   }
   return montos.reduce((acc, m) => add(acc, m));
 }
+
+/** Monto cero en una moneda — punto de partida seguro para acumular. */
+export function ceroMonto(codigo: CodigoMoneda): Dinero<number> {
+  return dinero({ amount: 0, currency: monedaDinero(codigo) });
+}
+
+/** a − b. Ambos deben ser de la misma moneda (Dinero.js lo exige). */
+export function restarMontos(a: Dinero<number>, b: Dinero<number>): Dinero<number> {
+  return subtract(a, b);
+}
+

@@ -157,10 +157,13 @@ y se benefician del mismo cambio a `token_hash`.
       vivo: ingreso + gasto insertados, CHECK OK, trigger de saldo dejó 54,150
       (55,000 − 850). Nota: `cuentas` usa `moneda_id` (FK), la moneda del
       movimiento se hereda de la cuenta.
-- [~] Capa de lectura (`src/lib/queries/*`) reemplazando `demo-data` — en curso:
-      `getEspacioId`, `getCategorias`, `getMovimientos`, `getCuentas` listos.
-      Falta componer la forma final que consumen las pantallas (nombres de
-      categoría/cuenta, ícono) + wiring en las páginas (difiere por rediseño).
+- [x] Capa de lectura (`src/lib/queries/*`): `getEspacioId`, `getCategorias`,
+      `getCuentas`, `getMovimientos`, `getResumenMes`, `getGastoPorCategoria`
+      — datos reales, dinero como string exacto, agregaciones con Dinero.js.
+      Verificadas en vivo. Simplificaciones documentadas en el resumen: (a)
+      asume moneda base DOP (multi-moneda con conversión = refinamiento, doc
+      5.8.2); (b) no incluye aún la porción de interés de `pago_deuda` como
+      gasto (doc 5.1.2) — solo `tipo='gasto'`.
 - [x] Server Action `crearCuenta` (el espacio nace sin cuentas; onboarding/
       pantalla de Cuentas crean la primera). Respeta el CHECK de bolsillo↔padre.
 - **Contrato de lectura de dinero:** PostgREST serializa `NUMERIC` como número
