@@ -158,11 +158,17 @@ y se benefician del mismo cambio a `token_hash`.
       (55,000 − 850). Nota: `cuentas` usa `moneda_id` (FK), la moneda del
       movimiento se hereda de la cuenta.
 - [~] Capa de lectura (`src/lib/queries/*`) reemplazando `demo-data` — en curso:
-      `getEspacioId`, `getCategorias`, `getMovimientos` listos. Falta
-      `getCuentas` y componer la forma que consumen las pantallas (join
-      categoría/cuenta) + wiring en las páginas (pendiente por rediseño en curso).
-- [ ] Server Action para crear cuentas (el espacio nace sin cuentas; onboarding
-      necesita crear la primera antes de que haya movimientos que mostrar).
+      `getEspacioId`, `getCategorias`, `getMovimientos`, `getCuentas` listos.
+      Falta componer la forma final que consumen las pantallas (nombres de
+      categoría/cuenta, ícono) + wiring en las páginas (difiere por rediseño).
+- [x] Server Action `crearCuenta` (el espacio nace sin cuentas; onboarding/
+      pantalla de Cuentas crean la primera). Respeta el CHECK de bolsillo↔padre.
+- **Contrato de lectura de dinero:** PostgREST serializa `NUMERIC` como número
+  JS (float) por defecto — prohibido para dinero. Los helpers castean las
+  columnas de dinero a texto en el `select` (`monto::text`, `saldo_actual::text`)
+  para que lleguen como string exacto a `money.ts`. Verificado en vivo. A futuro,
+  centralizar esto en vistas de lectura (junto a `v_libro_movimientos`) para no
+  repetir el cast en cada query.
 - [ ] Dashboard + Transacciones leyendo datos reales del espacio autenticado
       (hoy siguen mostrando `demo-data.ts` incluso con sesión iniciada)
 - [ ] Resto de pantallas (Presupuesto, Metas, Deudas, Patrimonio, etc.) migradas

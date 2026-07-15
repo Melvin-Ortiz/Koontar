@@ -29,8 +29,10 @@ export async function getMovimientos(limite = 100): Promise<MovimientoDB[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("movimientos")
+    // monto::text — ver nota en cuentas.ts: NUMERIC se mantiene string exacto
+    // para money.ts en vez de volverse float JS.
     .select(
-      "id,tipo,fecha,monto,descripcion,categoria_id,cuenta_origen_id,cuenta_destino_id,tarjeta_id,es_hormiga,es_extraordinario,conciliado",
+      "id,tipo,fecha,monto::text,descripcion,categoria_id,cuenta_origen_id,cuenta_destino_id,tarjeta_id,es_hormiga,es_extraordinario,conciliado",
     )
     .eq("estado", "activo")
     .order("fecha", { ascending: false })
