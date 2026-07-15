@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Plus, SlidersHorizontal } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { buttonVariants } from "@/components/ui/button";
 import { useDensity } from "@/components/providers/density-provider";
 import { objetivos, resumenMetas, type Objetivo } from "@/lib/demo-data";
 import { MetaCard } from "@/components/metas/meta-card";
@@ -55,10 +56,13 @@ export default function MetasPage() {
         <h1 className="text-[22px] font-extrabold tracking-tight sm:text-2xl">Metas</h1>
         <Link
           href="/metas/crear"
-          aria-label="Nueva meta"
-          className="flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className={cn(
+            buttonVariants({ variant: "default", size: "sm" }),
+            "h-8 px-3 text-xs gap-1 shadow-sm active:scale-[0.97]"
+          )}
         >
-          <Plus className="size-5" />
+          <Plus className="size-3.5 stroke-[3]" />
+          Nueva meta
         </Link>
       </div>
 
@@ -117,10 +121,24 @@ export default function MetasPage() {
             <MetaCard key={m.id} meta={m} esAvanzado={esAvanzado} />
           ))}
           {visibles.length === 0 && (
-            <Card className="p-8 text-center text-sm font-medium text-muted-foreground">
-              {tab === "activas" 
-                ? "No tienes metas activas en este momento. ¡Crea una nueva!"
-                : "Todavía no hay metas completadas. ¡La primera está cerca!"}
+            <Card className="flex flex-col items-center justify-center p-8 text-center text-sm font-medium text-muted-foreground gap-4">
+              <span>
+                {tab === "activas" 
+                  ? "No tienes metas activas en este momento."
+                  : "Todavía no hay metas completadas. ¡La primera está cerca!"}
+              </span>
+              {tab === "activas" && (
+                <Link
+                  href="/metas/crear"
+                  className={cn(
+                    buttonVariants({ variant: "default", size: "sm" }),
+                    "shadow-sm"
+                  )}
+                >
+                  <Plus className="size-4 stroke-[3]" />
+                  Crear primera meta
+                </Link>
+              )}
             </Card>
           )}
         </div>
