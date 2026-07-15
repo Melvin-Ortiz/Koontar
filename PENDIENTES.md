@@ -146,7 +146,17 @@ y se benefician del mismo cambio a `token_hash`.
 - [x] Entorno (Supabase remoto, `.env.local` real)
 - [x] Borde de dinero (`src/lib/money.ts`, Dinero.js)
 - [x] Auth real (`/login`, `/registro`, `/auth/confirm`, logout, middleware)
-- [ ] Registrar-movimiento como Server Action (escritura real a `movimientos`)
+- [x] Configuración inicial del espacio: `sembrarCategoriasIniciales()` clona
+      `categoria_plantilla` → `categorias` editables (verificado en vivo: 19
+      categorías). **Hallazgo:** un espacio recién creado nace VACÍO (0
+      categorías, 0 cuentas, 0 movimientos) — no hay trigger de clonado. El
+      onboarding inicial debe llamar esta acción y guiar la creación de la
+      primera cuenta antes de que Dashboard/Transacciones tengan algo que leer.
+- [ ] Capa de lectura (`src/lib/queries/*`) reemplazando `demo-data` — en curso
+      (`getCategorias`, `getEspacioId` listos)
+- [ ] Registrar-movimiento como Server Action (escritura real a `movimientos`).
+      Nota: `cuentas` usa `moneda_id` (FK a `monedas`), no un código `moneda`;
+      la moneda del movimiento se hereda de la cuenta.
 - [ ] Dashboard + Transacciones leyendo datos reales del espacio autenticado
       (hoy siguen mostrando `demo-data.ts` incluso con sesión iniciada)
 - [ ] Resto de pantallas (Presupuesto, Metas, Deudas, Patrimonio, etc.) migradas
