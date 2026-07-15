@@ -152,11 +152,17 @@ y se benefician del mismo cambio a `token_hash`.
       categorías, 0 cuentas, 0 movimientos) — no hay trigger de clonado. El
       onboarding inicial debe llamar esta acción y guiar la creación de la
       primera cuenta antes de que Dashboard/Transacciones tengan algo que leer.
-- [ ] Capa de lectura (`src/lib/queries/*`) reemplazando `demo-data` — en curso
-      (`getCategorias`, `getEspacioId` listos)
-- [ ] Registrar-movimiento como Server Action (escritura real a `movimientos`).
-      Nota: `cuentas` usa `moneda_id` (FK a `monedas`), no un código `moneda`;
-      la moneda del movimiento se hereda de la cuenta.
+- [x] Registrar-movimiento como Server Action (`registrarMovimiento` +
+      validación Zod discriminada por tipo + borde `money.ts`). Verificado en
+      vivo: ingreso + gasto insertados, CHECK OK, trigger de saldo dejó 54,150
+      (55,000 − 850). Nota: `cuentas` usa `moneda_id` (FK), la moneda del
+      movimiento se hereda de la cuenta.
+- [~] Capa de lectura (`src/lib/queries/*`) reemplazando `demo-data` — en curso:
+      `getEspacioId`, `getCategorias`, `getMovimientos` listos. Falta
+      `getCuentas` y componer la forma que consumen las pantallas (join
+      categoría/cuenta) + wiring en las páginas (pendiente por rediseño en curso).
+- [ ] Server Action para crear cuentas (el espacio nace sin cuentas; onboarding
+      necesita crear la primera antes de que haya movimientos que mostrar).
 - [ ] Dashboard + Transacciones leyendo datos reales del espacio autenticado
       (hoy siguen mostrando `demo-data.ts` incluso con sesión iniciada)
 - [ ] Resto de pantallas (Presupuesto, Metas, Deudas, Patrimonio, etc.) migradas
