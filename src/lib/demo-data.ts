@@ -307,11 +307,23 @@ export const disponibleGastar = { monto: 8450, de: 15000, pctPresupuesto: 56 };
 export const ahorroDelMes = { monto: 12300, pctMeta: 68, faltan: 5700 };
 
 // ── Metas ────────────────────────────────────────────────────────────────
+export interface Aporte {
+  id: string;
+  fecha: string;
+  monto: number;
+  tipo: "mensual" | "adicional";
+  nota?: string;
+}
+
+export type PrioridadMeta = "alta" | "media" | "baja";
+export type CategoriaMeta = "vivienda" | "viaje" | "educacion" | "tecnologia" | "vehiculo" | "emergencia" | "salud" | "entretenimiento" | "ahorro" | "negocio" | "otro";
+
 export interface Objetivo {
   id: string;
   nombre: string;
   tipo: "meta_compra" | "sinking_fund" | "fondo_emergencia" | "reto_ahorro";
   paraQue?: string;
+  descripcion?: string;
   objetivo: number;
   acumulado: number;
   fechaObjetivo?: string;
@@ -319,19 +331,165 @@ export interface Objetivo {
   color: string;
   icono: string;
   completada?: boolean;
+  /** Índice de la imagen en la galería base, o data URL si es custom */
+  imagen?: string;
+  categoria?: CategoriaMeta;
+  prioridad?: PrioridadMeta;
+  aportesMensuales?: number;
+  incluirPatrimonio?: boolean;
+  recordatorios?: boolean;
+  aportes?: Aporte[];
+  serieProgreso?: { mes: string; monto: number }[];
 }
 
+/** Catálogo de categorías de metas con ícono y color */
+export const categoriasMeta: { valor: CategoriaMeta; etiqueta: string; icono: string; color: string }[] = [
+  { valor: "vivienda", etiqueta: "Vivienda", icono: "Home", color: "chart-1" },
+  { valor: "viaje", etiqueta: "Viaje", icono: "Plane", color: "chart-6" },
+  { valor: "educacion", etiqueta: "Educación", icono: "GraduationCap", color: "chart-4" },
+  { valor: "tecnologia", etiqueta: "Tecnología", icono: "Laptop", color: "chart-3" },
+  { valor: "vehiculo", etiqueta: "Vehículo", icono: "Car", color: "chart-7" },
+  { valor: "emergencia", etiqueta: "Emergencia", icono: "Shield", color: "chart-5" },
+  { valor: "salud", etiqueta: "Salud", icono: "HeartPulse", color: "chart-7" },
+  { valor: "entretenimiento", etiqueta: "Entretenimiento", icono: "Sparkles", color: "chart-4" },
+  { valor: "ahorro", etiqueta: "Ahorro general", icono: "PiggyBank", color: "chart-2" },
+  { valor: "negocio", etiqueta: "Negocio", icono: "Building2", color: "chart-8" },
+  { valor: "otro", etiqueta: "Otro", icono: "Target", color: "chart-8" },
+];
+
+/**
+ * Galería de imágenes base para metas.
+ * Incluye URLs de imágenes de alta calidad para usar como portada de las metas.
+ */
+export const galeriaImagenesBase: { id: string; etiqueta: string; url: string; icono?: string; color1?: string; color2?: string }[] = [
+  { id: "img-casa", etiqueta: "Casa", url: "https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=400&q=80", icono: "Home", color1: "#3b82f6", color2: "#1e40af" },
+  { id: "img-viaje", etiqueta: "Viaje", url: "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=400&q=80", icono: "Plane", color1: "#06b6d4", color2: "#0284c7" },
+  { id: "img-educacion", etiqueta: "Educación", url: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=400&q=80", icono: "GraduationCap", color1: "#8b5cf6", color2: "#6d28d9" },
+  { id: "img-tech", etiqueta: "Tecnología", url: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=400&q=80", icono: "Laptop", color1: "#64748b", color2: "#334155" },
+  { id: "img-auto", etiqueta: "Vehículo", url: "https://images.unsplash.com/photo-1494976388531-d1058494cdd8?auto=format&fit=crop&w=400&q=80", icono: "Car", color1: "#f97316", color2: "#c2410c" },
+  { id: "img-escudo", etiqueta: "Emergencia", url: "https://images.unsplash.com/photo-1533086723868-6060511e4168?auto=format&fit=crop&w=400&q=80", icono: "Shield", color1: "#10b981", color2: "#047857" },
+  { id: "img-vacaciones", etiqueta: "Vacaciones", url: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80", icono: "Sparkles", color1: "#f59e0b", color2: "#d97706" },
+  { id: "img-salud", etiqueta: "Salud", url: "https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=400&q=80", icono: "HeartPulse", color1: "#ec4899", color2: "#be185d" },
+  { id: "img-ahorro", etiqueta: "Ahorro", url: "https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?auto=format&fit=crop&w=400&q=80", icono: "PiggyBank", color1: "#22c55e", color2: "#15803d" },
+  { id: "img-regalo", etiqueta: "Regalos", url: "https://images.unsplash.com/photo-1512909006721-3d6018887383?auto=format&fit=crop&w=400&q=80", icono: "Gift", color1: "#e11d48", color2: "#9f1239" },
+  { id: "img-negocio", etiqueta: "Negocio", url: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=400&q=80", icono: "Building2", color1: "#475569", color2: "#1e293b" },
+  { id: "img-trofeo", etiqueta: "Logro", url: "https://images.unsplash.com/photo-1578269174936-2709b6aeb913?auto=format&fit=crop&w=400&q=80", icono: "Trophy", color1: "#eab308", color2: "#a16207" },
+];
+
 export const objetivos: Objetivo[] = [
-  { id: "o1", nombre: "Viaje a Europa", tipo: "meta_compra", paraQue: "Vacaciones familiares", objetivo: 80000, acumulado: 45000, fechaObjetivo: "2026-12-15", moneda: "DOP", color: "chart-1", icono: "Plane" },
-  { id: "o2", nombre: "Fondo de emergencia", tipo: "fondo_emergencia", paraQue: "6 meses de gastos esenciales", objetivo: 120000, acumulado: 75000, moneda: "DOP", color: "chart-5", icono: "Shield" },
-  { id: "o3", nombre: "Laptop nueva", tipo: "meta_compra", paraQue: "Equipo de trabajo", objetivo: 50000, acumulado: 25000, fechaObjetivo: "2026-10-01", moneda: "DOP", color: "chart-4", icono: "Laptop" },
-  { id: "o4", nombre: "Casa propia", tipo: "meta_compra", paraQue: "Inicial del apartamento", objetivo: 1500000, acumulado: 150000, fechaObjetivo: "2028-06-30", moneda: "DOP", color: "chart-2", icono: "Home" },
-  { id: "o5", nombre: "Reto 52 semanas", tipo: "reto_ahorro", paraQue: "Regalos de diciembre", objetivo: 68900, acumulado: 68900, fechaObjetivo: "2025-12-31", moneda: "DOP", color: "chart-3", icono: "Trophy", completada: true },
+  {
+    id: "o1", nombre: "Viaje a Europa", tipo: "meta_compra",
+    paraQue: "Vacaciones familiares", descripcion: "Viaje soñado por Italia, Francia y España con la familia",
+    objetivo: 80000, acumulado: 45000, fechaObjetivo: "2026-12-15", moneda: "DOP",
+    color: "chart-1", icono: "Plane", imagen: "img-viaje",
+    categoria: "viaje", prioridad: "alta", aportesMensuales: 5000,
+    incluirPatrimonio: false, recordatorios: true,
+    aportes: [
+      { id: "a1", fecha: "2026-07-10", monto: 5000, tipo: "mensual" },
+      { id: "a2", fecha: "2026-06-10", monto: 5000, tipo: "mensual" },
+      { id: "a3", fecha: "2026-05-15", monto: 3000, tipo: "adicional", nota: "Bono de trabajo" },
+      { id: "a4", fecha: "2026-05-10", monto: 5000, tipo: "mensual" },
+      { id: "a5", fecha: "2026-04-10", monto: 5000, tipo: "mensual" },
+      { id: "a6", fecha: "2026-03-10", monto: 5000, tipo: "mensual" },
+    ],
+    serieProgreso: [
+      { mes: "Ene", monto: 15000 }, { mes: "Feb", monto: 20000 },
+      { mes: "Mar", monto: 25000 }, { mes: "Abr", monto: 30000 },
+      { mes: "May", monto: 38000 }, { mes: "Jun", monto: 43000 },
+      { mes: "Jul", monto: 45000 },
+    ],
+  },
+  {
+    id: "o2", nombre: "Fondo de emergencia", tipo: "fondo_emergencia",
+    paraQue: "6 meses de gastos esenciales", descripcion: "Colchón financiero para imprevistos",
+    objetivo: 120000, acumulado: 75000, moneda: "DOP",
+    color: "chart-5", icono: "Shield", imagen: "img-escudo",
+    categoria: "emergencia", prioridad: "alta", aportesMensuales: 8000,
+    incluirPatrimonio: true, recordatorios: true,
+    aportes: [
+      { id: "a7", fecha: "2026-07-05", monto: 8000, tipo: "mensual" },
+      { id: "a8", fecha: "2026-06-05", monto: 8000, tipo: "mensual" },
+      { id: "a9", fecha: "2026-05-05", monto: 8000, tipo: "mensual" },
+      { id: "a10", fecha: "2026-04-05", monto: 8000, tipo: "mensual" },
+    ],
+    serieProgreso: [
+      { mes: "Ene", monto: 35000 }, { mes: "Feb", monto: 43000 },
+      { mes: "Mar", monto: 51000 }, { mes: "Abr", monto: 59000 },
+      { mes: "May", monto: 67000 }, { mes: "Jun", monto: 75000 },
+      { mes: "Jul", monto: 75000 },
+    ],
+  },
+  {
+    id: "o3", nombre: "Laptop nueva", tipo: "meta_compra",
+    paraQue: "Equipo de trabajo", descripcion: "MacBook Pro para desarrollo y diseño",
+    objetivo: 50000, acumulado: 25000, fechaObjetivo: "2026-10-01", moneda: "DOP",
+    color: "chart-4", icono: "Laptop", imagen: "img-tech",
+    categoria: "tecnologia", prioridad: "media", aportesMensuales: 5000,
+    incluirPatrimonio: false, recordatorios: false,
+    aportes: [
+      { id: "a11", fecha: "2026-07-01", monto: 5000, tipo: "mensual" },
+      { id: "a12", fecha: "2026-06-01", monto: 5000, tipo: "mensual" },
+      { id: "a13", fecha: "2026-05-01", monto: 5000, tipo: "mensual" },
+    ],
+    serieProgreso: [
+      { mes: "Ene", monto: 5000 }, { mes: "Feb", monto: 8000 },
+      { mes: "Mar", monto: 12000 }, { mes: "Abr", monto: 15000 },
+      { mes: "May", monto: 20000 }, { mes: "Jun", monto: 25000 },
+      { mes: "Jul", monto: 25000 },
+    ],
+  },
+  {
+    id: "o4", nombre: "Casa propia", tipo: "meta_compra",
+    paraQue: "Inicial del apartamento", descripcion: "Ahorro para el inicial de un apartamento en Santo Domingo",
+    objetivo: 1500000, acumulado: 150000, fechaObjetivo: "2028-06-30", moneda: "DOP",
+    color: "chart-2", icono: "Home", imagen: "img-casa",
+    categoria: "vivienda", prioridad: "alta", aportesMensuales: 30000,
+    incluirPatrimonio: true, recordatorios: true,
+    aportes: [
+      { id: "a14", fecha: "2026-07-01", monto: 30000, tipo: "mensual" },
+      { id: "a15", fecha: "2026-06-01", monto: 30000, tipo: "mensual" },
+      { id: "a16", fecha: "2026-05-01", monto: 30000, tipo: "mensual" },
+      { id: "a17", fecha: "2026-04-15", monto: 10000, tipo: "adicional", nota: "Ahorro extra" },
+    ],
+    serieProgreso: [
+      { mes: "Ene", monto: 20000 }, { mes: "Feb", monto: 40000 },
+      { mes: "Mar", monto: 60000 }, { mes: "Abr", monto: 100000 },
+      { mes: "May", monto: 120000 }, { mes: "Jun", monto: 150000 },
+      { mes: "Jul", monto: 150000 },
+    ],
+  },
+  {
+    id: "o5", nombre: "Educación", tipo: "sinking_fund",
+    paraQue: "Maestría en finanzas", descripcion: "Ahorro para programa de maestría en 2027",
+    objetivo: 40000, acumulado: 25000, fechaObjetivo: "2027-05-30", moneda: "DOP",
+    color: "chart-6", icono: "GraduationCap", imagen: "img-educacion",
+    categoria: "educacion", prioridad: "media", aportesMensuales: 3000,
+    incluirPatrimonio: false, recordatorios: true,
+    aportes: [
+      { id: "a18", fecha: "2026-07-01", monto: 3000, tipo: "mensual" },
+      { id: "a19", fecha: "2026-06-01", monto: 3000, tipo: "mensual" },
+    ],
+    serieProgreso: [
+      { mes: "Ene", monto: 10000 }, { mes: "Feb", monto: 13000 },
+      { mes: "Mar", monto: 16000 }, { mes: "Abr", monto: 19000 },
+      { mes: "May", monto: 22000 }, { mes: "Jun", monto: 25000 },
+      { mes: "Jul", monto: 25000 },
+    ],
+  },
+  {
+    id: "o6", nombre: "Reto 52 semanas", tipo: "reto_ahorro",
+    paraQue: "Regalos de diciembre", descripcion: "Reto de ahorro progresivo semanal completado",
+    objetivo: 68900, acumulado: 68900, fechaObjetivo: "2025-12-31", moneda: "DOP",
+    color: "chart-3", icono: "Trophy", imagen: "img-trofeo",
+    categoria: "ahorro", completada: true,
+    aportes: [],
+    serieProgreso: [],
+  },
 ];
 
 export const resumenMetas = {
-  activas: 4,
-  ahorradoTotal: 87450,
+  activas: 5,
+  ahorradoTotal: 123456789,
   progresoPromedio: 68,
 };
 
