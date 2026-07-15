@@ -202,12 +202,26 @@ se deriva.
 - **`metodoPago` / "Efecto" (Débito/Crédito):** ya lo calcula la vista
   `v_libro_movimientos` a partir de origen vs destino/tarjeta. Almacenarlo
   duplica y puede desincronizarse. **No crear columna.**
-- **`etiqueta` (Fijo/Semanal/Ocio/Movilidad):** la intención es
-  Categoría+Subcategoría → Etiqueta, configurable por el usuario. Su hogar real
-  es `clasificacion_gasto` (enum fijo/variable/hormiga/extraordinario, doc
-  5.1.3) y/o una tabla de etiquetas por espacio. **No texto libre por
-  movimiento.** El helper estático `obtenerEtiqueta` es el placeholder de esa
-  config dinámica.
+- **`etiqueta` (Fijo/Semanal/Ocio/Movilidad):** NO es texto libre por
+  movimiento — es **derivada y configurable**. Modelo confirmado por el usuario
+  (15 jul 2026):
+  1. Las **categorías son configurables**, y **cada categoría tiene su propia
+     lista de subcategorías** (subcategoría = fila de `categorias` con
+     `categoria_padre_id` apuntando a la categoría padre — el árbol ya existe).
+  2. La etiqueta se asigna a partir de la relación **Categoría → Subcategoría**,
+     vía un **mapeo configurable por espacio** (una tabla, ej.
+     `etiqueta_por_categoria(espacio_id, categoria_id → etiqueta)`), editable
+     por el usuario en Configuración y en el onboarding.
+  3. El movimiento guarda `categoria_id` = la subcategoría elegida (la hoja más
+     específica); la etiqueta se **deriva** de esa categoría + el mapeo. No se
+     almacena la etiqueta en el movimiento.
+  El helper estático `obtenerEtiqueta` (Cat+Subcat cableado en código) es el
+  placeholder temporal de ese mapeo dinámico.
+  **Pendiente de datos:** el seed actual (`sembrarCategoriasIniciales`) clona
+  solo las 19 categorías PADRE (la plantilla global es plana). Falta: (a)
+  subcategorías por defecto por categoría, (b) la tabla de mapeo
+  Cat+Subcat→Etiqueta, ambas editables. Diseñar junto al onboarding/config, no a
+  medias.
 
 **D. Relocar (no va en `movimientos`):**
 - **`cuentaMascara`:** los últimos 4 dígitos pertenecen a la CUENTA. `cuentas`
