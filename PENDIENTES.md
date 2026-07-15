@@ -170,8 +170,52 @@ y se benefician del mismo cambio a `token_hash`.
 
 ## Deuda Técnica: Fase de Transacciones y Formulario de Registro (14 jul 2026)
 
-### 1. Base de datos (Esquema de Supabase)
-- **Campos del modelo extendido**: La tabla `movimientos` debe actualizarse en Supabase para soportar las columnas `metodo_pago` (mapeado como `metodoPago` en frontend), `recurrente` (boolean), `centro_costo` (text), `proyecto` (text), `etiqueta` (text), `adjunto` (text) y `cuenta_mascara` (text). Actualmente solo se encuentran en los mocks de Typescript.
+### 1. Reconciliación del modelo `Movimiento` (demo) vs esquema real
+> Corregido el 15 jul 2026 tras auditar el rediseño de Transacciones contra
+> `0006_movimientos.sql` y `0004_categorias`. La versión anterior de esta
+> entrada pedía crear varias columnas que **no deben existir** (datos que el
+> esquema ya deriva, que viven en otra tabla, o sin base). Clasificación campo
+> por campo del type `Movimiento` de `demo-data.ts`:
+
+**A. Mapean directo a columnas reales (sin trabajo de esquema):**
+`tipo`, `fecha`, `descripcion`, `monto` (vía `money.ts` → `numeric(14,2)`),
+`esHormiga` → `es_hormiga`, `esExtraordinario` → `es_extraordinario`,
+`conciliado` → `conciliado`. Cuenta/tarjeta → `cuenta_origen_id` /
+`cuenta_destino_id` / `tarjeta_id` (estructural, no un string).
+
+**B. `subcategoria` NO es columna nueva:** `categorias` ya es un árbol
+(`categoria_padre_id`). Una subcategoría es otra fila de `categorias` con
+padre; el movimiento solo guarda `categoria_id` (apuntando al hijo). El padre
+se deriva.
+
+**C. Derivar, NO almacenar:**
+- **`metodoPago` / "Efecto" (Débito/Crédito):** ya lo calcula la vista
+  `v_libro_movimientos` a partir de origen vs destino/tarjeta. Almacenarlo
+  duplica y puede desincronizarse. **No crear columna.**
+- **`etiqueta` (Fijo/Semanal/Ocio/Movilidad):** la intención es
+  Categoría+Subcategoría → Etiqueta, configurable por el usuario. Su hogar real
+  es `clasificacion_gasto` (enum fijo/variable/hormiga/extraordinario, doc
+  5.1.3) y/o una tabla de etiquetas por espacio. **No texto libre por
+  movimiento.** El helper estático `obtenerEtiqueta` es el placeholder de esa
+  config dinámica.
+
+**D. Relocar (no va en `movimientos`):**
+- **`cuentaMascara`:** los últimos 4 dígitos pertenecen a la CUENTA. `cuentas`
+  hoy **no** tiene esa columna — si se quiere, agregar `mascara` a `cuentas`
+  una sola vez y hacer JOIN. Nunca duplicar por movimiento.
+
+**E. Sin base — descartar (el usuario mismo los cuestionó):**
+- **`centroCosto`, `proyecto`:** conceptos de contabilidad empresarial, sin
+  lugar en finanzas personales. Ya no se recolectan como inputs activos.
+  Quitar del type `Movimiento` de `demo-data.ts` en la próxima limpieza.
+
+**F. Funcionalidad real pero diferida (necesita su propio diseño):**
+- **`recurrente`:** la recurrencia NO es un booleano por movimiento; es una
+  "plantilla recurrente" (doc 5.1.3, gastos fijos). No existe tabla aún.
+- **`adjunto`:** legítimo, pero requiere Supabase Storage (bucket + enlace
+  firmado) + columna de ruta o tabla `movimiento_adjuntos`, no un `text` suelto.
+- **`notas`:** el esquema solo tiene `descripcion`. Decidir: fusionar en
+  `descripcion` o agregar columna `notas` (menor).
 
 ### 2. Lógica del Formulario de Registro (`registrar-sheet.tsx`)
 - **Acción de guardar**: El botón "Guardar Movimiento" llama a la función mock `guardar()`. Se debe migrar a un Server Action real que inserte registros en la base de datos Supabase usando RLS para el usuario autenticado.
@@ -190,5 +234,5 @@ y se benefician del mismo cambio a `token_hash`.
 ### 5. Métricas y KPIs de la Página de Transacciones (`page.tsx`)
 - **Cruce de Saldos**: Las métricas de "Saldo disponible" se calculan sumando el saldo de las cuentas en mock. Deben obtenerse de las sumas de saldos reales de la tabla `cuentas`.
 - **Cálculo de Promedio Diario y Variaciones**: `promDiario` y `totalesMes.variacion...` están cableados. Requieren consultas SQL de agregación para comparar el mes corriente contra el anterior de forma dinámica según el periodo seleccionado.
-- **Traducción de Terminología**: La propiedad de base de datos `metodo_pago` se presenta en la UI detallada como **"Efecto"** (ej. *Crédito (C)*, *Débito (D)*). Documentar esta traducción para futuros mantenimientos del código.
+- **"Efecto" (Débito/Crédito) es derivado, no una columna**: la UI detallada muestra el efecto contable (*Crédito (C)*, *Débito (D)*), pero eso NO viene de un `metodo_pago` almacenado — lo deriva `v_libro_movimientos` de la estructura del movimiento (ver reconciliación #1.C). Al conectar la lectura, tomar el efecto de la vista, no de una columna de texto.
 
