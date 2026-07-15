@@ -1,0 +1,1 @@
+-- Migración vacía para sincronizar historial
