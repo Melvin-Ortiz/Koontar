@@ -1,39 +1,91 @@
 "use client";
 
-import { CalendarDays, Plus, CircleDollarSign } from "lucide-react";
+import { useState } from "react";
+import { CalendarDays, Plus, CircleDollarSign, ArrowUpRight, ArrowDownLeft, ShieldCheck, ChevronDown, ChevronUp } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Money } from "@/components/ui/money";
 import { formatFecha } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { Objetivo, Aporte } from "@/lib/demo-data";
 
-function AporteFila({ aporte }: { aporte: Aporte }) {
+function AporteFila({ aporte, esAvanzado }: { aporte: Aporte; esAvanzado: boolean }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const isRetiro = aporte.tipo === "retiro";
+
+  const iconColor = isRetiro ? "bg-negative-subtle text-negative" : "bg-positive-subtle text-positive";
+  const labelText = isRetiro
+    ? "Retiro por emergencia"
+    : aporte.tipo === "mensual"
+      ? "Aporte programado"
+      : "Aporte extraordinario";
+
   return (
-    <div className="flex items-center gap-3 border-b border-border/50 py-3 last:border-0">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-positive-subtle text-positive">
-        <CircleDollarSign className="size-4" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold capitalize">
-              Aporte {aporte.tipo}
-            </p>
-            <p className="flex items-center gap-1 text-xs text-muted-foreground">
-              <CalendarDays className="size-3" />
-              {formatFecha(aporte.fecha, true)}
-            </p>
-          </div>
-          <Money
-            monto={aporte.monto}
-            decimales={false}
-            className="shrink-0 text-sm font-bold text-positive"
-          />
-        </div>
-        {aporte.nota && (
-          <p className="mt-0.5 text-xs text-muted-foreground">{aporte.nota}</p>
+    <div className="border-b border-border/50 py-3 last:border-0">
+      <div
+        className={cn(
+          "flex items-center gap-3",
+          esAvanzado ? "cursor-pointer select-none" : ""
         )}
+        onClick={() => esAvanzado && setIsOpen(!isOpen)}
+      >
+        <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl", iconColor)}>
+          {isRetiro ? <ArrowDownLeft className="size-4" /> : <CircleDollarSign className="size-4" />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold capitalize truncate">{labelText}</p>
+              <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                <CalendarDays className="size-3" />
+                {formatFecha(aporte.fecha, true)}
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className={cn("text-sm font-bold whitespace-nowrap", isRetiro ? "text-negative" : "text-positive")}>
+                {isRetiro ? "- " : "+ "}
+                <Money
+                  monto={Math.abs(aporte.monto)}
+                  decimales={false}
+                  className="inline text-sm font-bold"
+                />
+              </span>
+              {esAvanzado && (
+                <span className="text-muted-foreground p-0.5">
+                  {isOpen ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+                </span>
+              )}
+            </div>
+          </div>
+          {aporte.nota && !isOpen && (
+            <p className="mt-0.5 text-xs text-muted-foreground truncate">{aporte.nota}</p>
+          )}
+        </div>
       </div>
+
+      {esAvanzado && isOpen && (
+        <div className="grid grid-cols-2 gap-y-3 text-xs border-t border-border/40 mt-3 pt-3 pl-12 animate-in fade-in slide-in-from-top-1 duration-200">
+          <div>
+            <span className="text-[10px] text-muted-foreground block font-medium">Cuenta vinculada</span>
+            <span className="font-semibold text-foreground">{aporte.cuenta || "Cuenta de Ahorros"}</span>
+          </div>
+          <div>
+            <span className="text-[10px] text-muted-foreground block font-medium">Método de pago</span>
+            <span className="font-semibold text-foreground">{aporte.metodoPago || "Manual / Depósito"}</span>
+          </div>
+          {aporte.nota && (
+            <div className="col-span-2">
+              <span className="text-[10px] text-muted-foreground block font-medium">Nota / Concepto</span>
+              <p className="font-medium text-foreground leading-relaxed mt-0.5">{aporte.nota}</p>
+            </div>
+          )}
+          <div className="col-span-2">
+            <span className="text-[10px] text-muted-foreground block font-medium">Estado</span>
+            <span className="inline-flex items-center gap-1 font-bold text-positive mt-1">
+              <ShieldCheck className="size-3.5" /> Conciliado
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -77,9 +129,13 @@ export function MetaDetailAportes({
       {esAvanzado && aportes.length > 0 && (
         <Card className="flex items-center justify-between p-3">
           <span className="text-xs font-semibold text-muted-foreground">
-            Total aportado ({aportes.length} aportes)
+            Balance neto de aportes ({aportes.length} movimientos)
           </span>
-          <Money monto={total} decimales={false} className="text-sm font-bold text-positive" />
+          <Money
+            monto={total}
+            decimales={false}
+            className={cn("text-sm font-extrabold", total >= 0 ? "text-positive" : "text-negative")}
+          />
         </Card>
       )}
 
@@ -87,7 +143,7 @@ export function MetaDetailAportes({
       {mostrar.length > 0 ? (
         <Card className="divide-y-0 p-3">
           {mostrar.map((a) => (
-            <AporteFila key={a.id} aporte={a} />
+            <AporteFila key={a.id} aporte={a} esAvanzado={esAvanzado} />
           ))}
         </Card>
       ) : (

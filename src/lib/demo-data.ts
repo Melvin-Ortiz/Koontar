@@ -311,8 +311,10 @@ export interface Aporte {
   id: string;
   fecha: string;
   monto: number;
-  tipo: "mensual" | "adicional";
+  tipo: "mensual" | "adicional" | "retiro";
   nota?: string;
+  cuenta?: string;
+  metodoPago?: string;
 }
 
 export type PrioridadMeta = "alta" | "media" | "baja";
@@ -385,12 +387,12 @@ export const objetivos: Objetivo[] = [
     categoria: "viaje", prioridad: "alta", aportesMensuales: 5000,
     incluirPatrimonio: false, recordatorios: true,
     aportes: [
-      { id: "a1", fecha: "2026-07-10", monto: 5000, tipo: "mensual" },
-      { id: "a2", fecha: "2026-06-10", monto: 5000, tipo: "mensual" },
-      { id: "a3", fecha: "2026-05-15", monto: 3000, tipo: "adicional", nota: "Bono de trabajo" },
-      { id: "a4", fecha: "2026-05-10", monto: 5000, tipo: "mensual" },
-      { id: "a5", fecha: "2026-04-10", monto: 5000, tipo: "mensual" },
-      { id: "a6", fecha: "2026-03-10", monto: 5000, tipo: "mensual" },
+      { id: "a1", fecha: "2026-07-10", monto: 5000, tipo: "mensual", cuenta: "Cuenta Ahorro ****1234", metodoPago: "Transferencia" },
+      { id: "a2", fecha: "2026-06-10", monto: 5000, tipo: "mensual", cuenta: "Cuenta Ahorro ****1234", metodoPago: "Transferencia" },
+      { id: "a3", fecha: "2026-05-15", monto: 3000, tipo: "adicional", nota: "Bono de trabajo", cuenta: "Cuenta Ahorro ****1234", metodoPago: "Depósito" },
+      { id: "a4", fecha: "2026-05-10", monto: 5000, tipo: "mensual", cuenta: "Cuenta Ahorro ****1234", metodoPago: "Transferencia" },
+      { id: "a5", fecha: "2026-04-10", monto: 5000, tipo: "mensual", cuenta: "Cuenta Ahorro ****1234", metodoPago: "Transferencia" },
+      { id: "a6", fecha: "2026-03-10", monto: 5000, tipo: "mensual", cuenta: "Cuenta Ahorro ****1234", metodoPago: "Transferencia" },
     ],
     serieProgreso: [
       { mes: "Ene", monto: 15000 }, { mes: "Feb", monto: 20000 },
@@ -407,10 +409,11 @@ export const objetivos: Objetivo[] = [
     categoria: "emergencia", prioridad: "alta", aportesMensuales: 8000,
     incluirPatrimonio: true, recordatorios: true,
     aportes: [
-      { id: "a7", fecha: "2026-07-05", monto: 8000, tipo: "mensual" },
-      { id: "a8", fecha: "2026-06-05", monto: 8000, tipo: "mensual" },
-      { id: "a9", fecha: "2026-05-05", monto: 8000, tipo: "mensual" },
-      { id: "a10", fecha: "2026-04-05", monto: 8000, tipo: "mensual" },
+      { id: "a7", fecha: "2026-07-05", monto: 8000, tipo: "mensual", cuenta: "Cuenta Nómina ****4589", metodoPago: "Débito automático" },
+      { id: "a7-ret", fecha: "2026-06-20", monto: -15000, tipo: "retiro", nota: "Reparación del aire acondicionado", cuenta: "Cuenta Nómina ****4589", metodoPago: "Transferencia" },
+      { id: "a8", fecha: "2026-06-05", monto: 8000, tipo: "mensual", cuenta: "Cuenta Nómina ****4589", metodoPago: "Débito automático" },
+      { id: "a9", fecha: "2026-05-05", monto: 8000, tipo: "mensual", cuenta: "Cuenta Nómina ****4589", metodoPago: "Débito automático" },
+      { id: "a10", fecha: "2026-04-05", monto: 8000, tipo: "mensual", cuenta: "Cuenta Nómina ****4589", metodoPago: "Débito automático" },
     ],
     serieProgreso: [
       { mes: "Ene", monto: 35000 }, { mes: "Feb", monto: 43000 },
@@ -427,9 +430,9 @@ export const objetivos: Objetivo[] = [
     categoria: "tecnologia", prioridad: "media", aportesMensuales: 5000,
     incluirPatrimonio: false, recordatorios: false,
     aportes: [
-      { id: "a11", fecha: "2026-07-01", monto: 5000, tipo: "mensual" },
-      { id: "a12", fecha: "2026-06-01", monto: 5000, tipo: "mensual" },
-      { id: "a13", fecha: "2026-05-01", monto: 5000, tipo: "mensual" },
+      { id: "a11", fecha: "2026-07-01", monto: 5000, tipo: "mensual", cuenta: "Cuenta Ahorro ****1234", metodoPago: "Transferencia" },
+      { id: "a12", fecha: "2026-06-01", monto: 5000, tipo: "mensual", cuenta: "Cuenta Ahorro ****1234", metodoPago: "Transferencia" },
+      { id: "a13", fecha: "2026-05-01", monto: 5000, tipo: "mensual", cuenta: "Cuenta Ahorro ****1234", metodoPago: "Transferencia" },
     ],
     serieProgreso: [
       { mes: "Ene", monto: 5000 }, { mes: "Feb", monto: 8000 },

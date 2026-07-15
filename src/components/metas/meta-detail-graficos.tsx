@@ -115,7 +115,7 @@ export function MetaDetailGraficos({ meta }: { meta: Objetivo }) {
 
         {/* Último valor destacado */}
         {serie.length > 0 && (
-          <div className="mt-2 flex items-center justify-center gap-1">
+          <div className="mt-4 flex items-center justify-center gap-1 border-b border-border/60 pb-3">
             <span className="size-2 rounded-full" style={{ background: `var(--${meta.color})` }} />
             <span className="text-xs font-medium text-muted-foreground">
               Acumulado actual:{" "}
@@ -128,6 +128,59 @@ export function MetaDetailGraficos({ meta }: { meta: Objetivo }) {
           </div>
         )}
       </Card>
+
+      {/* Tabla detallada de cantidades */}
+      {serie.length > 0 && (
+        <Card className="p-4">
+          <h3 className="mb-3 text-sm font-bold">Desglose mensual de ahorro</h3>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-border/80 text-muted-foreground font-semibold">
+                  <th className="pb-2">Mes</th>
+                  <th className="pb-2 text-right">Acumulado</th>
+                  <th className="pb-2 text-right">Variación</th>
+                  <th className="pb-2 text-right">% Meta</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/50">
+                {[...serie].reverse().map((item, index, arr) => {
+                  // Dado que arr está invertido:
+                  // El mes anterior real corresponde al elemento siguiente en el array invertido (index + 1)
+                  const prevItem = arr[index + 1];
+                  const variacion = prevItem ? item.monto - prevItem.monto : item.monto;
+                  const pctMeta = Math.round((item.monto / meta.objetivo) * 100);
+
+                  return (
+                    <tr key={item.mes} className="hover:bg-muted/10">
+                      <td className="py-2.5 font-bold text-foreground">{item.mes}</td>
+                      <td className="py-2.5 text-right font-semibold">
+                        <Money monto={item.monto} decimales={false} className="text-xs text-foreground" />
+                      </td>
+                      <td className="py-2.5 text-right font-medium">
+                        {variacion > 0 ? (
+                          <span className="text-positive font-bold">
+                            +<Money monto={variacion} decimales={false} className="text-xs text-positive inline" />
+                          </span>
+                        ) : variacion < 0 ? (
+                          <span className="text-negative font-bold">
+                            <Money monto={variacion} decimales={false} className="text-xs text-negative inline" />
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </td>
+                      <td className="py-2.5 text-right font-bold text-muted-foreground">
+                        {pctMeta}%
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { CalendarDays, Clock, CircleDollarSign, TrendingUp, ArrowUpRight, ArrowD
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
 import { formatFecha } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { Objetivo } from "@/lib/demo-data";
 
 /**
@@ -109,6 +110,48 @@ export function MetaDetailResumen({
       : `${meses} mes${meses !== 1 ? "es" : ""}`;
   }
 
+  // Calcular aportes de este mes y mes pasado (demo timeline: Julio 2026 y Junio 2026)
+  const añoMesActual = "2026-07";
+  const añoMesPasado = "2026-06";
+
+  const aportesEsteMes = meta.aportes?.filter((a) => a.fecha.startsWith(añoMesActual)) ?? [];
+  const ahorradoEsteMes = aportesEsteMes.reduce((s, a) => s + a.monto, 0);
+
+  const aportesMesPasado = meta.aportes?.filter((a) => a.fecha.startsWith(añoMesPasado)) ?? [];
+  const ahorradoMesPasado = aportesMesPasado.reduce((s, a) => s + a.monto, 0);
+
+  // Comparación porcentual
+  let comparacion = null;
+  if (ahorradoMesPasado !== 0) {
+    const diff = ahorradoEsteMes - ahorradoMesPasado;
+    const pctDiff = Math.round((diff / Math.abs(ahorradoMesPasado)) * 100);
+    if (pctDiff > 0) {
+      comparacion = {
+        texto: `+${pctDiff}%`,
+        color: "text-positive bg-positive-subtle",
+        subio: true,
+      };
+    } else if (pctDiff < 0) {
+      comparacion = {
+        texto: `${pctDiff}%`,
+        color: "text-negative bg-negative-subtle",
+        subio: false,
+      };
+    } else {
+      comparacion = {
+        texto: "Estable",
+        color: "text-muted-foreground bg-muted",
+        subio: null,
+      };
+    }
+  } else if (ahorradoEsteMes > 0) {
+    comparacion = {
+      texto: "+100%",
+      color: "text-positive bg-positive-subtle",
+      subio: true,
+    };
+  }
+
   // Calcular stats avanzados
   const totalAportes = meta.aportes?.reduce((s, a) => s + a.monto, 0) ?? 0;
   const numAportes = meta.aportes?.length ?? 0;
@@ -116,24 +159,20 @@ export function MetaDetailResumen({
   const mayorAporte = meta.aportes?.length
     ? Math.max(...meta.aportes.map((a) => a.monto))
     : 0;
-  const menorAporte = meta.aportes?.length
-    ? Math.min(...meta.aportes.map((a) => a.monto))
-    : 0;
 
-  // Mensaje motivacional
-  const mensajeMotivacional = pct >= 75
-    ? "¡Estás muy cerca! Mantén el ritmo y alcanzarás tu meta pronto."
-    : pct >= 50
-      ? "Vas por buen camino. Si mantienes tu ahorro mensual, lograrás tu meta en la fecha prevista."
-      : pct >= 25
-        ? "Buen inicio. Mantén la disciplina y verás los resultados."
-        : "Cada aporte cuenta. ¡Sigue adelante!";
+  // Nuevas métricas avanzadas
+  const ahorrosEsteAño = meta.aportes
+    ?.filter((a) => a.fecha.startsWith("2026"))
+    ?.reduce((s, a) => s + a.monto, 0) ?? 0;
+  const eficiencia = meta.aportesMensuales && promedioMensual
+    ? Math.min(100, Math.round((promedioMensual / meta.aportesMensuales) * 100))
+    : 100;
 
   return (
     <div className="space-y-4">
       {/* Sección principal: progreso */}
       {esAvanzado ? (
-        /* Avanzado: Donut + montos a los lados */
+        /* Avanzado: Donut + montos a los lados + comparativa mensual */
         <Card className="p-5">
           <h3 className="mb-3 text-sm font-bold text-muted-foreground">
             Progreso de la meta
@@ -171,11 +210,45 @@ export function MetaDetailResumen({
               </div>
             </div>
           </div>
+
+          {/* Comparación mensual */}
+          <div className="mt-4 grid grid-cols-2 gap-4 border-t border-border pt-4">
+            <div>
+              <p className="text-[11px] font-semibold text-muted-foreground">
+                Este mes
+              </p>
+              <div className="mt-1 flex items-center gap-2">
+                <Money
+                  monto={ahorradoEsteMes}
+                  decimales={false}
+                  className="text-base font-extrabold"
+                />
+                {comparacion && (
+                  <span className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold", comparacion.color)}>
+                    {comparacion.subio === true && <ArrowUpRight className="size-3" />}
+                    {comparacion.subio === false && <ArrowDownLeft className="size-3" />}
+                    {comparacion.texto}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold text-muted-foreground">
+                Mes pasado
+              </p>
+              <Money
+                monto={ahorradoMesPasado}
+                decimales={false}
+                className="mt-1 block text-base font-extrabold text-muted-foreground"
+              />
+            </div>
+          </div>
+
           {meta.fechaObjetivo && (
-            <div className="mt-3 flex items-center justify-center gap-4 text-xs text-muted-foreground">
+            <div className="mt-4 flex items-center justify-center gap-4 border-t border-border pt-3 text-xs text-muted-foreground">
               <span className="flex items-center gap-1">
                 <CalendarDays className="size-3.5" />
-                Fecha objetivo: {formatFecha(meta.fechaObjetivo, true)}
+                Meta: {formatFecha(meta.fechaObjetivo, true)}
               </span>
               <span className="flex items-center gap-1">
                 <Clock className="size-3.5" />
@@ -231,25 +304,17 @@ export function MetaDetailResumen({
       {/* Stats */}
       {esAvanzado ? (
         <Card className="p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-sm font-bold">Estadísticas</h3>
-            <button
-              type="button"
-              className="text-xs font-semibold text-positive hover:underline"
-            >
-              Ver más
-            </button>
-          </div>
+          <h3 className="mb-3 text-sm font-bold">Estadísticas de ahorro</h3>
           <div className="grid grid-cols-2 gap-2">
             <StatCard
               icono={<CircleDollarSign className="size-4" />}
-              etiqueta="Ahorro mensual"
-              valor={<Money monto={meta.aportesMensuales ?? 0} decimales={false} className="text-sm" />}
+              etiqueta="Ahorro planificado"
+              valor={<Money monto={meta.aportesMensuales ?? 0} decimales={false} className="text-sm text-primary" />}
             />
             <StatCard
               icono={<TrendingUp className="size-4" />}
-              etiqueta="Total aportes"
-              valor={<Money monto={totalAportes} decimales={false} className="text-sm" />}
+              etiqueta="Total aportado"
+              valor={<Money monto={totalAportes} decimales={false} className="text-sm text-positive" />}
             />
             <StatCard
               icono={<ArrowUpRight className="size-4" />}
@@ -260,6 +325,16 @@ export function MetaDetailResumen({
               icono={<ArrowDownLeft className="size-4" />}
               etiqueta="Mayor aporte"
               valor={<Money monto={mayorAporte} decimales={false} className="text-sm" />}
+            />
+            <StatCard
+              icono={<TrendingUp className="size-4 text-purple-500" />}
+              etiqueta="Ahorro este año"
+              valor={<Money monto={ahorrosEsteAño} decimales={false} className="text-sm" />}
+            />
+            <StatCard
+              icono={<Clock className="size-4 text-orange-500" />}
+              etiqueta="Eficiencia del plan"
+              valor={<span className="text-sm font-bold">{eficiencia}%</span>}
             />
           </div>
         </Card>
@@ -292,13 +367,50 @@ export function MetaDetailResumen({
         </div>
       )}
 
-      {/* Resumen textual */}
-      <Card className="p-4">
-        <h3 className="mb-1 text-sm font-bold">Resumen</h3>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          {mensajeMotivacional}
-        </p>
-      </Card>
+      {/* Secciones adicionales para modo avanzado en lugar de la motivacional */}
+      {esAvanzado && (
+        <>
+          {/* Cuentas Vinculadas */}
+          <Card className="p-4">
+            <h3 className="mb-3 text-sm font-bold">Cuentas vinculadas</h3>
+            <div className="flex items-center justify-between rounded-xl border border-border/80 p-3 bg-muted/10">
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <CircleDollarSign className="size-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold">Cuenta de Ahorros Popular</p>
+                  <p className="text-[10px] text-muted-foreground">****1234 • Débito automático</p>
+                </div>
+              </div>
+              <div className="text-right">
+                <Money monto={meta.acumulado} decimales={false} className="text-sm font-extrabold" />
+                <p className="text-[9px] text-muted-foreground font-medium">Asignado</p>
+              </div>
+            </div>
+          </Card>
+
+          {/* Ahorro Programado */}
+          <Card className="p-4">
+            <h3 className="mb-3 text-sm font-bold">Ahorro programado</h3>
+            <div className="flex items-center justify-between rounded-xl border border-border/80 p-3 bg-muted/10">
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-orange-500/10 text-orange-500">
+                  <CalendarDays className="size-5" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold">Próximo débito programado</p>
+                  <p className="text-[10px] text-muted-foreground">30 Jul 2026 • Mensual</p>
+                </div>
+              </div>
+              <div className="text-right">
+                <Money monto={meta.aportesMensuales ?? 0} decimales={false} className="text-sm font-extrabold text-orange-500" />
+                <p className="text-[9px] text-orange-500/80 font-bold">Pendiente</p>
+              </div>
+            </div>
+          </Card>
+        </>
+      )}
     </div>
   );
 }

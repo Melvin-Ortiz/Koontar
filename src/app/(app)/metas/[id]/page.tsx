@@ -3,7 +3,7 @@
 import { use, useState } from "react";
 import { notFound, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Edit, EllipsisVertical } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2, Archive, EllipsisVertical } from "lucide-react";
 import { objetivos } from "@/lib/demo-data";
 import { useDensity } from "@/components/providers/density-provider";
 import { MetaImagen } from "@/components/metas/meta-imagen";
@@ -12,6 +12,7 @@ import { MetaDetailAportes } from "@/components/metas/meta-detail-aportes";
 import { MetaDetailGraficos } from "@/components/metas/meta-detail-graficos";
 import { MetaDetailProyecciones } from "@/components/metas/meta-detail-proyecciones";
 import { RegistrarAporteSheet } from "@/components/metas/registrar-aporte-sheet";
+import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
 /**
@@ -40,42 +41,93 @@ export default function MetaDetailPage({ params }: { params: Promise<{ id: strin
           onClick={() => router.back()}
           className="flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="size-4" />
-          Atrás
+          <ArrowLeft className="size-5" />
+          {!esAvanzado && "Atrás"}
         </button>
+        {esAvanzado && (
+          <h1 className="text-base font-extrabold tracking-tight truncate max-w-[200px]">
+            {meta.nombre}
+          </h1>
+        )}
         <div className="flex items-center gap-2">
           <Link
             href={`/metas/${meta.id}/editar`}
             className="flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
           >
-            <Edit className="size-4" />
+            <Pencil className="size-4" />
           </Link>
-          <button
-            type="button"
-            className="flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
-          >
-            <EllipsisVertical className="size-4" />
-          </button>
+          <DropdownMenu
+            trigger={
+              <span className="flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground cursor-pointer">
+                <EllipsisVertical className="size-4" />
+              </span>
+            }
+            items={[
+              {
+                label: "Editar meta",
+                icon: <Pencil className="size-4" />,
+                onClick: () => router.push(`/metas/${meta.id}/editar`),
+              },
+              {
+                label: "Archivar",
+                icon: <Archive className="size-4" />,
+                onClick: () => {
+                  // logic
+                },
+              },
+              {
+                label: "Eliminar",
+                icon: <Trash2 className="size-4" />,
+                variant: "danger" as const,
+                separator: true,
+                onClick: () => {
+                  // logic
+                },
+              },
+            ]}
+          />
         </div>
       </div>
 
       {/* Meta Header Info */}
-      <div className="flex items-center gap-4 py-2">
-        <MetaImagen
-          imagenId={meta.imagen}
-          icono={meta.icono}
-          color={meta.color}
-          size="lg"
-        />
-        <div>
-          <h1 className="text-xl font-extrabold">{meta.nombre}</h1>
-          {meta.descripcion && (
-            <p className="mt-1 text-sm text-muted-foreground">
-              {meta.descripcion}
-            </p>
-          )}
+      {esAvanzado ? (
+        <div className="space-y-3">
+          <div className="relative h-44 w-full overflow-hidden rounded-2xl bg-muted shadow-sm">
+            <MetaImagen
+              imagenId={meta.imagen}
+              icono={meta.icono}
+              color={meta.color}
+              size="xl"
+              className="h-full w-full object-cover"
+            />
+          </div>
+          <div>
+            <h2 className="text-xl font-extrabold">{meta.nombre}</h2>
+            {meta.descripcion && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                {meta.descripcion}
+              </p>
+            )}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="flex items-center gap-4 py-2">
+          <MetaImagen
+            imagenId={meta.imagen}
+            icono={meta.icono}
+            color={meta.color}
+            size="lg"
+          />
+          <div>
+            <h1 className="text-xl font-extrabold">{meta.nombre}</h1>
+            {meta.descripcion && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                {meta.descripcion}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Tabs (solo en modo avanzado) */}
       {esAvanzado && (
