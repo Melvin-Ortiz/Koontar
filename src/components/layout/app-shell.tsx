@@ -5,17 +5,38 @@ import { Sidebar } from "./sidebar";
 import { BottomNav } from "./bottom-nav";
 import { TopBar } from "./top-bar";
 import { RegistrarSheet } from "@/components/movimiento/registrar-sheet";
+import type { CuentaDB } from "@/lib/queries/cuentas";
+import type { CategoriaDB } from "@/lib/queries/categorias";
+import type { TarjetaDB } from "@/lib/queries/tarjetas";
 
 /**
  * Estructura de la aplicación. El sheet de "registrar transacción" es global:
  * lo abren el FAB móvil, el botón del sidebar y los accesos rápidos del
  * dashboard vía el contexto useRegistrar().
+ *
+ * Los datos de cuentas, categorías, tarjetas y etiquetas son Server-side
+ * y se pasan como props desde el layout (Server Component) para que el sheet
+ * no dependa de fetch de cliente.
  */
 
 const RegistrarContext = createContext<{ abrir: () => void }>({ abrir: () => {} });
 export const useRegistrar = () => useContext(RegistrarContext);
 
-export function AppShell({ children }: { children: ReactNode }) {
+export interface AppShellProps {
+  children: ReactNode;
+  cuentas: CuentaDB[];
+  categorias: CategoriaDB[];
+  tarjetas: TarjetaDB[];
+  etiquetasMap: Record<string, string>;
+}
+
+export function AppShell({
+  children,
+  cuentas,
+  categorias,
+  tarjetas,
+  etiquetasMap,
+}: AppShellProps) {
   const [registrarOpen, setRegistrarOpen] = useState(false);
   const abrir = () => setRegistrarOpen(true);
 
@@ -32,7 +53,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <BottomNav onRegistrar={abrir} />
-        <RegistrarSheet open={registrarOpen} onOpenChange={setRegistrarOpen} />
+        <RegistrarSheet
+          open={registrarOpen}
+          onOpenChange={setRegistrarOpen}
+          cuentas={cuentas}
+          categorias={categorias}
+          tarjetas={tarjetas}
+          etiquetasMap={etiquetasMap}
+        />
       </div>
     </RegistrarContext.Provider>
   );

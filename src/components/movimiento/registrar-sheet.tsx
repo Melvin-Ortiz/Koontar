@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   Check,
   ChevronDown,
   FileText,
+  Loader2,
   Paperclip,
-  RefreshCw,
   Save,
   Scale,
   Tag,
@@ -14,36 +14,42 @@ import {
   Wallet,
   ArrowDownRight,
   ArrowUpLeft,
+  RefreshCw,
   CreditCard,
   Sliders,
-  Utensils,
-  Home,
-  Car,
-  Zap,
-  HeartPulse,
-  GraduationCap,
-  Tv,
-  Sparkles,
-  ShoppingBag,
-  DollarSign,
-  Coins,
   Calendar,
+  Coins,
 } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import type { Movimiento, MetodoPago } from "@/lib/demo-data";
+import { registrarMovimiento } from "@/app/(app)/transacciones/actions";
+import type { CuentaDB } from "@/lib/queries/cuentas";
+import type { CategoriaDB } from "@/lib/queries/categorias";
+import type { TarjetaDB } from "@/lib/queries/tarjetas";
 
-/* ─── Constantes y Configuración de Negocio ───────────────── */
+/* ─── Tipos ────────────────────────────────────────────────── */
+
+export interface RegistrarSheetProps {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  cuentas: CuentaDB[];
+  categorias: CategoriaDB[];
+  tarjetas: TarjetaDB[];
+  etiquetasMap: Record<string, string>; // { [categoria_id]: etiqueta }
+}
+
+/* ─── Constantes estáticas de UI ───────────────────────────── */
 
 const TIPOS = [
   {
     valor: "gasto",
     etiqueta: "Gasto",
     iconColor: "text-red-500 dark:text-red-400",
-    borderColor: "border-red-500/30 dark:border-red-500/20 focus-within:border-red-500 focus-within:ring-red-500/10",
+    borderColor:
+      "border-red-500/30 dark:border-red-500/20 focus-within:border-red-500 focus-within:ring-red-500/10",
     textColor: "text-red-600 dark:text-red-400",
     bgColor: "bg-red-500/5 dark:bg-red-500/10",
     icon: ArrowDownRight,
@@ -53,7 +59,8 @@ const TIPOS = [
     valor: "ingreso",
     etiqueta: "Ingreso",
     iconColor: "text-emerald-500 dark:text-emerald-400",
-    borderColor: "border-emerald-500/30 dark:border-emerald-500/20 focus-within:border-emerald-500 focus-within:ring-emerald-500/10",
+    borderColor:
+      "border-emerald-500/30 dark:border-emerald-500/20 focus-within:border-emerald-500 focus-within:ring-emerald-500/10",
     textColor: "text-emerald-600 dark:text-emerald-400",
     bgColor: "bg-emerald-500/5 dark:bg-emerald-500/10",
     icon: ArrowUpLeft,
@@ -63,7 +70,8 @@ const TIPOS = [
     valor: "transferencia_interna",
     etiqueta: "Transferencia interna",
     iconColor: "text-blue-500 dark:text-blue-400",
-    borderColor: "border-blue-500/30 dark:border-blue-500/20 focus-within:border-blue-500 focus-within:ring-blue-500/10",
+    borderColor:
+      "border-blue-500/30 dark:border-blue-500/20 focus-within:border-blue-500 focus-within:ring-blue-500/10",
     textColor: "text-blue-600 dark:text-blue-400",
     bgColor: "bg-blue-500/5 dark:bg-blue-500/10",
     icon: RefreshCw,
@@ -73,7 +81,8 @@ const TIPOS = [
     valor: "pago_deuda",
     etiqueta: "Pago de deuda",
     iconColor: "text-amber-500 dark:text-amber-400",
-    borderColor: "border-amber-500/30 dark:border-amber-500/20 focus-within:border-amber-500 focus-within:ring-amber-500/10",
+    borderColor:
+      "border-amber-500/30 dark:border-amber-500/20 focus-within:border-amber-500 focus-within:ring-amber-500/10",
     textColor: "text-amber-600 dark:text-amber-400",
     bgColor: "bg-amber-500/5 dark:bg-amber-500/10",
     icon: CreditCard,
@@ -83,7 +92,8 @@ const TIPOS = [
     valor: "ajuste",
     etiqueta: "Ajuste de conciliación",
     iconColor: "text-slate-500 dark:text-slate-400",
-    borderColor: "border-slate-500/30 dark:border-slate-500/20 focus-within:border-slate-500 focus-within:ring-slate-500/10",
+    borderColor:
+      "border-slate-500/30 dark:border-slate-500/20 focus-within:border-slate-500 focus-within:ring-slate-500/10",
     textColor: "text-slate-600 dark:text-slate-400",
     bgColor: "bg-slate-500/5 dark:bg-slate-500/10",
     icon: Sliders,
@@ -97,50 +107,9 @@ const MONEDAS = [
   { valor: "EUR", simbolo: "€", nombre: "EUR" },
 ] as const;
 
-const CUENTAS = [
-  { valor: "efectivo", etiqueta: "Efectivo", tipo: "efectivo" },
-  { valor: "popular_nomina", etiqueta: "Popular Nómina", tipo: "banco" },
-  { valor: "banreservas", etiqueta: "Ahorros — Banreservas", tipo: "banco" },
-  { valor: "wise_usd", etiqueta: "Wise (USD)", tipo: "banco" },
-  { valor: "visa_popular", etiqueta: "Visa Clásica Popular", tipo: "tarjeta" },
-  { valor: "mc_oro", etiqueta: "Mastercard Oro", tipo: "tarjeta" },
-];
+/* ─── Sub-componentes Visuales ─────────────────────────────── */
 
-const CATEGORIAS = [
-  { valor: "comida", etiqueta: "Comida y bebidas", icon: Utensils, colorClass: "text-orange-500 dark:text-orange-400" },
-  { valor: "vivienda", etiqueta: "Vivienda", icon: Home, colorClass: "text-cyan-500 dark:text-cyan-400" },
-  { valor: "transporte", etiqueta: "Transporte", icon: Car, colorClass: "text-blue-500 dark:text-blue-400" },
-  { valor: "servicios", etiqueta: "Servicios", icon: Zap, colorClass: "text-yellow-500 dark:text-yellow-400" },
-  { valor: "salud", etiqueta: "Salud", icon: HeartPulse, colorClass: "text-red-500 dark:text-red-400" },
-  { valor: "educacion", etiqueta: "Educación", icon: GraduationCap, colorClass: "text-indigo-500 dark:text-indigo-400" },
-  { valor: "entretenimiento", etiqueta: "Entretenimiento", icon: Tv, colorClass: "text-purple-500 dark:text-purple-400" },
-  { valor: "estilo_vida", etiqueta: "Estilo de vida", icon: Sparkles, colorClass: "text-pink-500 dark:text-pink-400" },
-  { valor: "compras", etiqueta: "Compras", icon: ShoppingBag, colorClass: "text-emerald-500 dark:text-emerald-400" },
-  { valor: "otros", etiqueta: "Otros", icon: DollarSign, colorClass: "text-slate-500 dark:text-slate-400" },
-];
-
-const SUBCATEGORIAS: Record<string, string[]> = {
-  comida: ["Supermercado", "Restaurantes", "Delivery", "Cafetería"],
-  vivienda: ["Alquiler", "Hipoteca", "Servicios", "Mantenimiento"],
-  transporte: ["Gasolina", "Transporte público", "Uber/Taxi", "Parking"],
-  servicios: ["Electricidad", "Agua", "Internet", "Teléfono"],
-  salud: ["Médico", "Farmacia", "Seguro", "Gimnasio"],
-  educacion: ["Matrícula", "Materiales", "Cursos en línea"],
-  entretenimiento: ["Streaming", "Cine", "Eventos", "Juegos"],
-  estilo_vida: ["Ropa", "Cosméticos", "Cuidado personal"],
-  compras: ["Electrónicos", "Hogar", "Regalos"],
-  otros: [],
-};
-
-/* ─── Sub-componentes Visuales Refinados ──────────────────── */
-
-function FL({
-  children,
-  req,
-}: {
-  children: React.ReactNode;
-  req?: boolean;
-}) {
+function FL({ children, req }: { children: React.ReactNode; req?: boolean }) {
   return (
     <span className="text-xs font-bold tracking-wide uppercase text-muted-foreground/80 dark:text-muted-foreground/90">
       {children}
@@ -153,7 +122,8 @@ function FL({
   );
 }
 
-interface NativeSelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
+interface NativeSelectProps
+  extends React.SelectHTMLAttributes<HTMLSelectElement> {
   leading?: React.ReactNode;
   compact?: boolean;
   borderAndRingClass?: string;
@@ -181,8 +151,10 @@ function NativeSelect({
       <select
         className={cn(
           "h-11 w-full appearance-none rounded-xl border text-sm font-bold shadow-xs transition-all",
-          borderAndRingClass || "border-input/80 focus:border-primary focus:ring-4 focus:ring-primary/10",
-          selectBgClass || "bg-card/60 dark:bg-card/40 hover:bg-card/85 dark:hover:bg-card/60",
+          borderAndRingClass ||
+            "border-input/80 focus:border-primary focus:ring-4 focus:ring-primary/10",
+          selectBgClass ||
+            "bg-card/60 dark:bg-card/40 hover:bg-card/85 dark:hover:bg-card/60",
           selectTextClass || "text-foreground",
           "focus-visible:outline-none",
           leading ? "pl-10" : "pl-4",
@@ -211,81 +183,132 @@ function MonedaPrefix({ simbolo }: { simbolo: string }) {
   );
 }
 
-/* ─── Componente principal ────────────────────────────────── */
+/* ─── Helpers ──────────────────────────────────────────────── */
 
-function obtenerEtiqueta(cat: string, subcat: string): string {
-  if (cat === "vivienda" || cat === "educacion" || cat === "servicios") return "Fijo";
-  if (cat === "comida") {
-    if (subcat === "Supermercado") return "Semanal";
-    if (subcat === "Cafetería" || subcat === "Delivery") return "Ocio";
-    return "Ocasional";
+function tipoCuentaIcon(tipo: string) {
+  switch (tipo) {
+    case "tarjeta":
+    case "tarjeta_credito":
+      return <CreditCard className="size-4 text-purple-500 dark:text-purple-400" />;
+    case "efectivo":
+      return <Coins className="size-4 text-emerald-500 dark:text-emerald-400" />;
+    default:
+      return <Wallet className="size-4 text-blue-500 dark:text-blue-400" />;
   }
-  if (cat === "transporte") {
-    if (subcat === "Gasolina" || subcat === "Transporte público") return "Movilidad";
-    return "Ocasional";
-  }
-  if (cat === "entretenimiento") return "Ocio";
-  return "Ocasional";
 }
+
+/* ─── Componente principal ────────────────────────────────── */
 
 export function RegistrarSheet({
   open,
   onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (o: boolean) => void;
-}) {
-  const [descripcion, setDescripcion] = useState("");
+  cuentas,
+  categorias,
+  tarjetas,
+  etiquetasMap,
+}: RegistrarSheetProps) {
+  const [isPending, startTransition] = useTransition();
+
+  // Campos del formulario
   const [tipo, setTipo] = useState<string>("gasto");
+  const [descripcion, setDescripcion] = useState("");
   const [monto, setMonto] = useState("");
   const [moneda, setMoneda] = useState<string>("DOP");
-  const [cuenta, setCuenta] = useState("efectivo");
-  const [metodoPago, setMetodoPago] = useState<MetodoPago>("efectivo");
-  const [categoria, setCategoria] = useState("comida");
-  const [subcategoria, setSubcategoria] = useState("");
-  const [centroCosto, setCentroCosto] = useState("");
-  const [proyecto, setProyecto] = useState("");
-  const [etiqueta, setEtiqueta] = useState("");
+  const [cuentaOrigenId, setCuentaOrigenId] = useState(cuentas[0]?.id ?? "");
+  const [cuentaDestinoId, setCuentaDestinoId] = useState(cuentas[0]?.id ?? "");
+  const [categoriaId, setCategoriaId] = useState("");
+  const [subcategoriaId, setSubcategoriaId] = useState("");
   const [notas, setNotas] = useState("");
-  const [avanzadasAbiertas, setAvanzadasAbiertas] = useState(false);
   const [conciliado, setConciliado] = useState(false);
-  const [recurrente, setRecurrente] = useState(false);
-  const [hasta, setHasta] = useState("");
+  const [esHormiga, setEsHormiga] = useState(false);
+  const [esExtraordinario, setEsExtraordinario] = useState(false);
+  const [avanzadasAbiertas, setAvanzadasAbiertas] = useState(false);
+  const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(
+    null,
+  );
 
   const [hoy, setHoy] = useState("");
+  const [fecha, setFecha] = useState("");
   useEffect(() => {
-    setHoy(new Date().toISOString().split("T")[0]);
+    const d = new Date().toISOString().split("T")[0];
+    setHoy(d);
+    setFecha(d);
   }, []);
 
+  // Resetear al abrir/cerrar
   useEffect(() => {
-    setEtiqueta(obtenerEtiqueta(categoria, subcategoria));
-  }, [categoria, subcategoria]);
+    if (!open) return;
+    setTipo("gasto");
+    setDescripcion("");
+    setMonto("");
+    setMoneda("DOP");
+    setCuentaOrigenId(cuentas[0]?.id ?? "");
+    setCuentaDestinoId(cuentas[0]?.id ?? "");
+    setCategoriaId("");
+    setSubcategoriaId("");
+    setNotas("");
+    setConciliado(false);
+    setEsHormiga(false);
+    setEsExtraordinario(false);
+    setAvanzadasAbiertas(false);
+    setFeedback(null);
+  }, [open, cuentas]);
+
+  // Derivar categorías principales y subcategorías reales
+  const categoriasPrincipales = categorias.filter((c) => !c.categoria_padre_id);
+  const subcatsDeLaCat = categorias.filter(
+    (c) => c.categoria_padre_id === categoriaId,
+  );
+
+  // Etiqueta derivada del mapeo configurable
+  const etiqueta = etiquetasMap[subcategoriaId] ?? etiquetasMap[categoriaId] ?? "";
 
   const tipoActual = TIPOS.find((t) => t.valor === tipo) ?? TIPOS[0];
   const monedaActual = MONEDAS.find((m) => m.valor === moneda) ?? MONEDAS[0];
-  const subcats = SUBCATEGORIAS[categoria] ?? [];
-
-  // Mapear icono dinámico para la cuenta seleccionada
-  const cuentaActual = CUENTAS.find((c) => c.valor === cuenta) ?? CUENTAS[0];
-  const renderCuentaIcon = () => {
-    switch (cuentaActual.tipo) {
-      case "tarjeta":
-        return <CreditCard className="size-4 text-purple-500 dark:text-purple-400" />;
-      case "efectivo":
-        return <Coins className="size-4 text-emerald-500 dark:text-emerald-400" />;
-      default:
-        return <Wallet className="size-4 text-blue-500 dark:text-blue-400" />;
-    }
-  };
-
-  // Mapear icono y color dinámico para la categoría seleccionada
-  const categoriaActual = CATEGORIAS.find((c) => c.valor === categoria) ?? CATEGORIAS[0];
-  const CategoriaIcon = categoriaActual.icon;
   const TipoIcon = tipoActual.icon;
 
   function guardar() {
-    onOpenChange(false);
+    const montoNum = parseFloat(monto.replace(",", "."));
+    if (!monto || isNaN(montoNum) || montoNum <= 0) {
+      setFeedback({ ok: false, msg: "Ingresa un monto válido." });
+      return;
+    }
+
+    // Construir el input según el tipo
+    const base = {
+      tipo,
+      monto,
+      descripcion: descripcion || undefined,
+      fecha: fecha || undefined,
+      categoriaId: subcategoriaId || categoriaId || undefined,
+      conciliado,
+      esHormiga,
+      esExtraordinario,
+    } as Record<string, unknown>;
+
+    if (tipo === "ingreso") {
+      base.cuentaDestinoId = cuentaDestinoId;
+    } else if (tipo === "gasto") {
+      base.cuentaOrigenId = cuentaOrigenId;
+    } else if (tipo === "transferencia_interna") {
+      base.cuentaOrigenId = cuentaOrigenId;
+      base.cuentaDestinoId = cuentaDestinoId;
+    } else if (tipo === "ajuste") {
+      base.cuentaOrigenId = cuentaOrigenId;
+    }
+
+    setFeedback(null);
+    startTransition(async () => {
+      const result = await registrarMovimiento(base);
+      if (result.ok) {
+        onOpenChange(false);
+      } else {
+        setFeedback({ ok: false, msg: result.error });
+      }
+    });
   }
+
+  const sinCuentas = cuentas.length === 0;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -295,6 +318,13 @@ export function RegistrarSheet({
         size="lg"
       >
         <div className="space-y-4 pb-2">
+          {/* Aviso de espacio sin cuentas */}
+          {sinCuentas && (
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
+              Crea una cuenta primero para poder registrar movimientos.
+            </div>
+          )}
+
           {/* ══ SECCIÓN 1: Información principal ══════════════════ */}
           <section className="rounded-2xl border border-border/80 bg-muted/60 dark:bg-muted/20 p-4 shadow-sm space-y-4">
             <h3 className="flex items-center gap-2 text-xs font-extrabold tracking-wider uppercase text-primary/95">
@@ -303,19 +333,30 @@ export function RegistrarSheet({
             </h3>
 
             <div className="space-y-3.5">
-              {/* Tipo de movimiento (ComboBox premium con colores vivos) */}
+              {/* Tipo de movimiento */}
               <div className="flex flex-col gap-1.5">
                 <FL req>Tipo de movimiento</FL>
                 <NativeSelect
                   value={tipo}
                   onChange={(e) => setTipo(e.target.value)}
-                  leading={<TipoIcon className={cn("size-4 transition-transform duration-200 scale-110", tipoActual.iconColor)} />}
+                  leading={
+                    <TipoIcon
+                      className={cn(
+                        "size-4 transition-transform duration-200 scale-110",
+                        tipoActual.iconColor,
+                      )}
+                    />
+                  }
                   borderAndRingClass={tipoActual.borderColor}
                   selectBgClass={tipoActual.bgColor}
                   selectTextClass={tipoActual.textColor}
                 >
                   {TIPOS.map((t) => (
-                    <option key={t.valor} value={t.valor} className="text-foreground bg-card font-semibold">
+                    <option
+                      key={t.valor}
+                      value={t.valor}
+                      className="text-foreground bg-card font-semibold"
+                    >
                       {t.etiqueta}
                     </option>
                   ))}
@@ -342,7 +383,6 @@ export function RegistrarSheet({
 
               {/* Monto + Moneda */}
               <div className="grid grid-cols-2 gap-3">
-                {/* Monto */}
                 <div className="flex flex-col gap-1.5">
                   <FL req>Monto</FL>
                   <div className="relative group">
@@ -363,8 +403,6 @@ export function RegistrarSheet({
                     />
                   </div>
                 </div>
-
-                {/* Moneda */}
                 <div className="flex flex-col gap-1.5">
                   <FL req>Moneda</FL>
                   <NativeSelect
@@ -381,77 +419,118 @@ export function RegistrarSheet({
                 </div>
               </div>
 
-              {/* Cuenta + Método de pago */}
-              <div className="grid grid-cols-2 gap-3">
-                {/* Cuenta */}
+              {/* Cuenta origen */}
+              {(tipo === "gasto" ||
+                tipo === "transferencia_interna" ||
+                tipo === "ajuste" ||
+                tipo === "pago_deuda") && (
                 <div className="flex flex-col gap-1.5">
-                  <FL req>Cuenta</FL>
+                  <FL req>
+                    {tipo === "transferencia_interna"
+                      ? "Cuenta origen"
+                      : "Cuenta"}
+                  </FL>
                   <NativeSelect
-                    value={cuenta}
-                    onChange={(e) => setCuenta(e.target.value)}
-                    leading={renderCuentaIcon()}
+                    value={cuentaOrigenId}
+                    onChange={(e) => setCuentaOrigenId(e.target.value)}
+                    leading={tipoCuentaIcon(
+                      cuentas.find((c) => c.id === cuentaOrigenId)?.tipo ?? "",
+                    )}
+                    disabled={sinCuentas}
                   >
-                    {CUENTAS.map((c) => (
-                      <option key={c.valor} value={c.valor}>
-                        {c.etiqueta}
-                      </option>
-                    ))}
+                    {cuentas.length === 0 ? (
+                      <option value="">Sin cuentas disponibles</option>
+                    ) : (
+                      cuentas.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.nombre}{" "}
+                          {c.moneda?.simbolo
+                            ? `(${c.moneda.simbolo})`
+                            : ""}
+                        </option>
+                      ))
+                    )}
                   </NativeSelect>
                 </div>
+              )}
 
-                {/* Método de pago */}
+              {/* Cuenta destino */}
+              {(tipo === "ingreso" || tipo === "transferencia_interna") && (
                 <div className="flex flex-col gap-1.5">
-                  <FL req>Método de pago</FL>
+                  <FL req>
+                    {tipo === "transferencia_interna"
+                      ? "Cuenta destino"
+                      : "Cuenta destino"}
+                  </FL>
                   <NativeSelect
-                    value={metodoPago}
-                    onChange={(e) => setMetodoPago(e.target.value as MetodoPago)}
+                    value={cuentaDestinoId}
+                    onChange={(e) => setCuentaDestinoId(e.target.value)}
+                    leading={tipoCuentaIcon(
+                      cuentas.find((c) => c.id === cuentaDestinoId)?.tipo ?? "",
+                    )}
+                    disabled={sinCuentas}
                   >
-                    <option value="efectivo">Efectivo</option>
-                    <option value="debito">Débito</option>
-                    <option value="credito">Crédito</option>
-                    <option value="transferencia">Transferencia</option>
-                    <option value="digital">Billetera digital</option>
+                    {cuentas.length === 0 ? (
+                      <option value="">Sin cuentas disponibles</option>
+                    ) : (
+                      cuentas.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.nombre}{" "}
+                          {c.moneda?.simbolo
+                            ? `(${c.moneda.simbolo})`
+                            : ""}
+                        </option>
+                      ))
+                    )}
                   </NativeSelect>
                 </div>
-              </div>
+              )}
 
-              {/* Categoría y Subcategoría (Alineados en una sola columna para evitar cortes de texto) */}
-              <div className="flex flex-col gap-3.5">
-                {/* Categoría */}
-                <div className="flex flex-col gap-1.5">
-                  <FL req>Categoría</FL>
-                  <NativeSelect
-                    value={categoria}
-                    onChange={(e) => {
-                      setCategoria(e.target.value);
-                      setSubcategoria(""); // Resetear subcategoría
-                    }}
-                    leading={<CategoriaIcon className={cn("size-4", categoriaActual.colorClass)} />}
-                  >
-                    {CATEGORIAS.map((c) => (
-                      <option key={c.valor} value={c.valor}>
-                        {c.etiqueta}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </div>
+              {/* Categoría y Subcategoría — solo para gasto/ingreso */}
+              {(tipo === "gasto" || tipo === "ingreso") && (
+                <div className="flex flex-col gap-3.5">
+                  <div className="flex flex-col gap-1.5">
+                    <FL>Categoría</FL>
+                    <NativeSelect
+                      value={categoriaId}
+                      onChange={(e) => {
+                        setCategoriaId(e.target.value);
+                        setSubcategoriaId("");
+                      }}
+                    >
+                      <option value="">(sin categoría)</option>
+                      {categoriasPrincipales
+                        .filter((c) =>
+                          tipo === "gasto"
+                            ? c.tipo === "gasto"
+                            : c.tipo === "ingreso",
+                        )
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.nombre}
+                          </option>
+                        ))}
+                    </NativeSelect>
+                  </div>
 
-                {/* Subcategoría */}
-                <div className="flex flex-col gap-1.5">
-                  <FL>Subcategoría</FL>
-                  <NativeSelect
-                    value={subcategoria}
-                    onChange={(e) => setSubcategoria(e.target.value)}
-                  >
-                    <option value="">(ninguna)</option>
-                    {subcats.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </NativeSelect>
+                  {subcatsDeLaCat.length > 0 && (
+                    <div className="flex flex-col gap-1.5">
+                      <FL>Subcategoría</FL>
+                      <NativeSelect
+                        value={subcategoriaId}
+                        onChange={(e) => setSubcategoriaId(e.target.value)}
+                      >
+                        <option value="">(ninguna)</option>
+                        {subcatsDeLaCat.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.nombre}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                    </div>
+                  )}
                 </div>
-              </div>
+              )}
 
               {/* Fecha + Efecto contable */}
               <div className="grid grid-cols-2 gap-3">
@@ -461,8 +540,8 @@ export function RegistrarSheet({
                     <Calendar className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors" />
                     <Input
                       type="date"
-                      value={hoy}
-                      onChange={(e) => setHoy(e.target.value)}
+                      value={fecha}
+                      onChange={(e) => setFecha(e.target.value)}
                       suppressHydrationWarning
                       className={cn(
                         "h-11 pl-10 font-semibold bg-card/60 dark:bg-card/40 border-input/80",
@@ -477,21 +556,20 @@ export function RegistrarSheet({
                   <NativeSelect
                     defaultValue="normal"
                     compact
+                    disabled
                     leading={<Scale className="size-4 text-blue-500 dark:text-blue-400" />}
                   >
                     <option value="normal">Normal (D/C)</option>
-                    <option value="ajuste_pos">Ajuste +</option>
-                    <option value="ajuste_neg">Ajuste −</option>
                   </NativeSelect>
                   <p className="text-[10px] font-medium leading-tight text-muted-foreground/80 pl-1">
-                    Define qué columna afecta en el libro
+                    Derivado de la estructura del movimiento
                   </p>
                 </div>
               </div>
             </div>
           </section>
 
-          {/* ══ SECCIÓN 2: Detalles (Etiquetas, notas, adjunto) ════ */}
+          {/* ══ SECCIÓN 2: Detalles ════════════════════════════════ */}
           <section className="rounded-2xl border border-border/80 bg-muted/60 dark:bg-muted/20 p-4 shadow-sm space-y-4">
             <h3 className="flex items-center gap-2 text-xs font-extrabold tracking-wider uppercase text-primary/95">
               <Tag className="size-4 shrink-0" />
@@ -499,54 +577,23 @@ export function RegistrarSheet({
             </h3>
 
             <div className="space-y-3.5">
-              {/* Centro de costo & Proyecto */}
-              <div className="grid grid-cols-2 gap-3">
+              {/* Etiqueta derivada */}
+              {etiqueta && (
                 <div className="flex flex-col gap-1.5">
-                  <FL>Centro de costo</FL>
-                  <Input
-                    placeholder="Ej: Hogar, Oficina"
-                    value={centroCosto}
-                    onChange={(e) => setCentroCosto(e.target.value)}
-                    className={cn(
-                      "h-11 font-medium bg-card/60 dark:bg-card/40 border-input/80",
-                      "hover:bg-card/85 dark:hover:bg-card/60",
-                      "focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/10 focus-visible:outline-none focus-visible:ring-offset-0",
-                    )}
-                  />
+                  <FL>Etiqueta (derivada)</FL>
+                  <div className="relative group opacity-85">
+                    <Tag className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      disabled
+                      value={etiqueta}
+                      className="h-11 pl-10 font-bold bg-muted/60 text-muted-foreground border-input/40 cursor-not-allowed"
+                    />
+                  </div>
+                  <p className="text-[10px] font-semibold text-muted-foreground/80 pl-1">
+                    Clasificación automática basada en la categoría seleccionada
+                  </p>
                 </div>
-                <div className="flex flex-col gap-1.5">
-                  <FL>Proyecto</FL>
-                  <Input
-                    placeholder="Ej: Casa, Negocio"
-                    value={proyecto}
-                    onChange={(e) => setProyecto(e.target.value)}
-                    className={cn(
-                      "h-11 font-medium bg-card/60 dark:bg-card/40 border-input/80",
-                      "hover:bg-card/85 dark:hover:bg-card/60",
-                      "focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/10 focus-visible:outline-none focus-visible:ring-offset-0",
-                    )}
-                  />
-                </div>
-              </div>
-
-              {/* Etiquetas */}
-              <div className="flex flex-col gap-1.5">
-                <FL>Etiqueta (Tag)</FL>
-                <div className="relative group opacity-85">
-                  <Tag className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    disabled
-                    placeholder="Asignado automáticamente"
-                    value={etiqueta}
-                    className={cn(
-                      "h-11 pl-10 font-bold bg-muted/60 text-muted-foreground border-input/40 cursor-not-allowed",
-                    )}
-                  />
-                </div>
-                <p className="text-[10px] font-semibold text-muted-foreground/80 pl-1">
-                  Clasificación automática del sistema para honestidad y salud financiera
-                </p>
-              </div>
+              )}
 
               {/* Notas */}
               <div className="flex flex-col gap-1.5">
@@ -563,22 +610,22 @@ export function RegistrarSheet({
                 />
               </div>
 
-              {/* Archivo adjunto */}
+              {/* Archivo adjunto (UI sólo — Storage pendiente) */}
               <div className="space-y-2">
                 <span className="text-xs font-bold tracking-wide uppercase text-muted-foreground/80">
                   Archivo adjunto (recibo/póliza)
                 </span>
                 <button
                   type="button"
+                  disabled
                   className={cn(
                     "flex w-full flex-col items-center gap-1.5 rounded-xl border border-dashed border-input/80 bg-card/30 dark:bg-card/10 px-4 py-4.5 text-center transition-all",
-                    "hover:border-primary/50 hover:bg-primary-subtle/30 dark:hover:bg-primary/5",
-                    "focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/20",
+                    "opacity-50 cursor-not-allowed",
                   )}
                 >
                   <UploadCloud className="size-6.5 text-primary" />
                   <span className="text-[13px] font-bold text-primary">
-                    Arrastra tu archivo o haz clic para buscar
+                    Próximamente — Supabase Storage
                   </span>
                   <span className="text-[11px] font-semibold text-muted-foreground/75">
                     PDF, JPG, PNG (máx. 5MB)
@@ -588,7 +635,7 @@ export function RegistrarSheet({
             </div>
           </section>
 
-          {/* ══ SECCIÓN 3: Opciones avanzadas (colapsable) ════════ */}
+          {/* ══ SECCIÓN 3: Opciones avanzadas ══════════════════════ */}
           <section className="overflow-hidden rounded-2xl border border-border/80 bg-muted/60 dark:bg-muted/20 shadow-sm">
             <button
               type="button"
@@ -605,52 +652,62 @@ export function RegistrarSheet({
             </button>
 
             {avanzadasAbiertas && (
-              <div className="space-y-4 border-t border-border/80 px-4 pb-4 pt-3.5">
-                {/* Recurrencia + Hasta */}
-                <div className="flex flex-col gap-3">
-                  {/* Toggle recurrente */}
-                  <button
-                    type="button"
-                    onClick={() => setRecurrente((r) => !r)}
-                    className="flex w-full items-center gap-3 rounded-xl border border-border/60 bg-card/30 dark:bg-card/10 px-3.5 py-2.5 text-left transition-all hover:bg-card/60 hover:border-border"
+              <div className="space-y-3 border-t border-border/80 px-4 pb-4 pt-3.5">
+                {/* Gasto hormiga */}
+                <button
+                  type="button"
+                  onClick={() => setEsHormiga((v) => !v)}
+                  className="flex w-full items-center gap-3 rounded-xl border border-border/60 bg-card/30 dark:bg-card/10 px-3.5 py-2.5 text-left transition-all hover:bg-card/60 hover:border-border"
+                >
+                  <span
+                    className={cn(
+                      "flex size-5 shrink-0 items-center justify-center rounded-md border transition-all",
+                      esHormiga
+                        ? "border-primary bg-primary text-primary-foreground scale-105"
+                        : "border-input bg-card",
+                    )}
                   >
-                    <span
-                      className={cn(
-                        "flex size-5 shrink-0 items-center justify-center rounded-md border transition-all",
-                        recurrente
-                          ? "border-primary bg-primary text-primary-foreground scale-105"
-                          : "border-input bg-card",
-                      )}
-                    >
-                      {recurrente && (
-                        <Check className="size-3.5 text-primary-foreground" strokeWidth={3} />
-                      )}
-                    </span>
+                    {esHormiga && (
+                      <Check className="size-3.5 text-primary-foreground" strokeWidth={3} />
+                    )}
+                  </span>
+                  <div className="flex flex-col">
                     <span className="text-xs font-bold tracking-wide uppercase text-foreground/90">
-                      Movimiento Recurrente
+                      Gasto hormiga
                     </span>
-                  </button>
+                    <span className="text-[10px] text-muted-foreground/80">
+                      Pequeño gasto frecuente que suma sin notarse
+                    </span>
+                  </div>
+                </button>
 
-                  {recurrente && (
-                    <div className="flex flex-col gap-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
-                      <FL>Hasta cuándo</FL>
-                      <div className="relative group">
-                        <Calendar className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                        <Input
-                          type="date"
-                          value={hasta}
-                          onChange={(e) => setHasta(e.target.value)}
-                          suppressHydrationWarning
-                          className={cn(
-                            "h-11 pl-10 font-semibold bg-card/60 dark:bg-card/40 border-input/80",
-                            "hover:bg-card/85 dark:hover:bg-card/60",
-                            "focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/10 focus-visible:outline-none focus-visible:ring-offset-0",
-                          )}
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
+                {/* Gasto extraordinario */}
+                <button
+                  type="button"
+                  onClick={() => setEsExtraordinario((v) => !v)}
+                  className="flex w-full items-center gap-3 rounded-xl border border-border/60 bg-card/30 dark:bg-card/10 px-3.5 py-2.5 text-left transition-all hover:bg-card/60 hover:border-border"
+                >
+                  <span
+                    className={cn(
+                      "flex size-5 shrink-0 items-center justify-center rounded-md border transition-all",
+                      esExtraordinario
+                        ? "border-primary bg-primary text-primary-foreground scale-105"
+                        : "border-input bg-card",
+                    )}
+                  >
+                    {esExtraordinario && (
+                      <Check className="size-3.5 text-primary-foreground" strokeWidth={3} />
+                    )}
+                  </span>
+                  <div className="flex flex-col">
+                    <span className="text-xs font-bold tracking-wide uppercase text-foreground/90">
+                      Gasto extraordinario
+                    </span>
+                    <span className="text-[10px] text-muted-foreground/80">
+                      Fuera del presupuesto habitual
+                    </span>
+                  </div>
+                </button>
 
                 {/* Conciliado con banco */}
                 <button
@@ -681,22 +738,34 @@ export function RegistrarSheet({
             )}
           </section>
 
+          {/* Feedback de error */}
+          {feedback && !feedback.ok && (
+            <p className="rounded-xl border border-red-500/30 bg-red-500/5 px-4 py-2.5 text-sm font-semibold text-red-600 dark:text-red-400">
+              {feedback.msg}
+            </p>
+          )}
+
           {/* ══ ACCIONES ══════════════════════════════════════════ */}
           <div className="grid grid-cols-[2fr_3fr] gap-3 pb-1 pt-2">
             <Button
               variant="outline"
               onClick={() => onOpenChange(false)}
+              disabled={isPending}
               className="h-12 whitespace-nowrap px-4 text-xs font-extrabold tracking-wider uppercase rounded-xl border-border/80 hover:bg-muted/30"
             >
               Cancelar
             </Button>
             <Button
-              disabled={!monto || Number(monto) <= 0}
+              disabled={!monto || Number(monto) <= 0 || isPending || sinCuentas}
               onClick={guardar}
               className="h-12 gap-2 whitespace-nowrap px-4 text-xs font-extrabold tracking-wider uppercase rounded-xl shadow-md hover:shadow-lg transition-all"
             >
-              <Save className="size-4 shrink-0" />
-              Guardar movimiento
+              {isPending ? (
+                <Loader2 className="size-4 shrink-0 animate-spin" />
+              ) : (
+                <Save className="size-4 shrink-0" />
+              )}
+              {isPending ? "Guardando..." : "Guardar movimiento"}
             </Button>
           </div>
         </div>
