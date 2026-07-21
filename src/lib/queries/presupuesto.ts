@@ -1,4 +1,8 @@
+"use server";
+
 import { createClient } from "@/lib/supabase/server";
+import { revalidatePath } from "next/cache";
+import { getEspacioId } from "./espacio";
 
 export interface PresupuestoDB {
   id: string;
@@ -58,4 +62,90 @@ export async function getPresupuestoLineas(presupuestoId: string): Promise<Presu
     return [];
   }
   return (data ?? []) as unknown as PresupuestoLineaEjecucionDB[];
+}
+
+// ── Server Actions ───────────────────────────────────────────────────────
+
+interface NuevaLineaPayload {
+  presupuestoId: string;
+  categoriaId: string;
+  modoAsignacion: "monto_fijo" | "porcentaje";
+  montoFijo?: string;
+  porcentaje?: string;
+}
+
+/** Crea o actualiza una línea de presupuesto por categoría (upsert semántico). */
+export async function guardarPresupuestoReglaAction(payload: NuevaLineaPayload) {
+  const supabase = await createClient();
+
+  // Buscar si ya existe una línea para esta categoría en el presupuesto
+  const { data: existente } = await supabase
+    .from("presupuesto_lineas")
+    .select("id")
+    .eq("presupuesto_id", payload.presupuestoId)
+    .eq("categoria_id", payload.categoriaId)
+    .eq("estado", "activo")
+    .maybeSingle();
+
+  if (existente) {
+    // Actualizar
+    const { error } = await supabase
+      .from("presupuesto_lineas")
+      .update({
+        modo_asignacion: payload.modoAsignacion,
+        monto_fijo: payload.modoAsignacion === "monto_fijo" ? Number(payload.montoFijo) : null,
+        porcentaje: payload.modoAsignacion === "porcentaje" ? Number(payload.porcentaje) : null,
+      })
+      .eq("id", existente.id);
+
+    if (error) return { error: error.message };
+  } else {
+    // Insertar
+    const { error } = await supabase.from("presupuesto_lineas").insert({
+      presupuesto_id: payload.presupuestoId,
+      categoria_id: payload.categoriaId,
+      modo_asignacion: payload.modoAsignacion,
+      monto_fijo: payload.modoAsignacion === "monto_fijo" ? Number(payload.montoFijo) : null,
+      porcentaje: payload.modoAsignacion === "porcentaje" ? Number(payload.porcentaje) : null,
+    });
+
+    if (error) return { error: error.message };
+  }
+
+  revalidatePath("/presupuesto");
+  return { ok: true };
+}
+
+/** Crea un presupuesto mensual para el espacio si no existe uno activo. */
+export async function crearPresupuestoMensual() {
+  const supabase = await createClient();
+  const espacioId = await getEspacioId();
+  if (!espacioId) return { error: "Sin espacio activo" };
+
+  // Verificar que no haya uno activo
+  const existente = await getPresupuestoActual();
+  if (existente) return { id: existente.id };
+
+  const ahora = new Date();
+  const fechaInicio = new Date(ahora.getFullYear(), ahora.getMonth(), 1)
+    .toISOString()
+    .split("T")[0];
+  const fechaFin = new Date(ahora.getFullYear(), ahora.getMonth() + 1, 0)
+    .toISOString()
+    .split("T")[0];
+
+  const { data, error } = await supabase
+    .from("presupuestos")
+    .insert({
+      espacio_id: espacioId,
+      periodo: "mensual",
+      fecha_inicio: fechaInicio,
+      fecha_fin: fechaFin,
+    })
+    .select("id")
+    .single();
+
+  if (error) return { error: error.message };
+  revalidatePath("/presupuesto");
+  return { id: data.id };
 }

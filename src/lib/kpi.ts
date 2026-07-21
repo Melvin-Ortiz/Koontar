@@ -47,6 +47,46 @@ export interface ScoreSalud {
   };
 }
 
+/**
+ * KPI DTI — Debt-to-Income / Carga de deuda (§5.11 KPI #5):
+ * DTI = Σ cuotas mensuales ÷ ingreso mensual
+ * Umbrales spec: verde <30%, amarillo 30-40%, rojo >40%
+ */
+export function calcularDTI(cuotasMensuales: number, ingresoMensual: number): { dtiPct: number; semaforo: "verde" | "amarillo" | "rojo" } {
+  if (ingresoMensual <= 0) return { dtiPct: cuotasMensuales > 0 ? 100 : 0, semaforo: "rojo" };
+  const dtiPct = Math.round((cuotasMensuales / ingresoMensual) * 10000) / 100;
+  const semaforo = dtiPct < 30 ? "verde" : dtiPct <= 40 ? "amarillo" : "rojo";
+  return { dtiPct, semaforo };
+}
+
+/**
+ * KPI Cobertura del Fondo de Emergencia (§5.11 KPI #3):
+ * Cobertura = Fondo disponible ÷ Gasto mensual base
+ * Umbrales spec: verde >= 6 meses (o mesesObjetivo), amarillo 1-3 meses, rojo < 1 mes
+ */
+export function calcularCoberturaFondoEmergencia(
+  fondoDisponible: number,
+  gastoMensualBase: number,
+  mesesObjetivo: number = 6
+): { mesesCobertura: number; semaforo: "verde" | "amarillo" | "rojo" } {
+  if (gastoMensualBase <= 0) return { mesesCobertura: 99, semaforo: "verde" };
+  const mesesCobertura = Math.round((fondoDisponible / gastoMensualBase) * 10) / 10;
+  const semaforo = mesesCobertura >= mesesObjetivo ? "verde" : mesesCobertura >= 1 ? "amarillo" : "rojo";
+  return { mesesCobertura, semaforo };
+}
+
+/**
+ * KPI Tasa de Ahorro (§5.11 KPI #2):
+ * Tasa = (Ingresos − Gastos) ÷ Ingresos
+ * Umbrales spec: verde > 20%, amarillo 10-20%, rojo < 10%
+ */
+export function calcularTasaAhorro(ingresos: number, gastos: number): { tasaPct: number; semaforo: "verde" | "amarillo" | "rojo" } {
+  if (ingresos <= 0) return { tasaPct: 0, semaforo: "rojo" };
+  const tasaPct = Math.round(((ingresos - gastos) / ingresos) * 10000) / 100;
+  const semaforo = tasaPct > 20 ? "verde" : tasaPct >= 10 ? "amarillo" : "rojo";
+  return { tasaPct, semaforo };
+}
+
 export function calcularScoreSalud(inputs: KpiInputs): ScoreSalud {
   const {
     ingresosMes,
@@ -100,121 +140,88 @@ export function calcularScoreSalud(inputs: KpiInputs): ScoreSalud {
     mensaje: pctTasaAhorro >= 20 ? "Excelente capacidad de ahorro" : "Intenta ahorrar al menos el 20% de tus ingresos",
   };
 
-  // 2. Ratio Deuda vs Ingreso Mensual (25 pts max) — Comparado progresivamente por meses transcurridos
-  const ingresoBaseMensual = promedioIngresosMensual && promedioIngresosMensual > 0 ? promedioIngresosMensual : ingresosMes;
+  // 2. Deuda / Ingreso Mensual (25 pts max)
+  const gastoRef = promedioGastosMensual || gastosMes || 1;
+  const mesesDeuda = totalDeuda / (ingresoRef || gastoRef);
   let ptsDeuda = 25;
-  let ratioDeuda = 0;
-  if (totalDeuda > 0) {
-    if (ingresoBaseMensual > 0) {
-      // Deuda expresada en meses de ingreso
-      ratioDeuda = totalDeuda / ingresoBaseMensual;
-      if (ratioDeuda <= 1) {
-        ptsDeuda = 25;
-      } else if (ratioDeuda <= 3) {
-        ptsDeuda = 18;
-      } else if (ratioDeuda <= 6) {
-        ptsDeuda = 10;
-      } else {
-        ptsDeuda = 3;
-      }
-    } else {
-      ptsDeuda = 5; // Hay deuda pero no hay ingresos registrados aún
-    }
+  if (mesesDeuda > 6) {
+    ptsDeuda = 0;
+  } else if (mesesDeuda > 0) {
+    ptsDeuda = Math.round((1 - mesesDeuda / 6) * 25);
   }
   const dimDeuda: DimensionScore = {
-    puntos: ptsDeuda,
+    puntos: Math.min(25, Math.max(0, ptsDeuda)),
     max: 25,
-    porcentaje: Math.round((ptsDeuda / 25) * 100),
-    mensaje: totalDeuda === 0 ? "Libre de deudas" : `Deuda equivalente a ${ratioDeuda.toFixed(1)} meses de ingreso`,
+    porcentaje: Math.max(0, 100 - Math.round((mesesDeuda / 6) * 100)),
+    mensaje: totalDeuda === 0 ? "Sin deudas registradas" : `Deuda equivalente a ${mesesDeuda.toFixed(1)} meses de ingreso`,
   };
 
-  // 3. Fondo de Emergencia (25 pts max) — Cobertura de 3 a 6 meses de gasto promedio
-  const gastoBaseMensual = promedioGastosMensual && promedioGastosMensual > 0 ? promedioGastosMensual : gastosMes;
+  // 3. Fondo de Emergencia (25 pts max) — Cobertura vs Gasto Mensual Promedio (Meta: 3 meses)
+  const mesesCobertura = saldoTotalCuentas / gastoRef;
   let ptsEmergencia = 0;
-  let mesesCobertura = 0;
-  if (gastoBaseMensual > 0) {
-    mesesCobertura = saldoTotalCuentas / gastoBaseMensual;
-    if (mesesCobertura >= 3) {
-      ptsEmergencia = 25;
-    } else if (mesesCobertura >= 1) {
-      ptsEmergencia = 15;
-    } else if (mesesCobertura > 0) {
-      ptsEmergencia = Math.round((mesesCobertura / 1) * 15);
-    }
-  } else if (saldoTotalCuentas > 0) {
-    ptsEmergencia = 25; // Tiene dinero en cuentas y cero gastos
+  if (mesesCobertura >= 3) {
+    ptsEmergencia = 25;
+  } else if (mesesCobertura > 0) {
+    ptsEmergencia = Math.round((mesesCobertura / 3) * 25);
   }
   const dimEmergencia: DimensionScore = {
-    puntos: ptsEmergencia,
+    puntos: Math.min(25, Math.max(0, ptsEmergencia)),
     max: 25,
     porcentaje: Math.min(100, Math.round((mesesCobertura / 3) * 100)),
-    mensaje: mesesCobertura >= 3 ? "Fondo de reserva sólido (3+ meses)" : `Cubre ${mesesCobertura.toFixed(1)} meses de gastos`,
+    mensaje: `Fondo actual cubre ${mesesCobertura.toFixed(1)} meses de gasto`,
   };
 
-  // 4. Control de Gasto Hormiga (10 pts max) — Meta: < 5% de los gastos del mes
+  // 4. Control de Gasto Hormiga (10 pts max) — Meta: < 5% del gasto mensual
+  const pctHormiga = gastosMes > 0 ? (hormigaMes / gastosMes) * 100 : 0;
   let ptsHormiga = 10;
-  let pctHormiga = 0;
-  if (gastosMes > 0) {
-    pctHormiga = (hormigaMes / gastosMes) * 100;
-    if (pctHormiga <= 5) {
-      ptsHormiga = 10;
-    } else if (pctHormiga <= 15) {
-      ptsHormiga = 6;
-    } else {
-      ptsHormiga = 2;
-    }
+  if (pctHormiga > 15) {
+    ptsHormiga = 0;
+  } else if (pctHormiga > 5) {
+    ptsHormiga = Math.round((1 - (pctHormiga - 5) / 10) * 10);
   }
   const dimHormiga: DimensionScore = {
-    puntos: ptsHormiga,
+    puntos: Math.min(10, Math.max(0, ptsHormiga)),
     max: 10,
-    porcentaje: Math.round(pctHormiga),
-    mensaje: pctHormiga <= 5 ? "Gasto hormiga bajo control" : `${pctHormiga.toFixed(1)}% de tus gastos son compras hormiga`,
+    porcentaje: Math.max(0, 100 - Math.round((pctHormiga / 15) * 100)),
+    mensaje: pctHormiga <= 5 ? "Excelente control de gastos hormiga" : `Gastos hormiga representan el ${pctHormiga.toFixed(1)}% de tus gastos`,
   };
 
-  // 5. Disciplina Presupuestaria (10 pts max)
-  let ptsPresupuesto = 5;
-  let pctPresupuesto = 0;
-  if (presupuestadoMes && presupuestadoMes > 0) {
-    const gastado = gastadoPresupuestoMes ?? gastosMes;
-    pctPresupuesto = (gastado / presupuestadoMes) * 100;
-    if (pctPresupuesto <= 95) {
+  // 5. Presupuesto (10 pts max)
+  let ptsPresupuesto = 5; // Neutral si no se especifica
+  if (presupuestadoMes && presupuestadoMes > 0 && gastadoPresupuestoMes !== undefined) {
+    const ejecucion = (gastadoPresupuestoMes / presupuestadoMes) * 100;
+    if (ejecucion <= 100) {
       ptsPresupuesto = 10;
-    } else if (pctPresupuesto <= 105) {
-      ptsPresupuesto = 7;
+    } else if (ejecucion <= 120) {
+      ptsPresupuesto = 5;
     } else {
-      ptsPresupuesto = 2;
+      ptsPresupuesto = 0;
     }
   }
   const dimPresupuesto: DimensionScore = {
     puntos: ptsPresupuesto,
     max: 10,
-    porcentaje: Math.round(pctPresupuesto),
-    mensaje: presupuestadoMes ? `${pctPresupuesto.toFixed(0)}% del presupuesto consumido` : "Sin límites de presupuesto configurados",
+    porcentaje: (ptsPresupuesto / 10) * 100,
+    mensaje: presupuestadoMes ? "Presupuesto monitoreado" : "Configura tu presupuesto para mejorar esta puntuación",
   };
 
   const totalScore = Math.min(
     100,
-    Math.max(
-      0,
-      dimAhorro.puntos + dimDeuda.puntos + dimEmergencia.puntos + dimHormiga.puntos + dimPresupuesto.puntos
-    )
+    Math.max(0, dimAhorro.puntos + dimDeuda.puntos + dimEmergencia.puntos + dimHormiga.puntos + dimPresupuesto.puntos)
   );
 
   let etiqueta: ScoreSalud["etiqueta"] = "Regular";
-  let mensaje = "Atención a tus gastos y ahorros";
+  let mensaje = "Tu salud financiera está en un nivel promedio.";
 
   if (totalScore >= 80) {
     etiqueta = "Excelente";
-    mensaje = "¡Excelente salud financiera! Vas por gran camino";
+    mensaje = "¡Excelente disciplina! Tus hábitos financieros son sólidos.";
   } else if (totalScore >= 65) {
     etiqueta = "Bueno";
-    mensaje = "Buena gestión, con margen para optimizar";
-  } else if (totalScore >= 45) {
-    etiqueta = "Regular";
-    mensaje = "Atención a tus consumos y compromisos";
-  } else {
+    mensaje = "Buen desempeño. Tienes margen para optimizar tu ahorro o presupuesto.";
+  } else if (totalScore < 45) {
     etiqueta = "Crítico";
-    mensaje = "Necesitas tomar medidas para ajustar tus finanzas";
+    mensaje = "Atención requerida. Revisa deudas y gastos para recuperar el equilibrio.";
   }
 
   return {

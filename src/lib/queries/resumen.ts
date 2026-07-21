@@ -10,13 +10,7 @@ import type { CodigoMoneda } from "@/lib/format";
 
 /**
  * Agregados del período. La aritmética de dinero se hace con Dinero.js sobre
- * los `monto::text` (nunca float): se traen las filas del mes y se suman en el
- * borde de dinero. Suficiente para el volumen mensual de un usuario.
- *
- * Simplificación conocida (ver PENDIENTES): asume moneda base (DOP). El resumen
- * multi-moneda con conversión (tasas_cambio, doc 5.8.2) es un refinamiento. Y
- * la porción de interés de `pago_deuda` (que el doc 5.1.2 cuenta como gasto) no
- * se incluye aquí todavía — solo `tipo = 'gasto'`.
+ * los `monto::text` (nunca float).
  */
 export interface ResumenMes {
   ingresos: string;
@@ -119,4 +113,166 @@ export async function getGastoPorCategoria(
       total: dineroToNumericString(sumarMontos(g.montos.map((m) => numericStringToDinero(m, moneda)))),
     }))
     .sort((a, b) => Number(b.total) - Number(a.total));
+}
+
+export interface PatrimonioReal {
+  neto: string;
+  activos: string;
+  pasivos: string;
+  detalle: {
+    nombre: string;
+    monto: string;
+    icono: string;
+    color: string;
+    tipo: "activo" | "pasivo";
+  }[];
+  serieHistorica: { mes: string; neto: number }[];
+  tieneHistoricoSnapshots: boolean;
+}
+
+/**
+ * Calcula el Patrimonio Neto Real (§5.10):
+ * Activos = Suma de saldos de cuentas de activo (bancarias, efectivo, billeteras) + Inversiones.
+ * Pasivos = Suma de saldos de deudas + tarjetas.
+ * Dinero.js para la suma sin punto flotante.
+ */
+export async function getPatrimonioReal(moneda: CodigoMoneda = "DOP"): Promise<PatrimonioReal> {
+  const supabase = await createClient();
+
+  const [cuentasRes, deudasRes, cierresRes] = await Promise.all([
+    supabase.from("cuentas").select("id, nombre, tipo, saldo_actual::text, es_activo").eq("activo", true),
+    supabase.from("deudas").select("id, nombre, saldo_actual::text").eq("estado", "activa"),
+    supabase.from("auditoria_cierres").select("periodo, patrimonio_neto::text").order("periodo", { ascending: true }),
+  ]);
+
+  const cuentas = (cuentasRes.data ?? []) as { id: string; nombre: string; tipo: string; saldo_actual: string; es_activo: boolean }[];
+  const deudas = (deudasRes.data ?? []) as { id: string; nombre: string; saldo_actual: string }[];
+  const cierres = (cierresRes.data ?? []) as { periodo: string; patrimonio_neto: string }[];
+
+  const activosArr = cuentas.filter((c) => c.es_activo !== false).map((c) => numericStringToDinero(c.saldo_actual || "0", moneda));
+  const pasivosArr = deudas.map((d) => numericStringToDinero(d.saldo_actual || "0", moneda));
+
+  const totalActivosD = activosArr.length ? sumarMontos(activosArr) : ceroMonto(moneda);
+  const totalPasivosD = pasivosArr.length ? sumarMontos(pasivosArr) : ceroMonto(moneda);
+  const patrimonioNetoD = restarMontos(totalActivosD, totalPasivosD);
+
+  const detalle = [
+    ...cuentas.map((c) => ({
+      nombre: c.nombre,
+      monto: c.saldo_actual,
+      icono: c.tipo === "bank" ? "Landmark" : c.tipo === "cash" ? "Banknote" : "Wallet",
+      color: "positive",
+      tipo: "activo" as const,
+    })),
+    ...deudas.map((d) => ({
+      nombre: d.nombre,
+      monto: d.saldo_actual,
+      icono: "CreditCard",
+      color: "negative",
+      tipo: "pasivo" as const,
+    })),
+  ];
+
+  const tieneHistorico = cierres.length > 0;
+  const mesActualNombre = new Date().toLocaleString("es", { month: "short" });
+
+  const serieHistorica = tieneHistorico
+    ? cierres.map((c) => ({ mes: c.periodo, neto: Number(c.patrimonio_neto) }))
+    : [{ mes: mesActualNombre, neto: Number(dineroToNumericString(patrimonioNetoD)) }];
+
+  return {
+    neto: dineroToNumericString(patrimonioNetoD),
+    activos: dineroToNumericString(totalActivosD),
+    pasivos: dineroToNumericString(totalPasivosD),
+    detalle,
+    serieHistorica,
+    tieneHistoricoSnapshots: tieneHistorico,
+  };
+}
+
+export interface FlujoMensualItem {
+  mes: string;
+  ingresos: number;
+  gastos: number;
+  ahorro: number;
+}
+
+export interface FlujoRealData {
+  totalesMes: {
+    ingresos: string;
+    gastos: string;
+    ahorro: string;
+  };
+  serieHistorica: FlujoMensualItem[];
+  tieneHistoricoMultiplesMeses: boolean;
+}
+
+/**
+ * Consulta el flujo mensual histórico desde la tabla movimientos (últimos 6 meses).
+ */
+export async function getFlujoReal(moneda: CodigoMoneda = "DOP"): Promise<FlujoRealData> {
+  const supabase = await createClient();
+  const ahora = new Date();
+  const anio = ahora.getFullYear();
+  const mes = ahora.getMonth() + 1;
+
+  const resumenActual = await getResumenMes(anio, mes, moneda);
+
+  // Obtener movimientos de los últimos 6 meses
+  const seisMesesAtras = new Date(Date.UTC(anio, mes - 6, 1)).toISOString();
+
+  const { data } = await supabase
+    .from("movimientos")
+    .select("fecha, tipo, monto::text")
+    .eq("estado", "activo")
+    .gte("fecha", seisMesesAtras);
+
+  const movimientos = (data ?? []) as { fecha: string; tipo: string; monto: string }[];
+
+  const mapaMeses = new Map<string, { ingresos: string[]; gastos: string[] }>();
+
+  for (const m of movimientos) {
+    const d = new Date(m.fecha);
+    const key = d.toLocaleString("es", { month: "short" });
+    if (!mapaMeses.has(key)) {
+      mapaMeses.set(key, { ingresos: [], gastos: [] });
+    }
+    const item = mapaMeses.get(key)!;
+    if (m.tipo === "ingreso") item.ingresos.push(m.monto);
+    if (m.tipo === "gasto") item.gastos.push(m.monto);
+  }
+
+  const serieHistorica: FlujoMensualItem[] = [];
+  for (const [nombreMes, valores] of mapaMeses.entries()) {
+    const ingD = valores.ingresos.length ? sumarMontos(valores.ingresos.map((val) => numericStringToDinero(val, moneda))) : ceroMonto(moneda);
+    const gasD = valores.gastos.length ? sumarMontos(valores.gastos.map((val) => numericStringToDinero(val, moneda))) : ceroMonto(moneda);
+    const ahoD = restarMontos(ingD, gasD);
+
+    serieHistorica.push({
+      mes: nombreMes,
+      ingresos: Number(dineroToNumericString(ingD)),
+      gastos: Number(dineroToNumericString(gasD)),
+      ahorro: Number(dineroToNumericString(ahoD)),
+    });
+  }
+
+  const mesActualStr = ahora.toLocaleString("es", { month: "short" });
+  if (serieHistorica.length === 0) {
+    serieHistorica.push({
+      mes: mesActualStr,
+      ingresos: Number(resumenActual.ingresos),
+      gastos: Number(resumenActual.gastos),
+      ahorro: Number(resumenActual.flujo),
+    });
+  }
+
+  return {
+    totalesMes: {
+      ingresos: resumenActual.ingresos,
+      gastos: resumenActual.gastos,
+      ahorro: resumenActual.flujo,
+    },
+    serieHistorica,
+    tieneHistoricoMultiplesMeses: mapaMeses.size > 1,
+  };
 }

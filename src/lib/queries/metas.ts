@@ -1,4 +1,7 @@
+"use server";
+
 import { createClient } from "@/lib/supabase/server";
+import { revalidatePath } from "next/cache";
 
 export interface MetaDB {
   id: string;
@@ -30,7 +33,6 @@ export async function getMetas(): Promise<MetaDB[]> {
     .order("created_at", { ascending: false });
 
   if (error) {
-    // Si la FK no tiene alias o falla el join de bolsillo, intentar select plano
     const { data: fallback, error: eFallback } = await supabase
       .from("objetivos_ahorro")
       .select("id,tipo,nombre,para_que,monto_objetivo::text,fecha_objetivo,prioridad,bolsillo_cuenta_id")
@@ -42,4 +44,32 @@ export async function getMetas(): Promise<MetaDB[]> {
   }
 
   return (data ?? []) as unknown as MetaDB[];
+}
+
+/**
+ * Archiva una meta cambiando su estado a 'completado' o 'pausado'.
+ */
+export async function archivarMetaAction(id: string) {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("objetivos_ahorro")
+    .update({ estado: "completado" })
+    .eq("id", id);
+
+  if (!error) revalidatePath("/metas");
+  return { ok: !error, error: error?.message };
+}
+
+/**
+ * Elimina una meta (borrado lógico o físico).
+ */
+export async function eliminarMetaAction(id: string) {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("objetivos_ahorro")
+    .delete()
+    .eq("id", id);
+
+  if (!error) revalidatePath("/metas");
+  return { ok: !error, error: error?.message };
 }

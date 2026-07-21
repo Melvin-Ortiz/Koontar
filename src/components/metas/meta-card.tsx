@@ -11,6 +11,7 @@ import { MetaImagen } from "./meta-imagen";
 import { cn } from "@/lib/utils";
 import { formatFecha } from "@/lib/format";
 import type { Objetivo } from "@/lib/demo-data";
+import { archivarMetaAction, eliminarMetaAction } from "@/lib/queries/metas";
 
 const PRIORIDAD_BADGE: Record<string, { variant: "positive" | "caution" | "negative"; label: string }> = {
   alta: { variant: "negative", label: "Alta" },
@@ -20,8 +21,7 @@ const PRIORIDAD_BADGE: Record<string, { variant: "positive" | "caution" | "negat
 
 /**
  * Tarjeta de meta para la lista. Muestra imagen miniatura, nombre, fecha,
- * barra de progreso con color de la meta, montos. En modo avanzado agrega
- * badges de categoría y prioridad.
+ * barra de progreso con color de la meta, montos.
  */
 export function MetaCard({
   meta,
@@ -34,6 +34,20 @@ export function MetaCard({
   const pct = Math.min(100, Math.round((meta.acumulado / meta.objetivo) * 100));
   const faltan = Math.max(0, meta.objetivo - meta.acumulado);
 
+  const handleArchivar = async () => {
+    if (confirm(`¿Deseas archivar la meta "${meta.nombre}"?`)) {
+      await archivarMetaAction(meta.id);
+      router.refresh();
+    }
+  };
+
+  const handleEliminar = async () => {
+    if (confirm(`¿Estás seguro de eliminar la meta "${meta.nombre}"? Esta acción no se puede deshacer.`)) {
+      await eliminarMetaAction(meta.id);
+      router.refresh();
+    }
+  };
+
   return (
     <Link href={`/metas/${meta.id}`} className="block">
       <Card className="group p-4 transition-all duration-200 hover:shadow-md hover:border-primary/20 active:scale-[0.995]">
@@ -43,40 +57,27 @@ export function MetaCard({
             imagenId={meta.imagen}
             icono={meta.icono}
             color={meta.color}
-            size="lg"
+            className="size-12 rounded-xl text-base"
           />
 
           <div className="min-w-0 flex-1">
-            {/* Fila: nombre + monto */}
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold">{meta.nombre}</p>
-                <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <CalendarDays className="size-3.5" />
-                  {meta.fechaObjetivo
-                    ? formatFecha(meta.fechaObjetivo, true)
-                    : "Meta continua"}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-start gap-1">
-                <div className="text-right">
-                  <Money
-                    monto={meta.acumulado}
-                    decimales={false}
-                    className="block text-sm"
-                  />
-                  <p className="text-[11px] text-muted-foreground">
-                    de{" "}
-                    <Money
-                      monto={meta.objetivo}
-                      decimales={false}
-                      className="text-[11px] font-medium text-muted-foreground"
-                    />
+                <h3 className="truncate text-base font-bold text-foreground transition-colors group-hover:text-primary">
+                  {meta.nombre}
+                </h3>
+                {meta.paraQue && (
+                  <p className="truncate text-xs font-medium text-muted-foreground">
+                    {meta.paraQue}
                   </p>
-                </div>
+                )}
+              </div>
+
+              {/* Acciones */}
+              <div onClick={(e) => e.stopPropagation()} onClickCapture={(e) => e.preventDefault()}>
                 <DropdownMenu
                   trigger={
-                    <span className="inline-flex p-1 text-muted-foreground hover:text-foreground">
+                    <span className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
                       <EllipsisVertical className="size-4" />
                     </span>
                   }
@@ -94,18 +95,14 @@ export function MetaCard({
                     {
                       label: "Archivar",
                       icon: <Archive className="size-4" />,
-                      onClick: () => {
-                        // TODO: Implementar lógica de archivar
-                      },
+                      onClick: handleArchivar,
                     },
                     {
                       label: "Eliminar",
                       icon: <Trash2 className="size-4" />,
                       variant: "danger" as const,
                       separator: true,
-                      onClick: () => {
-                        // TODO: Implementar lógica de eliminar con confirmación
-                      },
+                      onClick: handleEliminar,
                     },
                   ]}
                 />
@@ -113,67 +110,61 @@ export function MetaCard({
             </div>
 
             {/* Barra de progreso */}
-            <div className="mt-2.5 flex items-center gap-2">
-              <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+            <div className="mt-3 space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-foreground">
+                  <Money monto={meta.acumulado} decimales={false} />
+                  <span className="font-normal text-muted-foreground">
+                    {" "}de <Money monto={meta.objetivo} decimales={false} />
+                  </span>
+                </span>
+                <span className="tabular font-extrabold text-primary">{pct}%</span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                 <div
-                  className="h-full rounded-full transition-[width] duration-500"
+                  className="h-full rounded-full transition-all duration-500 ease-out"
                   style={{
                     width: `${pct}%`,
-                    background: `var(--${meta.color})`,
+                    background: meta.color ? `var(--${meta.color})` : "var(--primary)",
                   }}
                 />
               </div>
-              <span className="tabular shrink-0 text-xs font-bold">
-                {pct}%
-              </span>
             </div>
 
-            {/* Montos: ahorrado + faltan */}
-            <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
-              <span className="truncate font-semibold text-positive">
-                <Money
-                  monto={meta.acumulado}
-                  decimales={false}
-                  className="text-xs text-positive"
-                />{" "}
-                ahorrado
-              </span>
-              {meta.completada ? (
-                <span className="font-bold text-positive">
-                  ¡Completada! 🎉
+            {/* Metadatos */}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              {meta.fechaObjetivo && (
+                <div className="flex items-center gap-1">
+                  <CalendarDays className="size-3.5" />
+                  <span>{formatFecha(meta.fechaObjetivo, true)}</span>
+                </div>
+              )}
+
+              {faltan > 0 ? (
+                <span>
+                  Faltan <Money monto={faltan} decimales={false} className="font-semibold text-foreground" />
                 </span>
               ) : (
-                <span className="shrink-0 text-muted-foreground">
-                  Faltan{" "}
-                  <Money
-                    monto={faltan}
-                    decimales={false}
-                    className="text-xs font-semibold text-foreground"
-                  />
-                </span>
+                <span className="font-bold text-positive">¡Meta completada!</span>
               )}
             </div>
 
-            {/* Badges de modo avanzado */}
-            {esAvanzado && (meta.prioridad || meta.aportesMensuales) && (
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            {/* Badges de Modo Avanzado */}
+            {esAvanzado && (
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-border/40 pt-2">
+                {meta.categoria && (
+                  <Badge variant="outline" size="sm" className="capitalize">
+                    {meta.categoria}
+                  </Badge>
+                )}
                 {meta.prioridad && PRIORIDAD_BADGE[meta.prioridad] && (
                   <Badge
                     variant={PRIORIDAD_BADGE[meta.prioridad].variant}
                     size="sm"
+                    className="flex items-center gap-1"
                   >
                     <Flag className="size-3" />
-                    {PRIORIDAD_BADGE[meta.prioridad].label}
-                  </Badge>
-                )}
-                {meta.aportesMensuales && (
-                  <Badge variant="primary" size="sm">
-                    <Money
-                      monto={meta.aportesMensuales}
-                      decimales={false}
-                      className="text-[11px]"
-                    />
-                    /mes
+                    <span>{PRIORIDAD_BADGE[meta.prioridad].label}</span>
                   </Badge>
                 )}
               </div>
