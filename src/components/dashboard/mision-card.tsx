@@ -5,17 +5,20 @@ import { ArrowRight, Sparkles, Target } from "lucide-react";
 
 interface MisionCardProps {
   firstActionCompleted?: boolean;
+  titulo?: string;
+  descripcion?: string;
 }
 
 /**
  * Tarjeta de Primera Misión Financiera en el Dashboard.
+ * Alimenta su copy desde el motor de reglas de misión (§6.2).
  * Ref: implementation_plan_onboarding_v2.md (Capítulo IV — Primera victoria)
- *
- * No invoca RegistrarSheet directamente porque necesitaría cuentas/categorías
- * del servidor. En su lugar, enlaza a /movimientos donde el formulario ya
- * tiene acceso a todos los datos necesarios.
  */
-export function MisionCard({ firstActionCompleted = false }: MisionCardProps) {
+export function MisionCard({
+  firstActionCompleted = false,
+  titulo = "Tu espacio está listo. Solo falta un pequeño paso.",
+  descripcion = "Para empezar a ver tus finanzas en tiempo real, registra tu primer movimiento.",
+}: MisionCardProps) {
   if (firstActionCompleted) return null;
 
   return (
@@ -32,12 +35,8 @@ export function MisionCard({ firstActionCompleted = false }: MisionCardProps) {
       </div>
 
       <div className="mt-3 space-y-1">
-        <h2 className="text-base font-bold sm:text-lg">
-          Tu espacio está listo. Solo falta un pequeño paso.
-        </h2>
-        <p className="text-xs text-white/75 leading-relaxed">
-          Para empezar a ver tus finanzas, registra tu primer movimiento.
-        </p>
+        <h2 className="text-base font-bold sm:text-lg">{titulo}</h2>
+        <p className="text-xs text-white/75 leading-relaxed">{descripcion}</p>
       </div>
 
       <div className="mt-4 flex items-center gap-3">
@@ -46,7 +45,7 @@ export function MisionCard({ firstActionCompleted = false }: MisionCardProps) {
           className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#1B7E85] to-[#2EC486] px-4 py-2 text-xs font-extrabold text-white shadow-sm active:scale-95 transition-all"
         >
           <Sparkles className="size-3.5" />
-          Registrar primer movimiento
+          Completar primera misión
           <ArrowRight className="size-3.5" />
         </Link>
       </div>

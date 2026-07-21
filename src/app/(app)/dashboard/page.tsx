@@ -15,6 +15,7 @@ import { getDeudas } from "@/lib/queries/deudas";
 import { getPresupuestoActual, getPresupuestoLineas } from "@/lib/queries/presupuesto";
 import { getPromedioAcumulado } from "@/lib/queries/kpi";
 import { getEspacioId } from "@/lib/queries/espacio";
+import { obtenerMisionAsignada } from "@/lib/queries/onboarding";
 import { calcularScoreSalud } from "@/lib/kpi";
 import { numericStringToDinero, sumarMontos, dineroToNumericString } from "@/lib/money";
 
@@ -43,6 +44,11 @@ export default async function DashboardPage() {
 
     firstActionCompleted = esp?.first_action_completed ?? false;
   }
+
+  // Motor de selección de misión según §6.2
+  const misionAsignada = firstActionCompleted
+    ? null
+    : await obtenerMisionAsignada().catch(() => null);
 
   const [resumen, categoriasGasto, cuentas, deudasDB, presupuestoDB, promediosDB] = await Promise.all([
     getResumenMes(anio, mes).catch(() => null),
@@ -74,7 +80,6 @@ export default async function DashboardPage() {
     ? sumarMontos(lineasPresupuesto.map((l) => numericStringToDinero(l.monto_real, "DOP")))
     : null;
 
-  // Calcular score de salud financiera con el motor puro
   const saludCalculada = calcularScoreSalud({
     ingresosMes: Number(resumen?.ingresos ?? "0"),
     gastosMes: Number(resumen?.gastos ?? "0"),
@@ -101,12 +106,16 @@ export default async function DashboardPage() {
         </p>
       </div>
 
-      {/* Misión inicial post-onboarding si aún no completa la primera victoria */}
-      <MisionCard firstActionCompleted={firstActionCompleted} />
+      {/* Misión inicial: copy dinámico del motor de reglas §6.2 */}
+      <MisionCard
+        firstActionCompleted={firstActionCompleted}
+        titulo={misionAsignada?.titulo}
+        descripcion={misionAsignada?.descripcion}
+      />
 
       <ScoreCard salud={saludCalculada} />
 
-      {/* Banners contextuales post-dashboard */}
+      {/* Banners contextuales post-dashboard — máx 2 simultáneos (§4.3) */}
       {!presupuestoDB && <BannerPresupuesto />}
       <BannerMeta />
 

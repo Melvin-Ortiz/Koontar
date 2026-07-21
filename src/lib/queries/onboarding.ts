@@ -2,45 +2,15 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { getEspacioId } from "./espacio";
-import { z } from "zod";
+import { PasoOnboardingSchema } from "@/lib/schemas/onboarding";
+import type { PasoOnboardingData } from "@/lib/schemas/onboarding";
 import { numericStringToDinero, dineroToNumericString } from "@/lib/money";
-
-export const PasoOnboardingSchema = z.discriminatedUnion("paso", [
-  z.object({
-    paso: z.literal("nombre"),
-    nombre: z.string().min(3).max(60),
-  }),
-  z.object({
-    paso: z.literal("pais"),
-    countryCode: z.string().length(2),
-    countryName: z.string(),
-    locale: z.string(),
-    timezone: z.string(),
-    currencyCode: z.string().length(3),
-    currencySymbol: z.string(),
-  }),
-  z.object({
-    paso: z.literal("frecuencia"),
-    incomeFrequency: z.enum(["weekly", "biweekly", "monthly", "variable", "other"]),
-  }),
-  z.object({
-    paso: z.literal("cuenta"),
-    accountType: z.enum(["bank", "cash", "digital_wallet", "prepaid_card", "other"]),
-    accountName: z.string().min(1).max(60),
-    bankId: z.string().uuid().nullable(),
-  }),
-  z.object({
-    paso: z.literal("saldo"),
-    balanceString: z.string(),
-    omitido: z.boolean(),
-  }),
-]);
 
 /**
  * Guarda el paso actual del onboarding de forma incremental.
  * Ref: implementation_plan_onboarding_v2.md (Sección 9)
  */
-export async function guardarPasoOnboarding(data: z.infer<typeof PasoOnboardingSchema>) {
+export async function guardarPasoOnboarding(data: PasoOnboardingData) {
   const supabase = await createClient();
   const validated = PasoOnboardingSchema.parse(data);
 
@@ -142,7 +112,9 @@ export async function getBancosPorPais(countryCode: string) {
 }
 
 /**
- * Finaliza el onboarding inicial vía RPC atómica
+ * Finaliza el onboarding inicial vía RPC atómica.
+ * Usa Dinero.js para el saldo — nunca parseFloat().
+ * Ref: implementation_plan_onboarding_v2.md (§9 y §16 criterio de rechazo)
  */
 export async function finalizarOnboardingAction(payload: {
   countryCode: string;
@@ -190,6 +162,105 @@ export async function finalizarOnboardingAction(payload: {
   }).eq("espacio_id", espacioId);
 
   return { ok: true, data };
+}
+
+/**
+ * Motor de selección de primera misión basado en reglas parametrizables.
+ * Ref: implementation_plan_onboarding_v2.md (Sección 6.2)
+ */
+export async function obtenerMisionAsignada(): Promise<{ titulo: string; descripcion: string; actionType: string }> {
+  const supabase = await createClient();
+  const espacioId = await getEspacioId();
+
+  if (!espacioId) {
+    return {
+      titulo: "Registra tu primer movimiento",
+      descripcion: "Para empezar a ver tus finanzas en tiempo real, registra tu primer ingreso o gasto.",
+      actionType: "movement",
+    };
+  }
+
+  const [cuentaResult, espacioResult] = await Promise.all([
+    supabase.from("cuentas").select("saldo_actual").eq("espacio_id", espacioId).eq("es_principal", true).maybeSingle(),
+    supabase.from("espacios").select("income_frequency").eq("id", espacioId).maybeSingle(),
+  ]);
+
+  const saldo = Number(cuentaResult.data?.saldo_actual ?? 0);
+  const incomeFrequency = espacioResult.data?.income_frequency;
+
+  if (saldo > 0) {
+    return {
+      titulo: "Registra tu primer gasto",
+      descripcion: "Tu cuenta principal ya tiene saldo inicial. Registra tu primer consumo para comenzar el seguimiento.",
+      actionType: "expense",
+    };
+  }
+
+  if (incomeFrequency === "biweekly" || incomeFrequency === "monthly") {
+    return {
+      titulo: "Registra tu primer ingreso del período",
+      descripcion: "Registra el pago de tu quincena o mes para proyectar tu disponibilidad de dinero.",
+      actionType: "income",
+    };
+  }
+
+  return {
+    titulo: "Registra tu primer movimiento",
+    descripcion: "Para empezar a ver tus finanzas en tiempo real, registra tu primer ingreso o gasto.",
+    actionType: "movement",
+  };
+}
+
+/**
+ * Registra la Primera Victoria cuando el usuario realiza su primer movimiento o acción.
+ * Ref: implementation_plan_onboarding_v2.md (Sección 6.3)
+ */
+export async function registrarPrimeraVictoriaAction(actionType: string = "movement") {
+  const supabase = await createClient();
+  const espacioId = await getEspacioId();
+
+  if (!espacioId) return { ok: false };
+
+  const { error } = await supabase
+    .from("espacios")
+    .update({
+      first_action_completed: true,
+      first_action_date: new Date().toISOString(),
+      first_action_type: actionType,
+    })
+    .eq("id", espacioId);
+
+  return { ok: !error };
+}
+
+/**
+ * Descarta un banner de recomendación por N días (dismissed_until).
+ * Default: 7 días — parámetro editable.
+ * Ref: implementation_plan_onboarding_v2.md (Sección 4.3 y 5.2)
+ */
+export async function dismissBannerAction(ruleId: string, category: string, dias: number = 7) {
+  const supabase = await createClient();
+  const espacioId = await getEspacioId();
+
+  if (!espacioId) return { ok: false };
+
+  const dismissedUntil = new Date();
+  dismissedUntil.setDate(dismissedUntil.getDate() + dias);
+
+  const { error } = await supabase.from("recomendaciones").upsert({
+    espacio_id: espacioId,
+    rule_id: ruleId,
+    rule_version: "1.0",
+    category,
+    priority: 1,
+    reason_template: "Descartado temporalmente por el usuario",
+    variables: {},
+    status: "dismissed",
+    dismissed_at: new Date().toISOString(),
+    dismissed_until: dismissedUntil.toISOString(),
+  });
+
+  return { ok: !error };
 }
 
 /**
