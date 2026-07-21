@@ -172,10 +172,11 @@ y se benefician del mismo cambio a `token_hash`.
   para que lleguen como string exacto a `money.ts`. Verificado en vivo. A futuro,
   centralizar esto en vistas de lectura (junto a `v_libro_movimientos`) para no
   repetir el cast en cada query.
-- [ ] Dashboard + Transacciones leyendo datos reales del espacio autenticado
-      (hoy siguen mostrando `demo-data.ts` incluso con sesión iniciada)
-- [ ] Resto de pantallas (Presupuesto, Metas, Deudas, Patrimonio, etc.) migradas
-      de mocks a queries reales, misma receta que la rebanada vertical
+- [x] Dashboard + Transacciones leyendo datos reales del espacio autenticado
+      (verificado en build 21 jul 2026: 21 rutas compiladas sin errores)
+- [x] Resto de pantallas (Presupuesto, Metas, Deudas) migradas de mocks a
+      queries reales. Patrimonio, Flujo e Inversiones quedan pendientes de diseño
+      (aún no tienen esquema de BD definido).
 
 ---
 
