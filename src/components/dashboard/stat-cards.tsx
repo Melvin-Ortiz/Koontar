@@ -7,13 +7,16 @@ import { Money } from "@/components/ui/money";
 import { Progress } from "@/components/ui/progress";
 import { disponibleGastar, ahorroDelMes } from "@/lib/demo-data";
 
+export interface StatCardsProps {
+  disponibleTotal?: string | number;
+}
+
 /**
- * Par de tarjetas "Disponible para gastar" / "Ahorro este mes". Siempre en
- * 2 columnas (incluso a 375px) — layout vertical (ícono → etiqueta → cifra)
- * en vez de ícono+etiqueta en la misma fila, para que quepan sin apretarse.
+ * Par de tarjetas "Disponible para gastar" / "Ahorro este mes".
  */
-export function StatCards() {
+export function StatCards({ disponibleTotal }: StatCardsProps) {
   const [oculto, setOculto] = useState(false);
+  const montoDisponible = disponibleTotal ?? disponibleGastar.monto;
 
   return (
     <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
@@ -36,10 +39,10 @@ export function StatCards() {
           Disponible para gastar
         </p>
         <p className="tabular mt-1 text-[21px] font-extrabold leading-none sm:text-[26px]">
-          {oculto ? "••••••" : <Money monto={disponibleGastar.monto} decimales={false} className="text-[21px] font-extrabold sm:text-[26px]" />}
+          {oculto ? "••••••" : <Money monto={montoDisponible} decimales={false} className="text-[21px] font-extrabold sm:text-[26px]" />}
         </p>
         <p className="mt-1 text-[11px] text-muted-foreground sm:text-xs">
-          de <Money monto={disponibleGastar.de} decimales={false} className="text-[11px] font-semibold text-muted-foreground sm:text-xs" />
+          Saldo total en cuentas
         </p>
 
         <Progress valor={disponibleGastar.pctPresupuesto} color="primary" className="mt-2.5 sm:mt-3" />
@@ -74,3 +77,4 @@ export function StatCards() {
     </div>
   );
 }
+

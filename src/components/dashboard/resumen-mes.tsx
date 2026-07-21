@@ -3,40 +3,41 @@ import { ArrowDownLeft, ArrowUpRight, ChevronRight, PiggyBank } from "lucide-rea
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
 import { cn } from "@/lib/utils";
-import { totalesMes } from "@/lib/demo-data";
+import type { ResumenMes as ResumenMesType } from "@/lib/queries/resumen";
+
+export interface ResumenMesProps {
+  resumen?: ResumenMesType | null;
+}
 
 /**
- * "Resumen del mes" del prototipo: Ingresos / Gastos / Ahorro en tres
- * columnas con variación vs el mes anterior.
+ * "Resumen del mes": Ingresos / Gastos / Flujo neto en tres columnas.
  */
-export function ResumenMes() {
+export function ResumenMes({ resumen }: ResumenMesProps) {
+  const ingresos = resumen ? resumen.ingresos : "0.00";
+  const gastos = resumen ? resumen.gastos : "0.00";
+  const flujo = resumen ? resumen.flujo : "0.00";
+
   const cols = [
     {
       label: "Ingresos",
-      monto: totalesMes.ingresos,
+      monto: ingresos,
       color: "text-positive",
       icono: ArrowDownLeft,
       iconoBg: "bg-positive-subtle text-positive",
-      variacion: totalesMes.variacionIngresos,
-      variacionFavorable: totalesMes.variacionIngresos >= 0,
     },
     {
       label: "Gastos",
-      monto: totalesMes.gastos,
+      monto: gastos,
       color: "text-negative",
       icono: ArrowUpRight,
       iconoBg: "bg-negative-subtle text-negative",
-      variacion: totalesMes.variacionGastos,
-      variacionFavorable: totalesMes.variacionGastos <= 0,
     },
     {
-      label: "Ahorro",
-      monto: totalesMes.ahorro,
+      label: "Flujo neto",
+      monto: flujo,
       color: "text-primary",
       icono: PiggyBank,
       iconoBg: "bg-primary-subtle text-primary",
-      variacion: totalesMes.variacionAhorro,
-      variacionFavorable: totalesMes.variacionAhorro >= 0,
     },
   ];
 
@@ -66,15 +67,6 @@ export function ResumenMes() {
                 decimales={false}
                 className={cn("text-[15px] font-extrabold min-[420px]:text-base", c.color)}
               />
-              <p
-                className={cn(
-                  "text-[11px] font-semibold",
-                  c.variacionFavorable ? "text-positive" : "text-negative",
-                )}
-              >
-                {c.variacion >= 0 ? "↑" : "↓"} {Math.abs(c.variacion)}%{" "}
-                <span className="font-medium text-muted-foreground">vs mayo</span>
-              </p>
             </div>
           );
         })}
@@ -82,3 +74,4 @@ export function ResumenMes() {
     </Card>
   );
 }
+
