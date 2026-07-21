@@ -13,6 +13,7 @@ import { getResumenMes, getGastoPorCategoria } from "@/lib/queries/resumen";
 import { getCuentas } from "@/lib/queries/cuentas";
 import { getDeudas } from "@/lib/queries/deudas";
 import { getPresupuestoActual, getPresupuestoLineas } from "@/lib/queries/presupuesto";
+import { SanWidget } from "@/components/dashboard/san-widget";
 import { getPromedioAcumulado } from "@/lib/queries/kpi";
 import { getEspacioId } from "@/lib/queries/espacio";
 import { obtenerMisionAsignada } from "@/lib/queries/onboarding";
@@ -131,6 +132,7 @@ export default async function DashboardPage() {
         </div>
       </div>
 
+      <SanWidget />
       <QuickActions />
       <BannerMotivacional />
     </div>

@@ -142,12 +142,12 @@ export async function getPatrimonioReal(moneda: CodigoMoneda = "DOP"): Promise<P
   const [cuentasRes, deudasRes, cierresRes] = await Promise.all([
     supabase.from("cuentas").select("id, nombre, tipo, saldo_actual::text, es_activo").eq("activo", true),
     supabase.from("deudas").select("id, nombre, saldo_actual::text").eq("estado", "activa"),
-    supabase.from("auditoria_cierres").select("periodo, patrimonio_neto::text").order("periodo", { ascending: true }),
+    supabase.from("auditoria_cierres").select("anio, mes, patrimonio_neto::text").order("anio", { ascending: true }).order("mes", { ascending: true }),
   ]);
 
   const cuentas = (cuentasRes.data ?? []) as { id: string; nombre: string; tipo: string; saldo_actual: string; es_activo: boolean }[];
   const deudas = (deudasRes.data ?? []) as { id: string; nombre: string; saldo_actual: string }[];
-  const cierres = (cierresRes.data ?? []) as { periodo: string; patrimonio_neto: string }[];
+  const cierres = (cierresRes.data ?? []) as { anio: number; mes: number; patrimonio_neto: string }[];
 
   const activosArr = cuentas.filter((c) => c.es_activo !== false).map((c) => numericStringToDinero(c.saldo_actual || "0", moneda));
   const pasivosArr = deudas.map((d) => numericStringToDinero(d.saldo_actual || "0", moneda));
@@ -177,7 +177,7 @@ export async function getPatrimonioReal(moneda: CodigoMoneda = "DOP"): Promise<P
   const mesActualNombre = new Date().toLocaleString("es", { month: "short" });
 
   const serieHistorica = tieneHistorico
-    ? cierres.map((c) => ({ mes: c.periodo, neto: Number(c.patrimonio_neto) }))
+    ? cierres.map((c) => ({ mes: `${c.mes}/${c.anio}`, neto: Number(c.patrimonio_neto) }))
     : [{ mes: mesActualNombre, neto: Number(dineroToNumericString(patrimonioNetoD)) }];
 
   return {
