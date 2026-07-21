@@ -8,7 +8,11 @@ import { CuentasMini } from "@/components/dashboard/cuentas-mini";
 import { BannerMotivacional } from "@/components/dashboard/banner-motivacional";
 import { getResumenMes, getGastoPorCategoria } from "@/lib/queries/resumen";
 import { getCuentas } from "@/lib/queries/cuentas";
-import { numericStringToDinero, sumarMontos, dineroToNumericString, ceroMonto } from "@/lib/money";
+import { getDeudas } from "@/lib/queries/deudas";
+import { getPresupuestoActual, getPresupuestoLineas } from "@/lib/queries/presupuesto";
+import { getPromedioAcumulado } from "@/lib/queries/kpi";
+import { calcularScoreSalud } from "@/lib/kpi";
+import { numericStringToDinero, sumarMontos, dineroToNumericString } from "@/lib/money";
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -23,14 +27,50 @@ export default async function DashboardPage() {
   const anio = ahora.getFullYear();
   const mes = ahora.getMonth() + 1;
 
-  const [resumen, categoriasGasto, cuentas] = await Promise.all([
+  const [resumen, categoriasGasto, cuentas, deudasDB, presupuestoDB, promediosDB] = await Promise.all([
     getResumenMes(anio, mes).catch(() => null),
     getGastoPorCategoria(anio, mes).catch(() => []),
     getCuentas().catch(() => []),
+    getDeudas().catch(() => []),
+    getPresupuestoActual().catch(() => null),
+    getPromedioAcumulado().catch(() => ({
+      mesesConDatos: 0,
+      promedioIngresosMensual: "0.00",
+      promedioGastosMensual: "0.00",
+      serie: [],
+    })),
   ]);
 
+  const lineasPresupuesto = presupuestoDB ? await getPresupuestoLineas(presupuestoDB.id).catch(() => []) : [];
+
   const saldos = cuentas.filter((c) => !c.cuenta_padre_id).map((c) => numericStringToDinero(c.saldo_actual, "DOP"));
-  const disponibleTotal = saldos.length ? dineroToNumericString(sumarMontos(saldos)) : "0.00";
+  const disponibleTotalStr = saldos.length ? dineroToNumericString(sumarMontos(saldos)) : "0.00";
+
+  const deudasMontos = deudasDB.map((d) => numericStringToDinero(d.saldo_actual, "DOP"));
+  const totalDeudaStr = deudasMontos.length ? dineroToNumericString(sumarMontos(deudasMontos)) : "0.00";
+
+  const presupuestadoTotalD = lineasPresupuesto.length
+    ? sumarMontos(lineasPresupuesto.map((l) => numericStringToDinero(l.monto_presupuestado, "DOP")))
+    : null;
+
+  const gastadoPresupuestoD = lineasPresupuesto.length
+    ? sumarMontos(lineasPresupuesto.map((l) => numericStringToDinero(l.monto_real, "DOP")))
+    : null;
+
+  // Calcular score de salud financiera con el motor puro
+  const saludCalculada = calcularScoreSalud({
+    ingresosMes: Number(resumen?.ingresos ?? "0"),
+    gastosMes: Number(resumen?.gastos ?? "0"),
+    flujoMes: Number(resumen?.flujo ?? "0"),
+    hormigaMes: Number(resumen?.hormiga ?? "0"),
+    totalDeuda: Number(totalDeudaStr),
+    saldoTotalCuentas: Number(disponibleTotalStr),
+    presupuestadoMes: presupuestadoTotalD ? Number(dineroToNumericString(presupuestadoTotalD)) : undefined,
+    gastadoPresupuestoMes: gastadoPresupuestoD ? Number(dineroToNumericString(gastadoPresupuestoD)) : undefined,
+    promedioIngresosMensual: Number(promediosDB.promedioIngresosMensual),
+    promedioGastosMensual: Number(promediosDB.promedioGastosMensual),
+    mesesConDatos: promediosDB.mesesConDatos,
+  });
 
   return (
     <div className="space-y-4 sm:space-y-5">
@@ -44,8 +84,8 @@ export default async function DashboardPage() {
         </p>
       </div>
 
-      <ScoreCard />
-      <StatCards disponibleTotal={disponibleTotal} />
+      <ScoreCard salud={saludCalculada} />
+      <StatCards disponibleTotal={disponibleTotalStr} />
       <ResumenMes resumen={resumen} />
 
       <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-5">
@@ -62,4 +102,5 @@ export default async function DashboardPage() {
     </div>
   );
 }
+
 

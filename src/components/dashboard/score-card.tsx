@@ -3,25 +3,40 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUp, Info } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from "recharts";
-import { saludFinanciera } from "@/lib/demo-data";
+import { saludFinanciera as demoSalud } from "@/lib/demo-data";
 import { useCountUp } from "@/lib/use-count-up";
+import type { ScoreSalud } from "@/lib/kpi";
 
-const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun"];
+const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+
+export interface ScoreCardProps {
+  salud?: ScoreSalud;
+  seriePuntos?: { mes: string; valor: number }[];
+}
 
 /**
- * Tarjeta hero del dashboard, calibrada contra la referencia: anillo + texto
- * + CTA a la izquierda, gráfico con eje Y y meses a la derecha, misma altura
- * — compacta, no dos bloques apilados. Con vida: el score cuenta hacia
- * arriba, el anillo se dibuja en sincronía, el fondo respira con un glow.
+ * Tarjeta hero del dashboard: muestra el score de salud financiera calculado
+ * dinámicamente según datos reales.
  */
-export function ScoreCard() {
-  const { score, etiqueta, mensaje, deltaVsMesAnterior, serie } = saludFinanciera;
-  const serieVisible = serie.slice(-6).map((v, i) => ({ mes: MESES[i], valor: v }));
+export function ScoreCard({ salud, seriePuntos }: ScoreCardProps) {
+  const score = salud?.score ?? demoSalud.score;
+  const etiqueta = salud?.etiqueta ?? demoSalud.etiqueta;
+  const mensaje = salud?.mensaje ?? demoSalud.mensaje;
+  const deltaVsMesAnterior = salud?.deltaVsMesAnterior ?? demoSalud.deltaVsMesAnterior;
+
+  // Gráfico honesto: mostrar puntos reales de los meses transcurridos
+  const ahora = new Date();
+  const mesActualNombre = MESES[ahora.getMonth()];
+
+  const serieVisible = seriePuntos && seriePuntos.length > 0
+    ? seriePuntos
+    : [{ mes: mesActualNombre, valor: score }];
+
   const scoreAnimado = useCountUp(score, 1100);
 
   return (
     <section className="navy-surface relative overflow-hidden rounded-2xl p-4 shadow-lg sm:p-6">
-      {/* Glow ambiental — respira suavemente, le da "vida" a la superficie */}
+      {/* Glow ambiental */}
       <div
         className="pointer-events-none absolute -right-10 -top-16 size-56 rounded-full bg-positive/25 blur-3xl"
         style={{ animation: "pulse-glow 5s ease-in-out infinite" }}
@@ -40,7 +55,6 @@ export function ScoreCard() {
           <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-white/10 px-2 py-1 text-[11px] font-bold text-positive sm:text-xs">
             <ArrowUp className="size-3.5" />
             {deltaVsMesAnterior} pts
-            <span className="font-medium text-navy-muted">vs mayo</span>
           </span>
         </div>
 
@@ -67,7 +81,7 @@ export function ScoreCard() {
             </Link>
           </div>
 
-          {/* Derecha: mini-gráfico con eje Y y meses */}
+          {/* Derecha: mini-gráfico con eje Y y punto/serie real */}
           <div className="animate-slide-up h-[116px] min-w-0 flex-1 sm:h-[136px]">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={serieVisible} margin={{ top: 10, right: 4, left: 0, bottom: 4 }}>
@@ -109,8 +123,8 @@ export function ScoreCard() {
                   fill="url(#score-area)"
                   isAnimationActive
                   animationDuration={1200}
-                  dot={{ r: 2, fill: "var(--positive)", strokeWidth: 0 }}
-                  activeDot={{ r: 4, fill: "var(--positive)", stroke: "var(--navy)", strokeWidth: 2 }}
+                  dot={{ r: 3, fill: "var(--positive)", strokeWidth: 0 }}
+                  activeDot={{ r: 5, fill: "var(--positive)", stroke: "var(--navy)", strokeWidth: 2 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -165,3 +179,4 @@ function ScoreRing({ animado }: { animado: number }) {
     </div>
   );
 }
+
