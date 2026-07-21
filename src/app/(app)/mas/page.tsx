@@ -52,7 +52,7 @@ const FINANZAS: Tile[] = [
   { titulo: "Patrimonio", descripcion: "Activos menos pasivos", icono: TrendingUp, color: "chart-6", href: "/patrimonio" },
   { titulo: "Inversiones", descripcion: "Tu portafolio registrado", icono: LineChart, color: "chart-2", href: "/inversiones" },
   { titulo: "Transferencias", descripcion: "Mueve dinero entre cuentas", icono: ArrowRightLeft, color: "chart-7", href: "/transacciones" },
-  { titulo: "Categorías", descripcion: "Gestiona tus categorías", icono: LayoutGrid, color: "chart-8" },
+  { titulo: "Categorías", descripcion: "Gestiona tus categorías y etiquetas", icono: LayoutGrid, color: "chart-8", href: "/configuracion/categorias" },
 ];
 
 const HERRAMIENTAS: Tile[] = [

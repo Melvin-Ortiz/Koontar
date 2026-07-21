@@ -169,7 +169,7 @@ export default function ConfiguracionPage() {
 
           {/* Categorías */}
           <Link
-            href="/mas"
+            href="/configuracion/categorias"
             className="flex w-full items-center justify-between gap-3 px-4 py-3.5 hover:bg-muted/30 transition-colors"
           >
             <div className="flex items-center gap-3">
