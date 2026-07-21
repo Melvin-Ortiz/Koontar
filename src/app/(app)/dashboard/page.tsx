@@ -6,11 +6,15 @@ import { GastoCategoria } from "@/components/dashboard/gasto-categoria";
 import { QuickActions } from "@/components/dashboard/quick-actions";
 import { CuentasMini } from "@/components/dashboard/cuentas-mini";
 import { BannerMotivacional } from "@/components/dashboard/banner-motivacional";
+import { MisionCard } from "@/components/dashboard/mision-card";
+import { BannerPresupuesto } from "@/components/dashboard/banner-presupuesto";
+import { BannerMeta } from "@/components/dashboard/banner-meta";
 import { getResumenMes, getGastoPorCategoria } from "@/lib/queries/resumen";
 import { getCuentas } from "@/lib/queries/cuentas";
 import { getDeudas } from "@/lib/queries/deudas";
 import { getPresupuestoActual, getPresupuestoLineas } from "@/lib/queries/presupuesto";
 import { getPromedioAcumulado } from "@/lib/queries/kpi";
+import { getEspacioId } from "@/lib/queries/espacio";
 import { calcularScoreSalud } from "@/lib/kpi";
 import { numericStringToDinero, sumarMontos, dineroToNumericString } from "@/lib/money";
 
@@ -26,6 +30,19 @@ export default async function DashboardPage() {
   const ahora = new Date();
   const anio = ahora.getFullYear();
   const mes = ahora.getMonth() + 1;
+
+  const espacioId = await getEspacioId();
+  let firstActionCompleted = false;
+
+  if (espacioId) {
+    const { data: esp } = await supabase
+      .from("espacios")
+      .select("first_action_completed")
+      .eq("id", espacioId)
+      .maybeSingle();
+
+    firstActionCompleted = esp?.first_action_completed ?? false;
+  }
 
   const [resumen, categoriasGasto, cuentas, deudasDB, presupuestoDB, promediosDB] = await Promise.all([
     getResumenMes(anio, mes).catch(() => null),
@@ -84,7 +101,15 @@ export default async function DashboardPage() {
         </p>
       </div>
 
+      {/* Misión inicial post-onboarding si aún no completa la primera victoria */}
+      <MisionCard firstActionCompleted={firstActionCompleted} />
+
       <ScoreCard salud={saludCalculada} />
+
+      {/* Banners contextuales post-dashboard */}
+      {!presupuestoDB && <BannerPresupuesto />}
+      <BannerMeta />
+
       <StatCards disponibleTotal={disponibleTotalStr} />
       <ResumenMes resumen={resumen} />
 
@@ -102,5 +127,3 @@ export default async function DashboardPage() {
     </div>
   );
 }
-
-

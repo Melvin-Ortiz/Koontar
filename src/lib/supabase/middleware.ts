@@ -44,7 +44,7 @@ export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const esRutaPublica = RUTAS_PUBLICAS.some((r) => pathname.startsWith(r));
 
-  if (!user && !esRutaPublica) {
+  if (!user && !esRutaPublica && pathname !== "/onboarding") {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);
