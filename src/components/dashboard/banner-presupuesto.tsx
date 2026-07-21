@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { PieChart, X, ArrowRight, HelpCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { FasePresupuesto } from "@/app/onboarding/configuracion/fase-presupuesto";
 
 /**
  * Banner de Presupuesto 50/30/20 con los 4 elementos obligatorios de transparencia.
@@ -12,8 +12,23 @@ import { Card } from "@/components/ui/card";
 export function BannerPresupuesto() {
   const [descartado, setDescartado] = useState(false);
   const [mostrarPorQue, setMostrarPorQue] = useState(false);
+  const [mostrarConfigurador, setMostrarConfigurador] = useState(false);
 
   if (descartado) return null;
+
+  if (mostrarConfigurador) {
+    return (
+      <div className="animate-in fade-in duration-300">
+        <FasePresupuesto
+          onCompletar={() => {
+            setMostrarConfigurador(false);
+            setDescartado(true);
+          }}
+          onCancelar={() => setMostrarConfigurador(false)}
+        />
+      </div>
+    );
+  }
 
   return (
     <Card className="relative overflow-hidden p-4 border-primary/30 bg-primary-subtle/30 space-y-3">
@@ -44,19 +59,21 @@ export function BannerPresupuesto() {
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
         <div className="flex items-center gap-2">
-          <Link
-            href="/presupuesto"
+          <button
+            type="button"
+            onClick={() => setMostrarConfigurador(true)}
             className="flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground shadow-xs hover:bg-primary/90 transition-colors"
           >
             Aceptar — 2 min
             <ArrowRight className="size-3.5" />
-          </Link>
-          <Link
-            href="/presupuesto"
+          </button>
+          <button
+            type="button"
+            onClick={() => setMostrarConfigurador(true)}
             className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
           >
             Modificar propuesta
-          </Link>
+          </button>
         </div>
 
         <button

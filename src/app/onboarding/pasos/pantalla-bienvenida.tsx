@@ -1,89 +1,60 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Wordmark } from "@/components/layout/brand";
+import { ArrowRight, Sparkles } from "lucide-react";
 
 interface PantallaBienvenidaProps {
-  onComenzar: () => void;
+  onSiguiente: () => void;
 }
 
-export function PantallaBienvenida({ onComenzar }: PantallaBienvenidaProps) {
-  const [pasoAnim, setPasoAnim] = useState(0);
-
-  useEffect(() => {
-    const t1 = setTimeout(() => setPasoAnim(1), 300);
-    const t2 = setTimeout(() => setPasoAnim(2), 700);
-    const t3 = setTimeout(() => setPasoAnim(3), 1000);
-    const t4 = setTimeout(() => setPasoAnim(4), 1200);
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-      clearTimeout(t3);
-      clearTimeout(t4);
-    };
-  }, []);
-
+/**
+ * Pantalla 1 — Bienvenida
+ * Ref: implementation_plan_onboarding_v2.md (Sección 2 — Pantalla 1)
+ * Transmite tranquilidad. Duración animación: 1.2s. Botón disponible desde el inicio.
+ */
+export function PantallaBienvenida({ onSiguiente }: PantallaBienvenidaProps) {
   return (
-    <div
-      onClick={onComenzar}
-      className="flex flex-1 flex-col items-center justify-between px-6 py-10 sm:py-16 max-w-md mx-auto w-full cursor-pointer select-none"
-    >
-      <div className="flex-1 flex flex-col items-center justify-center text-center space-y-8 my-auto">
-        {/* Isotipo + Wordmark Koontar */}
-        <div
-          className={`transition-all duration-500 ease-out transform ${
-            pasoAnim >= 1 ? "opacity-100 translate-y-0 scale-100" : "opacity-0 translate-y-4 scale-95"
-          }`}
-        >
-          <Wordmark showTagline={false} className="scale-125 sm:scale-150" />
+    <div className="flex flex-col items-center justify-between min-h-[460px] py-4 text-center">
+      {/* Brand Header */}
+      <div className="space-y-4 animate-in fade-in-50 slide-in-from-bottom-3 duration-500">
+        <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#12355B] to-[#1B7E85] text-[#2EC486] shadow-lg shadow-[#1B7E85]/20 ring-1 ring-white/10">
+          <Sparkles className="size-8" />
         </div>
-
-        {/* Mensaje de bienvenida */}
-        <div className="space-y-3">
-          <h1
-            className={`text-2xl sm:text-3xl font-extrabold text-[#E6EDF3] tracking-tight transition-all duration-500 ${
-              pasoAnim >= 2 ? "opacity-100 translate-x-0" : "opacity-0 -translate-x-4"
-            }`}
-          >
-            Bienvenido a Koontar.
-          </h1>
-          <p
-            className={`text-sm sm:text-base text-[#E6EDF3]/75 leading-relaxed max-w-xs mx-auto transition-all duration-500 ${
-              pasoAnim >= 3 ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
-            }`}
-          >
-            Hoy construiremos tu espacio financiero.<br />
-            Nos tomará solo unos minutos.<br />
-            Todo lo que configures podrá modificarse después.
-          </p>
-        </div>
+        <h1 className="text-3xl font-extrabold tracking-tight text-[#E6EDF3]">
+          Koontar
+        </h1>
       </div>
 
-      {/* Botón Comenzar & Link Iniciar Sesión */}
-      <div
-        className={`w-full space-y-4 text-center transition-all duration-500 ${
-          pasoAnim >= 4 ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
-        }`}
-      >
+      {/* Copy definitivo */}
+      <div className="space-y-3 max-w-sm px-2 animate-in fade-in-50 duration-700 delay-200">
+        <h2 className="text-xl font-extrabold text-[#E6EDF3]">
+          Bienvenido a Koontar.
+        </h2>
+        <p className="text-sm text-[#E6EDF3]/80 leading-relaxed font-medium">
+          Hoy construiremos tu espacio financiero. Nos tomará solo unos minutos.
+        </p>
+        <p className="text-xs text-[#E6EDF3]/60 leading-normal">
+          Todo lo que configures podrá modificarse después.
+        </p>
+      </div>
+
+      {/* Botones de acción */}
+      <div className="w-full space-y-3 pt-4 animate-in fade-in-50 duration-500 delay-300">
         <button
           type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onComenzar();
-          }}
-          className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-[#1B7E85] to-[#2EC486] text-white font-extrabold text-base shadow-lg shadow-[#2EC486]/20 active:scale-[0.98] transition-transform"
+          onClick={onSiguiente}
+          className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#1B7E85] to-[#2EC486] py-3.5 px-6 text-sm font-extrabold text-white shadow-md hover:opacity-95 active:scale-[0.98] transition-all"
         >
-          Comenzar
+          <span>Comenzar</span>
+          <ArrowRight className="size-4" />
         </button>
 
-        <div>
+        <div className="text-center">
           <Link
             href="/login"
-            onClick={(e) => e.stopPropagation()}
-            className="text-xs font-semibold text-[#E6EDF3]/60 hover:text-white transition-colors"
+            className="text-xs text-[#E6EDF3]/60 hover:text-[#2EC486] transition-colors"
           >
-            Ya tengo cuenta — <span className="underline decoration-[#2EC486]">Iniciar sesión</span>
+            Ya tengo cuenta — Iniciar sesión
           </Link>
         </div>
       </div>

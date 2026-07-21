@@ -1,125 +1,225 @@
--- Migration: Onboarding v2.0 schema updates
+-- Migration: Onboarding v2.0 - Parametrización regional, progreso, recomendaciones y catálogo de bancos
 -- Ref: implementation_plan_onboarding_v2.md (Sección 7)
 
--- 1. Agregar columnas de configuración regional y onboarding a la tabla `espacios`
-alter table espacios
-  add column if not exists country_code char(2) not null default 'DO',
-  add column if not exists country_name text not null default 'República Dominicana',
-  add column if not exists locale text not null default 'es-DO',
-  add column if not exists timezone text not null default 'America/Santo_Domingo',
-  add column if not exists currency_code char(3) not null default 'DOP',
-  add column if not exists currency_symbol text not null default 'RD$',
-  add column if not exists currency_decimals smallint not null default 2,
-  add column if not exists date_format text not null default 'DD/MM/YYYY',
-  add column if not exists number_format text not null default '1.000,00',
-  add column if not exists decimal_separator char(1) not null default ',',
-  add column if not exists thousands_separator char(1) not null default '.',
-  add column if not exists banks_catalog_region char(2) not null default 'DO',
-  add column if not exists income_frequency text not null default 'biweekly',
-  add column if not exists forecast_cycle text not null default 'biweekly',
-  add column if not exists calendar_template_id uuid,
-  add column if not exists onboarding_chapter text not null default 'I',
-  add column if not exists onboarding_screen text not null default 'welcome',
-  add column if not exists onboarding_completed boolean not null default false,
-  add column if not exists onboarding_completed_at timestamptz,
-  add column if not exists first_action_completed boolean not null default false,
-  add column if not exists first_action_date timestamptz,
-  add column if not exists first_action_type text;
+-- 1. Agregar campos regionales, calendario y onboarding a la tabla espacios
+ALTER TABLE espacios
+  ADD COLUMN IF NOT EXISTS country_code VARCHAR(2) NOT NULL DEFAULT 'DO',
+  ADD COLUMN IF NOT EXISTS country_name TEXT NOT NULL DEFAULT 'República Dominicana',
+  ADD COLUMN IF NOT EXISTS locale TEXT NOT NULL DEFAULT 'es-DO',
+  ADD COLUMN IF NOT EXISTS timezone TEXT NOT NULL DEFAULT 'America/Santo_Domingo',
+  ADD COLUMN IF NOT EXISTS currency_symbol TEXT NOT NULL DEFAULT 'RD$',
+  ADD COLUMN IF NOT EXISTS currency_decimals SMALLINT NOT NULL DEFAULT 2,
+  ADD COLUMN IF NOT EXISTS date_format TEXT NOT NULL DEFAULT 'DD/MM/YYYY',
+  ADD COLUMN IF NOT EXISTS time_format TEXT NOT NULL DEFAULT '12h',
+  ADD COLUMN IF NOT EXISTS number_format TEXT NOT NULL DEFAULT '1.000,00',
+  ADD COLUMN IF NOT EXISTS decimal_separator CHAR(1) NOT NULL DEFAULT ',',
+  ADD COLUMN IF NOT EXISTS thousands_separator CHAR(1) NOT NULL DEFAULT '.',
+  ADD COLUMN IF NOT EXISTS banks_catalog_region VARCHAR(2) NOT NULL DEFAULT 'DO',
+  ADD COLUMN IF NOT EXISTS income_frequency TEXT NOT NULL DEFAULT 'biweekly',
+  ADD COLUMN IF NOT EXISTS forecast_cycle TEXT NOT NULL DEFAULT 'biweekly',
+  ADD COLUMN IF NOT EXISTS calendar_template_id UUID,
+  ADD COLUMN IF NOT EXISTS onboarding_chapter TEXT NOT NULL DEFAULT 'I',
+  ADD COLUMN IF NOT EXISTS onboarding_screen TEXT NOT NULL DEFAULT 'welcome',
+  ADD COLUMN IF NOT EXISTS onboarding_completed BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS onboarding_completed_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS first_action_completed BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS first_action_date TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS first_action_type TEXT;
 
--- 2. Crear tabla `onboarding_progress` (persistencia de reanudación)
-create table if not exists onboarding_progress (
-  id uuid primary key default gen_random_uuid(),
-  espacio_id uuid not null references espacios(id) on delete cascade,
-  current_chapter text not null default 'I',
-  current_screen text not null default 'welcome',
-  completion_pct smallint not null default 0,
-  completed_screens text[] not null default '{}',
-  temporary_answers jsonb not null default '{}'::jsonb,
-  finished boolean not null default false,
-  last_updated timestamptz default now()
+-- 2. Tabla de progreso de onboarding (onboarding_progress)
+CREATE TABLE IF NOT EXISTS onboarding_progress (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  espacio_id UUID NOT NULL REFERENCES espacios(id) ON DELETE CASCADE,
+  current_chapter TEXT NOT NULL DEFAULT 'I',
+  current_screen TEXT NOT NULL DEFAULT 'welcome',
+  completion_pct SMALLINT NOT NULL DEFAULT 0,
+  completed_screens TEXT[] NOT NULL DEFAULT '{}',
+  temporary_answers JSONB NOT NULL DEFAULT '{}',
+  finished BOOLEAN NOT NULL DEFAULT FALSE,
+  last_updated TIMESTAMPTZ DEFAULT NOW()
 );
 
-create unique index if not exists uq_onboarding_progress_espacio on onboarding_progress(espacio_id);
+ALTER TABLE onboarding_progress ENABLE ROW LEVEL SECURITY;
 
-alter table onboarding_progress enable row level security;
-create policy onboarding_progress_select on onboarding_progress for select
-  using (espacio_id = any (fn_espacios_usuario_actual()));
-create policy onboarding_progress_insert on onboarding_progress for insert
-  with check (espacio_id = any (fn_espacios_usuario_actual()));
-create policy onboarding_progress_update on onboarding_progress for update
-  using (espacio_id = any (fn_espacios_usuario_actual()))
-  with check (espacio_id = any (fn_espacios_usuario_actual()));
+CREATE POLICY "onboarding_progress_owner" ON onboarding_progress
+  FOR ALL
+  USING (espacio_id IN (
+    SELECT espacio_id FROM espacio_miembros WHERE user_id = auth.uid()
+  ));
 
--- 3. Crear tabla `bancos_catalogo`
-create table if not exists bancos_catalogo (
-  id uuid primary key default gen_random_uuid(),
-  country_code char(2) not null,
-  nombre text not null,
-  nombre_corto text,
-  tipo text not null default 'banco',
-  activo boolean not null default true,
-  orden integer not null default 0,
-  created_at timestamptz default now()
+-- 3. Tabla catálogo de bancos (bancos_catalogo)
+CREATE TABLE IF NOT EXISTS bancos_catalogo (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  country_code VARCHAR(2) NOT NULL,
+  nombre TEXT NOT NULL,
+  nombre_corto TEXT,
+  tipo TEXT NOT NULL DEFAULT 'banco', -- 'banco'|'cooperativa'|'wallet'|'otro'
+  activo BOOLEAN NOT NULL DEFAULT TRUE,
+  orden INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-alter table bancos_catalogo enable row level security;
-create policy bancos_catalogo_select on bancos_catalogo for select to authenticated using (true);
+ALTER TABLE bancos_catalogo ENABLE ROW LEVEL SECURITY;
 
--- Seed de bancos para República Dominicana (DO), USA (US), PR, España (ES)
-insert into bancos_catalogo (country_code, nombre, nombre_corto, tipo, orden) values
+CREATE POLICY "bancos_catalogo_read" ON bancos_catalogo
+  FOR SELECT
+  USING (true);
+
+-- Seed de Bancos de República Dominicana (DO)
+INSERT INTO bancos_catalogo (country_code, nombre, nombre_corto, tipo, orden) VALUES
   ('DO', 'Banco Popular Dominicano', 'Popular', 'banco', 1),
-  ('DO', 'Banreservas (Banco de Reservas)', 'Banreservas', 'banco', 2),
+  ('DO', 'Banreservas', 'Banreservas', 'banco', 2),
   ('DO', 'Banco BHD', 'BHD', 'banco', 3),
   ('DO', 'Scotiabank República Dominicana', 'Scotiabank', 'banco', 4),
-  ('DO', 'Asociación Popular de Ahorros y Préstamos', 'APAP', 'cooperativa', 5),
+  ('DO', 'Asociación Popular de Ahorros y Préstamos', 'APAP', 'banco', 5),
   ('DO', 'Banco Santa Cruz', 'Santa Cruz', 'banco', 6),
-  ('DO', 'Asociación La Nacional de Ahorros y Préstamos', 'La Nacional', 'cooperativa', 7),
-  ('DO', 'Banco Promerica', 'Promerica', 'banco', 8),
-  ('DO', 'Banco Caribe', 'Caribe', 'banco', 9),
-  ('DO', 'Bancamérica', 'Bancamérica', 'banco', 10),
-  ('DO', 'Tpago / M-Wallet', 'Tpago', 'wallet', 11),
-  ('DO', 'Azul BHD', 'Azul', 'wallet', 12),
-  ('US', 'JPMorgan Chase', 'Chase', 'banco', 1),
-  ('US', 'Bank of America', 'BoA', 'banco', 2),
-  ('US', 'Wells Fargo', 'Wells Fargo', 'banco', 3),
-  ('US', 'Citibank', 'Citi', 'banco', 4),
-  ('US', 'PayPal', 'PayPal', 'wallet', 5),
-  ('US', 'Wise', 'Wise', 'wallet', 6),
-  ('ES', 'BBVA España', 'BBVA', 'banco', 1),
-  ('ES', 'Banco Santander', 'Santander', 'banco', 2),
-  ('ES', 'CaixaBank', 'CaixaBank', 'banco', 3),
-  ('PR', 'Banco Popular de Puerto Rico', 'BPPR', 'banco', 1),
-  ('PR', 'FirstBank Puerto Rico', 'FirstBank', 'banco', 2)
-on conflict do nothing;
+  ('DO', 'Banco Caribe', 'Caribe', 'banco', 7),
+  ('DO', 'Asociación La Nacional', 'La Nacional', 'banco', 8),
+  ('DO', 'Banco Promerica', 'Promerica', 'banco', 9),
+  ('DO', 'Citibank República Dominicana', 'Citibank', 'banco', 10),
+  ('DO', 'tPago', 'tPago', 'wallet', 11),
+  ('DO', 'AZUL', 'AZUL', 'wallet', 12)
+ON CONFLICT DO NOTHING;
 
--- 4. Tabla `recomendaciones`
-create table if not exists recomendaciones (
-  id uuid primary key default gen_random_uuid(),
-  espacio_id uuid not null references espacios(id) on delete cascade,
-  rule_id text not null,
-  rule_version text not null default '1.0',
-  category text not null,
-  priority integer not null default 1,
-  reason_template text not null,
-  variables jsonb not null default '{}'::jsonb,
-  reason_rendered text,
-  status text not null default 'pending',
-  shown_at timestamptz,
-  accepted_at timestamptz,
-  modified_at timestamptz,
-  dismissed_at timestamptz,
-  dismissed_until timestamptz,
-  user_action jsonb,
-  expires_at timestamptz,
-  created_at timestamptz default now(),
-  deleted_at timestamptz
+-- Seed de Bancos de USA (US)
+INSERT INTO bancos_catalogo (country_code, nombre, nombre_corto, tipo, orden) VALUES
+  ('US', 'JPMorgan Chase', 'Chase', 'banco', 1),
+  ('US', 'Bank of America', 'BofA', 'banco', 2),
+  ('US', 'Wells Fargo', 'Wells Fargo', 'banco', 3),
+  ('US', 'Citibank US', 'Citi', 'banco', 4),
+  ('US', 'Capital One', 'Capital One', 'banco', 5)
+ON CONFLICT DO NOTHING;
+
+-- 4. Tabla de Recomendaciones (recomendaciones)
+CREATE TABLE IF NOT EXISTS recomendaciones (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  espacio_id UUID NOT NULL REFERENCES espacios(id) ON DELETE CASCADE,
+  rule_id TEXT NOT NULL,
+  rule_version TEXT NOT NULL DEFAULT '1.0',
+  category TEXT NOT NULL,
+  priority INTEGER NOT NULL DEFAULT 1,
+  reason_template TEXT NOT NULL,
+  variables JSONB NOT NULL DEFAULT '{}',
+  reason_rendered TEXT,
+  status TEXT NOT NULL DEFAULT 'pending', -- pending|accepted|modified|dismissed|expired
+  shown_at TIMESTAMPTZ,
+  accepted_at TIMESTAMPTZ,
+  modified_at TIMESTAMPTZ,
+  dismissed_at TIMESTAMPTZ,
+  dismissed_until TIMESTAMPTZ,
+  user_action JSONB,
+  expires_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  deleted_at TIMESTAMPTZ
 );
 
-alter table recomendaciones enable row level security;
-create policy recomendaciones_select on recomendaciones for select
-  using (espacio_id = any (fn_espacios_usuario_actual()));
-create policy recomendaciones_insert on recomendaciones for insert
-  with check (espacio_id = any (fn_espacios_usuario_actual()));
-create policy recomendaciones_update on recomendaciones for update
-  using (espacio_id = any (fn_espacios_usuario_actual()))
-  with check (espacio_id = any (fn_espacios_usuario_actual()));
+ALTER TABLE recomendaciones ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "recomendaciones_owner" ON recomendaciones
+  FOR ALL
+  USING (espacio_id IN (
+    SELECT espacio_id FROM espacio_miembros WHERE user_id = auth.uid()
+  ));
+
+-- 5. Tabla etiqueta_por_categoria (Parametrización dinámica por espacio)
+CREATE TABLE IF NOT EXISTS etiqueta_por_categoria (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  espacio_id UUID NOT NULL REFERENCES espacios(id) ON DELETE CASCADE,
+  categoria_id UUID NOT NULL REFERENCES categorias(id) ON DELETE CASCADE,
+  etiqueta_tipo VARCHAR(20) NOT NULL CHECK (etiqueta_tipo IN ('necesidad', 'deseo', 'ahorro', 'deuda', 'libre')),
+  nivel_prioridad INTEGER DEFAULT 3 CHECK (nivel_prioridad BETWEEN 1 AND 5),
+  limite_sugerido_pct NUMERIC(5,2),
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  CONSTRAINT uq_espacio_categoria UNIQUE (espacio_id, categoria_id)
+);
+
+ALTER TABLE etiqueta_por_categoria ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "etiqueta_por_categoria_owner" ON etiqueta_por_categoria
+  FOR ALL
+  USING (espacio_id IN (
+    SELECT espacio_id FROM espacio_miembros WHERE user_id = auth.uid()
+  ));
+
+-- 6. Función RPC atómica para completar el onboarding
+CREATE OR REPLACE FUNCTION completar_onboarding_inicial(
+  p_espacio_id UUID,
+  p_country_code TEXT,
+  p_country_name TEXT,
+  p_locale TEXT,
+  p_timezone TEXT,
+  p_currency_code TEXT,
+  p_income_frequency TEXT,
+  p_account_type TEXT,
+  p_account_name TEXT,
+  p_bank_id UUID DEFAULT NULL,
+  p_initial_balance NUMERIC DEFAULT 0
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_cuenta_id UUID;
+BEGIN
+  -- Actualizar espacio
+  UPDATE espacios
+  SET
+    country_code = p_country_code,
+    country_name = p_country_name,
+    locale = p_locale,
+    timezone = p_timezone,
+    currency_code = p_currency_code,
+    income_frequency = p_income_frequency,
+    onboarding_completed = TRUE,
+    onboarding_completed_at = NOW()
+  WHERE id = p_espacio_id;
+
+  -- Crear cuenta principal
+  INSERT INTO cuentas (
+    espacio_id,
+    nombre,
+    tipo,
+    banco_id,
+    moneda,
+    saldo_actual,
+    es_principal
+  ) VALUES (
+    p_espacio_id,
+    p_account_name,
+    p_account_type,
+    p_bank_id,
+    p_currency_code,
+    COALESCE(p_initial_balance, 0),
+    TRUE
+  )
+  RETURNING id INTO v_cuenta_id;
+
+  -- Poblar etiquetado por defecto según categorías existentes
+  INSERT INTO etiqueta_por_categoria (espacio_id, categoria_id, etiqueta_tipo, nivel_prioridad, limite_sugerido_pct)
+  SELECT 
+    p_espacio_id,
+    c.id,
+    CASE 
+      WHEN LOWER(c.nombre) SIMILAR TO '%(vivienda|alquiler|comida|supermercado|salud|transporte|servicios|luz|agua)%' THEN 'necesidad'
+      WHEN LOWER(c.nombre) SIMILAR TO '%(prestamo|tarjeta|deuda)%' THEN 'deuda'
+      WHEN LOWER(c.nombre) SIMILAR TO '%(ahorro|fondo|inversion)%' THEN 'ahorro'
+      ELSE 'deseo'
+    END AS etiqueta_tipo,
+    3,
+    CASE 
+      WHEN LOWER(c.nombre) SIMILAR TO '%(vivienda|alquiler)%' THEN 30.00
+      WHEN LOWER(c.nombre) SIMILAR TO '%(comida|supermercado)%' THEN 15.00
+      ELSE 5.00
+    END AS limite_sugerido_pct
+  FROM categorias c
+  WHERE c.espacio_id = p_espacio_id OR c.es_sistema = TRUE
+  ON CONFLICT (espacio_id, categoria_id) DO NOTHING;
+
+  RETURN jsonb_build_object(
+    'ok', true,
+    'cuenta_id', v_cuenta_id
+  );
+END;
+$$;

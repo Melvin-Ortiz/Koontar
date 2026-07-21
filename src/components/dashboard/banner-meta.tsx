@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { Target, X, ArrowRight, ShieldCheck } from "lucide-react";
+import { ShieldCheck, X, ArrowRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { FaseMetas } from "@/app/onboarding/configuracion/fase-metas";
 
 /**
  * Banner contextual para definir la primera meta (Fondo de Emergencia).
@@ -11,8 +11,23 @@ import { Card } from "@/components/ui/card";
  */
 export function BannerMeta() {
   const [descartado, setDescartado] = useState(false);
+  const [mostrarConfigurador, setMostrarConfigurador] = useState(false);
 
   if (descartado) return null;
+
+  if (mostrarConfigurador) {
+    return (
+      <div className="animate-in fade-in duration-300">
+        <FaseMetas
+          onCompletar={() => {
+            setMostrarConfigurador(false);
+            setDescartado(true);
+          }}
+          onCancelar={() => setMostrarConfigurador(false)}
+        />
+      </div>
+    );
+  }
 
   return (
     <Card className="relative overflow-hidden p-4 border-[#2EC486]/30 bg-[#2EC486]/10 space-y-3">
@@ -42,13 +57,14 @@ export function BannerMeta() {
       </p>
 
       <div className="flex items-center gap-2 pt-1">
-        <Link
-          href="/metas/crear"
+        <button
+          type="button"
+          onClick={() => setMostrarConfigurador(true)}
           className="flex items-center gap-1 rounded-lg bg-[#2EC486] px-3 py-1.5 text-xs font-extrabold text-white shadow-xs hover:bg-[#2EC486]/90 transition-colors"
         >
           Crear fondo de emergencia
           <ArrowRight className="size-3.5" />
-        </Link>
+        </button>
         <button
           type="button"
           onClick={() => setDescartado(true)}

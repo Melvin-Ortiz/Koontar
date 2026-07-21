@@ -1,101 +1,95 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Sparkles } from "lucide-react";
-import { MilestoneStepper } from "@/components/onboarding/stepper";
+import { ArrowRight, Check } from "lucide-react";
+import { Stepper } from "@/components/onboarding/stepper";
 
 interface PantallaNombreProps {
-  nombreInicial: string;
-  onContinuar: (nombre: string) => void;
-  isSaving: boolean;
+  initialValue: string;
+  onSiguiente: (nombre: string) => void;
+  onAtras: () => void;
+  isSaving?: boolean;
 }
 
-export function PantallaNombre({
-  nombreInicial,
-  onContinuar,
-  isSaving,
-}: PantallaNombreProps) {
-  const [nombre, setNombre] = useState(nombreInicial || "Mis finanzas personales");
-  const [errorInline, setErrorInline] = useState<string | null>(null);
+/**
+ * Pantalla 2 — Nombre del espacio
+ * Ref: implementation_plan_onboarding_v2.md (Sección 2 — Pantalla 2)
+ */
+export function PantallaNombre({ initialValue, onSiguiente, onAtras, isSaving }: PantallaNombreProps) {
+  const [nombre, setNombre] = useState(initialValue || "Mis finanzas personales");
+  const [error, setError] = useState("");
+  const [mostrarCheck, setMostrarCheck] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const trim = nombre.trim();
-    if (trim.length < 3 || trim.length > 60) {
-      setErrorInline("El nombre debe tener entre 3 y 60 caracteres.");
+    const val = nombre.trim();
+    if (val.length < 3 || val.length > 60) {
+      setError("El nombre debe tener entre 3 y 60 caracteres.");
       return;
     }
-    setErrorInline(null);
-    onContinuar(trim);
+    setError("");
+    setMostrarCheck(true);
+    setTimeout(() => {
+      onSiguiente(val);
+    }, 150);
   };
 
-  const esValido = nombre.trim().length >= 3 && nombre.trim().length <= 60;
-
   return (
-    <div className="flex flex-1 flex-col justify-between px-6 py-6 max-w-md mx-auto w-full">
-      {/* Milestone Stepper */}
-      <MilestoneStepper milestoneActual={1} />
+    <div className="space-y-6">
+      <Stepper currentMilestone="espacio" />
 
-      <div className="flex-1 flex flex-col justify-center space-y-6 my-auto pt-4">
-        <div className="space-y-2">
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[#E6EDF3] tracking-tight">
-            ¿Cómo quieres llamar a tu espacio financiero?
-          </h1>
-          <p className="text-xs sm:text-sm text-[#E6EDF3]/70 leading-relaxed">
-            Este será el lugar donde administrarás tu dinero.<br />
-            Puedes cambiarlo cuando quieras.
-          </p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="relative">
-            <input
-              type="text"
-              value={nombre}
-              onChange={(e) => {
-                setNombre(e.target.value);
-                if (errorInline) setErrorInline(null);
-              }}
-              placeholder="Mis finanzas personales"
-              maxLength={60}
-              className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-3.5 text-base font-semibold text-white placeholder:text-white/30 focus:border-[#1B7E85] focus:bg-white/10 focus:outline-none transition-all pr-10"
-              autoFocus
-            />
-            {esValido && (
-              <span className="absolute right-3.5 top-1/2 -translate-y-1/2 flex size-5 items-center justify-center rounded-full bg-[#2EC486] text-white animate-in zoom-in-50 duration-150">
-                <Check className="size-3 stroke-[3]" />
-              </span>
-            )}
-          </div>
-
-          {errorInline && (
-            <p className="text-xs font-semibold text-[#FF5A5F] animate-in fade-in-50">
-              {errorInline}
-            </p>
-          )}
-
-          <div className="pt-2">
-            <button
-              type="submit"
-              disabled={!esValido || isSaving}
-              className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-[#1B7E85] to-[#2EC486] text-white font-extrabold text-base shadow-lg shadow-[#2EC486]/20 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none transition-all flex items-center justify-center gap-2"
-            >
-              {isSaving ? (
-                <>
-                  <Sparkles className="size-4 animate-spin" />
-                  Creando espacio…
-                </>
-              ) : (
-                "Continuar"
-              )}
-            </button>
-          </div>
-        </form>
+      <div className="space-y-2 text-center">
+        <h2 className="text-xl font-extrabold text-foreground tracking-tight">
+          ¿Cómo quieres llamar a tu espacio financiero?
+        </h2>
+        <p className="text-xs text-muted-foreground">
+          Este será el lugar donde administrarás tu dinero. Puedes cambiarlo cuando quieras.
+        </p>
       </div>
 
-      <p className="text-center text-[11px] text-[#E6EDF3]/40">
-        Paso 1 de 3 en Crear espacio
-      </p>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="relative">
+          <input
+            type="text"
+            value={nombre}
+            onChange={(e) => {
+              setNombre(e.target.value);
+              if (error) setError("");
+            }}
+            placeholder="Mis finanzas personales"
+            className={`w-full rounded-xl border bg-card px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none transition-all ${
+              error
+                ? "border-destructive ring-1 ring-destructive"
+                : "border-[#1B7E85]/40 focus:border-[#1B7E85] focus:ring-1 focus:ring-[#1B7E85]"
+            }`}
+          />
+          {mostrarCheck && (
+            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 flex size-6 items-center justify-center rounded-full bg-[#2EC486] text-[#0D1B2A] animate-in zoom-in-50">
+              <Check className="size-4 stroke-[3]" />
+            </span>
+          )}
+        </div>
+
+        {error && <p className="text-xs font-medium text-destructive">{error}</p>}
+
+        <div className="flex items-center gap-3 pt-2">
+          <button
+            type="button"
+            onClick={onAtras}
+            className="rounded-xl border border-border px-4 py-3 text-xs font-semibold text-muted-foreground hover:bg-muted"
+          >
+            Atrás
+          </button>
+          <button
+            type="submit"
+            disabled={isSaving}
+            className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#1B7E85] to-[#2EC486] py-3 px-4 text-xs font-extrabold text-white shadow-md active:scale-95 transition-all disabled:opacity-50"
+          >
+            <span>{isSaving ? "Guardando..." : "Continuar"}</span>
+            <ArrowRight className="size-4" />
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

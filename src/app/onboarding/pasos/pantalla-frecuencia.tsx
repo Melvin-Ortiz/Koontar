@@ -1,135 +1,106 @@
 "use client";
 
 import { useState } from "react";
-import { Calendar, Check, Sparkles } from "lucide-react";
-import { MilestoneStepper } from "@/components/onboarding/stepper";
-
-export interface FrecuenciaItem {
-  id: "weekly" | "biweekly" | "monthly" | "variable" | "other";
-  label: string;
-  desc: string;
-  popular?: boolean;
-}
-
-const FRECUENCIAS: FrecuenciaItem[] = [
-  {
-    id: "biweekly",
-    label: "Quincenal",
-    desc: "Cobro los días 15 y 30 de cada mes (muy común en RD)",
-    popular: true,
-  },
-  {
-    id: "monthly",
-    label: "Mensual",
-    desc: "Cobro un único pago al final o inicio del mes",
-  },
-  {
-    id: "weekly",
-    label: "Semanal",
-    desc: "Cobro cada viernes o inicio de semana",
-  },
-  {
-    id: "variable",
-    label: "Variable o por proyecto",
-    desc: "Trabajo independiente, honorarios o comisión",
-  },
-  {
-    id: "other",
-    label: "Otro",
-    desc: "Combinación especial o múltiples ingresos",
-  },
-];
+import { ArrowRight, Calendar, Check } from "lucide-react";
+import { Stepper } from "@/components/onboarding/stepper";
 
 interface PantallaFrecuenciaProps {
-  frecuenciaInicial: string;
-  onContinuar: (id: string) => void;
-  isSaving: boolean;
+  initialValue: string;
+  onSiguiente: (frecuencia: string) => void;
+  onAtras: () => void;
+  isSaving?: boolean;
 }
 
+const OPCIONES_FRECUENCIA = [
+  { value: "weekly", label: "Semanal", desc: "Recibes ingresos cada semana" },
+  { value: "biweekly", label: "Quincenal", desc: "Recibes ingresos los días 15 y 30 de cada mes" },
+  { value: "monthly", label: "Mensual", desc: "Recibes ingresos una vez al mes" },
+  { value: "variable", label: "Variable o por proyecto", desc: "Ingresos irregulares o por servicios independientes" },
+  { value: "other", label: "Otro", desc: "Cualquier otra frecuencia" },
+];
+
+/**
+ * Pantalla 4 — Frecuencia de ingresos.
+ * Ref: implementation_plan_onboarding_v2.md (Sección 2 — Pantalla 4)
+ */
 export function PantallaFrecuencia({
-  frecuenciaInicial,
-  onContinuar,
+  initialValue,
+  onSiguiente,
+  onAtras,
   isSaving,
 }: PantallaFrecuenciaProps) {
-  const [seleccionada, setSeleccionada] = useState<string>(
-    frecuenciaInicial || "biweekly"
-  );
+  const [frecuencia, setFrecuencia] = useState(initialValue || "biweekly");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSiguiente(frecuencia);
+  };
 
   return (
-    <div className="flex flex-1 flex-col justify-between px-6 py-6 max-w-md mx-auto w-full">
-      <MilestoneStepper milestoneActual={1} />
+    <div className="space-y-5">
+      <Stepper currentMilestone="espacio" />
 
-      <div className="flex-1 flex flex-col justify-center space-y-5 my-auto pt-2">
-        <div className="space-y-1.5">
-          <h1 className="text-xl sm:text-2xl font-extrabold text-[#E6EDF3] tracking-tight">
-            ¿Con qué frecuencia recibes tus ingresos principales?
-          </h1>
-          <p className="text-xs text-[#E6EDF3]/70 leading-relaxed">
-            Esto nos ayudará a organizar tu calendario financiero y mostrarte la información en el ciclo que más te sirve.
-          </p>
-        </div>
+      <div className="space-y-1.5 text-center">
+        <h2 className="text-xl font-extrabold text-foreground tracking-tight">
+          ¿Con qué frecuencia recibes tus ingresos principales?
+        </h2>
+        <p className="text-xs text-muted-foreground">
+          Esto nos ayudará a organizar tu calendario financiero en el ciclo que más te sirve.
+        </p>
+      </div>
 
-        <div className="space-y-2.5">
-          {FRECUENCIAS.map((f) => {
-            const es = seleccionada === f.id;
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-2">
+          {OPCIONES_FRECUENCIA.map((op) => {
+            const isSelected = frecuencia === op.value;
             return (
               <button
-                key={f.id}
+                key={op.value}
                 type="button"
-                onClick={() => setSeleccionada(f.id)}
-                className={`w-full flex items-start justify-between p-3.5 rounded-xl border text-left transition-all ${
-                  es
-                    ? "bg-[#1B7E85]/25 border-[#2EC486] text-white shadow-md shadow-[#2EC486]/10"
-                    : "bg-white/5 border-white/10 text-[#E6EDF3]/80 hover:bg-white/10"
+                onClick={() => setFrecuencia(op.value)}
+                className={`w-full flex items-center justify-between rounded-xl p-3 text-left transition-all border ${
+                  isSelected
+                    ? "bg-[#1B7E85]/15 border-[#2EC486] text-foreground ring-1 ring-[#2EC486]/30"
+                    : "bg-card border-border/60 hover:border-border text-foreground/90"
                 }`}
               >
-                <div className="flex items-start gap-3 min-w-0 pr-2">
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-[#2EC486] mt-0.5">
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${
+                      isSelected ? "bg-[#2EC486] text-[#0D1B2A]" : "bg-muted text-muted-foreground"
+                    }`}
+                  >
                     <Calendar className="size-4" />
                   </span>
                   <div>
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-bold text-white">{f.label}</p>
-                      {f.popular && (
-                        <span className="rounded-full bg-[#2EC486]/20 px-2 py-0.5 text-[9.5px] font-extrabold text-[#2EC486] uppercase tracking-wider">
-                          Recomendado RD
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-white/50 leading-normal mt-0.5">{f.desc}</p>
+                    <h3 className="text-xs font-bold">{op.label}</h3>
+                    <p className="text-[10px] text-muted-foreground">{op.desc}</p>
                   </div>
                 </div>
-
-                {es && (
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#2EC486] text-white mt-1">
-                    <Check className="size-3 stroke-[3]" />
-                  </span>
-                )}
+                {isSelected && <Check className="size-4 text-[#2EC486] shrink-0 stroke-[3]" />}
               </button>
             );
           })}
         </div>
 
-        <button
-          type="button"
-          onClick={() => onContinuar(seleccionada)}
-          disabled={isSaving}
-          className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-[#1B7E85] to-[#2EC486] text-white font-extrabold text-base shadow-lg shadow-[#2EC486]/20 active:scale-[0.98] disabled:opacity-50 transition-all flex items-center justify-center gap-2"
-        >
-          {isSaving ? (
-            <>
-              <Sparkles className="size-4 animate-spin" />
-              Guardando frecuencia…
-            </>
-          ) : (
-            "Continuar"
-          )}
-        </button>
-      </div>
-
-      <p className="text-center text-[11px] text-[#E6EDF3]/40">
-        Paso 3 de 3 en Crear espacio
-      </p>
+        <div className="flex items-center gap-3 pt-2">
+          <button
+            type="button"
+            onClick={onAtras}
+            className="rounded-xl border border-border px-4 py-3 text-xs font-semibold text-muted-foreground hover:bg-muted"
+          >
+            Atrás
+          </button>
+          <button
+            type="submit"
+            disabled={isSaving}
+            className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#1B7E85] to-[#2EC486] py-3 px-4 text-xs font-extrabold text-white shadow-md active:scale-95 transition-all disabled:opacity-50"
+          >
+            <span>{isSaving ? "Guardando..." : "Continuar"}</span>
+            <ArrowRight className="size-4" />
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

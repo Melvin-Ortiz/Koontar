@@ -1,104 +1,69 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Check, Sparkles } from "lucide-react";
-import { MilestoneStepper } from "@/components/onboarding/stepper";
+import { useEffect } from "react";
+import { Check } from "lucide-react";
+import { Stepper } from "@/components/onboarding/stepper";
 
 interface PantallaTransicionProps {
   onFinalizar: () => void;
 }
 
+/**
+ * Pantalla 7 — Transición "Tu espacio está listo"
+ * Ref: implementation_plan_onboarding_v2.md (Sección 3 — Pantalla 7)
+ * Duración: 800ms exactos. Redirige automáticamente.
+ */
 export function PantallaTransicion({ onFinalizar }: PantallaTransicionProps) {
-  const [pasos, setPasos] = useState([false, false, false, false]);
-
   useEffect(() => {
-    const t1 = setTimeout(() => setPasos([true, false, false, false]), 180);
-    const t2 = setTimeout(() => setPasos([true, true, false, false]), 360);
-    const t3 = setTimeout(() => setPasos([true, true, true, false]), 540);
-    const t4 = setTimeout(() => setPasos([true, true, true, true]), 720);
-    const tEnd = setTimeout(() => onFinalizar(), 1200);
+    const timer = setTimeout(() => {
+      onFinalizar();
+    }, 800);
 
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-      clearTimeout(t3);
-      clearTimeout(t4);
-      clearTimeout(tEnd);
-    };
+    return () => clearTimeout(timer);
   }, [onFinalizar]);
 
   return (
     <div
       onClick={onFinalizar}
-      className="flex flex-1 flex-col justify-between px-6 py-6 max-w-md mx-auto w-full cursor-pointer"
+      className="flex flex-col items-center justify-center min-h-[400px] text-center space-y-6 cursor-pointer select-none"
     >
-      <MilestoneStepper milestoneActual={3} />
+      <Stepper currentMilestone="listo" />
 
-      <div className="flex-1 flex flex-col justify-center space-y-6 my-auto text-center">
-        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-[#2EC486]/20 text-[#2EC486] animate-bounce">
-          <Sparkles className="size-7" />
-        </div>
-
-        <div className="space-y-2">
-          <h1 className="text-2xl font-extrabold text-[#E6EDF3] tracking-tight">
-            Tu espacio financiero está listo.
-          </h1>
-          <p className="text-xs text-[#E6EDF3]/70">
-            Hemos preparado tu panel inicial con datos reales.
-          </p>
-        </div>
-
-        {/* Lista de checkmarks animada */}
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-4 max-w-xs mx-auto w-full space-y-2.5 text-left text-xs font-semibold">
-          <div className="flex items-center gap-2.5">
-            <span
-              className={`flex size-5 items-center justify-center rounded-full transition-all duration-300 ${
-                pasos[0] ? "bg-[#2EC486] text-white scale-100" : "bg-white/10 text-transparent scale-75"
-              }`}
-            >
+      <div className="space-y-3 py-4">
+        <div className="space-y-2 text-left max-w-xs mx-auto text-xs text-foreground/90 font-medium">
+          <div className="flex items-center gap-2 animate-in fade-in slide-in-from-bottom-1 duration-200">
+            <span className="flex size-5 items-center justify-center rounded-full bg-[#2EC486] text-[#0D1B2A]">
               <Check className="size-3 stroke-[3]" />
             </span>
-            <span className={pasos[0] ? "text-white" : "text-white/30"}>Espacio creado</span>
+            <span>Espacio creado</span>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <span
-              className={`flex size-5 items-center justify-center rounded-full transition-all duration-300 ${
-                pasos[1] ? "bg-[#2EC486] text-white scale-100" : "bg-white/10 text-transparent scale-75"
-              }`}
-            >
+          <div className="flex items-center gap-2 animate-in fade-in slide-in-from-bottom-1 duration-200 delay-150">
+            <span className="flex size-5 items-center justify-center rounded-full bg-[#2EC486] text-[#0D1B2A]">
               <Check className="size-3 stroke-[3]" />
             </span>
-            <span className={pasos[1] ? "text-white" : "text-white/30"}>Región configurada</span>
+            <span>Región configurada</span>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <span
-              className={`flex size-5 items-center justify-center rounded-full transition-all duration-300 ${
-                pasos[2] ? "bg-[#2EC486] text-white scale-100" : "bg-white/10 text-transparent scale-75"
-              }`}
-            >
+          <div className="flex items-center gap-2 animate-in fade-in slide-in-from-bottom-1 duration-200 delay-300">
+            <span className="flex size-5 items-center justify-center rounded-full bg-[#2EC486] text-[#0D1B2A]">
               <Check className="size-3 stroke-[3]" />
             </span>
-            <span className={pasos[2] ? "text-white" : "text-white/30"}>Categorías listas</span>
+            <span>Categorías listas</span>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <span
-              className={`flex size-5 items-center justify-center rounded-full transition-all duration-300 ${
-                pasos[3] ? "bg-[#2EC486] text-white scale-100" : "bg-white/10 text-transparent scale-75"
-              }`}
-            >
+          <div className="flex items-center gap-2 animate-in fade-in slide-in-from-bottom-1 duration-200 delay-450">
+            <span className="flex size-5 items-center justify-center rounded-full bg-[#2EC486] text-[#0D1B2A]">
               <Check className="size-3 stroke-[3]" />
             </span>
-            <span className={pasos[3] ? "text-white" : "text-white/30"}>Primera cuenta registrada</span>
+            <span>Primera cuenta registrada</span>
           </div>
         </div>
+
+        <h2 className="text-xl font-extrabold text-[#2EC486] pt-2 animate-in fade-in duration-300">
+          Tu espacio financiero está listo.
+        </h2>
       </div>
-
-      <p className="text-center text-[11px] text-[#E6EDF3]/40">
-        Entrando a tu Dashboard… (Toca para omitir)
-      </p>
     </div>
   );
 }

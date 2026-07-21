@@ -1,223 +1,253 @@
 "use client";
 
-import { useReducer, useState } from "react";
+import { useReducer, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { PantallaBienvenida } from "./pasos/pantalla-bienvenida";
 import { PantallaNombre } from "./pasos/pantalla-nombre";
-import { PantallaPais, type PaisItem } from "./pasos/pantalla-pais";
+import { PantallaPais } from "./pasos/pantalla-pais";
 import { PantallaFrecuencia } from "./pasos/pantalla-frecuencia";
 import { PantallaCuenta } from "./pasos/pantalla-cuenta";
 import { PantallaSaldo } from "./pasos/pantalla-saldo";
 import { PantallaTransicion } from "./pasos/pantalla-transicion";
-import {
-  guardarPasoOnboarding,
-  finalizarOnboarding,
-} from "@/lib/queries/onboarding";
+import { guardarPasoOnboarding, finalizarOnboardingAction } from "@/lib/queries/onboarding";
+import type { PaisOption } from "@/components/onboarding/pais-selector";
+import type { BancoItem } from "@/components/onboarding/banco-selector";
 
-export interface OnboardingState {
+interface OnboardingState {
   currentScreen: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  espacioId: string | null;
   nombre: string;
   countryCode: string;
   countryName: string;
+  locale: string;
+  timezone: string;
   currencyCode: string;
   currencySymbol: string;
   incomeFrequency: string;
   accountType: string;
   accountName: string;
-  bankName: string | null;
-  balanceString: string;
+  bankId: string | null;
+  balanceInitial: string;
   balanceOmitted: boolean;
   isSaving: boolean;
+  bancosCatalog: BancoItem[];
 }
 
-type Action =
-  | { type: "SET_SCREEN"; screen: 1 | 2 | 3 | 4 | 5 | 6 | 7 }
-  | { type: "SET_SAVING"; saving: boolean }
-  | { type: "UPDATE_DATA"; data: Partial<OnboardingState> };
+type OnboardingAction =
+  | { type: "NEXT_SCREEN" }
+  | { type: "PREV_SCREEN" }
+  | { type: "SET_FIELD"; field: keyof OnboardingState; value: any }
+  | { type: "SET_SAVING"; value: boolean }
+  | { type: "SET_PAIS"; pais: PaisOption }
+  | { type: "SET_BANCOS"; bancos: BancoItem[] };
 
-function reducer(state: OnboardingState, action: Action): OnboardingState {
+const initialState: OnboardingState = {
+  currentScreen: 1,
+  espacioId: null,
+  nombre: "Mis finanzas personales",
+  countryCode: "DO",
+  countryName: "República Dominicana",
+  locale: "es-DO",
+  timezone: "America/Santo_Domingo",
+  currencyCode: "DOP",
+  currencySymbol: "RD$",
+  incomeFrequency: "biweekly",
+  accountType: "bank",
+  accountName: "Cuenta Principal",
+  bankId: null,
+  balanceInitial: "0",
+  balanceOmitted: false,
+  isSaving: false,
+  bancosCatalog: [
+    { id: "bpd", nombre: "Banco Popular Dominicano", nombreCorto: "Popular", tipo: "banco" },
+    { id: "banreservas", nombre: "Banreservas", nombreCorto: "Banreservas", tipo: "banco" },
+    { id: "bhd", nombre: "Banco BHD", nombreCorto: "BHD", tipo: "banco" },
+    { id: "scotia", nombre: "Scotiabank República Dominicana", nombreCorto: "Scotiabank", tipo: "banco" },
+    { id: "apap", nombre: "Asociación Popular de Ahorros y Préstamos", nombreCorto: "APAP", tipo: "banco" },
+  ],
+};
+
+function onboardingReducer(state: OnboardingState, action: OnboardingAction): OnboardingState {
   switch (action.type) {
-    case "SET_SCREEN":
-      return { ...state, currentScreen: action.screen, isSaving: false };
+    case "NEXT_SCREEN":
+      return { ...state, currentScreen: Math.min(7, state.currentScreen + 1) as any };
+    case "PREV_SCREEN":
+      return { ...state, currentScreen: Math.max(1, state.currentScreen - 1) as any };
+    case "SET_FIELD":
+      return { ...state, [action.field]: action.value };
     case "SET_SAVING":
-      return { ...state, isSaving: action.saving };
-    case "UPDATE_DATA":
-      return { ...state, ...action.data };
+      return { ...state, isSaving: action.value };
+    case "SET_PAIS":
+      return {
+        ...state,
+        countryCode: action.pais.code,
+        countryName: action.pais.name,
+        locale: action.pais.locale,
+        timezone: action.pais.timezone,
+        currencyCode: action.pais.currency,
+        currencySymbol: action.pais.currencySymbol,
+      };
+    case "SET_BANCOS":
+      return { ...state, bancosCatalog: action.bancos };
     default:
       return state;
   }
 }
 
-const initialState: OnboardingState = {
-  currentScreen: 1,
-  nombre: "Mis finanzas personales",
-  countryCode: "DO",
-  countryName: "República Dominicana",
-  currencyCode: "DOP",
-  currencySymbol: "RD$",
-  incomeFrequency: "biweekly",
-  accountType: "bancaria",
-  accountName: "Cuenta Principal",
-  bankName: "Banco Popular",
-  balanceString: "0.00",
-  balanceOmitted: false,
-  isSaving: false,
-};
-
+/**
+ * Componente principal OnboardingWizard v2.0
+ * Ref: implementation_plan_onboarding_v2.md (Sección 9)
+ */
 export function OnboardingWizard() {
+  const [state, dispatch] = useReducer(onboardingReducer, initialState);
   const router = useRouter();
-  const [state, dispatch] = useReducer(reducer, initialState);
-  const [toastError, setToastError] = useState<string | null>(null);
 
-  // Avanzar a la siguiente pantalla llamando al Server Action correspondiente
-  const handleAvanzarNombre = async (nombre: string) => {
-    dispatch({ type: "SET_SAVING", saving: true });
-    dispatch({ type: "UPDATE_DATA", data: { nombre } });
+  // Paso 1: Bienvenida -> Pantalla 2
+  const handlePaso1Siguiente = () => {
+    dispatch({ type: "NEXT_SCREEN" });
+  };
 
-    const res = await guardarPasoOnboarding({ paso: "nombre", nombre });
+  // Paso 2: Nombre
+  const handlePaso2Siguiente = async (nombre: string) => {
+    dispatch({ type: "SET_FIELD", field: "nombre", value: nombre });
+    dispatch({ type: "SET_SAVING", value: true });
+
+    const res = await guardarPasoOnboarding({
+      paso: "nombre",
+      nombre,
+    });
+
+    dispatch({ type: "SET_SAVING", value: false });
     if (res.ok) {
-      dispatch({ type: "SET_SCREEN", screen: 3 });
-    } else {
-      setToastError(res.error ?? "Error al guardar el nombre del espacio");
-      dispatch({ type: "SET_SAVING", saving: false });
+      if (res.espacioId) dispatch({ type: "SET_FIELD", field: "espacioId", value: res.espacioId });
+      dispatch({ type: "NEXT_SCREEN" });
     }
   };
 
-  const handleAvanzarPais = async (pais: PaisItem) => {
-    dispatch({ type: "SET_SAVING", saving: true });
-    dispatch({
-      type: "UPDATE_DATA",
-      data: {
-        countryCode: pais.code,
-        countryName: pais.nombre,
-        currencyCode: pais.monedaCode,
-        currencySymbol: pais.monedaSimbolo,
-      },
-    });
+  // Paso 3: País
+  const handlePaso3Siguiente = async (pais: PaisOption) => {
+    dispatch({ type: "SET_PAIS", pais });
+    dispatch({ type: "SET_SAVING", value: true });
 
     const res = await guardarPasoOnboarding({
       paso: "pais",
       countryCode: pais.code,
-      countryName: pais.nombre,
-      currencyCode: pais.monedaCode,
-      currencySymbol: pais.monedaSimbolo,
+      countryName: pais.name,
+      locale: pais.locale,
+      timezone: pais.timezone,
+      currencyCode: pais.currency,
+      currencySymbol: pais.currencySymbol,
     });
 
+    dispatch({ type: "SET_SAVING", value: false });
     if (res.ok) {
-      dispatch({ type: "SET_SCREEN", screen: 4 });
-    } else {
-      setToastError(res.error ?? "Error al guardar la configuración regional");
-      dispatch({ type: "SET_SAVING", saving: false });
+      dispatch({ type: "NEXT_SCREEN" });
     }
   };
 
-  const handleAvanzarFrecuencia = async (frecuencia: string) => {
-    dispatch({ type: "SET_SAVING", saving: true });
-    dispatch({ type: "UPDATE_DATA", data: { incomeFrequency: frecuencia } });
+  // Paso 4: Frecuencia
+  const handlePaso4Siguiente = async (incomeFrequency: string) => {
+    dispatch({ type: "SET_FIELD", field: "incomeFrequency", value: incomeFrequency });
+    dispatch({ type: "SET_SAVING", value: true });
 
     const res = await guardarPasoOnboarding({
       paso: "frecuencia",
-      incomeFrequency: frecuencia as any,
+      incomeFrequency: incomeFrequency as any,
     });
 
+    dispatch({ type: "SET_SAVING", value: false });
     if (res.ok) {
-      dispatch({ type: "SET_SCREEN", screen: 5 });
-    } else {
-      setToastError(res.error ?? "Error al guardar la frecuencia de ingresos");
-      dispatch({ type: "SET_SAVING", saving: false });
+      dispatch({ type: "NEXT_SCREEN" });
     }
   };
 
-  const handleAvanzarCuenta = async (datos: {
-    accountType: string;
-    accountName: string;
-    bankName: string | null;
-  }) => {
-    dispatch({ type: "SET_SAVING", saving: true });
-    dispatch({ type: "UPDATE_DATA", data: datos });
+  // Paso 5: Cuenta
+  const handlePaso5Siguiente = async (datos: { accountType: string; accountName: string; bankId: string | null }) => {
+    dispatch({ type: "SET_FIELD", field: "accountType", value: datos.accountType });
+    dispatch({ type: "SET_FIELD", field: "accountName", value: datos.accountName });
+    dispatch({ type: "SET_FIELD", field: "bankId", value: datos.bankId });
+    dispatch({ type: "SET_SAVING", value: true });
 
     const res = await guardarPasoOnboarding({
       paso: "cuenta",
-      accountType: datos.accountType,
+      accountType: datos.accountType as any,
       accountName: datos.accountName,
-      bankName: datos.bankName,
+      bankId: datos.bankId,
     });
 
+    dispatch({ type: "SET_SAVING", value: false });
     if (res.ok) {
-      dispatch({ type: "SET_SCREEN", screen: 6 });
-    } else {
-      setToastError(res.error ?? "Error al registrar la cuenta");
-      dispatch({ type: "SET_SAVING", saving: false });
+      dispatch({ type: "NEXT_SCREEN" });
     }
   };
 
-  const handleAvanzarSaldo = async (saldo: string, omitido: boolean) => {
-    dispatch({ type: "SET_SAVING", saving: true });
-    dispatch({
-      type: "UPDATE_DATA",
-      data: { balanceString: saldo, balanceOmitted: omitido },
-    });
+  // Paso 6: Saldo
+  const handlePaso6Siguiente = async (montoString: string, omitido: boolean) => {
+    dispatch({ type: "SET_FIELD", field: "balanceInitial", value: montoString });
+    dispatch({ type: "SET_FIELD", field: "balanceOmitted", value: omitido });
+    dispatch({ type: "SET_SAVING", value: true });
 
-    const res = await guardarPasoOnboarding({
+    await guardarPasoOnboarding({
       paso: "saldo",
-      balanceString: saldo,
+      balanceString: montoString,
       omitido,
     });
 
-    if (res.ok) {
-      dispatch({ type: "SET_SCREEN", screen: 7 });
-    } else {
-      setToastError(res.error ?? "Error al guardar el saldo inicial");
-      dispatch({ type: "SET_SAVING", saving: false });
+    // Finalizar onboarding mediante RPC atómica
+    const resFinal = await finalizarOnboardingAction({
+      countryCode: state.countryCode,
+      countryName: state.countryName,
+      locale: state.locale,
+      timezone: state.timezone,
+      currencyCode: state.currencyCode,
+      incomeFrequency: state.incomeFrequency,
+      accountType: state.accountType,
+      accountName: state.accountName,
+      bankId: state.bankId,
+      balanceString: montoString,
+    });
+
+    dispatch({ type: "SET_SAVING", value: false });
+
+    if (resFinal.ok) {
+      dispatch({ type: "NEXT_SCREEN" });
     }
   };
 
-  const handleFinalizar = async () => {
-    await finalizarOnboarding().catch(() => null);
+  // Paso 7: Transición -> Dashboard
+  const handleFinalizarTransicion = () => {
     router.push("/dashboard");
   };
 
   return (
-    <div className="relative min-h-dvh flex flex-col justify-between w-full">
-      {/* Toast Error si la conexión falla */}
-      {toastError && (
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-50 w-11/12 max-w-sm rounded-xl bg-[#FF5A5F] text-white p-3 text-xs font-bold text-center shadow-lg flex items-center justify-between">
-          <span>{toastError}</span>
-          <button
-            type="button"
-            onClick={() => setToastError(null)}
-            className="ml-2 font-black text-sm"
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
-      {/* Renderizado condicional por pantalla */}
+    <div className="w-full">
       {state.currentScreen === 1 && (
-        <PantallaBienvenida onComenzar={() => dispatch({ type: "SET_SCREEN", screen: 2 })} />
+        <PantallaBienvenida onSiguiente={handlePaso1Siguiente} />
       )}
 
       {state.currentScreen === 2 && (
         <PantallaNombre
-          nombreInicial={state.nombre}
-          onContinuar={handleAvanzarNombre}
+          initialValue={state.nombre}
+          onSiguiente={handlePaso2Siguiente}
+          onAtras={() => dispatch({ type: "PREV_SCREEN" })}
           isSaving={state.isSaving}
         />
       )}
 
       {state.currentScreen === 3 && (
         <PantallaPais
-          paisInicial={state.countryCode}
-          onContinuar={handleAvanzarPais}
+          initialCode={state.countryCode}
+          onSiguiente={handlePaso3Siguiente}
+          onAtras={() => dispatch({ type: "PREV_SCREEN" })}
           isSaving={state.isSaving}
         />
       )}
 
       {state.currentScreen === 4 && (
         <PantallaFrecuencia
-          frecuenciaInicial={state.incomeFrequency}
-          onContinuar={handleAvanzarFrecuencia}
+          initialValue={state.incomeFrequency}
+          onSiguiente={handlePaso4Siguiente}
+          onAtras={() => dispatch({ type: "PREV_SCREEN" })}
           isSaving={state.isSaving}
         />
       )}
@@ -225,22 +255,29 @@ export function OnboardingWizard() {
       {state.currentScreen === 5 && (
         <PantallaCuenta
           countryCode={state.countryCode}
-          onContinuar={handleAvanzarCuenta}
+          bancos={state.bancosCatalog}
+          initialType={state.accountType}
+          initialName={state.accountName}
+          initialBankId={state.bankId}
+          onSiguiente={handlePaso5Siguiente}
+          onAtras={() => dispatch({ type: "PREV_SCREEN" })}
           isSaving={state.isSaving}
         />
       )}
 
       {state.currentScreen === 6 && (
         <PantallaSaldo
-          nombreCuenta={state.accountName}
+          accountName={state.accountName}
           currencySymbol={state.currencySymbol}
-          onGuardarSaldo={handleAvanzarSaldo}
+          initialBalance={state.balanceInitial}
+          onSiguiente={handlePaso6Siguiente}
+          onAtras={() => dispatch({ type: "PREV_SCREEN" })}
           isSaving={state.isSaving}
         />
       )}
 
       {state.currentScreen === 7 && (
-        <PantallaTransicion onFinalizar={handleFinalizar} />
+        <PantallaTransicion onFinalizar={handleFinalizarTransicion} />
       )}
     </div>
   );
