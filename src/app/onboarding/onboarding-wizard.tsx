@@ -41,7 +41,15 @@ type OnboardingAction =
   | { type: "SET_PAIS"; pais: PaisOption }
   | { type: "SET_BANCOS"; bancos: BancoItem[] };
 
-const initialState: OnboardingState = {
+const DEFAULT_BANCOS_DO = [
+  { id: "bpd", nombre: "Banco Popular Dominicano", nombreCorto: "Popular", tipo: "banco" },
+  { id: "banreservas", nombre: "Banreservas", nombreCorto: "Banreservas", tipo: "banco" },
+  { id: "bhd", nombre: "Banco BHD", nombreCorto: "BHD", tipo: "banco" },
+  { id: "scotia", nombre: "Scotiabank República Dominicana", nombreCorto: "Scotiabank", tipo: "banco" },
+  { id: "apap", nombre: "Asociación Popular de Ahorros y Préstamos", nombreCorto: "APAP", tipo: "banco" },
+];
+
+const BASE_INITIAL_STATE: OnboardingState = {
   currentScreen: 1,
   espacioId: null,
   nombre: "Mis finanzas personales",
@@ -58,14 +66,25 @@ const initialState: OnboardingState = {
   balanceInitial: "0",
   balanceOmitted: false,
   isSaving: false,
-  bancosCatalog: [
-    { id: "bpd", nombre: "Banco Popular Dominicano", nombreCorto: "Popular", tipo: "banco" },
-    { id: "banreservas", nombre: "Banreservas", nombreCorto: "Banreservas", tipo: "banco" },
-    { id: "bhd", nombre: "Banco BHD", nombreCorto: "BHD", tipo: "banco" },
-    { id: "scotia", nombre: "Scotiabank República Dominicana", nombreCorto: "Scotiabank", tipo: "banco" },
-    { id: "apap", nombre: "Asociación Popular de Ahorros y Préstamos", nombreCorto: "APAP", tipo: "banco" },
-  ],
+  bancosCatalog: DEFAULT_BANCOS_DO,
 };
+
+/**
+ * Datos que el Server Component puede pasar para reanudar el wizard
+ * desde la pantalla correcta tras cierre del navegador (§16 criterio 5)
+ */
+export interface OnboardingInitialData {
+  currentScreen: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  espacioId: string;
+  nombre: string;
+  countryCode: string;
+  countryName: string;
+  locale: string;
+  timezone: string;
+  currencyCode: string;
+  currencySymbol: string;
+  incomeFrequency: string;
+}
 
 function onboardingReducer(state: OnboardingState, action: OnboardingAction): OnboardingState {
   switch (action.type) {
@@ -98,8 +117,17 @@ function onboardingReducer(state: OnboardingState, action: OnboardingAction): On
  * Componente principal OnboardingWizard v2.0
  * Ref: implementation_plan_onboarding_v2.md (Sección 9)
  */
-export function OnboardingWizard() {
-  const [state, dispatch] = useReducer(onboardingReducer, initialState);
+interface OnboardingWizardProps {
+  initialData?: OnboardingInitialData;
+}
+
+export function OnboardingWizard({ initialData }: OnboardingWizardProps = {}) {
+  // Si viene initialData del SSR, mezcla con BASE_INITIAL_STATE para reanudar
+  const hydratedState: OnboardingState = initialData
+    ? { ...BASE_INITIAL_STATE, ...initialData }
+    : BASE_INITIAL_STATE;
+
+  const [state, dispatch] = useReducer(onboardingReducer, hydratedState);
   const router = useRouter();
 
   // Paso 1: Bienvenida -> Pantalla 2
