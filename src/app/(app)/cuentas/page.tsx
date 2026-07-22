@@ -5,8 +5,9 @@ import { Money } from "@/components/ui/money";
 import { Badge } from "@/components/ui/badge";
 import { getCuentas } from "@/lib/queries/cuentas";
 import { getTarjetas } from "@/lib/queries/tarjetas";
-import { numericStringToDinero, sumarMontos, dineroToNumericString } from "@/lib/money";
+import { sumarSaldosPorMoneda } from "@/lib/money";
 import type { CodigoMoneda } from "@/lib/format";
+import { CrearCuentaDialog } from "./crear-cuenta-dialog";
 
 
 function iconoPorTipo(tipo: string) {
@@ -26,20 +27,21 @@ function iconoPorTipo(tipo: string) {
  * Cuentas — lista con datos reales de Supabase:
  * cuentas principales, bolsillos y tarjetas de crédito.
  */
+function plural(n: number, singular: string, pluralForm: string): string {
+  return `${n} ${n === 1 ? singular : pluralForm}`;
+}
+
 export default async function CuentasPage() {
-  const [cuentasDB, tarjetasDB] = await Promise.all([
-    getCuentas().catch(() => []),
-    getTarjetas().catch(() => []),
-  ]);
+  // Cuentas/tarjetas son el contenido principal: si fallan, propagan al error
+  // boundary de la ruta en vez de mostrar "no tienes cuentas" ante un fallo real.
+  const [cuentasDB, tarjetasDB] = await Promise.all([getCuentas(), getTarjetas()]);
 
   const principales = cuentasDB.filter((c) => !c.cuenta_padre_id);
   const bolsillos = cuentasDB.filter((c) => Boolean(c.cuenta_padre_id));
 
-  const saldosDOP = principales
-    .filter((c) => !c.moneda || c.moneda.codigo_iso === "DOP")
-    .map((c) => numericStringToDinero(c.saldo_actual, "DOP"));
-
-  const liquidezDOP = saldosDOP.length ? dineroToNumericString(sumarMontos(saldosDOP)) : "0.00";
+  // Liquidez incluye bolsillos (el trigger ya descuenta su saldo de la cuenta
+  // padre al transferir, así que no hay doble conteo) y no asume DOP.
+  const liquidez = sumarSaldosPorMoneda(cuentasDB);
 
   return (
     <div className="space-y-4">
@@ -47,24 +49,35 @@ export default async function CuentasPage() {
         <div>
           <h1 className="text-[22px] font-extrabold tracking-tight sm:text-2xl">Cuentas</h1>
           <p className="text-xs text-muted-foreground">
-            {principales.length} cuentas · {tarjetasDB.length} tarjetas · {bolsillos.length} bolsillos
+            {plural(principales.length, "cuenta", "cuentas")} ·{" "}
+            {plural(tarjetasDB.length, "tarjeta", "tarjetas")} ·{" "}
+            {plural(bolsillos.length, "bolsillo", "bolsillos")}
           </p>
         </div>
+        <CrearCuentaDialog />
       </div>
 
       {/* Liquidez */}
       <section className="navy-surface rounded-2xl p-5 shadow-md">
-        <p className="text-sm font-medium text-navy-muted">Liquidez total (DOP)</p>
-        <Money monto={liquidezDOP} decimales={false} className="mt-1 block text-3xl font-extrabold" />
+        <p className="text-sm font-medium text-navy-muted">Liquidez total ({liquidez.moneda})</p>
+        <Money monto={liquidez.total} moneda={liquidez.moneda} decimales={false} className="mt-1 block text-3xl font-extrabold" />
+        {liquidez.monedasDistintas > 1 && (
+          <p className="mt-1 text-[11px] text-navy-muted">
+            Solo suma cuentas en {liquidez.moneda} — tienes cuentas en otras monedas.
+          </p>
+        )}
       </section>
 
       {/* Cuentas principales */}
       <section className="space-y-2.5">
         <h2 className="text-[15px] font-bold">Cuentas y efectivo</h2>
         {principales.length === 0 ? (
-          <Card className="p-6 text-center text-muted-foreground">
-            <p className="text-sm font-medium">No hay cuentas registradas aún</p>
-            <p className="text-xs">Un espacio recién creado requiere añadir su primera cuenta.</p>
+          <Card className="flex flex-col items-center gap-3 p-6 text-center text-muted-foreground">
+            <div>
+              <p className="text-sm font-medium">Aún no tienes cuentas</p>
+              <p className="text-xs">Añade tu primera cuenta para empezar a registrar tu dinero.</p>
+            </div>
+            <CrearCuentaDialog />
           </Card>
         ) : (
           <Card className="divide-y divide-border p-0">
@@ -130,7 +143,7 @@ export default async function CuentasPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold">{t.alias ?? t.emisor}</p>
                     <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                      {t.emisor} {t.red ? `· ${t.red}` : ""}
+                      {t.alias ? t.emisor : ""} {t.red ? `${t.alias ? "· " : ""}${t.red}` : ""}
                     </p>
                   </div>
                 </div>

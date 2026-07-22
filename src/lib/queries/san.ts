@@ -10,7 +10,7 @@ import {
   calcularSaldoNeto,
   type FrecuenciaSAN,
 } from "@/lib/san";
-import { numericStringToDinero, dineroToNumericString } from "@/lib/money";
+import { numericStringToDinero, dineroToNumericString, parseMontoInput } from "@/lib/money";
 
 export interface SanItem {
   id: string;
@@ -47,19 +47,26 @@ export async function getSanesByEspacio(): Promise<SanItem[]> {
 
   if (error || !data) return [];
 
-  // Obtener conteo de cuotas pagadas por san_id desde movimientos
+  // Conteo de cuotas pagadas / pozo cobrado por san_id desde movimientos. El
+  // pago de cuota es un "gasto" (sale a un pozo externo, no es transferencia
+  // entre cuentas propias -- por eso no puede ser transferencia_interna, el
+  // CHECK de la tabla exige origen Y destino propios y distintos para ese tipo).
   const sanIds = data.map((s) => s.id);
-  const { data: movs } = await supabase
+  const { data: movs, error: movsError } = await supabase
     .from("movimientos")
     .select("san_id,tipo")
     .in("san_id", sanIds)
     .eq("estado", "activo");
 
+  if (movsError) {
+    console.error("[getSanesByEspacio] conteo de movimientos:", movsError.message);
+  }
+
   const conteos: Record<string, { cuotas: number; pozo: boolean }> = {};
   for (const m of movs ?? []) {
     if (!m.san_id) continue;
     if (!conteos[m.san_id]) conteos[m.san_id] = { cuotas: 0, pozo: false };
-    if (m.tipo === "transferencia_interna") conteos[m.san_id].cuotas += 1;
+    if (m.tipo === "gasto") conteos[m.san_id].cuotas += 1;
     if (m.tipo === "ingreso") conteos[m.san_id].pozo = true;
   }
 
@@ -123,12 +130,19 @@ export async function crearSanAction(payload: CrearSanPayload) {
   const espacioId = await getEspacioId();
   if (!espacioId) return { error: "Sin espacio activo" };
 
+  let montoCuotaNumeric: string;
+  try {
+    montoCuotaNumeric = dineroToNumericString(parseMontoInput(payload.cuotaMonto, "DOP"));
+  } catch {
+    return { error: "Monto de cuota inválido." };
+  }
+
   const { data, error } = await supabase
     .from("sanes")
     .insert({
       espacio_id: espacioId,
       nombre: payload.nombre,
-      monto_cuota: Number(payload.cuotaMonto),
+      monto_cuota: montoCuotaNumeric,
       periodicidad: payload.periodicidad,
       numero_participantes: payload.numeroParticipantes,
       mi_turno_numero: payload.miTurnoNumero,
@@ -142,6 +156,11 @@ export async function crearSanAction(payload: CrearSanPayload) {
   return { id: data.id };
 }
 
+/**
+ * Registra el pago de una cuota de SAN. Es un "gasto" (el dinero sale hacia el
+ * pozo compartido, no entre dos cuentas propias) -- por eso no puede ser
+ * transferencia_interna, cuyo CHECK exige origen y destino propios distintos.
+ */
 export async function registrarCuotaSanAction(
   sanId: string,
   cuentaOrigenId: string,
@@ -151,11 +170,18 @@ export async function registrarCuotaSanAction(
   const espacioId = await getEspacioId();
   if (!espacioId) return { error: "Sin espacio activo" };
 
+  let montoNumeric: string;
+  try {
+    montoNumeric = dineroToNumericString(parseMontoInput(montoCuota, "DOP"));
+  } catch {
+    return { error: "Monto inválido." };
+  }
+
   const { error } = await supabase.from("movimientos").insert({
     espacio_id: espacioId,
-    cuenta_id: cuentaOrigenId,
-    tipo: "transferencia_interna",
-    monto: Number(montoCuota),
+    cuenta_origen_id: cuentaOrigenId,
+    tipo: "gasto",
+    monto: montoNumeric,
     descripcion: "Pago de cuota de SAN",
     san_id: sanId,
     fecha: new Date().toISOString(),
@@ -176,11 +202,18 @@ export async function registrarCobroPozoSanAction(
   const espacioId = await getEspacioId();
   if (!espacioId) return { error: "Sin espacio activo" };
 
+  let montoNumeric: string;
+  try {
+    montoNumeric = dineroToNumericString(parseMontoInput(montoPozo, "DOP"));
+  } catch {
+    return { error: "Monto inválido." };
+  }
+
   const { error } = await supabase.from("movimientos").insert({
     espacio_id: espacioId,
-    cuenta_id: cuentaDestinoId,
+    cuenta_destino_id: cuentaDestinoId,
     tipo: "ingreso",
-    monto: Number(montoPozo),
+    monto: montoNumeric,
     descripcion: "Cobro de pozo de SAN",
     san_id: sanId,
     fecha: new Date().toISOString(),

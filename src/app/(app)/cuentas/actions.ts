@@ -1,8 +1,10 @@
 "use server";
 
 import { z } from "zod";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { parseMontoInput, dineroToNumericString } from "@/lib/money";
+import type { CodigoMoneda } from "@/lib/format";
 
 const TIPOS_CUENTA = [
   "bancaria",
@@ -49,6 +51,7 @@ export async function crearCuenta(input: unknown): Promise<CrearCuentaResult> {
     .from("espacios")
     .select("id,moneda_base_id")
     .eq("estado", "activo")
+    .order("created_at", { ascending: true })
     .limit(1)
     .maybeSingle();
   if (!esp) return { ok: false, error: "No hay un espacio activo." };
@@ -56,10 +59,17 @@ export async function crearCuenta(input: unknown): Promise<CrearCuentaResult> {
   const monedaId = d.monedaId ?? esp.moneda_base_id;
   if (!monedaId) return { ok: false, error: "No se pudo determinar la moneda de la cuenta." };
 
+  const { data: monedaRow } = await supabase
+    .from("monedas")
+    .select("codigo_iso")
+    .eq("id", monedaId)
+    .maybeSingle();
+  const codigoMoneda = (monedaRow?.codigo_iso as CodigoMoneda) ?? "DOP";
+
   let saldo = "0.00";
   if (d.saldoInicial) {
     try {
-      saldo = dineroToNumericString(parseMontoInput(d.saldoInicial, "DOP"));
+      saldo = dineroToNumericString(parseMontoInput(d.saldoInicial, codigoMoneda));
     } catch {
       return { ok: false, error: "Saldo inicial inválido." };
     }
@@ -80,5 +90,9 @@ export async function crearCuenta(input: unknown): Promise<CrearCuentaResult> {
     console.error("[crearCuenta] insert:", error.message);
     return { ok: false, error: "No se pudo crear la cuenta." };
   }
+
+  revalidatePath("/cuentas");
+  revalidatePath("/dashboard");
+  revalidatePath("/transacciones");
   return { ok: true, id: data.id };
 }
