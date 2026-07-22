@@ -10,9 +10,9 @@
 -- (ver 0003_catalogos_globales.sql). Solo hay que insertar filas hijo.
 
 -- ── Subcategorías de Vivienda ────────────────────────────────────────────
-WITH padre AS (SELECT id FROM categoria_plantilla WHERE nombre = 'Vivienda' AND es_sistema = TRUE LIMIT 1)
-INSERT INTO categoria_plantilla (nombre, tipo, macro_categoria, orden, categoria_padre_id, es_sistema)
-SELECT v.nombre, 'gasto', 'necesidad', v.orden, padre.id, TRUE
+WITH padre AS (SELECT id FROM categoria_plantilla WHERE nombre = 'Vivienda' LIMIT 1)
+INSERT INTO categoria_plantilla (nombre, tipo, macro_categoria, orden, categoria_padre_id)
+SELECT v.nombre, 'gasto', 'necesidad', v.orden, padre.id
 FROM (VALUES
   ('Alquiler / hipoteca', 101),
   ('Condominio / mantenimiento', 102),
@@ -21,9 +21,9 @@ FROM (VALUES
 ) AS v(nombre, orden), padre;
 
 -- ── Subcategorías de Servicios ───────────────────────────────────────────
-WITH padre AS (SELECT id FROM categoria_plantilla WHERE nombre = 'Servicios (luz, agua, internet)' AND es_sistema = TRUE LIMIT 1)
-INSERT INTO categoria_plantilla (nombre, tipo, macro_categoria, orden, categoria_padre_id, es_sistema)
-SELECT v.nombre, 'gasto', 'necesidad', v.orden, padre.id, TRUE
+WITH padre AS (SELECT id FROM categoria_plantilla WHERE nombre = 'Servicios (luz, agua, internet)' LIMIT 1)
+INSERT INTO categoria_plantilla (nombre, tipo, macro_categoria, orden, categoria_padre_id)
+SELECT v.nombre, 'gasto', 'necesidad', v.orden, padre.id
 FROM (VALUES
   ('Electricidad (EDESUR/EDENORTE/EDEESTE)', 111),
   ('Agua potable (CAASD)', 112),
@@ -33,9 +33,9 @@ FROM (VALUES
 ) AS v(nombre, orden), padre;
 
 -- ── Subcategorías de Supermercado ────────────────────────────────────────
-WITH padre AS (SELECT id FROM categoria_plantilla WHERE nombre = 'Supermercado' AND es_sistema = TRUE LIMIT 1)
-INSERT INTO categoria_plantilla (nombre, tipo, macro_categoria, orden, categoria_padre_id, es_sistema)
-SELECT v.nombre, 'gasto', 'necesidad', v.orden, padre.id, TRUE
+WITH padre AS (SELECT id FROM categoria_plantilla WHERE nombre = 'Supermercado' LIMIT 1)
+INSERT INTO categoria_plantilla (nombre, tipo, macro_categoria, orden, categoria_padre_id)
+SELECT v.nombre, 'gasto', 'necesidad', v.orden, padre.id
 FROM (VALUES
   ('Alimentos y despensa', 121),
   ('Limpieza del hogar', 122),
@@ -44,9 +44,9 @@ FROM (VALUES
 ) AS v(nombre, orden), padre;
 
 -- ── Subcategorías de Transporte ──────────────────────────────────────────
-WITH padre AS (SELECT id FROM categoria_plantilla WHERE nombre = 'Transporte' AND es_sistema = TRUE LIMIT 1)
-INSERT INTO categoria_plantilla (nombre, tipo, macro_categoria, orden, categoria_padre_id, es_sistema)
-SELECT v.nombre, 'gasto', 'necesidad', v.orden, padre.id, TRUE
+WITH padre AS (SELECT id FROM categoria_plantilla WHERE nombre = 'Transporte' LIMIT 1)
+INSERT INTO categoria_plantilla (nombre, tipo, macro_categoria, orden, categoria_padre_id)
+SELECT v.nombre, 'gasto', 'necesidad', v.orden, padre.id
 FROM (VALUES
   ('Combustible', 131),
   ('Transporte público / OMSA', 132),
@@ -56,9 +56,9 @@ FROM (VALUES
 ) AS v(nombre, orden), padre;
 
 -- ── Subcategorías de Salud ───────────────────────────────────────────────
-WITH padre AS (SELECT id FROM categoria_plantilla WHERE nombre = 'Salud' AND es_sistema = TRUE LIMIT 1)
-INSERT INTO categoria_plantilla (nombre, tipo, macro_categoria, orden, categoria_padre_id, es_sistema)
-SELECT v.nombre, 'gasto', 'necesidad', v.orden, padre.id, TRUE
+WITH padre AS (SELECT id FROM categoria_plantilla WHERE nombre = 'Salud' LIMIT 1)
+INSERT INTO categoria_plantilla (nombre, tipo, macro_categoria, orden, categoria_padre_id)
+SELECT v.nombre, 'gasto', 'necesidad', v.orden, padre.id
 FROM (VALUES
   ('Medicamentos', 141),
   ('Consultas médicas', 142),
@@ -68,9 +68,9 @@ FROM (VALUES
 ) AS v(nombre, orden), padre;
 
 -- ── Subcategorías de Educación ───────────────────────────────────────────
-WITH padre AS (SELECT id FROM categoria_plantilla WHERE nombre = 'Educación' AND es_sistema = TRUE LIMIT 1)
-INSERT INTO categoria_plantilla (nombre, tipo, macro_categoria, orden, categoria_padre_id, es_sistema)
-SELECT v.nombre, 'gasto', 'necesidad', v.orden, padre.id, TRUE
+WITH padre AS (SELECT id FROM categoria_plantilla WHERE nombre = 'Educación' LIMIT 1)
+INSERT INTO categoria_plantilla (nombre, tipo, macro_categoria, orden, categoria_padre_id)
+SELECT v.nombre, 'gasto', 'necesidad', v.orden, padre.id
 FROM (VALUES
   ('Colegio / universidad', 151),
   ('Libros y materiales', 152),
@@ -78,9 +78,9 @@ FROM (VALUES
 ) AS v(nombre, orden), padre;
 
 -- ── Subcategorías de Entretenimiento ────────────────────────────────────
-WITH padre AS (SELECT id FROM categoria_plantilla WHERE nombre = 'Entretenimiento' AND es_sistema = TRUE LIMIT 1)
-INSERT INTO categoria_plantilla (nombre, tipo, macro_categoria, orden, categoria_padre_id, es_sistema)
-SELECT v.nombre, 'gasto', 'deseo', v.orden, padre.id, TRUE
+WITH padre AS (SELECT id FROM categoria_plantilla WHERE nombre = 'Entretenimiento' LIMIT 1)
+INSERT INTO categoria_plantilla (nombre, tipo, macro_categoria, orden, categoria_padre_id)
+SELECT v.nombre, 'gasto', 'deseo', v.orden, padre.id
 FROM (VALUES
   ('Streaming (Netflix, Spotify, etc.)', 201),
   ('Salidas y actividades', 202),
@@ -89,9 +89,9 @@ FROM (VALUES
 ) AS v(nombre, orden), padre;
 
 -- ── Subcategorías de Ropa y accesorios ──────────────────────────────────
-WITH padre AS (SELECT id FROM categoria_plantilla WHERE nombre = 'Ropa y accesorios' AND es_sistema = TRUE LIMIT 1)
-INSERT INTO categoria_plantilla (nombre, tipo, macro_categoria, orden, categoria_padre_id, es_sistema)
-SELECT v.nombre, 'gasto', 'deseo', v.orden, padre.id, TRUE
+WITH padre AS (SELECT id FROM categoria_plantilla WHERE nombre = 'Ropa y accesorios' LIMIT 1)
+INSERT INTO categoria_plantilla (nombre, tipo, macro_categoria, orden, categoria_padre_id)
+SELECT v.nombre, 'gasto', 'deseo', v.orden, padre.id
 FROM (VALUES
   ('Ropa', 211),
   ('Calzado', 212),
@@ -99,9 +99,9 @@ FROM (VALUES
 ) AS v(nombre, orden), padre;
 
 -- ── Subcategorías de Restaurantes y delivery ────────────────────────────
-WITH padre AS (SELECT id FROM categoria_plantilla WHERE nombre = 'Restaurantes y delivery' AND es_sistema = TRUE LIMIT 1)
-INSERT INTO categoria_plantilla (nombre, tipo, macro_categoria, orden, categoria_padre_id, es_sistema)
-SELECT v.nombre, 'gasto', 'deseo', v.orden, padre.id, TRUE
+WITH padre AS (SELECT id FROM categoria_plantilla WHERE nombre = 'Restaurantes y delivery' LIMIT 1)
+INSERT INTO categoria_plantilla (nombre, tipo, macro_categoria, orden, categoria_padre_id)
+SELECT v.nombre, 'gasto', 'deseo', v.orden, padre.id
 FROM (VALUES
   ('Almuerzo / cena fuera', 221),
   ('Café y snacks', 222),
@@ -109,9 +109,9 @@ FROM (VALUES
 ) AS v(nombre, orden), padre;
 
 -- ── Subcategorías de Ingresos ────────────────────────────────────────────
-WITH padre AS (SELECT id FROM categoria_plantilla WHERE nombre = 'Salario' AND es_sistema = TRUE LIMIT 1)
-INSERT INTO categoria_plantilla (nombre, tipo, macro_categoria, orden, categoria_padre_id, es_sistema)
-SELECT v.nombre, 'ingreso', NULL, v.orden, padre.id, TRUE
+WITH padre AS (SELECT id FROM categoria_plantilla WHERE nombre = 'Salario' LIMIT 1)
+INSERT INTO categoria_plantilla (nombre, tipo, macro_categoria, orden, categoria_padre_id)
+SELECT v.nombre, 'ingreso', NULL, v.orden, padre.id
 FROM (VALUES
   ('Quincena / mensualidad', 11),
   ('Regalía pascual', 12),
@@ -133,7 +133,7 @@ BEGIN
   -- Solo insertar subcategorías que el espacio no tenga aún (idempotente).
   -- Usa el nombre del padre en categoria_plantilla para encontrar la
   -- categoría padre equivalente en el espacio (por nombre).
-  INSERT INTO categorias (espacio_id, nombre, tipo, macro_categoria, orden, categoria_padre_id, icono, color, es_sistema)
+  INSERT INTO categorias (espacio_id, nombre, tipo, macro_categoria, orden, categoria_padre_id, icono, color)
   SELECT
     p_espacio_id,
     pt.nombre,
@@ -142,8 +142,7 @@ BEGIN
     pt.orden,
     c_padre.id,  -- padre en el espacio (por nombre match con plantilla padre)
     NULL,
-    NULL,
-    TRUE
+    NULL
   FROM categoria_plantilla pt
   -- resolver padre en plantilla
   JOIN categoria_plantilla pt_padre ON pt_padre.id = pt.categoria_padre_id
@@ -157,8 +156,7 @@ BEGIN
       AND c_hijo.nombre = pt.nombre
       AND c_hijo.categoria_padre_id = c_padre.id
   )
-  AND pt.categoria_padre_id IS NOT NULL  -- solo subcategorías
-  AND pt.es_sistema = TRUE;
+  AND pt.categoria_padre_id IS NOT NULL;  -- solo subcategorías
 
   GET DIAGNOSTICS v_insertadas = ROW_COUNT;
   RETURN v_insertadas;

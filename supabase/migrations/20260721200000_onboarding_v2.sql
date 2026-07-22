@@ -43,9 +43,7 @@ ALTER TABLE onboarding_progress ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "onboarding_progress_owner" ON onboarding_progress
   FOR ALL
-  USING (espacio_id IN (
-    SELECT espacio_id FROM espacio_miembros WHERE user_id = auth.uid()
-  ));
+  USING (espacio_id = ANY (fn_espacios_usuario_actual()));
 
 -- 3. Tabla catálogo de bancos (bancos_catalogo)
 CREATE TABLE IF NOT EXISTS bancos_catalogo (
@@ -117,9 +115,7 @@ ALTER TABLE recomendaciones ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "recomendaciones_owner" ON recomendaciones
   FOR ALL
-  USING (espacio_id IN (
-    SELECT espacio_id FROM espacio_miembros WHERE user_id = auth.uid()
-  ));
+  USING (espacio_id = ANY (fn_espacios_usuario_actual()));
 
 -- 5. Tabla etiqueta_por_categoria (Parametrización dinámica por espacio)
 CREATE TABLE IF NOT EXISTS etiqueta_por_categoria (
@@ -138,9 +134,7 @@ ALTER TABLE etiqueta_por_categoria ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "etiqueta_por_categoria_owner" ON etiqueta_por_categoria
   FOR ALL
-  USING (espacio_id IN (
-    SELECT espacio_id FROM espacio_miembros WHERE user_id = auth.uid()
-  ));
+  USING (espacio_id = ANY (fn_espacios_usuario_actual()));
 
 -- 6. Función RPC atómica para completar el onboarding
 CREATE OR REPLACE FUNCTION completar_onboarding_inicial(
@@ -182,7 +176,7 @@ BEGIN
     nombre,
     tipo,
     banco_id,
-    moneda,
+    moneda_id,
     saldo_actual,
     es_principal
   ) VALUES (
@@ -190,7 +184,7 @@ BEGIN
     p_account_name,
     p_account_type,
     p_bank_id,
-    p_currency_code,
+    (SELECT id FROM monedas WHERE codigo_iso = p_currency_code LIMIT 1),
     COALESCE(p_initial_balance, 0),
     TRUE
   )
@@ -214,7 +208,7 @@ BEGIN
       ELSE 5.00
     END AS limite_sugerido_pct
   FROM categorias c
-  WHERE c.espacio_id = p_espacio_id OR c.es_sistema = TRUE
+  WHERE c.espacio_id = p_espacio_id
   ON CONFLICT (espacio_id, categoria_id) DO NOTHING;
 
   RETURN jsonb_build_object(

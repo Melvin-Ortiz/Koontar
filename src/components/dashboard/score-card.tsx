@@ -60,10 +60,10 @@ export function ScoreCard({ salud, seriePuntos }: ScoreCardProps) {
 
         <div className="mt-3.5 flex items-stretch gap-3 sm:mt-4 sm:gap-5">
           {/* Izquierda: anillo + estado + CTA */}
-          <div className="flex shrink-0 flex-col justify-between">
+          <div className="flex w-[148px] shrink-0 flex-col justify-between sm:w-[190px]">
             <div className="flex items-center gap-2.5">
               <ScoreRing animado={scoreAnimado} />
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="text-base font-extrabold leading-tight text-positive sm:text-xl">
                   {etiqueta}
                 </p>

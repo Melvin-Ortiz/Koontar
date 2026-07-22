@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Bell } from "lucide-react";
-import { LogoMark } from "./brand";
+import { Wordmark } from "./brand";
 import { ThemeToggle } from "./theme-toggle";
 import { MenuPerfil } from "./menu-perfil";
 import type { PerfilUsuario } from "./app-shell";
@@ -16,8 +16,7 @@ export function TopBar({ perfil }: { perfil?: PerfilUsuario }) {
     <header className="sticky top-0 z-20 border-b border-border/60 bg-background/85 backdrop-blur-xl lg:hidden">
       <div className="flex items-center justify-between gap-3 px-4 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))]">
         <div className="flex items-center gap-2">
-          <LogoMark className="size-7" />
-          <span className="text-lg font-extrabold tracking-tight">Koontar</span>
+          <Wordmark size="sm" />
         </div>
         <div className="flex items-center gap-1">
           <ThemeToggle />

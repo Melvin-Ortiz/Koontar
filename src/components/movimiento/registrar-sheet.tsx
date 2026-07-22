@@ -210,7 +210,7 @@ export function RegistrarSheet({
   const [isPending, startTransition] = useTransition();
 
   // Campos del formulario
-  const [tipo, setTipo] = useState<string>("gasto");
+  const [tipo, setTipo] = useState<string>("ingreso");
   const [descripcion, setDescripcion] = useState("");
   const [monto, setMonto] = useState("");
   const [moneda, setMoneda] = useState<string>("DOP");

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { loginSchema } from "@/lib/validation/auth";
+import { isOnboardingCompletado } from "@/lib/queries/onboarding";
 
 export type LoginActionState = { error: string } | null;
 
@@ -28,7 +29,8 @@ export async function loginAction(
     return { error: "Correo o contraseña incorrectos" };
   }
 
-  redirect("/dashboard");
+  const completado = await isOnboardingCompletado();
+  redirect(completado ? "/dashboard" : "/onboarding");
 }
 
 /**

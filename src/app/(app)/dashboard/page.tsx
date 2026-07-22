@@ -25,8 +25,8 @@ export default async function DashboardPage() {
   const { data: authData } = await supabase.auth.getUser();
 
   const emailName = authData.user?.email ? authData.user.email.split("@")[0] : "Usuario";
-  const nombre = authData.user?.user_metadata?.full_name
-    ? authData.user.user_metadata.full_name.split(" ")[0]
+  const nombre = authData.user?.user_metadata?.nombre
+    ? authData.user.user_metadata.nombre.split(" ")[0]
     : emailName.charAt(0).toUpperCase() + emailName.slice(1);
 
   const ahora = new Date();

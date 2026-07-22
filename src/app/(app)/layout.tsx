@@ -18,7 +18,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const supabase = await createClient();
   const { data: authData } = await supabase.auth.getUser();
   const email = authData.user?.email ?? "";
-  const fullName: string = authData.user?.user_metadata?.full_name ?? "";
+  const fullName: string = authData.user?.user_metadata?.nombre ?? "";
   const nombre = fullName
     ? fullName.split(" ")[0]
     : email.split("@")[0].charAt(0).toUpperCase() + email.split("@")[0].slice(1);
