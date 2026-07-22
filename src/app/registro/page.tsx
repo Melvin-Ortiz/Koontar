@@ -5,8 +5,9 @@ import Image from "next/image";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Mail, Lock, User, ArrowRight, ShieldCheck, MailCheck, CheckCircle2, PiggyBank, Target } from "lucide-react";
+import { Mail, Lock, User, ArrowRight, MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AuthHeroTrailer } from "@/components/auth/auth-hero-trailer";
 import { registroSchema, type RegistroInput } from "@/lib/validation/auth";
 import { registroAction } from "./actions";
 
@@ -75,78 +76,8 @@ export default function RegistroPage() {
 
   return (
     <div className="flex min-h-screen w-full bg-background font-sans antialiased">
-      {/* Columna Izquierda: Showcase Visual & Branding (Visible en lg) */}
-      <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-slate-950 p-12 text-white lg:flex">
-        {/* Glow & Gradient Background Effects */}
-        <div className="absolute -left-20 -top-20 size-96 rounded-full bg-blue-600/20 blur-[120px]" />
-        <div className="absolute -bottom-20 -right-20 size-96 rounded-full bg-indigo-600/20 blur-[120px]" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b15_1px,transparent_1px),linear-gradient(to_bottom,#1e293b15_1px,transparent_1px)] bg-[size:4rem_4rem]" />
-
-        {/* Header Branding: Logo Oficial en Grande */}
-        <div className="relative z-10 flex items-center justify-between">
-          <div className="w-48 sm:w-56">
-            <Image
-              src="/logo.png"
-              alt="Koontar"
-              width={320}
-              height={100}
-              className="h-auto w-full object-contain brightness-125 contrast-125 filter"
-              priority
-            />
-          </div>
-          <span className="rounded-full bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-400 border border-emerald-500/20">
-            Registro 100% Gratis
-          </span>
-        </div>
-
-        {/* Center Feature Cards */}
-        <div className="relative z-10 my-auto space-y-6 max-w-lg">
-          <h1 className="text-4xl font-extrabold tracking-tight text-white leading-tight lg:text-5xl">
-            Comienza tu viaje hacia la libertad financiera.
-          </h1>
-
-          <p className="text-base text-slate-400 leading-relaxed">
-            Únete a la nueva era del control de dinero personal en República Dominicana. Configuración guiada en 2 minutos.
-          </p>
-
-          {/* Feature Grid */}
-          <div className="grid grid-cols-1 gap-3 pt-2">
-            <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-slate-900/60 p-4 backdrop-blur-xl">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-blue-500/20 text-blue-400 shrink-0">
-                <PiggyBank className="size-5" />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-white">Reglas 50/30/20 Automáticas</h4>
-                <p className="text-xs text-slate-400">Presupuestos inteligentes que se adaptan a tus ingresos quincenales.</p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-slate-900/60 p-4 backdrop-blur-xl">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-purple-500/20 text-purple-400 shrink-0">
-                <Target className="size-5" />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-white">Metas y SAN Dominicano</h4>
-                <p className="text-xs text-slate-400">Gestiona tus rondas de SAN y proyecta tus metas de ahorro sin sorpresas.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Footer Badges */}
-        <div className="relative z-10 flex items-center justify-between text-xs text-slate-400 border-t border-white/10 pt-6">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="size-4 text-emerald-400" />
-            <span>Protección de Datos conforme a la Ley 172-13 RD</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <span className="flex items-center gap-1">
-              <CheckCircle2 className="size-3.5 text-blue-400" />
-              Sin tarjeta requerida
-            </span>
-          </div>
-        </div>
-      </div>
+      {/* Columna Izquierda: Trailer Interactivo de Producto */}
+      <AuthHeroTrailer />
 
       {/* Columna Derecha: Formulario de Registro */}
       <div className="flex w-full items-center justify-center p-6 lg:w-1/2 lg:p-12">
@@ -287,13 +218,15 @@ export default function RegistroPage() {
               )}
             </Button>
 
-            {/* Nota Legal */}
+            {/* Enlaces Legales Reales */}
             <p className="text-[11px] text-center text-muted-foreground leading-relaxed pt-2">
               Al registrarte, aceptas nuestros{" "}
-              <Link href="#" className="underline font-semibold hover:text-foreground">Términos de servicio</Link>{" "}
-              y{" "}
-              <Link href="#" className="underline font-semibold hover:text-foreground">Política de privacidad</Link>{" "}
-              (Ley 172-13 sobre Protección de Datos Personal de RD).
+              <Link href="/terminos" className="underline font-semibold hover:text-foreground">Términos de servicio</Link>
+              , nuestra{" "}
+              <Link href="/privacidad" className="underline font-semibold hover:text-foreground">Política de privacidad</Link>{" "}
+              y reconoces nuestros{" "}
+              <Link href="/derechos-de-autor" className="underline font-semibold hover:text-foreground">Derechos de autor</Link>{" "}
+              (Ley 172-13 sobre Protección de Datos de RD).
             </p>
           </form>
 

@@ -5,8 +5,9 @@ import Image from "next/image";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Mail, Lock, ArrowRight, ShieldCheck, TrendingUp, Sparkles, CheckCircle2 } from "lucide-react";
+import { Mail, Lock, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AuthHeroTrailer } from "@/components/auth/auth-hero-trailer";
 import { loginSchema, type LoginInput } from "@/lib/validation/auth";
 import { loginAction } from "./actions";
 
@@ -32,98 +33,13 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen w-full bg-background font-sans antialiased">
-      {/* Columna Izquierda: Showcase Visual & Branding (Oculto en móviles pequeñas) */}
-      <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-slate-950 p-12 text-white lg:flex">
-        {/* Glow & Gradient Background Effects */}
-        <div className="absolute -left-20 -top-20 size-96 rounded-full bg-blue-600/20 blur-[120px]" />
-        <div className="absolute -bottom-20 -right-20 size-96 rounded-full bg-indigo-600/20 blur-[120px]" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b15_1px,transparent_1px),linear-gradient(to_bottom,#1e293b15_1px,transparent_1px)] bg-[size:4rem_4rem]" />
-
-        {/* Header Branding: Logo Oficial en Grande (sin duplicar texto) */}
-        <div className="relative z-10 flex items-center justify-between">
-          <div className="w-48 sm:w-56">
-            <Image
-              src="/logo.png"
-              alt="Koontar"
-              width={320}
-              height={100}
-              className="h-auto w-full object-contain brightness-125 contrast-125 filter"
-              priority
-            />
-          </div>
-          <span className="rounded-full bg-blue-500/10 px-3.5 py-1 text-xs font-semibold text-blue-400 border border-blue-500/20">
-            v2.0 MVP Dominicano
-          </span>
-        </div>
-
-        {/* Center Feature Cards / Mockup Visual */}
-        <div className="relative z-10 my-auto space-y-6 max-w-lg">
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/5 px-3.5 py-1.5 text-xs font-medium text-blue-300 border border-white/10 backdrop-blur-md">
-            <Sparkles className="size-3.5 text-blue-400" />
-            <span>Gestión Financiera Inteligente</span>
-          </div>
-
-          <h1 className="text-4xl font-extrabold tracking-tight text-white leading-tight lg:text-5xl">
-            Toma el control absoluto de tu dinero.
-          </h1>
-
-          <p className="text-base text-slate-400 leading-relaxed">
-            Plataforma financiera diseñada para la República Dominicana. Presupuestos automáticos 50/30/20, seguimiento de SAN, deudas y patrimonio en tiempo real.
-          </p>
-
-          {/* Card Mockup Interactivo de Salud Financiera */}
-          <div className="relative rounded-2xl border border-white/10 bg-slate-900/60 p-5 backdrop-blur-xl shadow-2xl space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                  <TrendingUp className="size-5" />
-                </div>
-                <div>
-                  <div className="text-xs font-medium text-slate-400">Score de Salud Financiera</div>
-                  <div className="text-lg font-bold text-white">88 / 100 — Excelente</div>
-                </div>
-              </div>
-              <span className="rounded-lg bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-400">
-                +12 pts este mes
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 pt-2">
-              <div className="rounded-xl bg-white/5 p-3 border border-white/5">
-                <span className="text-[11px] font-medium text-slate-400">Disponible Total</span>
-                <div className="text-base font-bold text-white mt-0.5">RD$ 124,500.00</div>
-              </div>
-              <div className="rounded-xl bg-white/5 p-3 border border-white/5">
-                <span className="text-[11px] font-medium text-slate-400">Tasa de Ahorro</span>
-                <div className="text-base font-bold text-blue-400 mt-0.5">24.5% del Ingreso</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Footer Badges */}
-        <div className="relative z-10 flex items-center justify-between text-xs text-slate-400 border-t border-white/10 pt-6">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="size-4 text-emerald-400" />
-            <span>Encriptación de grado bancario & RLS activo</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <span className="flex items-center gap-1">
-              <CheckCircle2 className="size-3.5 text-blue-400" />
-              SAN Dominicano
-            </span>
-            <span className="flex items-center gap-1">
-              <CheckCircle2 className="size-3.5 text-blue-400" />
-              Multi-moneda
-            </span>
-          </div>
-        </div>
-      </div>
+      {/* Columna Izquierda: Trailer Interactivo de Producto */}
+      <AuthHeroTrailer />
 
       {/* Columna Derecha: Formulario de Iniciar Sesión */}
       <div className="flex w-full items-center justify-center p-6 lg:w-1/2 lg:p-12">
         <div className="w-full max-w-md space-y-8">
-          {/* Header Mobile / Logo Oficial en Grande centrada */}
+          {/* Header Mobile / Logo Oficial en Grande centrado */}
           <div className="flex flex-col items-center text-center space-y-4">
             <div className="w-44 sm:w-52 mb-2">
               <Image
@@ -218,8 +134,8 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          {/* Toggle para ir a Registro */}
-          <div className="text-center pt-2">
+          {/* Toggle para ir a Registro & Enlaces Legales Reales */}
+          <div className="text-center pt-2 space-y-4">
             <p className="text-sm text-muted-foreground">
               ¿Aún no tienes una cuenta?{" "}
               <Link
@@ -229,6 +145,20 @@ export default function LoginPage() {
                 Crear cuenta gratis
               </Link>
             </p>
+
+            <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground border-t border-border pt-4">
+              <Link href="/terminos" className="hover:text-foreground hover:underline">
+                Términos
+              </Link>
+              <span>•</span>
+              <Link href="/privacidad" className="hover:text-foreground hover:underline">
+                Privacidad
+              </Link>
+              <span>•</span>
+              <Link href="/derechos-de-autor" className="hover:text-foreground hover:underline">
+                Derechos de Autor
+              </Link>
+            </div>
           </div>
         </div>
       </div>

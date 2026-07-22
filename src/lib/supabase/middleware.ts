@@ -1,7 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const RUTAS_PUBLICAS = ["/login", "/registro", "/auth/confirm"];
+const RUTAS_PUBLICAS = [
+  "/login",
+  "/registro",
+  "/auth/confirm",
+  "/terminos",
+  "/privacidad",
+  "/derechos-de-autor",
+];
 
 /**
  * Refresca la sesión en cada request (patrón oficial de @supabase/ssr para
