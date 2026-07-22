@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Mail, Lock, User, ArrowRight, MailCheck } from "lucide-react";
+import { Mail, Lock, User, ArrowRight, MailCheck, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AuthHeroTrailer } from "@/components/auth/auth-hero-trailer";
 import { registroSchema, type RegistroInput } from "@/lib/validation/auth";
@@ -14,6 +14,7 @@ import { registroAction } from "./actions";
 export default function RegistroPage() {
   const [pending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [correoExistente, setCorreoExistente] = useState<string | null>(null);
   const [enviadoA, setEnviadoA] = useState<string | null>(null);
   const {
     register,
@@ -23,6 +24,7 @@ export default function RegistroPage() {
 
   function onSubmit(data: RegistroInput) {
     setServerError(null);
+    setCorreoExistente(null);
     const fd = new FormData();
     fd.set("nombre", data.nombre);
     fd.set("email", data.email);
@@ -30,8 +32,13 @@ export default function RegistroPage() {
     fd.set("confirmarPassword", data.confirmarPassword);
     startTransition(async () => {
       const result = await registroAction(null, fd);
-      if (result?.ok) setEnviadoA(result.email);
-      else if (result) setServerError(result.error);
+      if (result?.ok) {
+        setEnviadoA(result.email);
+      } else if (result?.error === "ALREADY_REGISTERED") {
+        setCorreoExistente(result.email || data.email);
+      } else if (result) {
+        setServerError(result.error);
+      }
     });
   }
 
@@ -201,6 +208,29 @@ export default function RegistroPage() {
                 <p className="text-xs font-medium text-destructive">{errors.confirmarPassword.message}</p>
               )}
             </div>
+
+            {/* Correo Ya Registrado Alert */}
+            {correoExistente && (
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs font-medium space-y-2.5">
+                <p className="font-bold text-amber-600 dark:text-amber-400 text-sm flex items-center gap-1.5">
+                  <UserCheck className="size-4 shrink-0" />
+                  <span>Este correo electrónico ya está registrado</span>
+                </p>
+                <p className="text-muted-foreground leading-relaxed">
+                  Ya existe una cuenta en Koontar vinculada a{" "}
+                  <strong className="text-foreground">{correoExistente}</strong>.
+                </p>
+                <div className="pt-1">
+                  <Link
+                    href={`/login?email=${encodeURIComponent(correoExistente)}`}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground shadow-sm hover:bg-primary-hover transition-all w-full"
+                  >
+                    <span>Ir a Iniciar Sesión</span>
+                    <ArrowRight className="size-3.5" />
+                  </Link>
+                </div>
+              </div>
+            )}
 
             {/* Server Error Alert */}
             {serverError && (

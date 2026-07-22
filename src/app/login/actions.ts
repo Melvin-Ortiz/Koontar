@@ -30,3 +30,53 @@ export async function loginAction(
 
   redirect("/dashboard");
 }
+
+/**
+ * Solicita el restablecimiento de contraseña enviando un correo al usuario.
+ */
+export async function recuperarPasswordAction(
+  email: string,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!email || !email.includes("@")) {
+    return { ok: false, error: "Ingresa un correo electrónico válido." };
+  }
+
+  const { getSiteUrl } = await import("@/lib/site-url");
+  const siteUrl = await getSiteUrl();
+  const supabase = await createClient();
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    // Pasa primero por /auth/confirm: intercambia el ?code= por una sesión
+    // (vía cookies, server-side) antes de llegar al formulario de nueva
+    // contraseña -- si el link fuera directo a recuperar-password, el
+    // código PKCE nunca se consumiría y updateUser() fallaría sin sesión.
+    redirectTo: `${siteUrl}/auth/confirm?next=/auth/recuperar-password`,
+  });
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  return { ok: true };
+}
+
+/**
+ * Establece la nueva contraseña del usuario autenticado tras seguir el enlace de correo.
+ */
+export async function actualizarPasswordAction(
+  nuevaPassword: string,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!nuevaPassword || nuevaPassword.length < 6) {
+    return { ok: false, error: "La contraseña debe tener al menos 6 caracteres." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password: nuevaPassword });
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  return { ok: true };
+}
+

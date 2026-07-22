@@ -6,7 +6,7 @@ import { registroSchema } from "@/lib/validation/auth";
 
 export type RegistroActionState =
   | { ok: true; email: string }
-  | { ok: false; error: string }
+  | { ok: false; error: string; email?: string }
   | null;
 
 export async function registroAction(
@@ -40,20 +40,21 @@ export async function registroAction(
   });
 
   if (error) {
-    // Supabase devuelve 422/"User already registered" -- se traduce a un
-    // mensaje que no confirma ni niega la existencia de la cuenta.
-    if (error.message.toLowerCase().includes("already registered")) {
-      return { ok: false, error: "Ese correo ya tiene una cuenta. Intenta iniciar sesión." };
+    if (
+      error.message.toLowerCase().includes("already registered") ||
+      error.message.toLowerCase().includes("already exists") ||
+      error.status === 422
+    ) {
+      return { ok: false, error: "ALREADY_REGISTERED", email: parsed.data.email };
     }
     return { ok: false, error: error.message };
   }
 
-  // identities: [] es la señal documentada de Supabase para "el correo ya
-  // existía" cuando mailer_autoconfirm=false -- signUp() no devuelve error
-  // explícito en ese caso (evita enumeración de correos por diseño).
+  // identities: [] es la señal documentada de Supabase para "el correo ya existía"
   if (data.user && data.user.identities && data.user.identities.length === 0) {
-    return { ok: false, error: "Ese correo ya tiene una cuenta. Intenta iniciar sesión." };
+    return { ok: false, error: "ALREADY_REGISTERED", email: parsed.data.email };
   }
 
   return { ok: true, email: parsed.data.email };
 }
+
