@@ -161,6 +161,15 @@ export async function finalizarOnboardingAction(payload: {
     last_updated: new Date().toISOString(),
   }).eq("espacio_id", espacioId);
 
+  // Sembrar subcategorías globales al espacio — idempotente, no bloquea el onboarding si falla
+  // Ref: 20260722000000_subcategorias_default.sql y PENDIENTES.md §Deuda Técnica #1
+  try {
+    await supabase.rpc("sembrar_subcategorias_espacio", { p_espacio_id: espacioId });
+  } catch {
+    /* Fallo silencioso: el usuario tiene las categorías padre igual; las subcategorías se pueden
+       sembrar después desde Configuración/Categorías cuando la función esté disponible en prod */
+  }
+
   return { ok: true, data };
 }
 
