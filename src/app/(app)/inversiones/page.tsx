@@ -1,15 +1,17 @@
-import { TrendingUp, Plus, BarChart3 } from "lucide-react";
+import { TrendingUp, BarChart3 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { IconTile } from "@/components/ui/icon";
 import { Money } from "@/components/ui/money";
 import { cn } from "@/lib/utils";
 import { getPosicionesInversion } from "@/lib/queries/inversiones";
+import { getMonedasDisponibles } from "@/lib/queries/monedas";
 import {
   numericStringToDinero,
   sumarMontos,
   dineroToNumericString,
   ceroMonto,
 } from "@/lib/money";
+import { AgregarActivoDialog } from "./agregar-activo-dialog";
 
 /** Mapea clase de activo a ícono y color de la UI */
 function claseUI(clase: string): { icono: string; color: string } {
@@ -31,7 +33,11 @@ function claseUI(clase: string): { icono: string; color: string } {
  * temporal en la vista; cuando no hay posiciones muestra empty state.
  */
 export default async function InversionesPage() {
-  const posiciones = await getPosicionesInversion().catch(() => []);
+  // Contenido principal: si falla, propaga al error boundary de la ruta.
+  const [posiciones, monedas] = await Promise.all([
+    getPosicionesInversion(),
+    getMonedasDisponibles(),
+  ]);
 
   // Totales con Dinero.js
   const totalValorD = posiciones.length
@@ -52,45 +58,48 @@ export default async function InversionesPage() {
 
   const totalValorStr = dineroToNumericString(totalValorD);
   const totalGPStr = dineroToNumericString(totalGPD);
-  const totalGPNum = Number(totalGPStr);
-  const esPositivo = totalGPNum >= 0;
+  const esPositivo = !totalGPD.toJSON().amount || totalGPD.toJSON().amount >= 0;
 
-  // Calcular distribución por clase
-  const totalNum = Number(totalValorStr);
-  const porClase = posiciones.reduce(
-    (acc, p) => {
-      const vm = Number(p.valor_mercado ?? 0);
-      const entrada = acc.find((a) => a.clase === p.clase);
-      if (entrada) {
-        entrada.monto += vm;
-      } else {
-        acc.push({ clase: p.clase, monto: vm });
-      }
-      return acc;
-    },
-    [] as { clase: string; monto: number }[]
-  );
+  // Distribución por clase -- acumulada con Dinero.js, no con floats de JS.
+  const porClaseD = posiciones.reduce((acc, p) => {
+    if (p.valor_mercado == null) return acc;
+    const vmD = numericStringToDinero(p.valor_mercado, "DOP");
+    const existente = acc.find((a) => a.clase === p.clase);
+    if (existente) {
+      existente.dinero = sumarMontos([existente.dinero, vmD]);
+    } else {
+      acc.push({ clase: p.clase, dinero: vmD });
+    }
+    return acc;
+  }, [] as { clase: string; dinero: ReturnType<typeof numericStringToDinero> }[]);
+
+  const totalUnidades = totalValorD.toJSON().amount;
+  const pctDe = (d: ReturnType<typeof numericStringToDinero>) =>
+    totalUnidades > 0 ? Math.round((d.toJSON().amount / totalUnidades) * 100) : 0;
 
   return (
     <div className="space-y-4">
-      <h1 className="text-[22px] font-extrabold tracking-tight sm:text-2xl">
-        Inversiones
-      </h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-[22px] font-extrabold tracking-tight sm:text-2xl">
+          Inversiones
+        </h1>
+        <AgregarActivoDialog monedas={monedas} />
+      </div>
 
       {posiciones.length === 0 ? (
         /* ── Empty state — invita al registro manual ── */
-        <Card className="flex flex-col items-center justify-center px-6 py-12 text-center">
-          <div className="mb-3 flex size-14 items-center justify-center rounded-2xl bg-primary/10">
+        <Card className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+          <div className="mb-1 flex size-14 items-center justify-center rounded-2xl bg-primary/10">
             <BarChart3 className="size-7 text-primary" />
           </div>
-          <p className="text-base font-bold">Aún no hay inversiones registradas</p>
-          <p className="mt-1 max-w-xs text-sm text-muted-foreground">
-            Registra tus activos manualmente: acciones, fondos, bonos, cripto o inmuebles.
-            Los precios se actualizan a mano en la Demo.
-          </p>
-          <p className="mt-4 text-xs text-muted-foreground">
-            Usa el formulario de registro para agregar tu primer activo.
-          </p>
+          <div>
+            <p className="text-base font-bold">Aún no hay inversiones registradas</p>
+            <p className="mt-1 max-w-xs text-sm text-muted-foreground">
+              Registra tus activos manualmente: acciones, fondos, bonos, cripto o inmuebles.
+              Los precios se actualizan a mano en esta versión Demo.
+            </p>
+          </div>
+          <AgregarActivoDialog monedas={monedas} />
         </Card>
       ) : (
         <>
@@ -105,7 +114,7 @@ export default async function InversionesPage() {
                 decimales={false}
                 className="text-3xl font-extrabold"
               />
-              {totalGPNum !== 0 && (
+              {totalGPD.toJSON().amount !== 0 && (
                 <span
                   className={cn(
                     "flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-bold",
@@ -138,10 +147,7 @@ export default async function InversionesPage() {
               {posiciones.map((p) => {
                 const ui = claseUI(p.clase);
                 const vm = p.valor_mercado ?? "0";
-                const pct =
-                  totalNum > 0
-                    ? Math.round((Number(vm) / totalNum) * 100)
-                    : 0;
+                const pct = pctDe(numericStringToDinero(vm, "DOP"));
                 return (
                   <div
                     key={p.activo_inversion_id}
@@ -184,19 +190,16 @@ export default async function InversionesPage() {
           </section>
 
           {/* ── Distribución por clase ── */}
-          {porClase.length > 1 && (
+          {porClaseD.length > 1 && (
             <section className="space-y-2.5">
               <h2 className="text-[15px] font-bold">Distribución por clase</h2>
               <Card className="p-4 sm:p-5">
                 <div className="space-y-2.5">
-                  {porClase
-                    .sort((a, b) => b.monto - a.monto)
+                  {porClaseD
+                    .sort((a, b) => b.dinero.toJSON().amount - a.dinero.toJSON().amount)
                     .map((c) => {
                       const ui = claseUI(c.clase);
-                      const pct =
-                        totalNum > 0
-                          ? Math.round((c.monto / totalNum) * 100)
-                          : 0;
+                      const pct = pctDe(c.dinero);
                       return (
                         <div
                           key={c.clase}
@@ -238,8 +241,8 @@ export default async function InversionesPage() {
       )}
 
       <p className="px-1 text-xs leading-relaxed text-muted-foreground">
-        Los precios se capturan manualmente en esta versión Demo (§5.9.2). El análisis de
-        rendimiento (ROI, CAGR, diversificación) llega en la Fase 2 del producto.
+        Los precios se capturan manualmente en esta versión Demo. El análisis de
+        rendimiento (ROI, CAGR, diversificación) llegará próximamente.
       </p>
     </div>
   );

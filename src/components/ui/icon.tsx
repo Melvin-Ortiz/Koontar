@@ -51,6 +51,8 @@ import {
   Star,
   Flag,
   CircleDollarSign,
+  Bitcoin,
+  BarChart3,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -61,6 +63,8 @@ import { cn } from "@/lib/utils";
  * importar toda la librería de Lucide.
  */
 const REGISTRO: Record<string, LucideIcon> = {
+  Bitcoin,
+  BarChart3,
   Wallet,
   ShoppingCart,
   UtensilsCrossed,

@@ -38,10 +38,7 @@ export async function getPosicionesInversion(): Promise<PosicionInversion[]> {
     .select("*")
     .gt("cantidad_actual", 0);
 
-  if (error) {
-    console.error("Error getPosicionesInversion:", error.message);
-    return [];
-  }
+  if (error) throw new Error(`getPosicionesInversion: ${error.message}`);
   return (data ?? []) as unknown as PosicionInversion[];
 }
 
@@ -54,10 +51,7 @@ export async function getActivosInversion(): Promise<ActivoInversion[]> {
     .eq("estado", "activo")
     .order("nombre");
 
-  if (error) {
-    console.error("Error getActivosInversion:", error.message);
-    return [];
-  }
+  if (error) throw new Error(`getActivosInversion: ${error.message}`);
   return (data ?? []) as ActivoInversion[];
 }
 
@@ -72,23 +66,29 @@ interface NuevoActivoPayload {
 }
 
 /** Crea un activo de inversión nuevo en el espacio. */
-export async function crearActivoInversion(payload: NuevoActivoPayload) {
+export async function crearActivoInversion(
+  payload: NuevoActivoPayload,
+): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const supabase = await createClient();
   const espacioId = await getEspacioId();
-  if (!espacioId) return { error: "Sin espacio activo" };
+  if (!espacioId) return { ok: false, error: "Sin espacio activo" };
 
-  const { error } = await supabase.from("activos_inversion").insert({
-    espacio_id: espacioId,
-    nombre: payload.nombre,
-    clase: payload.clase,
-    simbolo: payload.simbolo || null,
-    moneda_id: payload.monedaId,
-    riesgo_manual: payload.riesgoManual ?? null,
-  });
+  const { data, error } = await supabase
+    .from("activos_inversion")
+    .insert({
+      espacio_id: espacioId,
+      nombre: payload.nombre,
+      clase: payload.clase,
+      simbolo: payload.simbolo || null,
+      moneda_id: payload.monedaId,
+      riesgo_manual: payload.riesgoManual ?? null,
+    })
+    .select("id")
+    .single();
 
-  if (error) return { error: error.message };
+  if (error) return { ok: false, error: error.message };
   revalidatePath("/inversiones");
-  return { ok: true };
+  return { ok: true, id: data.id };
 }
 
 interface NuevaOperacionPayload {
