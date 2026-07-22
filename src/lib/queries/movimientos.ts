@@ -11,6 +11,7 @@ export interface MovimientoDB {
   fecha: string;
   monto: string;
   descripcion: string | null;
+  notas: string | null;
   categoria_id: string | null;
   cuenta_origen_id: string | null;
   cuenta_destino_id: string | null;
@@ -32,7 +33,7 @@ export async function getMovimientos(limite = 100): Promise<MovimientoDB[]> {
     // monto::text — ver nota en cuentas.ts: NUMERIC se mantiene string exacto
     // para money.ts en vez de volverse float JS.
     .select(
-      "id,tipo,fecha,monto::text,descripcion,categoria_id,cuenta_origen_id,cuenta_destino_id,tarjeta_id,es_hormiga,es_extraordinario,conciliado",
+      "id,tipo,fecha,monto::text,descripcion,notas,categoria_id,cuenta_origen_id,cuenta_destino_id,tarjeta_id,es_hormiga,es_extraordinario,conciliado",
     )
     .eq("estado", "activo")
     .order("fecha", { ascending: false })

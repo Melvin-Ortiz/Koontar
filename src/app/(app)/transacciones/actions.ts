@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getEspacioId } from "@/lib/queries/espacio";
 import { parseMontoInput, dineroToNumericString } from "@/lib/money";
@@ -26,6 +27,10 @@ export async function registrarMovimiento(input: unknown): Promise<RegistrarResu
   const espacioId = await getEspacioId();
   if (!espacioId) return { ok: false, error: "No hay un espacio activo." };
 
+  if (d.tipo === "transferencia_interna" && d.cuentaOrigenId === d.cuentaDestinoId) {
+    return { ok: false, error: "La cuenta origen y destino deben ser distintas." };
+  }
+
   // La moneda real vive en la cuenta; para convertir el string a NUMERIC solo
   // importa el exponente (DOP/USD/EUR = 2), así que parseamos con DOP.
   let montoNumeric: string;
@@ -40,6 +45,7 @@ export async function registrarMovimiento(input: unknown): Promise<RegistrarResu
     tipo: d.tipo,
     monto: montoNumeric,
     descripcion: d.descripcion ?? null,
+    notas: d.notas ?? null,
     categoria_id: d.categoriaId ?? null,
     es_hormiga: d.esHormiga ?? false,
     es_extraordinario: d.esExtraordinario ?? false,
@@ -82,5 +88,10 @@ export async function registrarMovimiento(input: unknown): Promise<RegistrarResu
     console.error("[registrarMovimiento] insert:", error.message);
     return { ok: false, error: "No se pudo registrar el movimiento. Revisa los datos." };
   }
+
+  revalidatePath("/transacciones");
+  revalidatePath("/dashboard");
+  revalidatePath("/cuentas");
+  revalidatePath("/movimientos");
   return { ok: true, id: data.id };
 }

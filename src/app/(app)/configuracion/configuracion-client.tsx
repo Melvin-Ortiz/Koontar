@@ -361,9 +361,6 @@ export function ConfiguracionClient({ nombre, email, inicial }: ConfiguracionCli
             <p className="truncate text-sm font-bold">{nombre}</p>
             <p className="truncate text-xs text-muted-foreground">{email}</p>
           </div>
-          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-extrabold tracking-wider uppercase text-primary border border-primary/20">
-            Plan Personal
-          </span>
         </Card>
 
         {/* Cerrar sesión */}

@@ -124,3 +124,40 @@ export function restarMontos(a: Dinero<number>, b: Dinero<number>): Dinero<numbe
   return subtract(a, b);
 }
 
+/**
+ * Suma saldos de cuentas agrupando por moneda -- nunca por Number()/reduce en
+ * float. Incluye bolsillos: fn_movimientos_actualizar_saldo_cuentas ya resta
+ * el saldo del padre al transferir a un bolsillo, así que no hay doble conteo.
+ *
+ * Devuelve la moneda con más cuentas como "principal" (simplificación: este
+ * producto es mono-moneda por espacio en la práctica; conversión FX real entre
+ * monedas del mismo espacio queda para cuando se use tasas_cambio).
+ */
+export function sumarSaldosPorMoneda(
+  cuentas: { saldo_actual: string; moneda: { codigo_iso: string } | null }[],
+): { total: string; moneda: CodigoMoneda; monedasDistintas: number } {
+  const grupos = new Map<string, { montos: string[]; count: number }>();
+  for (const c of cuentas) {
+    const codigo = (c.moneda?.codigo_iso as CodigoMoneda) ?? "DOP";
+    const grupo = grupos.get(codigo) ?? { montos: [], count: 0 };
+    grupo.montos.push(c.saldo_actual);
+    grupo.count++;
+    grupos.set(codigo, grupo);
+  }
+
+  if (grupos.size === 0) {
+    return { total: "0.00", moneda: "DOP", monedasDistintas: 0 };
+  }
+
+  let principal = [...grupos.entries()][0];
+  for (const entry of grupos) {
+    if (entry[1].count > principal[1].count) principal = entry;
+  }
+  const [monedaPrincipal, { montos }] = principal;
+
+  const dineros = montos.map((m) => numericStringToDinero(m, monedaPrincipal as CodigoMoneda));
+  const total = dineroToNumericString(sumarMontos(dineros));
+
+  return { total, moneda: monedaPrincipal as CodigoMoneda, monedasDistintas: grupos.size };
+}
+

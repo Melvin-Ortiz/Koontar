@@ -16,12 +16,12 @@ import { FilaTransaccion } from "@/components/movimiento/fila-transaccion";
 import { cn } from "@/lib/utils";
 import type { CodigoMoneda } from "@/lib/format";
 import { obtenerEtiqueta } from "@/lib/etiquetas-helper";
+import { sumarSaldosPorMoneda } from "@/lib/money";
 import type { MovimientoDB } from "@/lib/queries/movimientos";
 import type { CuentaDB } from "@/lib/queries/cuentas";
 import type { CategoriaDB } from "@/lib/queries/categorias";
 import type { ResumenMes } from "@/lib/queries/resumen";
 import type { Movimiento, TipoMovimiento } from "@/lib/demo-data";
-import { Area, AreaChart, ResponsiveContainer } from "recharts";
 
 
 /* ─── Tipos ──────────────────────────────────────────────── */
@@ -36,7 +36,7 @@ const FILTROS: {
   { valor: "todas",          etiqueta: "Todas",        icon: BarChart2,      color: "bg-primary text-primary-foreground" },
   { valor: "gastos",         etiqueta: "Gastos",       icon: TrendingDown,   color: "bg-negative text-negative-foreground" },
   { valor: "ingresos",       etiqueta: "Ingresos",     icon: TrendingUp,     color: "bg-positive text-positive-foreground" },
-  { valor: "transferencias", etiqueta: "Movimientos",  icon: ArrowRightLeft, color: "bg-primary text-primary-foreground" },
+  { valor: "transferencias", etiqueta: "Transferencias", icon: ArrowRightLeft, color: "bg-primary text-primary-foreground" },
 ];
 
 /* ─── Helpers ────────────────────────────────────────────── */
@@ -45,8 +45,11 @@ const DIAS_ES_FULL = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes"
 
 function agruparPorDia(items: Movimiento[]): [string, Movimiento[]][] {
   const hoy = new Date();
+  const anioActual = hoy.getFullYear();
   const hoyCero = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()).getTime();
-  const mapa = new Map<string, Movimiento[]>();
+  // clave interna incluye el año (evita fusionar "15 de julio" de años
+  // distintos); la etiqueta visible solo lo muestra cuando difiere del actual.
+  const mapa = new Map<string, { etiqueta: string; items: Movimiento[] }>();
 
   for (const m of items) {
     const d = new Date(m.fecha);
@@ -54,68 +57,38 @@ function agruparPorDia(items: Movimiento[]): [string, Movimiento[]][] {
     const diff = Math.round((hoyCero - dCero) / 86_400_000);
     const dia = d.getDate();
     const mes = MESES_ES[d.getMonth()];
-    const clave =
-      diff === 0 ? `Hoy, ${dia} de ${mes}` :
-      diff === 1 ? `Ayer, ${dia} de ${mes}` :
-      `${DIAS_ES_FULL[d.getDay()]}, ${dia} de ${mes}`;
-    if (!mapa.has(clave)) mapa.set(clave, []);
-    mapa.get(clave)!.push(m);
+    const anioSufijo = d.getFullYear() !== anioActual ? ` de ${d.getFullYear()}` : "";
+    const etiqueta =
+      diff === 0 && anioSufijo === "" ? `Hoy, ${dia} de ${mes}` :
+      diff === 1 && anioSufijo === "" ? `Ayer, ${dia} de ${mes}` :
+      `${DIAS_ES_FULL[d.getDay()]}, ${dia} de ${mes}${anioSufijo}`;
+    const clave = `${d.getFullYear()}-${etiqueta}`;
+    if (!mapa.has(clave)) mapa.set(clave, { etiqueta, items: [] });
+    mapa.get(clave)!.items.push(m);
   }
-  return [...mapa.entries()];
-}
-
-/* ─── Sparkline ─────────────────────────────────────────── */
-function SparkArea({ data, color, gradientId }: { data: number[]; color: string; gradientId: string }) {
-  const points = data.map((v, i) => ({ i, v }));
-  return (
-    <ResponsiveContainer width="100%" height={44}>
-      <AreaChart data={points} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity={0.25} />
-            <stop offset="100%" stopColor={color} stopOpacity={0} />
-          </linearGradient>
-        </defs>
-        <Area
-          type="monotone"
-          dataKey="v"
-          stroke={color}
-          strokeWidth={2}
-          fill={`url(#${gradientId})`}
-          dot={false}
-          isAnimationActive={false}
-        />
-      </AreaChart>
-    </ResponsiveContainer>
-  );
+  return [...mapa.values()].map((v) => [v.etiqueta, v.items]);
 }
 
 function TarjetaMetrica({
   label,
   monto,
-  sparkData,
-  color,
+  moneda = "DOP",
   montoClass,
-  gradientId,
 }: {
   label: string;
-  monto: number;
-  sparkData: number[];
-  color: string;
+  monto: string;
+  moneda?: CodigoMoneda;
   montoClass: string;
-  gradientId: string;
 }) {
   return (
-    <Card className="flex flex-col gap-0.5 p-3 overflow-hidden">
+    <Card className="flex flex-col gap-0.5 p-3">
       <p className="text-[10px] font-semibold text-muted-foreground">{label}</p>
       <Money
         monto={monto}
+        moneda={moneda}
         decimales={false}
         className={cn("text-[14px] font-extrabold leading-tight", montoClass)}
       />
-      <div className="-mx-3 -mb-3 mt-0.5">
-        <SparkArea data={sparkData} color={color} gradientId={gradientId} />
-      </div>
     </Card>
   );
 }
@@ -167,8 +140,13 @@ export function TransaccionesClient({
       const cuentaId = m.cuenta_origen_id ?? m.cuenta_destino_id ?? m.tarjeta_id;
       const cuentaObj = cuentaId ? cuentasMap.get(cuentaId) : null;
       const cuentaNombre = cuentaObj?.nombre ?? "Cuenta";
+      const cuentaTipo = cuentaObj?.tipo;
       const cuentaMascara = cuentaObj?.alias ?? undefined;
       const moneda = (cuentaObj?.moneda?.codigo_iso as CodigoMoneda) ?? "DOP";
+      const cuentaDestino =
+        m.tipo === "transferencia_interna" && m.cuenta_destino_id
+          ? cuentasMap.get(m.cuenta_destino_id)?.nombre
+          : undefined;
 
       const etiqueta = m.categoria_id
         ? (etiquetasMap[m.categoria_id] ?? (catNombre ? obtenerEtiqueta(catNombre, subcatNombre) : undefined))
@@ -183,10 +161,13 @@ export function TransaccionesClient({
         subcategoria: subcatNombre,
         categoriaIcono: icon,
         categoriaColor: color,
-        monto: Number(m.monto),
+        monto: m.monto,
         moneda,
         cuenta: cuentaNombre,
+        cuentaTipo,
         cuentaMascara,
+        cuentaDestino,
+        notas: m.notas ?? undefined,
         esHormiga: m.es_hormiga,
         esExtraordinario: m.es_extraordinario,
         conciliado: m.conciliado,
@@ -195,17 +176,15 @@ export function TransaccionesClient({
     });
   }, [movimientosDB, categoriasMap, cuentasMap, etiquetasMap]);
 
-  // Saldo disponible total
-  const saldoDisponible = useMemo(() => {
-    return cuentasDB
-      .filter((c) => !c.cuenta_padre_id)
-      .reduce((sum, c) => sum + Number(c.saldo_actual), 0);
-  }, [cuentasDB]);
+  // Saldo disponible total (Dinero.js, incluye bolsillos -- ya están descontados
+  // de la cuenta padre por el trigger, no hay doble conteo)
+  const saldoDisponible = useMemo(() => sumarSaldosPorMoneda(cuentasDB), [cuentasDB]);
 
-  // Totales
-  const totalIngresos = Number(resumenDB?.ingresos ?? "0.00");
-  const totalGastos = Number(resumenDB?.gastos ?? "0.00");
-  const totalFlujo = Number(resumenDB?.flujo ?? "0.00");
+  // Totales -- ya vienen calculados con Dinero.js desde resumen.ts, se pasan
+  // como string directo a <Money>, sin Number() intermedio.
+  const totalIngresos = resumenDB?.ingresos ?? "0.00";
+  const totalGastos = resumenDB?.gastos ?? "0.00";
+  const totalFlujo = resumenDB?.flujo ?? "0.00";
 
   // Filtrado de lista
   const filtrados = useMemo(() => {
@@ -245,35 +224,24 @@ export function TransaccionesClient({
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
         <TarjetaMetrica
           label="Saldo disponible"
-          monto={saldoDisponible}
-          sparkData={[saldoDisponible * 0.9, saldoDisponible * 0.95, saldoDisponible]}
-          color="#2554EB"
+          monto={saldoDisponible.total}
+          moneda={saldoDisponible.moneda}
           montoClass="text-primary"
-          gradientId="spark-saldo-real"
         />
         <TarjetaMetrica
           label="Ingresos del mes"
           monto={totalIngresos}
-          sparkData={[totalIngresos * 0.8, totalIngresos * 0.9, totalIngresos]}
-          color="#059669"
           montoClass="text-positive"
-          gradientId="spark-ingresos-real"
         />
         <TarjetaMetrica
           label="Gastos del mes"
           monto={totalGastos}
-          sparkData={[totalGastos * 0.7, totalGastos * 0.85, totalGastos]}
-          color="#DC2626"
           montoClass="text-negative"
-          gradientId="spark-gastos-real"
         />
         <TarjetaMetrica
           label="Flujo neto"
           monto={totalFlujo}
-          sparkData={[totalFlujo * 0.8, totalFlujo * 0.9, totalFlujo]}
-          color="#7C3AED"
           montoClass="text-primary"
-          gradientId="spark-flujo-real"
         />
       </div>
 
@@ -292,6 +260,7 @@ export function TransaccionesClient({
             <button
               type="button"
               onClick={() => setBusqueda("")}
+              aria-label="Limpiar búsqueda"
               className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
             >
               <X className="size-4" />

@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   Check,
   ChevronDown,
   FileText,
   Loader2,
-  Paperclip,
   Save,
   Scale,
   Tag,
@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { parseMontoInput } from "@/lib/money";
 import { registrarMovimiento } from "@/app/(app)/transacciones/actions";
 import type { CuentaDB } from "@/lib/queries/cuentas";
 import type { CategoriaDB } from "@/lib/queries/categorias";
@@ -99,12 +100,6 @@ const TIPOS = [
     icon: Sliders,
     descripcion: "Corrige saldos para conciliación",
   },
-] as const;
-
-const MONEDAS = [
-  { valor: "DOP", simbolo: "RD$", nombre: "DOP" },
-  { valor: "USD", simbolo: "US$", nombre: "USD" },
-  { valor: "EUR", simbolo: "€", nombre: "EUR" },
 ] as const;
 
 /* ─── Sub-componentes Visuales ─────────────────────────────── */
@@ -207,15 +202,15 @@ export function RegistrarSheet({
   tarjetas,
   etiquetasMap,
 }: RegistrarSheetProps) {
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   // Campos del formulario
   const [tipo, setTipo] = useState<string>("ingreso");
   const [descripcion, setDescripcion] = useState("");
   const [monto, setMonto] = useState("");
-  const [moneda, setMoneda] = useState<string>("DOP");
   const [cuentaOrigenId, setCuentaOrigenId] = useState(cuentas[0]?.id ?? "");
-  const [cuentaDestinoId, setCuentaDestinoId] = useState(cuentas[0]?.id ?? "");
+  const [cuentaDestinoId, setCuentaDestinoId] = useState(cuentas[1]?.id ?? cuentas[0]?.id ?? "");
   const [categoriaId, setCategoriaId] = useState("");
   const [subcategoriaId, setSubcategoriaId] = useState("");
   const [notas, setNotas] = useState("");
@@ -227,23 +222,16 @@ export function RegistrarSheet({
     null,
   );
 
-  const [hoy, setHoy] = useState("");
-  const [fecha, setFecha] = useState("");
-  useEffect(() => {
-    const d = new Date().toISOString().split("T")[0];
-    setHoy(d);
-    setFecha(d);
-  }, []);
+  const [fecha, setFecha] = useState(() => new Date().toISOString().split("T")[0]);
 
   // Resetear al abrir/cerrar
   useEffect(() => {
     if (!open) return;
-    setTipo("gasto");
+    setTipo("ingreso");
     setDescripcion("");
     setMonto("");
-    setMoneda("DOP");
     setCuentaOrigenId(cuentas[0]?.id ?? "");
-    setCuentaDestinoId(cuentas[0]?.id ?? "");
+    setCuentaDestinoId(cuentas[1]?.id ?? cuentas[0]?.id ?? "");
     setCategoriaId("");
     setSubcategoriaId("");
     setNotas("");
@@ -264,12 +252,23 @@ export function RegistrarSheet({
   const etiqueta = etiquetasMap[subcategoriaId] ?? etiquetasMap[categoriaId] ?? "";
 
   const tipoActual = TIPOS.find((t) => t.valor === tipo) ?? TIPOS[0];
-  const monedaActual = MONEDAS.find((m) => m.valor === moneda) ?? MONEDAS[0];
   const TipoIcon = tipoActual.icon;
 
+  // La cuenta "activa" para el prefijo de moneda del monto: origen para todo
+  // salvo ingreso, que solo tiene destino.
+  const cuentaActivaId = tipo === "ingreso" ? cuentaDestinoId : cuentaOrigenId;
+  const simboloMontoActivo =
+    cuentas.find((c) => c.id === cuentaActivaId)?.moneda?.simbolo ?? "RD$";
+
   function guardar() {
-    const montoNum = parseFloat(monto.replace(",", "."));
-    if (!monto || isNaN(montoNum) || montoNum <= 0) {
+    if (tipo === "transferencia_interna" && cuentaOrigenId === cuentaDestinoId) {
+      setFeedback({ ok: false, msg: "La cuenta origen y destino deben ser distintas." });
+      return;
+    }
+
+    try {
+      parseMontoInput(monto, "DOP"); // valida formato sin pasar por Number()/parseFloat
+    } catch {
       setFeedback({ ok: false, msg: "Ingresa un monto válido." });
       return;
     }
@@ -279,6 +278,7 @@ export function RegistrarSheet({
       tipo,
       monto,
       descripcion: descripcion || undefined,
+      notas: notas || undefined,
       fecha: fecha || undefined,
       categoriaId: subcategoriaId || categoriaId || undefined,
       conciliado,
@@ -302,6 +302,7 @@ export function RegistrarSheet({
       const result = await registrarMovimiento(base);
       if (result.ok) {
         onOpenChange(false);
+        router.refresh();
       } else {
         setFeedback({ ok: false, msg: result.error });
       }
@@ -351,7 +352,10 @@ export function RegistrarSheet({
                   selectBgClass={tipoActual.bgColor}
                   selectTextClass={tipoActual.textColor}
                 >
-                  {TIPOS.map((t) => (
+                  {/* "pago_deuda" queda fuera hasta tener el sub-formulario de
+                      deuda + interés/capital -- sin eso, guardar() no puede
+                      completar el payload y el registro siempre falla. */}
+                  {TIPOS.filter((t) => t.valor !== "pago_deuda").map((t) => (
                     <option
                       key={t.valor}
                       value={t.valor}
@@ -381,41 +385,27 @@ export function RegistrarSheet({
                 />
               </div>
 
-              {/* Monto + Moneda */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <FL req>Monto</FL>
-                  <div className="relative group">
-                    <MonedaPrefix simbolo={monedaActual.simbolo} />
-                    <Input
-                      inputMode="decimal"
-                      placeholder="0.00"
-                      value={monto}
-                      onChange={(e) =>
-                        setMonto(e.target.value.replace(/[^0-9.]/g, ""))
-                      }
-                      className={cn(
-                        "h-11 tabular font-extrabold text-base bg-card/60 dark:bg-card/40 border-input/80",
-                        "hover:bg-card/85 dark:hover:bg-card/60",
-                        "focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/10 focus-visible:outline-none focus-visible:ring-offset-0",
-                        monedaActual.simbolo === "€" ? "pl-8" : "pl-12",
-                      )}
-                    />
-                  </div>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <FL req>Moneda</FL>
-                  <NativeSelect
-                    value={moneda}
-                    onChange={(e) => setMoneda(e.target.value)}
-                    compact
-                  >
-                    {MONEDAS.map((m) => (
-                      <option key={m.valor} value={m.valor}>
-                        {m.simbolo} ({m.nombre})
-                      </option>
-                    ))}
-                  </NativeSelect>
+              {/* Monto -- la moneda la define la cuenta elegida, no es un
+                  campo aparte (evita un control que no coincida con la
+                  cuenta real y nunca se envía al servidor). */}
+              <div className="flex flex-col gap-1.5">
+                <FL req>Monto</FL>
+                <div className="relative group">
+                  <MonedaPrefix simbolo={simboloMontoActivo} />
+                  <Input
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    value={monto}
+                    onChange={(e) =>
+                      setMonto(e.target.value.replace(/[^0-9.]/g, ""))
+                    }
+                    className={cn(
+                      "h-11 tabular font-extrabold text-base bg-card/60 dark:bg-card/40 border-input/80",
+                      "hover:bg-card/85 dark:hover:bg-card/60",
+                      "focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/10 focus-visible:outline-none focus-visible:ring-offset-0",
+                      simboloMontoActivo === "€" ? "pl-8" : "pl-12",
+                    )}
+                  />
                 </div>
               </div>
 
@@ -756,7 +746,7 @@ export function RegistrarSheet({
               Cancelar
             </Button>
             <Button
-              disabled={!monto || Number(monto) <= 0 || isPending || sinCuentas}
+              disabled={!/^\d*\.?\d+$/.test(monto) || isPending || sinCuentas}
               onClick={guardar}
               className="h-12 gap-2 whitespace-nowrap px-4 text-xs font-extrabold tracking-wider uppercase rounded-xl shadow-md hover:shadow-lg transition-all"
             >

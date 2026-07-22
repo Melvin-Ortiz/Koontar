@@ -35,24 +35,27 @@ interface Tile {
   icono: React.ElementType;
   color: string;
   href?: string;
+  proximamente?: boolean;
 }
 
+// Descripciones cortas a propósito: la grilla es de 3 columnas a 375px
+// (~90px de texto por celda) y el copy debe caber en 2 líneas sin cortarse.
 const FINANZAS: Tile[] = [
-  { titulo: "Presupuesto", descripcion: "Planifica y controla tus gastos", icono: PieChart, color: "chart-1", href: "/presupuesto" },
-  { titulo: "Metas", descripcion: "Define y alcanza tus objetivos", icono: Target, color: "chart-2", href: "/metas" },
-  { titulo: "Reportes", descripcion: "Analiza tus finanzas con gráficos", icono: FileBarChart, color: "chart-4", href: "/reportes" },
-  { titulo: "Cuentas", descripcion: "Administra tus cuentas y saldos", icono: Landmark, color: "chart-5", href: "/cuentas" },
+  { titulo: "Presupuesto", descripcion: "Planifica tus gastos", icono: PieChart, color: "chart-1", href: "/presupuesto" },
+  { titulo: "Metas", descripcion: "Alcanza tus objetivos", icono: Target, color: "chart-2", href: "/metas" },
+  { titulo: "Reportes", descripcion: "Análisis y gráficos", icono: FileBarChart, color: "chart-4", href: "/reportes" },
+  { titulo: "Cuentas", descripcion: "Cuentas y saldos", icono: Landmark, color: "chart-5", href: "/cuentas" },
   { titulo: "Deudas", descripcion: "Préstamos y tarjetas", icono: Scale, color: "chart-3", href: "/deudas" },
   { titulo: "Patrimonio", descripcion: "Activos menos pasivos", icono: TrendingUp, color: "chart-6", href: "/patrimonio" },
-  { titulo: "Inversiones", descripcion: "Tu portafolio registrado", icono: LineChart, color: "chart-2", href: "/inversiones" },
-  { titulo: "Transferencias", descripcion: "Mueve dinero entre cuentas", icono: ArrowRightLeft, color: "chart-7", href: "/transacciones" },
-  { titulo: "Categorías", descripcion: "Gestiona tus categorías y etiquetas", icono: LayoutGrid, color: "chart-8", href: "/configuracion/categorias" },
+  { titulo: "Inversiones", descripcion: "Tu portafolio", icono: LineChart, color: "chart-2", href: "/inversiones" },
+  { titulo: "Transferencias", descripcion: "Entre tus cuentas", icono: ArrowRightLeft, color: "chart-7", href: "/transacciones" },
+  { titulo: "Categorías", descripcion: "Organiza tus conceptos", icono: LayoutGrid, color: "chart-8", href: "/configuracion/categorias" },
 ];
 
 const HERRAMIENTAS: Tile[] = [
-  { titulo: "Recordatorios", descripcion: "No olvides tus pagos y compromisos", icono: Bell, color: "chart-1" },
-  { titulo: "Exportar datos", descripcion: "Descarga tu información", icono: Download, color: "chart-3" },
-  { titulo: "Seguridad", descripcion: "Protege tu información y privacidad", icono: ShieldCheck, color: "chart-2", href: "/configuracion" },
+  { titulo: "Recordatorios", descripcion: "Alertas de pagos", icono: Bell, color: "chart-1", proximamente: true },
+  { titulo: "Exportar datos", descripcion: "Descarga tu información", icono: Download, color: "chart-3", proximamente: true },
+  { titulo: "Seguridad", descripcion: "Privacidad y datos", icono: ShieldCheck, color: "chart-2", href: "/configuracion" },
 ];
 
 interface MasClientProps {
@@ -84,9 +87,6 @@ export function MasClient({ nombre, email, inicial }: MasClientProps) {
           <div className="min-w-0 flex-1">
             <p className="truncate text-[15px] font-bold">{nombre}</p>
             <p className="truncate text-xs text-muted-foreground">{email}</p>
-            <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">
-              ★ Plan Personal
-            </span>
           </div>
           <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
         </Card>
@@ -114,16 +114,22 @@ export function MasClient({ nombre, email, inicial }: MasClientProps) {
       <Seccion titulo="Personalización">
         <Card className="divide-y divide-border p-0">
           <FilaApariencia />
-          <FilaConfig icono={Bell} color="chart-1" titulo="Notificaciones" detalle="Configura tus alertas" href="/configuracion" />
+          <FilaConfig icono={Bell} color="chart-1" titulo="Notificaciones" detalle="Alertas de pagos y presupuesto" proximamente />
           <FilaConfig icono={Globe} color="chart-3" titulo="Moneda" detalle="DOP (RD$) 🇩🇴" href="/configuracion" />
-          <FilaConfig icono={Languages} color="chart-4" titulo="Idioma" detalle="Español" href="/configuracion" />
+          <FilaConfig icono={Languages} color="chart-4" titulo="Idioma" detalle="Español" proximamente />
         </Card>
       </Seccion>
 
       {/* Soporte */}
       <Seccion titulo="Soporte y Legal">
         <Card className="divide-y divide-border p-0">
-          <FilaConfig icono={Headphones} color="chart-5" titulo="Centro de ayuda" detalle="Preguntas frecuentes y soporte" href="/configuracion" />
+          <FilaConfig
+            icono={Headphones}
+            color="chart-5"
+            titulo="Contactar soporte"
+            detalle="info.koontar@gmail.com"
+            href="mailto:info.koontar@gmail.com"
+          />
           <FilaConfig icono={ShieldCheck} color="chart-2" titulo="Términos y Privacidad" detalle="Marco legal Ley 172-13 RD" href="/privacidad" />
         </Card>
       </Seccion>
@@ -168,19 +174,32 @@ function TileCard({ tile }: { tile: Tile }) {
       <p className="line-clamp-2 w-full text-center text-[10.5px] leading-tight text-muted-foreground">
         {tile.descripcion}
       </p>
+      {tile.proximamente && (
+        <span className="rounded-md bg-muted/80 px-1.5 py-0.5 text-[9px] font-bold text-muted-foreground">
+          Próximamente
+        </span>
+      )}
     </>
   );
-  const clases =
-    "flex flex-col items-center gap-1.5 rounded-2xl border border-border bg-card px-2 py-3.5 shadow-xs transition-all hover:shadow-sm active:scale-[0.98]";
 
-  return tile.href ? (
-    <Link href={tile.href} className={clases}>
+  if (tile.proximamente) {
+    return (
+      <div
+        aria-disabled="true"
+        className="flex flex-col items-center gap-1.5 rounded-2xl border border-border bg-card px-2 py-3.5 opacity-60 shadow-xs"
+      >
+        {contenido}
+      </div>
+    );
+  }
+
+  return (
+    <Link
+      href={tile.href ?? "/mas"}
+      className="flex flex-col items-center gap-1.5 rounded-2xl border border-border bg-card px-2 py-3.5 shadow-xs transition-all hover:shadow-sm active:scale-[0.98]"
+    >
       {contenido}
     </Link>
-  ) : (
-    <button type="button" className={clases}>
-      {contenido}
-    </button>
   );
 }
 
@@ -190,12 +209,14 @@ function FilaConfig({
   titulo,
   detalle,
   href,
+  proximamente,
 }: {
   icono: React.ElementType;
   color: string;
   titulo: string;
   detalle: string;
   href?: string;
+  proximamente?: boolean;
 }) {
   const contenido = (
     <>
@@ -209,21 +230,38 @@ function FilaConfig({
         <p className="truncate text-sm font-semibold">{titulo}</p>
         <p className="truncate text-xs text-muted-foreground">{detalle}</p>
       </div>
-      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+      {proximamente ? (
+        <span className="shrink-0 rounded-md bg-muted/80 px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
+          Próximamente
+        </span>
+      ) : (
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+      )}
     </>
   );
+  const clases = "flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50";
 
-  return href ? (
-    <Link href={href} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50">
+  if (proximamente || !href) {
+    return (
+      <div aria-disabled="true" className="flex w-full items-center gap-3 px-4 py-3 text-left opacity-70">
+        {contenido}
+      </div>
+    );
+  }
+
+  // mailto/https no pasan por el router de Next: <a> plano.
+  if (href.startsWith("mailto:") || href.startsWith("http")) {
+    return (
+      <a href={href} className={clases}>
+        {contenido}
+      </a>
+    );
+  }
+
+  return (
+    <Link href={href} className={clases}>
       {contenido}
     </Link>
-  ) : (
-    <button
-      type="button"
-      className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50"
-    >
-      {contenido}
-    </button>
   );
 }
 

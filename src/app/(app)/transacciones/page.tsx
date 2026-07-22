@@ -5,17 +5,26 @@ import { getEtiquetasEspacio } from "@/lib/queries/etiquetas";
 import { getResumenMes } from "@/lib/queries/resumen";
 import { TransaccionesClient } from "./transacciones-client";
 
+// Tope de movimientos recientes cargados en esta vista (no es paginación
+// completa todavía -- Fase 5). Configurable acá, no repetido inline.
+const LIMITE_MOVIMIENTOS_RECIENTES = 200;
+
 export default async function TransaccionesPage() {
   const ahora = new Date();
   const anio = ahora.getFullYear();
   const mes = ahora.getMonth() + 1;
 
-  const [movimientosDB, cuentasDB, categoriasDB, etiquetasMap, resumenDB] = await Promise.all([
-    getMovimientos(200).catch(() => []),
-    getCuentas().catch(() => []),
+  // movimientos/cuentas/resumen son el contenido principal de la página: si
+  // fallan, deben propagar al error boundary de la ruta (no disfrazarse de
+  // "0 movimientos" -- eso sería mostrarle al usuario un dato falso sobre su
+  // dinero). categorías/etiquetas son enriquecimiento visual: su fallo no
+  // debe tumbar la lista de movimientos.
+  const [movimientosDB, cuentasDB, resumenDB, categoriasDB, etiquetasMap] = await Promise.all([
+    getMovimientos(LIMITE_MOVIMIENTOS_RECIENTES),
+    getCuentas(),
+    getResumenMes(anio, mes),
     getCategorias().catch(() => []),
     getEtiquetasEspacio().catch(() => ({})),
-    getResumenMes(anio, mes).catch(() => null),
   ]);
 
   return (

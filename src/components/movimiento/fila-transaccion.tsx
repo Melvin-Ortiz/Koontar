@@ -6,15 +6,10 @@ import {
   CheckCircle2,
   Circle,
   CreditCard,
-  Banknote,
   ArrowRightLeft,
-  Smartphone,
   Landmark,
   RefreshCw,
   Paperclip,
-  Pencil,
-  Copy,
-  Trash2,
 } from "lucide-react";
 import { IconTile } from "@/components/ui/icon";
 import { Money } from "@/components/ui/money";
@@ -23,11 +18,12 @@ import type { Movimiento, MetodoPago } from "@/lib/demo-data";
 
 /* ── Helpers ─────────────────────────────────────────────── */
 
-function presentacion(m: Movimiento): { signo: 1 | -1 | 0; colorClass: string } {
-  if (m.tipo === "ingreso") return { signo: 1, colorClass: "text-positive" };
+/** Signo aplicado por concatenación de texto -- nunca aritmética sobre el monto. */
+function presentacion(m: Movimiento): { montoConSigno: string; colorClass: string; signoExplicito: boolean } {
+  if (m.tipo === "ingreso") return { montoConSigno: m.monto, colorClass: "text-positive", signoExplicito: true };
   if (m.tipo === "transferencia_interna" || m.tipo === "ajuste")
-    return { signo: 0, colorClass: "text-muted-foreground" };
-  return { signo: -1, colorClass: "text-negative" };
+    return { montoConSigno: m.monto, colorClass: "text-muted-foreground", signoExplicito: false };
+  return { montoConSigno: `-${m.monto}`, colorClass: "text-negative", signoExplicito: true };
 }
 
 /* Colores de etiquetas según valor */
@@ -72,9 +68,7 @@ interface FilaTransaccionProps {
 
 export function FilaTransaccion({ mov }: FilaTransaccionProps) {
   const [abierta, setAbierta] = useState(false);
-  const { signo, colorClass } = presentacion(mov);
-
-  const d = new Date(mov.fecha);
+  const { montoConSigno, colorClass, signoExplicito } = presentacion(mov);
 
   const cuentaLabel = mov.cuentaMascara
     ? `${mov.cuenta} •••• ${mov.cuentaMascara}`
@@ -132,10 +126,10 @@ export function FilaTransaccion({ mov }: FilaTransaccionProps) {
         {/* Monto + chevron */}
         <div className="flex shrink-0 flex-col items-end gap-1">
           <Money
-            monto={signo * mov.monto}
+            monto={montoConSigno}
             moneda={mov.moneda}
             decimales={false}
-            signoExplicito={signo !== 0}
+            signoExplicito={signoExplicito}
             className={cn("text-[13px] font-extrabold tabular", colorClass)}
           />
           <ChevronUp
@@ -189,7 +183,7 @@ export function FilaTransaccion({ mov }: FilaTransaccionProps) {
             {/* Fila 2: Badges de estado en línea horizontal */}
             <div className="flex flex-wrap items-center gap-2">
               {/* Conciliado (sólo aplica si no es efectivo) */}
-              {mov.cuenta.toLowerCase() !== "efectivo" && (
+              {mov.cuentaTipo !== "efectivo" && (
                 mov.conciliado ? (
                   <span className="flex items-center gap-1 rounded-md bg-positive/8 px-1.5 py-0.5 text-[10px] font-bold text-positive dark:bg-positive/10">
                     <CheckCircle2 className="size-3" /> Conciliado
@@ -221,8 +215,8 @@ export function FilaTransaccion({ mov }: FilaTransaccionProps) {
               <>
                 <div className="my-2.5 border-t border-border/40" />
                 <div className="flex items-center gap-2">
-                  <Paperclip className="size-3.5 text-primary" />
-                  <span className="text-[11px] font-semibold text-primary cursor-pointer hover:underline underline-offset-2">
+                  <Paperclip className="size-3.5 text-muted-foreground" />
+                  <span className="text-[11px] font-semibold text-muted-foreground">
                     {mov.adjunto}
                   </span>
                 </div>
@@ -239,29 +233,6 @@ export function FilaTransaccion({ mov }: FilaTransaccionProps) {
                 </p>
               </>
             )}
-
-            {/* Acciones reales */}
-            <div className="mt-3 flex items-center gap-1.5 border-t border-border/40 pt-2.5">
-              <button
-                type="button"
-                className="flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
-              >
-                <Pencil className="size-3" /> Editar
-              </button>
-              <button
-                type="button"
-                className="flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
-              >
-                <Copy className="size-3" /> Duplicar
-              </button>
-              <div className="flex-1" />
-              <button
-                type="button"
-                className="flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold text-negative/70 transition-colors hover:bg-negative/10 hover:text-negative"
-              >
-                <Trash2 className="size-3" /> Eliminar
-              </button>
-            </div>
           </div>
         </div>
       </div>

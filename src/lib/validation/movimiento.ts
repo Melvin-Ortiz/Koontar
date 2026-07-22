@@ -14,6 +14,7 @@ import { z } from "zod";
 const monto = z.string().min(1, "Ingresa un monto");
 const base = {
   descripcion: z.string().optional(),
+  notas: z.string().optional(),
   fecha: z.string().optional(), // ISO; la Server Action usa hoy si falta
   categoriaId: z.string().uuid().optional(),
   esHormiga: z.boolean().optional(),
@@ -36,6 +37,9 @@ export const movimientoSchema = z.discriminatedUnion("tipo", [
     cuentaOrigenId: z.string().uuid(),
     cuentaDestinoId: z.string().uuid(),
     ...base,
+  }).refine((d) => d.cuentaOrigenId !== d.cuentaDestinoId, {
+    message: "La cuenta origen y destino deben ser distintas.",
+    path: ["cuentaDestinoId"],
   }),
   z.object({
     tipo: z.literal("pago_deuda"),
