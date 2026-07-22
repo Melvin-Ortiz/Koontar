@@ -1,62 +1,65 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 /**
- * Marca Koontar v2 (calibrada contra el prototipo aprobado): una "K"
- * geométrica en azul de acción — el trazo superior termina en flecha
- * ascendente (crecimiento) — acompañada del wordmark en tinta navy.
+ * Logo oficial de Koontar v2 utilizando el asset original Branding/Logo_.png
  */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 36 36"
-      className={cn("size-8", className)}
-      role="img"
-      aria-label="Koontar"
-    >
-      <defs>
-        <linearGradient id="k-grad" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0%" stopColor="oklch(0.5 0.21 262)" />
-          <stop offset="100%" stopColor="oklch(0.63 0.19 258)" />
-        </linearGradient>
-      </defs>
-      {/* Trazo vertical */}
-      <rect x="4" y="3" width="7" height="30" rx="3.5" fill="url(#k-grad)" />
-      {/* Brazo superior: diagonal ascendente con punta de flecha */}
-      <path
-        d="M14.5 18.5 L26.5 6.5"
-        stroke="url(#k-grad)"
-        strokeWidth="7"
-        strokeLinecap="round"
+    <div className={cn("relative flex items-center justify-center overflow-hidden", className)}>
+      <Image
+        src="/logo.png"
+        alt="Koontar Logo"
+        width={120}
+        height={120}
+        className="object-contain h-full w-auto"
+        priority
       />
-      <path
-        d="M27.5 14 L29.5 4.5 L20 6.5 Z"
-        fill="oklch(0.63 0.19 258)"
-      />
-      {/* Pierna inferior */}
-      <path
-        d="M14.5 17.5 L27 31"
-        stroke="url(#k-grad)"
-        strokeWidth="7"
-        strokeLinecap="round"
-      />
-    </svg>
+    </div>
   );
 }
 
 export function Wordmark({
   className,
   showTagline = false,
+  size = "md",
 }: {
   className?: string;
   showTagline?: boolean;
+  size?: "sm" | "md" | "lg" | "xl";
 }) {
+  const logoSizes = {
+    sm: "size-7",
+    md: "size-9",
+    lg: "size-12",
+    xl: "size-16",
+  };
+
+  const titleSizes = {
+    sm: "text-lg",
+    md: "text-xl",
+    lg: "text-2xl",
+    xl: "text-3xl",
+  };
+
   return (
-    <div className={cn("flex items-center gap-2", className)}>
-      <LogoMark />
+    <div className={cn("flex items-center gap-3", className)}>
+      <div className={cn("relative flex items-center justify-center shrink-0", logoSizes[size])}>
+        <Image
+          src="/logo.png"
+          alt="Koontar"
+          width={120}
+          height={120}
+          className="size-full object-contain"
+          priority
+        />
+      </div>
       <div className="flex flex-col leading-none">
-        <span className="text-xl font-extrabold tracking-tight">Koontar</span>
+        <span className={cn("font-extrabold tracking-tight text-foreground", titleSizes[size])}>
+          Koontar
+        </span>
         {showTagline && (
-          <span className="mt-0.5 text-[11px] font-medium text-muted-foreground">
+          <span className="mt-1 text-[11px] font-medium text-muted-foreground tracking-wide">
             Cada decisión cuenta
           </span>
         )}
