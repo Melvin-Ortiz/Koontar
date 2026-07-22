@@ -48,11 +48,19 @@ export default function TerminosPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <Link href="/login" className="w-40 transition-opacity hover:opacity-90">
             <Image
+              src="/logo-dark.png"
+              alt="Koontar"
+              width={260}
+              height={80}
+              className="h-auto w-full object-contain dark:hidden"
+              priority
+            />
+            <Image
               src="/logo.png"
               alt="Koontar"
               width={260}
               height={80}
-              className="h-auto w-full object-contain"
+              className="hidden h-auto w-full object-contain dark:block"
               priority
             />
           </Link>

@@ -90,7 +90,15 @@ export default function RegistroPage() {
                 alt="Koontar"
                 width={4096}
                 height={2730}
-                className="h-auto w-full object-contain"
+                className="h-auto w-full object-contain dark:hidden"
+                priority
+              />
+              <Image
+                src="/logo.png"
+                alt="Koontar"
+                width={4096}
+                height={2730}
+                className="hidden h-auto w-full object-contain dark:block"
                 priority
               />
             </div>
