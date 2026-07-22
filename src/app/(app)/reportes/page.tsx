@@ -11,9 +11,8 @@ export const metadata: Metadata = { title: "Reportes" };
  * los detalles interactivos y la exportación PDF/CSV llegan en Fase 2/5.
  */
 const REPORTES = [
-  { titulo: "Resumen mensual", descripcion: "Ingresos, gastos y ahorro", icono: "Receipt", color: "chart-4", href: "/flujo" },
-  { titulo: "Gastos por categoría", descripcion: "Análisis detallado", icono: "LayoutGrid", color: "chart-6", href: "/transacciones" },
-  { titulo: "Flujo de caja", descripcion: "Entradas y salidas de efectivo", icono: "ArrowRightLeft", color: "chart-2", href: "/flujo" },
+  { titulo: "Gastos por categoría", descripcion: "Distribución del mes, disponible en Inicio", icono: "LayoutGrid", color: "chart-6", href: "/dashboard" },
+  { titulo: "Flujo de caja", descripcion: "Ingresos, gastos y ahorro por mes", icono: "ArrowRightLeft", color: "chart-2", href: "/flujo" },
   { titulo: "Evolución patrimonial", descripcion: "Crecimiento de tu patrimonio", icono: "TrendingUp", color: "chart-1", href: "/patrimonio" },
   { titulo: "Deudas", descripcion: "Estado de tus deudas", icono: "Scale", color: "chart-3", href: "/deudas" },
   { titulo: "Inversiones", descripcion: "Rendimiento de inversiones", icono: "Landmark", color: "chart-5", href: "/inversiones" },
@@ -42,8 +41,8 @@ export default function ReportesPage() {
       </Card>
 
       <p className="px-1 text-xs leading-relaxed text-muted-foreground">
-        Todos los reportes serán exportables (PDF/CSV) y filtrables por fecha,
-        cuenta y moneda cuando se conecten a tus datos reales.
+        La exportación (PDF/CSV) y los filtros por fecha, cuenta y moneda
+        llegarán en una próxima versión.
       </p>
     </div>
   );

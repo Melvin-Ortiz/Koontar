@@ -2,19 +2,17 @@ import { Info } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
 import { getFlujoReal } from "@/lib/queries/resumen";
+import { HistoricoFlujoChart } from "./historico-flujo-chart";
 
 /**
  * Flujo de caja — Conectado a los movimientos reales de Supabase.
- * Muestra los totales del mes actual e indica si falta historial acumulado.
+ * Muestra los totales del mes actual y el histórico de los últimos meses
+ * con movimientos.
  */
 export default async function FlujoPage() {
-  const flujoData = await getFlujoReal().catch(() => ({
-    totalesMes: { ingresos: "0.00", gastos: "0.00", ahorro: "0.00" },
-    serieHistorica: [],
-    tieneHistoricoMultiplesMeses: false,
-  }));
-
-  const { totalesMes, tieneHistoricoMultiplesMeses } = flujoData;
+  // Contenido principal: si falla, propaga al error boundary de la ruta en
+  // vez de mostrar RD$0 como si el usuario no tuviera ingresos ni gastos.
+  const { totalesMes, serieHistorica, tieneHistoricoMultiplesMeses } = await getFlujoReal();
 
   return (
     <div className="space-y-4">
@@ -27,11 +25,17 @@ export default async function FlujoPage() {
         <Fila etiqueta="Ahorro / Flujo neto" color="bg-primary" monto={totalesMes.ahorro} clase="text-primary" />
       </Card>
 
-      {/* Nota si no hay múltiples meses de historial */}
-      {!tieneHistoricoMultiplesMeses && (
+      {tieneHistoricoMultiplesMeses ? (
+        <section className="space-y-2.5">
+          <h2 className="text-[15px] font-bold">Histórico (últimos meses)</h2>
+          <Card className="p-4 sm:p-5">
+            <HistoricoFlujoChart data={serieHistorica} />
+          </Card>
+        </section>
+      ) : (
         <Card className="p-4 bg-muted/40 flex items-center gap-3 text-xs text-muted-foreground border border-border/60">
-          <Info className="size-4 shrink-0 text-[#1B7E85]" />
-          <span>El historial aparecerá al completar el primer cierre mensual.</span>
+          <Info className="size-4 shrink-0 text-primary" />
+          <span>El histórico aparecerá cuando tengas movimientos en más de un mes.</span>
         </Card>
       )}
     </div>

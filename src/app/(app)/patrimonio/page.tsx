@@ -32,7 +32,7 @@ export default async function PatrimonioPage() {
         {/* Nota explicativa de histórico si no existen cierres mensuales */}
         {!patrimonio.tieneHistoricoSnapshots && (
           <div className="flex items-center gap-2 rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground border border-border/50">
-            <Info className="size-4 shrink-0 text-[#1B7E85]" />
+            <Info className="size-4 shrink-0 text-primary" />
             <span>El historial aparecerá al completar el primer cierre mensual.</span>
           </div>
         )}
