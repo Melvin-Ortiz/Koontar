@@ -33,20 +33,20 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen w-full bg-background font-sans antialiased">
-      {/* Columna Izquierda: Trailer Interactivo de Producto */}
+      {/* Columna Izquierda: Trailer Interactivo de Producto (Usa logo.png claro para fondo oscuro) */}
       <AuthHeroTrailer />
 
-      {/* Columna Derecha: Formulario de Iniciar Sesión */}
+      {/* Columna Derecha: Formulario de Iniciar Sesión (Panel Claro — Usa logo-dark.png 4K+ con 'ntar' en negro) */}
       <div className="flex w-full items-center justify-center p-6 lg:w-1/2 lg:p-12">
         <div className="w-full max-w-md space-y-8">
-          {/* Header Mobile / Logo Oficial en Grande centrado */}
+          {/* Header Mobile / Logo Oficial 4K+ con 'ntar' en negro para panel claro */}
           <div className="flex flex-col items-center text-center space-y-4">
-            <div className="w-44 sm:w-52 mb-2">
+            <div className="w-48 sm:w-56 mb-2">
               <Image
-                src="/logo.png"
+                src="/logo-dark.png"
                 alt="Koontar"
-                width={300}
-                height={100}
+                width={4096}
+                height={2730}
                 className="h-auto w-full object-contain"
                 priority
               />

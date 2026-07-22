@@ -41,10 +41,10 @@ export default function RegistroPage() {
         <div className="w-full max-w-md space-y-6 text-center">
           <div className="mx-auto w-48 mb-4">
             <Image
-              src="/logo.png"
+              src="/logo-dark.png"
               alt="Koontar"
-              width={300}
-              height={100}
+              width={4096}
+              height={2730}
               className="h-auto w-full object-contain"
               priority
             />
@@ -76,20 +76,20 @@ export default function RegistroPage() {
 
   return (
     <div className="flex min-h-screen w-full bg-background font-sans antialiased">
-      {/* Columna Izquierda: Trailer Interactivo de Producto */}
+      {/* Columna Izquierda: Trailer Interactivo de Producto (Usa logo.png claro para fondo oscuro) */}
       <AuthHeroTrailer />
 
-      {/* Columna Derecha: Formulario de Registro */}
+      {/* Columna Derecha: Formulario de Registro (Panel Claro — Usa logo-dark.png 4K+ con 'ntar' en negro) */}
       <div className="flex w-full items-center justify-center p-6 lg:w-1/2 lg:p-12">
         <div className="w-full max-w-md space-y-6">
-          {/* Header Mobile / Logo Oficial en Grande */}
+          {/* Header Mobile / Logo Oficial 4K+ con 'ntar' en negro para panel claro */}
           <div className="flex flex-col items-center text-center space-y-4">
             <div className="w-44 sm:w-52 mb-1">
               <Image
-                src="/logo.png"
+                src="/logo-dark.png"
                 alt="Koontar"
-                width={300}
-                height={100}
+                width={4096}
+                height={2730}
                 className="h-auto w-full object-contain"
                 priority
               />
