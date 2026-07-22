@@ -7,16 +7,23 @@ import { cn } from "@/lib/utils";
 import { gruposSidebar } from "./nav-config";
 import { Wordmark } from "./brand";
 import { ThemeToggle } from "./theme-toggle";
-import { espacio } from "@/lib/demo-data";
-
 import { MenuPerfil } from "./menu-perfil";
+import type { PerfilUsuario } from "./app-shell";
 
 /**
  * Barra lateral de escritorio (≥ lg): navegación agrupada, acción principal,
  * perfil y tema. En móvil no existe — ahí mandan la barra inferior y "Más".
  */
-export function Sidebar({ onRegistrar }: { onRegistrar: () => void }) {
+export function Sidebar({
+  onRegistrar,
+  perfil,
+}: {
+  onRegistrar: () => void;
+  perfil?: PerfilUsuario;
+}) {
   const pathname = usePathname();
+  const usuario = perfil?.nombre ?? "Usuario";
+  const email = perfil?.email ?? "";
 
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-[268px] flex-col border-r border-sidebar-border bg-sidebar lg:flex">
@@ -76,10 +83,10 @@ export function Sidebar({ onRegistrar }: { onRegistrar: () => void }) {
 
       <div className="border-t border-sidebar-border p-3">
         <div className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-sidebar-accent/50">
-          <MenuPerfil align="top" className="shrink-0" />
+          <MenuPerfil align="top" className="shrink-0" perfil={perfil} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{espacio.usuario}</p>
-            <p className="truncate text-xs text-muted-foreground">{espacio.email}</p>
+            <p className="truncate text-sm font-semibold">{usuario}</p>
+            <p className="truncate text-xs text-muted-foreground">{email}</p>
           </div>
           <Link
             href="/configuracion"
@@ -94,3 +101,4 @@ export function Sidebar({ onRegistrar }: { onRegistrar: () => void }) {
     </aside>
   );
 }
+

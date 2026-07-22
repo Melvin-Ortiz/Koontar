@@ -5,6 +5,7 @@ import { getCuentas } from "@/lib/queries/cuentas";
 import { getCategorias } from "@/lib/queries/categorias";
 import { getTarjetas } from "@/lib/queries/tarjetas";
 import { getEtiquetasEspacio } from "@/lib/queries/etiquetas";
+import { createClient } from "@/lib/supabase/server";
 
 /**
  * Layout raíz de la app autenticada.
@@ -13,6 +14,17 @@ import { getEtiquetasEspacio } from "@/lib/queries/etiquetas";
  * etiquetas) se cargan aquí en paralelo y se pasan al AppShell client.
  */
 export default async function AppLayout({ children }: { children: ReactNode }) {
+  // Perfil del usuario autenticado
+  const supabase = await createClient();
+  const { data: authData } = await supabase.auth.getUser();
+  const email = authData.user?.email ?? "";
+  const fullName: string = authData.user?.user_metadata?.full_name ?? "";
+  const nombre = fullName
+    ? fullName.split(" ")[0]
+    : email.split("@")[0].charAt(0).toUpperCase() + email.split("@")[0].slice(1);
+  const inicial = nombre.charAt(0).toUpperCase();
+  const perfil = { nombre, email, inicial };
+
   // Carga paralela — si alguna falla (espacio sin configurar) devuelve []
   const [cuentas, categorias, tarjetas, etiquetasMap] = await Promise.all([
     getCuentas().catch(() => []),
@@ -28,6 +40,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         categorias={categorias}
         tarjetas={tarjetas}
         etiquetasMap={etiquetasMap}
+        perfil={perfil}
       >
         {children}
       </AppShell>

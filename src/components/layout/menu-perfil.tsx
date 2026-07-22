@@ -2,21 +2,26 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { User, Settings, ShieldAlert, LogOut, Check, ChevronUp, ChevronDown } from "lucide-react";
+import { User, Settings, LogOut } from "lucide-react";
 import { useDensity } from "@/components/providers/density-provider";
-import { espacio } from "@/lib/demo-data";
 import { signOutAction } from "@/app/(app)/mas/actions";
 import { cn } from "@/lib/utils";
+import type { PerfilUsuario } from "./app-shell";
 
 interface MenuPerfilProps {
   align?: "top" | "bottom";
   className?: string;
+  perfil?: PerfilUsuario;
 }
 
-export function MenuPerfil({ align = "bottom", className }: MenuPerfilProps) {
+export function MenuPerfil({ align = "bottom", className, perfil }: MenuPerfilProps) {
   const [abierto, setAbierto] = useState(false);
-  const { modo, setModo, esAvanzado } = useDensity();
+  const { modo, setModo } = useDensity();
   const menuRef = useRef<HTMLDivElement>(null);
+
+  const inicial = perfil?.inicial ?? "U";
+  const usuario = perfil?.nombre ?? "Usuario";
+  const email = perfil?.email ?? "";
 
   // Cerrar el menú si se hace clic fuera del componente
   useEffect(() => {
@@ -46,7 +51,7 @@ export function MenuPerfil({ align = "bottom", className }: MenuPerfilProps) {
           abierto && "ring-2 ring-primary ring-offset-2"
         )}
       >
-        {espacio.inicial}
+        {inicial}
       </button>
 
       {/* Menú Desplegable */}
@@ -61,11 +66,11 @@ export function MenuPerfil({ align = "bottom", className }: MenuPerfilProps) {
           {/* Cabecera del Perfil */}
           <div className="flex items-center gap-2.5 px-3 py-2 border-b border-border/40">
             <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-              {espacio.inicial}
+              {inicial}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-bold leading-tight">{espacio.usuario}</p>
-              <p className="truncate text-[10px] text-muted-foreground">{espacio.email}</p>
+              <p className="truncate text-xs font-bold leading-tight">{usuario}</p>
+              <p className="truncate text-[10px] text-muted-foreground">{email}</p>
             </div>
           </div>
 
@@ -148,3 +153,4 @@ export function MenuPerfil({ align = "bottom", className }: MenuPerfilProps) {
     </div>
   );
 }
+

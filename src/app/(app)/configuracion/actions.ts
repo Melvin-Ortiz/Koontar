@@ -1,6 +1,8 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getEspacioId } from "@/lib/queries/espacio";
 
 export type SeedResult =
@@ -128,4 +130,63 @@ export async function sembrarCategoriasIniciales(): Promise<SeedResult> {
   }
 
   return { ok: true, sembradas: totalSembradas };
+}
+
+/**
+ * Elimina permanentemente la cuenta del usuario y TODOS sus datos asociados.
+ * Implementa el derecho de Cancelación (ARCO) conforme a la Ley 172-13 RD.
+ *
+ * Secuencia de borrado:
+ *   1. Verificar usuario autenticado
+ *   2. Eliminar espacio (ON DELETE CASCADE borra movimientos, categorías, cuentas, etc.)
+ *   3. Eliminar usuario de Supabase Auth via Admin API (service_role)
+ *   4. Redirigir al login con confirmación visual
+ *
+ * IMPORTANTE: Requiere SUPABASE_SERVICE_ROLE_KEY en variables de entorno.
+ * Esta key NUNCA va al cliente — solo se usa en Server Actions/Route Handlers.
+ */
+export async function eliminarCuentaAction(): Promise<{ error: string } | never> {
+  const supabase = await createClient();
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+
+  if (authError || !authData.user) {
+    return { error: "No se pudo verificar tu sesión. Por favor, vuelve a iniciar sesión." };
+  }
+
+  const userId = authData.user.id;
+
+  try {
+    // 1. Obtener el espacio del usuario
+    const { data: espacioData } = await supabase
+      .from("espacios")
+      .select("id")
+      .eq("owner_id", userId)
+      .maybeSingle();
+
+    // 2. Eliminar espacio (CASCADE borra todo lo asociado por FK)
+    if (espacioData?.id) {
+      const { error: eEspacio } = await supabase
+        .from("espacios")
+        .delete()
+        .eq("id", espacioData.id);
+
+      if (eEspacio) {
+        return { error: `Error al eliminar datos: ${eEspacio.message}` };
+      }
+    }
+
+    // 3. Eliminar usuario de Auth con Admin API (requiere service_role key)
+    const adminClient = createAdminClient();
+    const { error: eAdmin } = await adminClient.auth.admin.deleteUser(userId);
+
+    if (eAdmin) {
+      return { error: `Error al eliminar la cuenta: ${eAdmin.message}` };
+    }
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Error inesperado al eliminar la cuenta.";
+    return { error: msg };
+  }
+
+  // 4. Redirigir al login con parámetro de confirmación
+  redirect("/login?eliminada=1");
 }

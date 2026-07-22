@@ -22,12 +22,20 @@ import type { TarjetaDB } from "@/lib/queries/tarjetas";
 const RegistrarContext = createContext<{ abrir: () => void }>({ abrir: () => {} });
 export const useRegistrar = () => useContext(RegistrarContext);
 
+/** Datos mínimos del perfil del usuario autenticado */
+export interface PerfilUsuario {
+  nombre: string;
+  email: string;
+  inicial: string;
+}
+
 export interface AppShellProps {
   children: ReactNode;
   cuentas: CuentaDB[];
   categorias: CategoriaDB[];
   tarjetas: TarjetaDB[];
   etiquetasMap: Record<string, string>;
+  perfil: PerfilUsuario;
 }
 
 export function AppShell({
@@ -36,6 +44,7 @@ export function AppShell({
   categorias,
   tarjetas,
   etiquetasMap,
+  perfil,
 }: AppShellProps) {
   const [registrarOpen, setRegistrarOpen] = useState(false);
   const abrir = () => setRegistrarOpen(true);
@@ -43,10 +52,10 @@ export function AppShell({
   return (
     <RegistrarContext.Provider value={{ abrir }}>
       <div className="min-h-dvh bg-background">
-        <Sidebar onRegistrar={abrir} />
+        <Sidebar onRegistrar={abrir} perfil={perfil} />
 
         <div className="lg:pl-[268px]">
-          <TopBar />
+          <TopBar perfil={perfil} />
           <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-4 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
             {children}
           </main>
