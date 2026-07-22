@@ -86,7 +86,7 @@ export default async function InversionesPage() {
           <p className="text-base font-bold">Aún no hay inversiones registradas</p>
           <p className="mt-1 max-w-xs text-sm text-muted-foreground">
             Registra tus activos manualmente: acciones, fondos, bonos, cripto o inmuebles.
-            Los precios se actualizan a mano en el MVP.
+            Los precios se actualizan a mano en la Demo.
           </p>
           <p className="mt-4 text-xs text-muted-foreground">
             Usa el formulario de registro para agregar tu primer activo.
@@ -238,7 +238,7 @@ export default async function InversionesPage() {
       )}
 
       <p className="px-1 text-xs leading-relaxed text-muted-foreground">
-        Los precios se capturan manualmente en el MVP (§5.9.2). El análisis de
+        Los precios se capturan manualmente en esta versión Demo (§5.9.2). El análisis de
         rendimiento (ROI, CAGR, diversificación) llega en la Fase 2 del producto.
       </p>
     </div>
