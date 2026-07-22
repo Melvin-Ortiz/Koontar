@@ -125,6 +125,14 @@ export default function RegistroPage() {
               <Button type="submit" size="lg" className="w-full" disabled={pending}>
                 {pending ? "Creando cuenta…" : "Crear cuenta"}
               </Button>
+
+              <p className="text-[11px] text-center text-muted-foreground leading-relaxed pt-1">
+                Al registrarte, aceptas nuestros{" "}
+                <Link href="#" className="underline hover:text-foreground">Términos de servicio</Link>{" "}
+                y{" "}
+                <Link href="#" className="underline hover:text-foreground">Política de privacidad</Link>{" "}
+                (Ley 172-13 sobre Protección de Datos Personal de RD).
+              </p>
             </form>
           </CardContent>
         </Card>
