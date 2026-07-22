@@ -15,10 +15,26 @@ const RUTAS_PUBLICAS = ["/login", "/registro", "/auth/confirm"];
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  const { pathname } = request.nextUrl;
+  const esRutaPublica = RUTAS_PUBLICAS.some((r) => pathname.startsWith(r));
+
+  if (!url || !key) {
+    // Si las variables de entorno de Supabase no están en Vercel, redirigir a login si es necesario o continuar
+    if (!esRutaPublica && pathname !== "/onboarding") {
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = "/login";
+      return NextResponse.redirect(redirectUrl);
+    }
+    return supabaseResponse;
+  }
+
+  try {
+    const supabase = createServerClient(url, key, {
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -31,29 +47,25 @@ export async function updateSession(request: NextRequest) {
           );
         },
       },
-    },
-  );
+    });
 
-  // No usar getSession() aquí: no revalida contra el servidor de Auth, solo
-  // lee la cookie. getUser() sí revalida -- es la única forma confiable de
-  // proteger rutas server-side (aviso oficial de @supabase/ssr).
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
-  const { pathname } = request.nextUrl;
-  const esRutaPublica = RUTAS_PUBLICAS.some((r) => pathname.startsWith(r));
+    if (!user && !esRutaPublica && pathname !== "/onboarding") {
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = "/login";
+      return NextResponse.redirect(redirectUrl);
+    }
 
-  if (!user && !esRutaPublica && pathname !== "/onboarding") {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    return NextResponse.redirect(url);
-  }
-
-  if (user && (pathname === "/login" || pathname === "/registro")) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
-    return NextResponse.redirect(url);
+    if (user && (pathname === "/login" || pathname === "/registro")) {
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = "/dashboard";
+      return NextResponse.redirect(redirectUrl);
+    }
+  } catch (err) {
+    console.error("[Middleware Error]:", err);
   }
 
   return supabaseResponse;
