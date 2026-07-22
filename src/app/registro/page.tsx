@@ -38,13 +38,13 @@ export default function RegistroPage() {
     return (
       <div className="flex min-h-screen w-full items-center justify-center bg-background p-6">
         <div className="w-full max-w-md space-y-6 text-center">
-          <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary shadow-sm">
+          <div className="mx-auto w-48 mb-4">
             <Image
               src="/logo.png"
               alt="Koontar"
-              width={100}
+              width={300}
               height={100}
-              className="size-full object-contain"
+              className="h-auto w-full object-contain"
               priority
             />
           </div>
@@ -82,22 +82,19 @@ export default function RegistroPage() {
         <div className="absolute -bottom-20 -right-20 size-96 rounded-full bg-indigo-600/20 blur-[120px]" />
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#1e293b15_1px,transparent_1px),linear-gradient(to_bottom,#1e293b15_1px,transparent_1px)] bg-[size:4rem_4rem]" />
 
-        {/* Header Branding */}
+        {/* Header Branding: Logo Oficial en Grande */}
         <div className="relative z-10 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-white/10 p-2 backdrop-blur-md border border-white/10 shadow-2xl">
-              <Image
-                src="/logo.png"
-                alt="Koontar"
-                width={80}
-                height={80}
-                className="size-full object-contain"
-                priority
-              />
-            </div>
-            <span className="text-2xl font-black tracking-tight text-white">Koontar</span>
+          <div className="w-48 sm:w-56">
+            <Image
+              src="/logo.png"
+              alt="Koontar"
+              width={320}
+              height={100}
+              className="h-auto w-full object-contain brightness-125 contrast-125 filter"
+              priority
+            />
           </div>
-          <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-400 border border-emerald-500/20">
+          <span className="rounded-full bg-emerald-500/10 px-3.5 py-1 text-xs font-semibold text-emerald-400 border border-emerald-500/20">
             Registro 100% Gratis
           </span>
         </div>
@@ -154,15 +151,15 @@ export default function RegistroPage() {
       {/* Columna Derecha: Formulario de Registro */}
       <div className="flex w-full items-center justify-center p-6 lg:w-1/2 lg:p-12">
         <div className="w-full max-w-md space-y-6">
-          {/* Header Mobile / Branding */}
-          <div className="flex flex-col items-center text-center space-y-3">
-            <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 p-2 shadow-sm">
+          {/* Header Mobile / Logo Oficial en Grande */}
+          <div className="flex flex-col items-center text-center space-y-4">
+            <div className="w-44 sm:w-52 mb-1">
               <Image
                 src="/logo.png"
-                alt="Koontar Logo"
-                width={100}
+                alt="Koontar"
+                width={300}
                 height={100}
-                className="size-full object-contain"
+                className="h-auto w-full object-contain"
                 priority
               />
             </div>
