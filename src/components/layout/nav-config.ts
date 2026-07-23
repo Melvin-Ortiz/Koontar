@@ -10,6 +10,7 @@ import {
   LineChart,
   BarChart3,
   FileBarChart,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 
@@ -40,6 +41,7 @@ export const gruposSidebar: { titulo?: string; items: NavItem[] }[] = [
       { href: "/transacciones", label: "Transacciones", icon: ArrowRightLeft },
       { href: "/presupuesto", label: "Presupuesto", icon: PieChart },
       { href: "/metas", label: "Metas", icon: Target },
+      { href: "/san", label: "SAN", icon: Users },
     ],
   },
   {

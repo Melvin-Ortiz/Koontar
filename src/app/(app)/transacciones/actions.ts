@@ -92,6 +92,5 @@ export async function registrarMovimiento(input: unknown): Promise<RegistrarResu
   revalidatePath("/transacciones");
   revalidatePath("/dashboard");
   revalidatePath("/cuentas");
-  revalidatePath("/movimientos");
   return { ok: true, id: data.id };
 }

@@ -22,6 +22,7 @@ import {
   Scale,
   TrendingUp,
   LineChart,
+  Users,
   LogOut,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -48,6 +49,7 @@ const FINANZAS: Tile[] = [
   { titulo: "Deudas", descripcion: "Préstamos y tarjetas", icono: Scale, color: "chart-3", href: "/deudas" },
   { titulo: "Patrimonio", descripcion: "Activos menos pasivos", icono: TrendingUp, color: "chart-6", href: "/patrimonio" },
   { titulo: "Inversiones", descripcion: "Tu portafolio", icono: LineChart, color: "chart-2", href: "/inversiones" },
+  { titulo: "SAN", descripcion: "Ahorro en grupo", icono: Users, color: "chart-7", href: "/san" },
   { titulo: "Transferencias", descripcion: "Entre tus cuentas", icono: ArrowRightLeft, color: "chart-7", href: "/transacciones" },
   { titulo: "Categorías", descripcion: "Organiza tus conceptos", icono: LayoutGrid, color: "chart-8", href: "/configuracion/categorias" },
 ];

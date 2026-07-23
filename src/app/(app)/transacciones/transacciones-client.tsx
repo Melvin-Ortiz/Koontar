@@ -15,7 +15,6 @@ import { Money } from "@/components/ui/money";
 import { FilaTransaccion } from "@/components/movimiento/fila-transaccion";
 import { cn } from "@/lib/utils";
 import type { CodigoMoneda } from "@/lib/format";
-import { obtenerEtiqueta } from "@/lib/etiquetas-helper";
 import { sumarSaldosPorMoneda } from "@/lib/money";
 import type { MovimientoDB } from "@/lib/queries/movimientos";
 import type { CuentaDB } from "@/lib/queries/cuentas";
@@ -148,9 +147,9 @@ export function TransaccionesClient({
           ? cuentasMap.get(m.cuenta_destino_id)?.nombre
           : undefined;
 
-      const etiqueta = m.categoria_id
-        ? (etiquetasMap[m.categoria_id] ?? (catNombre ? obtenerEtiqueta(catNombre, subcatNombre) : undefined))
-        : undefined;
+      // La etiqueta se deriva únicamente del mapeo editable Cat+Subcat
+      // (etiquetas_por_categoria) -- nunca de texto libre/adivinado por nombre.
+      const etiqueta = m.categoria_id ? etiquetasMap[m.categoria_id] : undefined;
 
       return {
         id: m.id,
