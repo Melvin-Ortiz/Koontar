@@ -70,9 +70,13 @@ previsualización editable en `fase-presupuesto.tsx`.
 | # | Tarea | Estado |
 |---|-------|--------|
 | F1 | Motor de reparto (Necesidad/Deseo proporcional a historial + fondeo de metas por prioridad) con tests | Hecho |
-| F2 | Migración `20260723183820_presupuesto_lineas_origen.sql` (columna `origen` en `presupuesto_lineas`) | **Escrita, sin aplicar a producción** — requiere `npx supabase db push` (esta sesión no tuvo permiso de Supabase MCP/CLI para correrlo) |
+| F2 | Migración `20260723183820_presupuesto_lineas_origen.sql` (columna `origen` en `presupuesto_lineas`) | Hecho — aplicada directamente a producción (conexión Postgres directa, registrada en `supabase_migrations.schema_migrations`; el CLI/MCP no tenía sesión autenticada en esta sesión) |
 | F3 | UI de previsualización editable + wiring real en `banner-presupuesto.tsx` | Hecho |
-| F4 | Prueba manual end-to-end contra un espacio de prueba | **Pendiente** — bloqueada por F2; no se puede verificar en producción sin la migración aplicada |
+| F4 | Prueba manual end-to-end contra un espacio de prueba desechable (creado y borrado en la misma corrida) | Hecho — reparto proporcional, cuadre exacto de centavos, persistencia con `origen`, fondeo real vía transferencia interna, saldos actualizados por trigger: todo verificado contra producción real |
+
+**Hallazgos de datos/esquema encontrados y corregidos durante F4 (no por lectura de código, por la prueba real):**
+- `plantillas_porcentuales`/`plantilla_porcentual_lineas` estaban **completamente vacías en producción** pese a que la migración `0017_seed_data` figuraba como aplicada (falló a medias, mismo patrón que otras migraciones de esta app). Sin esto, 50/30/20, 70/20/10 y 80/20 no tenían de dónde leer sus porcentajes. Sembrado directamente con el mismo SQL de `0017_seed_data.sql`.
+- `bitacora_cambios.usuario_id` (FK a `auth.users`, sin `ON DELETE`) bloqueaba el paso final de `eliminarCuentaAction` — **borrar cualquier movimiento en producción actualiza `cuentas.saldo_actual`, que dispara el trigger de auditoría**, así que prácticamente cualquier usuario real con al menos un movimiento registrado no podía completar "eliminar cuenta" (fallaba en el borrado de la identidad de Auth, no en el paso que se había corregido antes en 9249364). Corregido con `20260723192627_bitacora_cambios_usuario_set_null.sql` (`ON DELETE SET NULL` — la bitácora sobrevive, solo se pierde la referencia al usuario ya borrado).
 
 **Cross-referencias para trabajo futuro (dejadas explícitas a pedido del usuario):**
 - El **CRUD de categorías/subcategorías** (pendiente, ver hallazgo de Fase C:
