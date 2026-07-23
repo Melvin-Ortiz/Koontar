@@ -1,186 +1,64 @@
-"use client";
+import { notFound } from "next/navigation";
+import { getMetaById, getAportesMeta } from "@/lib/queries/metas";
+import { numeroAPrioridad } from "@/lib/metas-helpers";
+import { getCuentas } from "@/lib/queries/cuentas";
+import type { Objetivo, Aporte } from "@/lib/demo-data";
+import { MetaDetailClient } from "./metas-detail-client";
 
-import { use, useState } from "react";
-import { notFound, useRouter } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft, Pencil, Trash2, Archive, EllipsisVertical } from "lucide-react";
-import { objetivos } from "@/lib/demo-data";
-import { useDensity } from "@/components/providers/density-provider";
-import { MetaImagen } from "@/components/metas/meta-imagen";
-import { MetaDetailResumen } from "@/components/metas/meta-detail-resumen";
-import { MetaDetailAportes } from "@/components/metas/meta-detail-aportes";
-import { MetaDetailGraficos } from "@/components/metas/meta-detail-graficos";
-import { MetaDetailProyecciones } from "@/components/metas/meta-detail-proyecciones";
-import { RegistrarAporteSheet } from "@/components/metas/registrar-aporte-sheet";
-import { DropdownMenu } from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/utils";
+const MESES_CORTOS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
-/**
- * Detalle de meta.
- * Normal: muestra todas las secciones en scroll continuo.
- * Avanzado: divide en tabs (Resumen, Gráficos, Aportes, Proyecciones).
- */
-export default function MetaDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
-  const router = useRouter();
-  const { modo } = useDensity();
-  const esAvanzado = modo === "avanzado";
-
-  const meta = objetivos.find((o) => o.id === id);
+export default async function MetaDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const meta = await getMetaById(id);
   if (!meta) return notFound();
 
-  const [tab, setTab] = useState<"resumen" | "graficos" | "aportes" | "proyecciones">("resumen");
-  const [sheetAbierto, setSheetAbierto] = useState(false);
+  const [aportesDB, cuentas] = await Promise.all([
+    meta.bolsillo_cuenta_id ? getAportesMeta(meta.bolsillo_cuenta_id) : Promise.resolve([]),
+    getCuentas(),
+  ]);
 
-  return (
-    <div className="space-y-4 pb-4">
-      {/* Header (Top Nav) */}
-      <div className="flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-5" />
-          {!esAvanzado && "Atrás"}
-        </button>
-        {esAvanzado && (
-          <h1 className="text-base font-extrabold tracking-tight truncate max-w-[200px]">
-            {meta.nombre}
-          </h1>
-        )}
-        <div className="flex items-center gap-2">
-          <Link
-            href={`/metas/${meta.id}/editar`}
-            className="flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
-          >
-            <Pencil className="size-4" />
-          </Link>
-          <DropdownMenu
-            trigger={
-              <span className="flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground cursor-pointer">
-                <EllipsisVertical className="size-4" />
-              </span>
-            }
-            items={[
-              {
-                label: "Editar meta",
-                icon: <Pencil className="size-4" />,
-                onClick: () => router.push(`/metas/${meta.id}/editar`),
-              },
-              {
-                label: "Archivar",
-                icon: <Archive className="size-4" />,
-                onClick: () => {
-                  // logic
-                },
-              },
-              {
-                label: "Eliminar",
-                icon: <Trash2 className="size-4" />,
-                variant: "danger" as const,
-                separator: true,
-                onClick: () => {
-                  // logic
-                },
-              },
-            ]}
-          />
-        </div>
-      </div>
+  const acumulado = Number(meta.bolsillo?.saldo_actual ?? "0.00");
+  const objetivo = Number(meta.monto_objetivo ?? "0.00");
 
-      {/* Meta Header Info */}
-      {esAvanzado ? (
-        <div className="space-y-3">
-          <div className="relative h-44 w-full overflow-hidden rounded-2xl bg-muted shadow-sm">
-            <MetaImagen
-              imagenId={meta.imagen}
-              icono={meta.icono}
-              color={meta.color}
-              size="xl"
-              className="h-full w-full object-cover"
-            />
-          </div>
-          {meta.descripcion && (
-            <p className="px-1 text-sm text-muted-foreground">
-              {meta.descripcion}
-            </p>
-          )}
-        </div>
-      ) : (
-        <div className="flex items-center gap-4 py-2">
-          <MetaImagen
-            imagenId={meta.imagen}
-            icono={meta.icono}
-            color={meta.color}
-            size="lg"
-          />
-          <div>
-            <h1 className="text-xl font-extrabold">{meta.nombre}</h1>
-            {meta.descripcion && (
-              <p className="mt-1 text-sm text-muted-foreground">
-                {meta.descripcion}
-              </p>
-            )}
-          </div>
-        </div>
-      )}
+  const aportes: Aporte[] = aportesDB.map((a) => ({
+    id: a.id,
+    fecha: a.fecha,
+    monto: Number(a.monto),
+    tipo: "adicional",
+    cuenta: a.cuenta ?? undefined,
+  }));
 
-      {/* Tabs (solo en modo avanzado) */}
-      {esAvanzado && (
-        <div className="-mx-4 overflow-x-auto border-b border-border px-4 pb-0 scrollbar-hide">
-          <div className="flex w-max min-w-full gap-6">
-            {(["resumen", "graficos", "aportes", "proyecciones"] as const).map(
-              (t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setTab(t)}
-                  className={cn(
-                    "whitespace-nowrap border-b-2 pb-2.5 text-sm font-bold capitalize transition-colors",
-                    tab === t
-                      ? "border-primary text-primary"
-                      : "border-transparent text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {t === "graficos" ? "Evolución" : t}
-                </button>
-              ),
-            )}
-          </div>
-        </div>
-      )}
+  // Serie de progreso acumulado por mes -- derivada de los aportes reales.
+  const porMes = new Map<string, number>();
+  let acumuladoCorrida = 0;
+  for (const a of [...aportesDB].sort((x, y) => x.fecha.localeCompare(y.fecha))) {
+    const d = new Date(a.fecha);
+    const clave = `${MESES_CORTOS[d.getMonth()]}`;
+    acumuladoCorrida += Number(a.monto);
+    porMes.set(clave, acumuladoCorrida);
+  }
+  const serieProgreso = [...porMes.entries()].map(([mes, monto]) => ({ mes, monto }));
 
-      {/* Contenido (Normal = Scroll, Avanzado = Tabs) */}
-      <div className="space-y-6">
-        {(!esAvanzado || tab === "resumen") && (
-          <MetaDetailResumen meta={meta} esAvanzado={esAvanzado} />
-        )}
-        {(!esAvanzado || tab === "aportes") && (
-          <MetaDetailAportes
-            meta={meta}
-            esAvanzado={esAvanzado}
-            onRegistrar={() => setSheetAbierto(true)}
-          />
-        )}
-        {esAvanzado && tab === "graficos" && (
-          <MetaDetailGraficos meta={meta} />
-        )}
-        {esAvanzado && tab === "proyecciones" && (
-          <MetaDetailProyecciones meta={meta} />
-        )}
-      </div>
+  const objetivoUI: Objetivo = {
+    id: meta.id,
+    nombre: meta.nombre,
+    tipo: meta.tipo as Objetivo["tipo"],
+    paraQue: meta.para_que ?? undefined,
+    descripcion: meta.para_que ?? undefined,
+    objetivo,
+    acumulado,
+    fechaObjetivo: meta.fecha_objetivo ?? undefined,
+    moneda: "DOP",
+    color: meta.color,
+    icono: meta.icono,
+    imagen: meta.imagen_id ?? undefined,
+    categoria: (meta.categoria as Objetivo["categoria"]) ?? undefined,
+    prioridad: numeroAPrioridad(meta.prioridad),
+    completada: objetivo > 0 && acumulado >= objetivo,
+    aportesMensuales: meta.aporte_mensual_sugerido ? Number(meta.aporte_mensual_sugerido) : undefined,
+    aportes,
+    serieProgreso,
+  };
 
-      {/* Sheet para registrar aporte */}
-      <RegistrarAporteSheet
-        meta={meta}
-        open={sheetAbierto}
-        onOpenChange={setSheetAbierto}
-        onRegistrar={(data) => {
-          console.log("Aporte registrado:", data);
-          // En una app real, aquí se mutaría el estado o llamaría a la API
-        }}
-      />
-    </div>
-  );
+  return <MetaDetailClient meta={objetivoUI} cuentas={cuentas} />;
 }

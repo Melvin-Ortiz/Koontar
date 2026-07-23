@@ -1,66 +1,42 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Calendar,
-  Save,
-  Wallet,
-  CreditCard,
-  Coins,
-  Check,
-  CircleDollarSign,
-} from "lucide-react";
+import { Save, Wallet, CircleDollarSign } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input, Field } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import type { Objetivo } from "@/lib/demo-data";
-
-const CUENTAS = [
-  { valor: "efectivo", etiqueta: "Efectivo", tipo: "efectivo" },
-  { valor: "popular_nomina", etiqueta: "Popular Nómina", tipo: "banco" },
-  { valor: "banreservas", etiqueta: "Ahorros — Banreservas", tipo: "banco" },
-];
+import type { CuentaDB } from "@/lib/queries/cuentas";
 
 /**
- * Forma secundaria de registrar aportes directamente desde la página de Metas.
- * Genera un movimiento vinculado a esta meta.
+ * Registra un aporte a la meta -- se guarda como una transferencia_interna
+ * real hacia el bolsillo de la meta (registrarAporteAction).
  */
 export function RegistrarAporteSheet({
   meta,
   open,
   onOpenChange,
+  cuentas,
   onRegistrar,
 }: {
   meta: Objetivo;
   open: boolean;
   onOpenChange: (o: boolean) => void;
-  onRegistrar?: (aporte: {
-    monto: number;
-    fecha: string;
-    cuenta: string;
-    tipo: "mensual" | "adicional";
-    nota: string;
-  }) => void;
+  cuentas: CuentaDB[];
+  onRegistrar?: (aporte: { monto: string; cuentaOrigenId: string }) => void;
 }) {
   const [monto, setMonto] = useState("");
-  const [fecha, setFecha] = useState(() => new Date().toISOString().split("T")[0]);
-  const [cuenta, setCuenta] = useState("efectivo");
-  const [tipo, setTipo] = useState<"mensual" | "adicional">("mensual");
-  const [nota, setNota] = useState("");
+  const [cuentaOrigenId, setCuentaOrigenId] = useState(cuentas[0]?.id ?? "");
+
+  const montoValido = /^\d*\.?\d+$/.test(monto);
 
   const guardar = () => {
-    if (!monto || Number(monto) <= 0) return;
-    onRegistrar?.({
-      monto: Number(monto),
-      fecha,
-      cuenta,
-      tipo,
-      nota,
-    });
-    onOpenChange(false);
+    if (!montoValido || !cuentaOrigenId) return;
+    onRegistrar?.({ monto, cuentaOrigenId });
   };
+
+  if (cuentas.length === 0) return null;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -105,37 +81,9 @@ export function RegistrarAporteSheet({
                 />
               </div>
             </Field>
-
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Tipo de aporte *">
-                <select
-                  value={tipo}
-                  onChange={(e) => setTipo(e.target.value as "mensual" | "adicional")}
-                  className="h-11 w-full appearance-none rounded-xl border border-input/80 bg-card/60 pl-4 pr-10 text-sm font-bold focus:border-primary focus:ring-4 focus:ring-primary/10 focus-visible:outline-none"
-                >
-                  <option value="mensual">Mensual / Regular</option>
-                  <option value="adicional">Adicional / Extra</option>
-                </select>
-              </Field>
-
-              <Field label="Fecha *">
-                <div className="relative group">
-                  <Calendar className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                  <Input
-                    type="date"
-                    value={fecha}
-                    onChange={(e) => setFecha(e.target.value)}
-                    className={cn(
-                      "h-11 pl-10 font-semibold bg-card/60 border-input/80",
-                      "focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/10",
-                    )}
-                  />
-                </div>
-              </Field>
-            </div>
           </section>
 
-          {/* Detalles contables */}
+          {/* Origen de los fondos */}
           <section className="rounded-2xl border border-border/80 bg-muted/60 p-4 shadow-sm space-y-4">
             <h3 className="text-xs font-extrabold tracking-wider uppercase text-primary/95">
               Origen de los fondos
@@ -145,26 +93,17 @@ export function RegistrarAporteSheet({
               <div className="relative">
                 <Wallet className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-blue-500" />
                 <select
-                  value={cuenta}
-                  onChange={(e) => setCuenta(e.target.value)}
+                  value={cuentaOrigenId}
+                  onChange={(e) => setCuentaOrigenId(e.target.value)}
                   className="h-11 w-full appearance-none rounded-xl border border-input/80 bg-card/60 pl-10 pr-10 text-sm font-bold focus:border-primary focus:ring-4 focus:ring-primary/10 focus-visible:outline-none"
                 >
-                  {CUENTAS.map((c) => (
-                    <option key={c.valor} value={c.valor}>
-                      {c.etiqueta}
+                  {cuentas.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nombre}
                     </option>
                   ))}
                 </select>
               </div>
-            </Field>
-
-            <Field label="Nota (opcional)">
-              <Textarea
-                placeholder="Ej: Bono de trabajo, Ahorro de la semana..."
-                value={nota}
-                onChange={(e) => setNota(e.target.value)}
-                className="min-h-[76px] font-medium bg-card/60 border-input/80 rounded-xl"
-              />
             </Field>
           </section>
 
@@ -178,7 +117,7 @@ export function RegistrarAporteSheet({
               Cancelar
             </Button>
             <Button
-              disabled={!monto || Number(monto) <= 0}
+              disabled={!montoValido || !cuentaOrigenId}
               onClick={guardar}
               className="h-12 gap-2 text-xs font-extrabold tracking-wider uppercase rounded-xl shadow-md transition-all"
             >

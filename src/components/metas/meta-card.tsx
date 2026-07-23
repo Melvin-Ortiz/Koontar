@@ -36,14 +36,22 @@ export function MetaCard({
 
   const handleArchivar = async () => {
     if (confirm(`¿Deseas archivar la meta "${meta.nombre}"?`)) {
-      await archivarMetaAction(meta.id);
+      const result = await archivarMetaAction(meta.id);
+      if (!result.ok) {
+        alert(result.error ?? "No se pudo archivar la meta.");
+        return;
+      }
       router.refresh();
     }
   };
 
   const handleEliminar = async () => {
     if (confirm(`¿Estás seguro de eliminar la meta "${meta.nombre}"? Esta acción no se puede deshacer.`)) {
-      await eliminarMetaAction(meta.id);
+      const result = await eliminarMetaAction(meta.id);
+      if (!result.ok) {
+        alert(result.error ?? "No se pudo eliminar la meta.");
+        return;
+      }
       router.refresh();
     }
   };

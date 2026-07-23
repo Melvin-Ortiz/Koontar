@@ -11,7 +11,9 @@ import { MetaCard } from "@/components/metas/meta-card";
 import { MetaResumenCard } from "@/components/metas/meta-resumen-card";
 import { MetaBanner } from "@/components/metas/meta-banner";
 import type { MetaDB } from "@/lib/queries/metas";
-import type { Objetivo } from "@/lib/demo-data";
+import { numeroAPrioridad } from "@/lib/metas-helpers";
+import type { Objetivo, CategoriaMeta } from "@/lib/demo-data";
+import { numericStringToDinero, sumarMontos, ceroMonto, dineroToNumericString } from "@/lib/money";
 
 interface MetasClientProps {
   metasDB: MetaDB[];
@@ -29,22 +31,20 @@ export function MetasClient({ metasDB }: MetasClientProps) {
     const objetivo = Number(m.monto_objetivo ?? "0.00");
     const completada = objetivo > 0 && acumulado >= objetivo;
 
-    let prioridad: "alta" | "media" | "baja" = "media";
-    if (m.prioridad === 1) prioridad = "alta";
-    else if (m.prioridad === 3) prioridad = "baja";
-
     return {
       id: m.id,
       nombre: m.nombre,
-      tipo: (m.tipo as any) ?? "meta_ahorro",
+      tipo: m.tipo as Objetivo["tipo"],
+      paraQue: m.para_que ?? undefined,
       acumulado,
       objetivo,
       moneda: "DOP",
       fechaObjetivo: m.fecha_objetivo ?? undefined,
-      color: m.bolsillo?.color ?? "chart-1",
-      icono: m.bolsillo?.icono ?? "PiggyBank",
+      color: m.color,
+      icono: m.icono,
+      categoria: (m.categoria as CategoriaMeta) ?? undefined,
       completada,
-      prioridad,
+      prioridad: numeroAPrioridad(m.prioridad),
     };
   });
 
@@ -69,9 +69,20 @@ export function MetasClient({ metasDB }: MetasClientProps) {
   }
 
   const activasCount = objetivos.filter((o) => !o.completada).length;
-  const ahorradoTotal = objetivos.reduce((s, o) => s + o.acumulado, 0);
-  const totalObjetivos = objetivos.reduce((s, o) => s + o.objetivo, 0);
-  const progresoPromedio = totalObjetivos > 0 ? Math.round((ahorradoTotal / totalObjetivos) * 100) : 0;
+  // Sumas con Dinero.js (unidades menores enteras) -- solo se vuelve a number
+  // al final, para las props de los componentes de resumen existentes.
+  const ahorradoTotalD = objetivos.length
+    ? sumarMontos(objetivos.map((o) => numericStringToDinero(String(o.acumulado), "DOP")))
+    : ceroMonto("DOP");
+  const totalObjetivosD = objetivos.length
+    ? sumarMontos(objetivos.map((o) => numericStringToDinero(String(o.objetivo), "DOP")))
+    : ceroMonto("DOP");
+  const ahorradoTotal = Number(dineroToNumericString(ahorradoTotalD));
+  const totalObjetivosUnidades = totalObjetivosD.toJSON().amount;
+  const progresoPromedio =
+    totalObjetivosUnidades > 0
+      ? Math.round((ahorradoTotalD.toJSON().amount / totalObjetivosUnidades) * 100)
+      : 0;
 
   return (
     <div className="space-y-4">

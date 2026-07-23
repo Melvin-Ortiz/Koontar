@@ -1,16 +1,15 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
   ChevronLeft,
   ChevronRight,
   Camera,
-  Bell,
-  PieChart,
   Target,
   Flag,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,18 +17,12 @@ import { Input, Field } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/select";
 import { Segmented } from "@/components/ui/segmented";
 import { Badge } from "@/components/ui/badge";
-import { Money } from "@/components/ui/money";
 import { DynamicIcon } from "@/components/ui/icon";
 import { MetaImagen } from "./meta-imagen";
 import { GaleriaImagenes } from "./galeria-imagenes";
 import { cn } from "@/lib/utils";
-import {
-  categoriasMeta,
-  galeriaImagenesBase,
-  type Objetivo,
-  type CategoriaMeta,
-  type PrioridadMeta,
-} from "@/lib/demo-data";
+import { categoriasMeta, type CategoriaMeta, type PrioridadMeta } from "@/lib/demo-data";
+import { crearMetaAction, actualizarMetaAction, type MetaDB } from "@/lib/queries/metas";
 
 const COLORES_DISPONIBLES = [
   "chart-1", "chart-2", "chart-3", "chart-4",
@@ -53,24 +46,21 @@ interface MetaFormData {
   color: string;
   categoria: CategoriaMeta;
   prioridad: PrioridadMeta;
-  recordatorios: boolean;
-  incluirPatrimonio: boolean;
 }
 
-function initialData(meta?: Objetivo): MetaFormData {
+function initialData(meta?: MetaDB): MetaFormData {
   return {
     nombre: meta?.nombre ?? "",
-    descripcion: meta?.descripcion ?? "",
-    objetivo: meta?.objetivo ? String(meta.objetivo) : "",
-    fechaObjetivo: meta?.fechaObjetivo ?? "",
-    aportesMensuales: meta?.aportesMensuales ? String(meta.aportesMensuales) : "",
-    imagen: meta?.imagen ?? "",
+    descripcion: meta?.para_que ?? "",
+    objetivo: meta?.monto_objetivo ?? "",
+    fechaObjetivo: meta?.fecha_objetivo ?? "",
+    aportesMensuales: meta?.aporte_mensual_sugerido ?? "",
+    imagen: meta?.imagen_id ?? "",
     icono: meta?.icono ?? "Target",
     color: meta?.color ?? "chart-1",
-    categoria: meta?.categoria ?? "otro",
-    prioridad: meta?.prioridad ?? "media",
-    recordatorios: meta?.recordatorios ?? false,
-    incluirPatrimonio: meta?.incluirPatrimonio ?? false,
+    categoria: (meta?.categoria as CategoriaMeta) ?? "otro",
+    prioridad:
+      meta?.prioridad === 1 ? "alta" : meta?.prioridad === 3 ? "baja" : "media",
   };
 }
 
@@ -79,13 +69,7 @@ function initialData(meta?: Objetivo): MetaFormData {
  * Normal: una sola página con campos esenciales.
  * Avanzado: multi-step wizard (3 pasos: Información, Detalles, Revisión).
  */
-export function MetaForm({
-  meta,
-  onGuardar,
-}: {
-  meta?: Objetivo;
-  onGuardar?: (data: MetaFormData) => void;
-}) {
+export function MetaForm({ meta }: { meta?: MetaDB }) {
   const router = useRouter();
   const esEdicion = !!meta;
   const [modoForm, setModoForm] = useState<"simple" | "avanzado">("simple");
@@ -94,6 +78,8 @@ export function MetaForm({
   const [galeriaOpen, setGaleriaOpen] = useState(false);
   const [imagenesUsuario, setImagenesUsuario] = useState<string[]>([]);
   const [errores, setErrores] = useState<Record<string, string>>({});
+  const [errorServidor, setErrorServidor] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
   const set = useCallback(
     <K extends keyof MetaFormData>(key: K, val: MetaFormData[K]) =>
@@ -106,14 +92,38 @@ export function MetaForm({
     if (!data.nombre.trim()) e.nombre = "El nombre es requerido";
     if (!data.objetivo || Number(data.objetivo) <= 0)
       e.objetivo = "La meta total debe ser mayor a 0";
+    // La BD exige fecha_objetivo para toda meta que no sea fondo_emergencia
+    // (chk_objetivos_ahorro_fecha) -- este formulario solo crea meta_compra.
+    if (!data.fechaObjetivo) e.fechaObjetivo = "La fecha objetivo es requerida";
     setErrores(e);
     return Object.keys(e).length === 0;
   };
 
   const guardar = () => {
     if (!validar()) return;
-    onGuardar?.(data);
-    router.push("/metas");
+    setErrorServidor(null);
+    const payload = {
+      nombre: data.nombre,
+      descripcion: data.descripcion || undefined,
+      monto_objetivo: data.objetivo,
+      fecha_objetivo: data.fechaObjetivo || undefined,
+      aporte_mensual_sugerido: data.aportesMensuales || undefined,
+      icono: data.icono,
+      color: data.color,
+      categoria: data.categoria,
+      imagen_id: data.imagen || undefined,
+      prioridad: data.prioridad,
+    };
+    startTransition(async () => {
+      const result = esEdicion
+        ? await actualizarMetaAction(meta.id, payload)
+        : await crearMetaAction(payload);
+      if (!result.ok) {
+        setErrorServidor(result.error);
+        return;
+      }
+      router.push(esEdicion ? `/metas/${meta.id}` : "/metas");
+    });
   };
 
   const siguientePaso = () => {
@@ -183,12 +193,16 @@ export function MetaForm({
 
       {/* Fecha objetivo + Aporte mensual */}
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Fecha objetivo">
+        <Field label="Fecha objetivo *">
           <Input
             type="date"
             value={data.fechaObjetivo}
             onChange={(e) => set("fechaObjetivo", e.target.value)}
+            className={errores.fechaObjetivo ? "border-negative" : ""}
           />
+          {errores.fechaObjetivo && (
+            <span className="text-xs text-negative">{errores.fechaObjetivo}</span>
+          )}
         </Field>
         <Field label="Aporte mensual">
           <div className="relative">
@@ -395,66 +409,21 @@ export function MetaForm({
               />
             </div>
           </Field>
-          <Field label="Fecha objetivo">
+          <Field label="Fecha objetivo *">
             <Input
               type="date"
               value={data.fechaObjetivo}
               onChange={(e) => set("fechaObjetivo", e.target.value)}
+              className={errores.fechaObjetivo ? "border-negative" : ""}
             />
+            {errores.fechaObjetivo && (
+              <span className="text-xs text-negative">{errores.fechaObjetivo}</span>
+            )}
           </Field>
         </div>
       </Card>
 
       <Card className="p-4 space-y-4">
-        {/* Toggles */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Bell className="size-4 text-muted-foreground" />
-            <span className="text-sm font-semibold">
-              Recordatorios de aportes
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => set("recordatorios", !data.recordatorios)}
-            className={cn(
-              "relative h-6 w-11 rounded-full transition-colors",
-              data.recordatorios ? "bg-primary" : "bg-muted",
-            )}
-          >
-            <span
-              className={cn(
-                "absolute left-0.5 top-0.5 size-5 rounded-full bg-white shadow-sm transition-transform",
-                data.recordatorios && "translate-x-5",
-              )}
-            />
-          </button>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <PieChart className="size-4 text-muted-foreground" />
-            <span className="text-sm font-semibold">
-              Incluir en análisis de patrimonio
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => set("incluirPatrimonio", !data.incluirPatrimonio)}
-            className={cn(
-              "relative h-6 w-11 rounded-full transition-colors",
-              data.incluirPatrimonio ? "bg-primary" : "bg-muted",
-            )}
-          >
-            <span
-              className={cn(
-                "absolute left-0.5 top-0.5 size-5 rounded-full bg-white shadow-sm transition-transform",
-                data.incluirPatrimonio && "translate-x-5",
-              )}
-            />
-          </button>
-        </div>
-
         {/* Aporte mensual */}
         <Field label="Aporte mensual sugerido">
           <div className="relative">
@@ -522,8 +491,6 @@ export function MetaForm({
             ["Meta total", data.objetivo ? `RD$ ${Number(data.objetivo).toLocaleString("es-DO")}` : "—"],
             ["Fecha objetivo", data.fechaObjetivo || "Sin fecha"],
             ["Aporte mensual", data.aportesMensuales ? `RD$ ${Number(data.aportesMensuales).toLocaleString("es-DO")}` : "—"],
-            ["Recordatorios", data.recordatorios ? "Sí" : "No"],
-            ["Incluir en patrimonio", data.incluirPatrimonio ? "Sí" : "No"],
           ].map(([label, value]) => (
             <div
               key={label}
@@ -641,6 +608,13 @@ export function MetaForm({
         renderPaso3()
       )}
 
+      {/* Error del servidor */}
+      {errorServidor && (
+        <p className="rounded-xl border border-destructive/20 bg-destructive/10 px-4 py-2.5 text-sm font-semibold text-destructive">
+          {errorServidor}
+        </p>
+      )}
+
       {/* Botones de navegación / submit */}
       <div className="pb-4">
         {modoForm === "avanzado" ? (
@@ -650,6 +624,7 @@ export function MetaForm({
                 variant="outline"
                 className="flex-1"
                 onClick={() => setPaso((p) => p - 1)}
+                disabled={isPending}
               >
                 <ChevronLeft className="size-4" />
                 Anterior
@@ -661,15 +636,15 @@ export function MetaForm({
                 <ChevronRight className="size-4" />
               </Button>
             ) : (
-              <Button className="flex-1" onClick={guardar}>
-                <Check className="size-4" />
+              <Button className="flex-1" onClick={guardar} disabled={isPending}>
+                {isPending ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
                 {esEdicion ? "Guardar cambios" : "Crear meta"}
               </Button>
             )}
           </div>
         ) : (
-          <Button className="w-full" onClick={guardar}>
-            <Check className="size-4" />
+          <Button className="w-full" onClick={guardar} disabled={isPending}>
+            {isPending ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
             {esEdicion ? "Guardar cambios" : "Crear meta"}
           </Button>
         )}

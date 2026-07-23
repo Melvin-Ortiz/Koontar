@@ -1,4 +1,4 @@
-import { CalendarDays, Pencil, PieChartIcon } from "lucide-react";
+import { CalendarDays, PieChartIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { IconTile } from "@/components/ui/icon";
 import { Money } from "@/components/ui/money";
@@ -6,6 +6,13 @@ import { cn } from "@/lib/utils";
 import { getPresupuestoActual, getPresupuestoLineas } from "@/lib/queries/presupuesto";
 import { getGastoPorCategoria, getResumenMes } from "@/lib/queries/resumen";
 import { numericStringToDinero, sumarMontos, dineroToNumericString, restarMontos, ceroMonto } from "@/lib/money";
+
+/** % de gasto sobre presupuesto comparando enteros de unidades menores (centavos), no floats. */
+function pctDinero(gastadoStr: string, presupuestadoStr: string): number {
+  const g = numericStringToDinero(gastadoStr, "DOP").toJSON().amount;
+  const p = numericStringToDinero(presupuestadoStr, "DOP").toJSON().amount;
+  return p > 0 ? Math.round((g / p) * 100) : 0;
+}
 
 const MESES_ES = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -21,9 +28,11 @@ export default async function PresupuestoPage() {
   const anio = ahora.getFullYear();
   const mes = ahora.getMonth() + 1;
 
+  // presupuestoDB/resumenMes son el contenido principal: si fallan, propagan
+  // al error boundary de la ruta en vez de mostrarse como "sin presupuesto".
   const [presupuestoDB, resumenMes, gastosCategoriaDB] = await Promise.all([
-    getPresupuestoActual().catch(() => null),
-    getResumenMes(anio, mes).catch(() => null),
+    getPresupuestoActual(),
+    getResumenMes(anio, mes),
     getGastoPorCategoria(anio, mes).catch(() => []),
   ]);
 
@@ -59,9 +68,7 @@ export default async function PresupuestoPage() {
   const totalPresupuestadoStr = dineroToNumericString(totalPresupuestadoD);
   const totalGastadoStr = dineroToNumericString(totalGastadoD);
 
-  const numPres = Number(totalPresupuestadoStr);
-  const numGast = Number(totalGastadoStr);
-  const pctTotal = numPres > 0 ? Math.round((numGast / numPres) * 100) : 0;
+  const pctTotal = pctDinero(totalGastadoStr, totalPresupuestadoStr);
 
   const disponibleD = restarMontos(totalPresupuestadoD, totalGastadoD);
   const disponibleStr = dineroToNumericString(disponibleD);
@@ -123,9 +130,7 @@ export default async function PresupuestoPage() {
         ) : (
           <div className="divide-y divide-border">
             {lineas.map((l) => {
-              const pStr = Number(l.presupuestado);
-              const gStr = Number(l.gastado);
-              const pct = pStr > 0 ? Math.round((gStr / pStr) * 100) : 0;
+              const pct = pctDinero(l.gastado, l.presupuestado);
               const excedido = pct > 100;
               const alerta = pct >= 80 && pct <= 100;
               return (

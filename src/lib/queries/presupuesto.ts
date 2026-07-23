@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { getEspacioId } from "./espacio";
+import { parseMontoInput, dineroToNumericString } from "@/lib/money";
 
 export interface PresupuestoDB {
   id: string;
@@ -40,10 +41,7 @@ export async function getPresupuestoActual(): Promise<PresupuestoDB | null> {
     .order("fecha_inicio", { ascending: false })
     .maybeSingle();
 
-  if (error) {
-    console.error("Error getPresupuestoActual:", error.message);
-    return null;
-  }
+  if (error) throw new Error(`getPresupuestoActual: ${error.message}`);
   return data;
 }
 
@@ -57,10 +55,7 @@ export async function getPresupuestoLineas(presupuestoId: string): Promise<Presu
     )
     .eq("presupuesto_id", presupuestoId);
 
-  if (error) {
-    console.error("Error getPresupuestoLineas:", error.message);
-    return [];
-  }
+  if (error) throw new Error(`getPresupuestoLineas: ${error.message}`);
   return (data ?? []) as unknown as PresupuestoLineaEjecucionDB[];
 }
 
@@ -87,14 +82,26 @@ export async function guardarPresupuestoReglaAction(payload: NuevaLineaPayload) 
     .eq("estado", "activo")
     .maybeSingle();
 
+  let montoFijoNumeric: string | null = null;
+  if (payload.modoAsignacion === "monto_fijo" && payload.montoFijo) {
+    try {
+      montoFijoNumeric = dineroToNumericString(parseMontoInput(payload.montoFijo, "DOP"));
+    } catch {
+      return { error: "Monto fijo inválido." };
+    }
+  }
+  // porcentaje es un número 0-100, no dinero -- Number() aquí es correcto.
+  const porcentajeNumeric =
+    payload.modoAsignacion === "porcentaje" && payload.porcentaje ? Number(payload.porcentaje) : null;
+
   if (existente) {
     // Actualizar
     const { error } = await supabase
       .from("presupuesto_lineas")
       .update({
         modo_asignacion: payload.modoAsignacion,
-        monto_fijo: payload.modoAsignacion === "monto_fijo" ? Number(payload.montoFijo) : null,
-        porcentaje: payload.modoAsignacion === "porcentaje" ? Number(payload.porcentaje) : null,
+        monto_fijo: montoFijoNumeric,
+        porcentaje: porcentajeNumeric,
       })
       .eq("id", existente.id);
 
@@ -105,8 +112,8 @@ export async function guardarPresupuestoReglaAction(payload: NuevaLineaPayload) 
       presupuesto_id: payload.presupuestoId,
       categoria_id: payload.categoriaId,
       modo_asignacion: payload.modoAsignacion,
-      monto_fijo: payload.modoAsignacion === "monto_fijo" ? Number(payload.montoFijo) : null,
-      porcentaje: payload.modoAsignacion === "porcentaje" ? Number(payload.porcentaje) : null,
+      monto_fijo: montoFijoNumeric,
+      porcentaje: porcentajeNumeric,
     });
 
     if (error) return { error: error.message };
