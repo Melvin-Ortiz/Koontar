@@ -32,6 +32,8 @@ export default async function DashboardPage() {
   const ahora = new Date();
   const anio = ahora.getFullYear();
   const mes = ahora.getMonth() + 1;
+  const hora = ahora.getHours();
+  const saludo = hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches";
 
   const espacioId = await getEspacioId();
   let firstActionCompleted = false;
@@ -100,7 +102,7 @@ export default async function DashboardPage() {
       {/* Saludo */}
       <div>
         <h1 className="text-[22px] font-extrabold tracking-tight sm:text-2xl">
-          ¡Buenos días, {nombre}! 👋
+          ¡{saludo}, {nombre}! 👋
         </h1>
         <p className="text-sm text-muted-foreground">
           Aquí tienes un resumen de tu salud financiera.
