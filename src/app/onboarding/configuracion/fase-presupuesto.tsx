@@ -32,7 +32,11 @@ export function FasePresupuesto({ onCompletar, onCancelar }: FasePresupuestoProp
     }
   };
 
+  const sumaPct = necesidades + deseos + ahorro;
+  const sumaValida = metodo !== "custom" || sumaPct === 100;
+
   const handleGuardar = () => {
+    if (!sumaValida) return;
     if (onCompletar) {
       onCompletar({
         metodo,
@@ -101,7 +105,7 @@ export function FasePresupuesto({ onCompletar, onCancelar }: FasePresupuestoProp
       <div className="space-y-4 rounded-xl bg-muted/40 p-4">
         <div className="space-y-1">
           <div className="flex justify-between text-xs font-semibold">
-            <span className="text-blue-500">Necesidades básicas</span>
+            <span className="text-chart-1">Necesidades básicas</span>
             <span>{necesidades}%</span>
           </div>
           <input
@@ -112,13 +116,13 @@ export function FasePresupuesto({ onCompletar, onCancelar }: FasePresupuestoProp
             value={necesidades}
             disabled={metodo !== "custom"}
             onChange={(e) => setNecesidades(Number(e.target.value))}
-            className="w-full accent-blue-500 cursor-pointer disabled:opacity-50"
+            className="w-full accent-chart-1 cursor-pointer disabled:opacity-50"
           />
         </div>
 
         <div className="space-y-1">
           <div className="flex justify-between text-xs font-semibold">
-            <span className="text-purple-500">Deseos y estilo de vida</span>
+            <span className="text-chart-4">Deseos y estilo de vida</span>
             <span>{deseos}%</span>
           </div>
           <input
@@ -129,13 +133,13 @@ export function FasePresupuesto({ onCompletar, onCancelar }: FasePresupuestoProp
             value={deseos}
             disabled={metodo !== "custom"}
             onChange={(e) => setDeseos(Number(e.target.value))}
-            className="w-full accent-purple-500 cursor-pointer disabled:opacity-50"
+            className="w-full accent-chart-4 cursor-pointer disabled:opacity-50"
           />
         </div>
 
         <div className="space-y-1">
           <div className="flex justify-between text-xs font-semibold">
-            <span className="text-emerald-500">Ahorro y metas</span>
+            <span className="text-positive">Ahorro y metas</span>
             <span>{ahorro}%</span>
           </div>
           <input
@@ -146,10 +150,16 @@ export function FasePresupuesto({ onCompletar, onCancelar }: FasePresupuestoProp
             value={ahorro}
             disabled={metodo !== "custom"}
             onChange={(e) => setAhorro(Number(e.target.value))}
-            className="w-full accent-emerald-500 cursor-pointer disabled:opacity-50"
+            className="w-full accent-positive cursor-pointer disabled:opacity-50"
           />
         </div>
       </div>
+
+      {!sumaValida && (
+        <p className="text-xs font-semibold text-negative">
+          La suma debe ser 100% (actualmente {sumaPct}%).
+        </p>
+      )}
 
       <div className="flex items-center justify-end gap-2 pt-2">
         {onCancelar && (
@@ -164,7 +174,8 @@ export function FasePresupuesto({ onCompletar, onCancelar }: FasePresupuestoProp
         <button
           type="button"
           onClick={handleGuardar}
-          className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-extrabold text-primary-foreground shadow-sm hover:bg-primary/90 transition-all"
+          disabled={!sumaValida}
+          className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-extrabold text-primary-foreground shadow-sm hover:bg-primary/90 transition-all disabled:opacity-50 disabled:pointer-events-none"
         >
           <Check className="size-3.5" />
           Aplicar presupuesto

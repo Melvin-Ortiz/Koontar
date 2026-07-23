@@ -28,8 +28,8 @@ export function FaseMetas({ onCompletar, onCancelar }: FaseMetasProps) {
 
   return (
     <div className="space-y-5 rounded-2xl border border-border bg-card p-5 shadow-lg max-w-lg mx-auto">
-      <div className="flex items-center gap-2.5 text-[#2EC486]">
-        <span className="flex size-9 items-center justify-center rounded-xl bg-[#2EC486]/10">
+      <div className="flex items-center gap-2.5 text-positive">
+        <span className="flex size-9 items-center justify-center rounded-xl bg-positive/10">
           <ShieldCheck className="size-5" />
         </span>
         <div>
@@ -46,7 +46,7 @@ export function FaseMetas({ onCompletar, onCancelar }: FaseMetasProps) {
             onClick={() => setTipoMeta("emergencia")}
             className={`rounded-xl p-3 text-left border transition-all ${
               tipoMeta === "emergencia"
-                ? "bg-[#2EC486]/15 border-[#2EC486] text-foreground font-bold"
+                ? "bg-positive/15 border-positive text-foreground font-bold"
                 : "border-border/60 hover:bg-muted text-muted-foreground"
             }`}
           >
@@ -59,7 +59,7 @@ export function FaseMetas({ onCompletar, onCancelar }: FaseMetasProps) {
             onClick={() => setTipoMeta("ahorro")}
             className={`rounded-xl p-3 text-left border transition-all ${
               tipoMeta === "ahorro"
-                ? "bg-[#2EC486]/15 border-[#2EC486] text-foreground font-bold"
+                ? "bg-positive/15 border-positive text-foreground font-bold"
                 : "border-border/60 hover:bg-muted text-muted-foreground"
             }`}
           >
@@ -72,7 +72,7 @@ export function FaseMetas({ onCompletar, onCancelar }: FaseMetasProps) {
             onClick={() => setTipoMeta("inversion")}
             className={`rounded-xl p-3 text-left border transition-all ${
               tipoMeta === "inversion"
-                ? "bg-[#2EC486]/15 border-[#2EC486] text-foreground font-bold"
+                ? "bg-positive/15 border-positive text-foreground font-bold"
                 : "border-border/60 hover:bg-muted text-muted-foreground"
             }`}
           >
@@ -88,7 +88,7 @@ export function FaseMetas({ onCompletar, onCancelar }: FaseMetasProps) {
             value={monto}
             onChange={(e) => setMonto(e.target.value)}
             placeholder="50000"
-            className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground focus:border-[#2EC486] focus:outline-none"
+            className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground focus:border-positive focus:outline-none"
           />
         </div>
       </div>
@@ -106,7 +106,7 @@ export function FaseMetas({ onCompletar, onCancelar }: FaseMetasProps) {
         <button
           type="button"
           onClick={handleGuardar}
-          className="flex items-center gap-1.5 rounded-xl bg-[#2EC486] px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-[#2EC486]/90 transition-all"
+          className="flex items-center gap-1.5 rounded-xl bg-positive px-4 py-2 text-xs font-extrabold text-white shadow-sm hover:bg-positive/90 transition-all"
         >
           <Check className="size-3.5" />
           Crear meta

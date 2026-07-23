@@ -12,7 +12,11 @@ import { numericStringToDinero, dineroToNumericString } from "@/lib/money";
  */
 export async function guardarPasoOnboarding(data: PasoOnboardingData) {
   const supabase = await createClient();
-  const validated = PasoOnboardingSchema.parse(data);
+  const parsed = PasoOnboardingSchema.safeParse(data);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos de onboarding inválidos" };
+  }
+  const validated = parsed.data;
 
   let espacioId = await getEspacioId();
 

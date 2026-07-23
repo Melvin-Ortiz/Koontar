@@ -9,7 +9,7 @@ import { PantallaFrecuencia } from "./pasos/pantalla-frecuencia";
 import { PantallaCuenta } from "./pasos/pantalla-cuenta";
 import { PantallaSaldo } from "./pasos/pantalla-saldo";
 import { PantallaTransicion } from "./pasos/pantalla-transicion";
-import { guardarPasoOnboarding, finalizarOnboardingAction } from "@/lib/queries/onboarding";
+import { guardarPasoOnboarding, finalizarOnboardingAction, getBancosPorPais } from "@/lib/queries/onboarding";
 import type { PaisOption } from "@/components/onboarding/pais-selector";
 import type { BancoItem } from "@/components/onboarding/banco-selector";
 
@@ -31,6 +31,7 @@ interface OnboardingState {
   balanceOmitted: boolean;
   isSaving: boolean;
   bancosCatalog: BancoItem[];
+  error: string | null;
 }
 
 type OnboardingAction =
@@ -39,7 +40,8 @@ type OnboardingAction =
   | { type: "SET_FIELD"; field: keyof OnboardingState; value: any }
   | { type: "SET_SAVING"; value: boolean }
   | { type: "SET_PAIS"; pais: PaisOption }
-  | { type: "SET_BANCOS"; bancos: BancoItem[] };
+  | { type: "SET_BANCOS"; bancos: BancoItem[] }
+  | { type: "SET_ERROR"; error: string | null };
 
 const DEFAULT_BANCOS_DO = [
   { id: "bpd", nombre: "Banco Popular Dominicano", nombreCorto: "Popular", tipo: "banco" },
@@ -67,6 +69,7 @@ const BASE_INITIAL_STATE: OnboardingState = {
   balanceOmitted: false,
   isSaving: false,
   bancosCatalog: DEFAULT_BANCOS_DO,
+  error: null,
 };
 
 /**
@@ -108,6 +111,8 @@ function onboardingReducer(state: OnboardingState, action: OnboardingAction): On
       };
     case "SET_BANCOS":
       return { ...state, bancosCatalog: action.bancos };
+    case "SET_ERROR":
+      return { ...state, error: action.error };
     default:
       return state;
   }
@@ -138,6 +143,7 @@ export function OnboardingWizard({ initialData }: OnboardingWizardProps = {}) {
   // Paso 2: Nombre
   const handlePaso2Siguiente = async (nombre: string) => {
     dispatch({ type: "SET_FIELD", field: "nombre", value: nombre });
+    dispatch({ type: "SET_ERROR", error: null });
     dispatch({ type: "SET_SAVING", value: true });
 
     const res = await guardarPasoOnboarding({
@@ -149,12 +155,15 @@ export function OnboardingWizard({ initialData }: OnboardingWizardProps = {}) {
     if (res.ok) {
       if (res.espacioId) dispatch({ type: "SET_FIELD", field: "espacioId", value: res.espacioId });
       dispatch({ type: "NEXT_SCREEN" });
+    } else {
+      dispatch({ type: "SET_ERROR", error: res.error ?? "No se pudo guardar. Intenta de nuevo." });
     }
   };
 
   // Paso 3: País
   const handlePaso3Siguiente = async (pais: PaisOption) => {
     dispatch({ type: "SET_PAIS", pais });
+    dispatch({ type: "SET_ERROR", error: null });
     dispatch({ type: "SET_SAVING", value: true });
 
     const res = await guardarPasoOnboarding({
@@ -167,15 +176,30 @@ export function OnboardingWizard({ initialData }: OnboardingWizardProps = {}) {
       currencySymbol: pais.currencySymbol,
     });
 
+    if (res.ok) {
+      // Cargar el catálogo de bancos real del país elegido -- antes se
+      // quedaba siempre con DEFAULT_BANCOS_DO sin importar el país.
+      const bancos = await getBancosPorPais(pais.code);
+      if (bancos.length > 0) {
+        dispatch({
+          type: "SET_BANCOS",
+          bancos: bancos.map((b) => ({ id: b.id, nombre: b.nombre, nombreCorto: b.nombre_corto, tipo: b.tipo })),
+        });
+      }
+    }
+
     dispatch({ type: "SET_SAVING", value: false });
     if (res.ok) {
       dispatch({ type: "NEXT_SCREEN" });
+    } else {
+      dispatch({ type: "SET_ERROR", error: res.error ?? "No se pudo guardar. Intenta de nuevo." });
     }
   };
 
   // Paso 4: Frecuencia
   const handlePaso4Siguiente = async (incomeFrequency: string) => {
     dispatch({ type: "SET_FIELD", field: "incomeFrequency", value: incomeFrequency });
+    dispatch({ type: "SET_ERROR", error: null });
     dispatch({ type: "SET_SAVING", value: true });
 
     const res = await guardarPasoOnboarding({
@@ -186,6 +210,8 @@ export function OnboardingWizard({ initialData }: OnboardingWizardProps = {}) {
     dispatch({ type: "SET_SAVING", value: false });
     if (res.ok) {
       dispatch({ type: "NEXT_SCREEN" });
+    } else {
+      dispatch({ type: "SET_ERROR", error: res.error ?? "No se pudo guardar. Intenta de nuevo." });
     }
   };
 
@@ -194,6 +220,7 @@ export function OnboardingWizard({ initialData }: OnboardingWizardProps = {}) {
     dispatch({ type: "SET_FIELD", field: "accountType", value: datos.accountType });
     dispatch({ type: "SET_FIELD", field: "accountName", value: datos.accountName });
     dispatch({ type: "SET_FIELD", field: "bankId", value: datos.bankId });
+    dispatch({ type: "SET_ERROR", error: null });
     dispatch({ type: "SET_SAVING", value: true });
 
     const res = await guardarPasoOnboarding({
@@ -206,6 +233,8 @@ export function OnboardingWizard({ initialData }: OnboardingWizardProps = {}) {
     dispatch({ type: "SET_SAVING", value: false });
     if (res.ok) {
       dispatch({ type: "NEXT_SCREEN" });
+    } else {
+      dispatch({ type: "SET_ERROR", error: res.error ?? "No se pudo guardar. Intenta de nuevo." });
     }
   };
 
@@ -213,13 +242,20 @@ export function OnboardingWizard({ initialData }: OnboardingWizardProps = {}) {
   const handlePaso6Siguiente = async (montoString: string, omitido: boolean) => {
     dispatch({ type: "SET_FIELD", field: "balanceInitial", value: montoString });
     dispatch({ type: "SET_FIELD", field: "balanceOmitted", value: omitido });
+    dispatch({ type: "SET_ERROR", error: null });
     dispatch({ type: "SET_SAVING", value: true });
 
-    await guardarPasoOnboarding({
+    const resPaso = await guardarPasoOnboarding({
       paso: "saldo",
       balanceString: montoString,
       omitido,
     });
+
+    if (!resPaso.ok) {
+      dispatch({ type: "SET_SAVING", value: false });
+      dispatch({ type: "SET_ERROR", error: resPaso.error ?? "No se pudo guardar. Intenta de nuevo." });
+      return;
+    }
 
     // Finalizar onboarding mediante RPC atómica
     const resFinal = await finalizarOnboardingAction({
@@ -239,6 +275,8 @@ export function OnboardingWizard({ initialData }: OnboardingWizardProps = {}) {
 
     if (resFinal.ok) {
       dispatch({ type: "NEXT_SCREEN" });
+    } else {
+      dispatch({ type: "SET_ERROR", error: resFinal.error ?? "No se pudo finalizar el onboarding. Intenta de nuevo." });
     }
   };
 
@@ -248,7 +286,13 @@ export function OnboardingWizard({ initialData }: OnboardingWizardProps = {}) {
   };
 
   return (
-    <div className="w-full">
+    <div className="w-full px-6">
+      {state.error && (
+        <div className="mb-4 rounded-lg border border-negative/30 bg-negative-subtle px-4 py-3 text-sm text-negative">
+          {state.error}
+        </div>
+      )}
+
       {state.currentScreen === 1 && (
         <PantallaBienvenida onSiguiente={handlePaso1Siguiente} />
       )}
