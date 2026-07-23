@@ -5,6 +5,7 @@ import { getEspacioId } from "./espacio";
 import { PasoOnboardingSchema } from "@/lib/schemas/onboarding";
 import type { PasoOnboardingData } from "@/lib/schemas/onboarding";
 import { numericStringToDinero, dineroToNumericString } from "@/lib/money";
+import { sembrarCategoriasIniciales } from "@/app/(app)/configuracion/actions";
 
 /**
  * Guarda el paso actual del onboarding de forma incremental.
@@ -165,13 +166,19 @@ export async function finalizarOnboardingAction(payload: {
     last_updated: new Date().toISOString(),
   }).eq("espacio_id", espacioId);
 
-  // Sembrar subcategorías globales al espacio — idempotente, no bloquea el onboarding si falla
+  // Sembrar categorías padre + subcategorías del espacio — idempotente, no
+  // bloquea el onboarding si falla. sembrar_subcategorias_espacio hace JOIN
+  // contra las categorías padre del espacio por nombre: si nunca se llama
+  // sembrarCategoriasIniciales() primero, ese JOIN no encuentra nada y la
+  // función no inserta ninguna subcategoría (0 filas, sin error) -- así
+  // quedaban en 0 categorías todos los espacios reales hasta este fix.
   // Ref: 20260722000000_subcategorias_default.sql y PENDIENTES.md §Deuda Técnica #1
   try {
+    await sembrarCategoriasIniciales();
     await supabase.rpc("sembrar_subcategorias_espacio", { p_espacio_id: espacioId });
   } catch {
-    /* Fallo silencioso: el usuario tiene las categorías padre igual; las subcategorías se pueden
-       sembrar después desde Configuración/Categorías cuando la función esté disponible en prod */
+    /* Fallo silencioso: las categorías se pueden sembrar después desde
+       Configuración/Categorías si esto falla por cualquier motivo. */
   }
 
   return { ok: true, data };
