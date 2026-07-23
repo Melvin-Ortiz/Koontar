@@ -133,14 +133,32 @@ export async function sembrarCategoriasIniciales(): Promise<SeedResult> {
 }
 
 /**
- * Elimina permanentemente la cuenta del usuario y TODOS sus datos asociados.
- * Implementa el derecho de Cancelación (ARCO) conforme a la Ley 172-13 RD.
+ * Elimina la cuenta del usuario e invalida el acceso a TODOS sus datos
+ * asociados. Implementa el derecho de Cancelación (ARCO) conforme a la
+ * Ley 172-13 RD.
  *
- * Secuencia de borrado:
- *   1. Verificar usuario autenticado
- *   2. Eliminar espacio (ON DELETE CASCADE borra movimientos, categorías, cuentas, etc.)
- *   3. Eliminar usuario de Supabase Auth via Admin API (service_role)
- *   4. Redirigir al login con confirmación visual
+ * Ninguna tabla de negocio (`cuentas`, `movimientos`, `deudas`, etc.) tiene
+ * `ON DELETE CASCADE` hacia `espacios` -- son FK simples (verificado contra
+ * todas las migraciones 0002-0016 + 20260715173842). Un DELETE físico de
+ * `espacios` viola esas FK en cuanto el usuario tenga un solo registro real.
+ * Además, `espacios` nunca tuvo columna `owner_id` (la relación usuario→
+ * espacio vive en `espacio_miembros.usuario_id`), así que la búsqueda previa
+ * nunca encontraba el espacio y el DELETE jamás se ejecutaba: la cuenta de
+ * Auth se borraba pero todos los datos del usuario quedaban activos y
+ * huérfanos en la base para siempre.
+ *
+ * Secuencia real (regla del proyecto: soft delete universal, nunca DELETE):
+ *   1. Verificar usuario autenticado.
+ *   2. Anular `espacios` (mientras el usuario todavía es miembro activo, para
+ *      que la policy de RLS lo permita).
+ *   3. Anular la membresía en `espacio_miembros` -- esto por sí solo revoca,
+ *      vía `fn_espacios_usuario_actual()`, el acceso RLS a absolutamente todo
+ *      lo demás del espacio (cuentas, movimientos, metas, deudas, categorías,
+ *      etc.), sin tener que tocar cada tabla una por una.
+ *   4. Eliminar el usuario de Supabase Auth vía Admin API (esto sí es una
+ *      eliminación física real y correcta: es la identidad/credenciales, no
+ *      un registro financiero).
+ *   5. Redirigir al login con confirmación visual.
  *
  * IMPORTANTE: Requiere SUPABASE_SERVICE_ROLE_KEY en variables de entorno.
  * Esta key NUNCA va al cliente — solo se usa en Server Actions/Route Handlers.
@@ -154,28 +172,46 @@ export async function eliminarCuentaAction(): Promise<{ error: string } | never>
   }
 
   const userId = authData.user.id;
+  const ahora = new Date().toISOString();
+  const motivo = "Cuenta eliminada por el usuario -- derecho de cancelación (Ley 172-13)";
 
   try {
-    // 1. Obtener el espacio del usuario
-    const { data: espacioData } = await supabase
-      .from("espacios")
-      .select("id")
-      .eq("owner_id", userId)
+    // 1. Ubicar la membresía activa del usuario (espacios no tiene owner_id).
+    const { data: miembro, error: eMiembroSelect } = await supabase
+      .from("espacio_miembros")
+      .select("id, espacio_id")
+      .eq("usuario_id", userId)
+      .eq("estado", "activo")
       .maybeSingle();
 
-    // 2. Eliminar espacio (CASCADE borra todo lo asociado por FK)
-    if (espacioData?.id) {
+    if (eMiembroSelect) {
+      return { error: `Error al verificar tu espacio: ${eMiembroSelect.message}` };
+    }
+
+    if (miembro?.espacio_id) {
+      // 2. Anular el espacio primero: la policy de update depende de que el
+      // usuario siga siendo miembro activo en este momento.
       const { error: eEspacio } = await supabase
         .from("espacios")
-        .delete()
-        .eq("id", espacioData.id);
+        .update({ estado: "anulado", fecha_estado: ahora, motivo_estado: motivo })
+        .eq("id", miembro.espacio_id);
 
       if (eEspacio) {
         return { error: `Error al eliminar datos: ${eEspacio.message}` };
       }
+
+      // 3. Anular la membresía al final -- corta el acceso RLS a todo lo demás.
+      const { error: eMiembroUpdate } = await supabase
+        .from("espacio_miembros")
+        .update({ estado: "anulado", fecha_estado: ahora, motivo_estado: motivo })
+        .eq("id", miembro.id);
+
+      if (eMiembroUpdate) {
+        return { error: `Error al eliminar datos: ${eMiembroUpdate.message}` };
+      }
     }
 
-    // 3. Eliminar usuario de Auth con Admin API (requiere service_role key)
+    // 4. Eliminar usuario de Auth con Admin API (requiere service_role key)
     const adminClient = createAdminClient();
     const { error: eAdmin } = await adminClient.auth.admin.deleteUser(userId);
 
@@ -187,6 +223,6 @@ export async function eliminarCuentaAction(): Promise<{ error: string } | never>
     return { error: msg };
   }
 
-  // 4. Redirigir al login con parámetro de confirmación
+  // 5. Redirigir al login con parámetro de confirmación
   redirect("/login?eliminada=1");
 }

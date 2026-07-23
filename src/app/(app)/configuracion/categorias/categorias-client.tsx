@@ -150,7 +150,7 @@ export function CategoriasClient({
             Asignación de Etiquetas por Categoría
           </p>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Cada subcategoría o categoría principal de tu espacio puede mapearse a una etiqueta predefinida (Fijo, Semanal, Ocasional, Ocio, Movilidad) o personalizada. Las transacciones heredarán automáticamente esta etiqueta para análisis contable.
+            Cada subcategoría o categoría principal de tu espacio puede mapearse a una etiqueta predefinida (Fijo, Semanal, Ocasional, Ocio, Movilidad). Las transacciones heredarán automáticamente esta etiqueta para análisis contable.
           </p>
         </div>
       </Card>
