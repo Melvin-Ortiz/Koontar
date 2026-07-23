@@ -6,6 +6,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
 import { formatMoney, formatPorcentaje } from "@/lib/format";
+import { numericStringToDinero, sumarMontos, ceroMonto, dineroToNumericString } from "@/lib/money";
 import type { GastoCategoria as GastoCategoriaType } from "@/lib/queries/resumen";
 
 export interface GastoCategoriaProps {
@@ -24,11 +25,16 @@ const PALETA_COLORES = [
 export function GastoCategoria({ categorias = [] }: GastoCategoriaProps) {
   const dataConMonto = categorias.map((c, i) => ({
     categoria: c.nombre,
+    montoStr: c.total,
     monto: Number(c.total),
     color: c.color ?? PALETA_COLORES[i % PALETA_COLORES.length],
   })).filter((c) => c.monto > 0);
 
-  const total = dataConMonto.reduce((s, c) => s + c.monto, 0);
+  // Dinero.js para el total (nunca reduce() en float sobre montos).
+  const totalD = dataConMonto.length
+    ? sumarMontos(dataConMonto.map((c) => numericStringToDinero(c.montoStr, "DOP")))
+    : ceroMonto("DOP");
+  const total = Number(dineroToNumericString(totalD));
   const data = dataConMonto.map((c) => ({
     ...c,
     pct: total > 0 ? (c.monto / total) * 100 : 0,

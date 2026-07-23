@@ -37,7 +37,7 @@ export function BannerMeta() {
   }
 
   return (
-    <Card className="relative overflow-hidden p-4 border-[#2EC486]/30 bg-[#2EC486]/10 space-y-3">
+    <Card className="relative overflow-hidden p-4 border-positive/30 bg-positive-subtle space-y-3">
       <button
         type="button"
         onClick={handleDismiss}
@@ -49,7 +49,7 @@ export function BannerMeta() {
 
       {/* Elemento 1: Qué recomienda */}
       <div className="flex items-center gap-2.5">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#2EC486] text-white">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-positive text-white">
           <ShieldCheck className="size-4" />
         </span>
         <div>
@@ -72,7 +72,7 @@ export function BannerMeta() {
           <button
             type="button"
             onClick={() => setMostrarConfigurador(true)}
-            className="flex items-center gap-1 rounded-lg bg-[#2EC486] px-3 py-1.5 text-xs font-extrabold text-white shadow-xs hover:bg-[#2EC486]/90 transition-colors"
+            className="flex items-center gap-1 rounded-lg bg-positive px-3 py-1.5 text-xs font-extrabold text-white shadow-xs hover:bg-positive/90 transition-colors"
           >
             Comenzar
             <ArrowRight className="size-3.5" />

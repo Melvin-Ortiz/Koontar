@@ -13,6 +13,7 @@ import { getResumenMes, getGastoPorCategoria } from "@/lib/queries/resumen";
 import { getCuentas } from "@/lib/queries/cuentas";
 import { getDeudas } from "@/lib/queries/deudas";
 import { getPresupuestoActual, getPresupuestoLineas } from "@/lib/queries/presupuesto";
+import { getMetas } from "@/lib/queries/metas";
 import { SanWidget } from "@/components/dashboard/san-widget";
 import { getPromedioAcumulado } from "@/lib/queries/kpi";
 import { getEspacioId } from "@/lib/queries/espacio";
@@ -53,7 +54,7 @@ export default async function DashboardPage() {
     ? null
     : await obtenerMisionAsignada().catch(() => null);
 
-  const [resumen, categoriasGasto, cuentas, deudasDB, presupuestoDB, promediosDB] = await Promise.all([
+  const [resumen, categoriasGasto, cuentas, deudasDB, presupuestoDB, promediosDB, metasDB] = await Promise.all([
     getResumenMes(anio, mes).catch(() => null),
     getGastoPorCategoria(anio, mes).catch(() => []),
     getCuentas().catch(() => []),
@@ -65,6 +66,7 @@ export default async function DashboardPage() {
       promedioGastosMensual: "0.00",
       serie: [],
     })),
+    getMetas().catch(() => []),
   ]);
 
   const lineasPresupuesto = presupuestoDB ? await getPresupuestoLineas(presupuestoDB.id).catch(() => []) : [];
@@ -81,6 +83,20 @@ export default async function DashboardPage() {
 
   const gastadoPresupuestoD = lineasPresupuesto.length
     ? sumarMontos(lineasPresupuesto.map((l) => numericStringToDinero(l.monto_real, "DOP")))
+    : null;
+
+  const presupuestadoTotalNum = presupuestadoTotalD ? Number(dineroToNumericString(presupuestadoTotalD)) : 0;
+  const pctPresupuesto =
+    presupuestadoTotalD && presupuestadoTotalNum > 0
+      ? Math.round((Number(dineroToNumericString(gastadoPresupuestoD!)) / presupuestadoTotalNum) * 100)
+      : null;
+
+  const aportesMensualesMetas = metasDB
+    .map((m) => m.aporte_mensual_sugerido)
+    .filter((v): v is string => !!v)
+    .map((v) => numericStringToDinero(v, "DOP"));
+  const metaAhorroMensual = aportesMensualesMetas.length
+    ? Number(dineroToNumericString(sumarMontos(aportesMensualesMetas)))
     : null;
 
   const saludCalculada = calcularScoreSalud({
@@ -120,9 +136,14 @@ export default async function DashboardPage() {
 
       {/* Banners contextuales post-dashboard — máx 2 simultáneos (§4.3) */}
       {!presupuestoDB && <BannerPresupuesto />}
-      <BannerMeta />
+      {metasDB.length === 0 && <BannerMeta />}
 
-      <StatCards disponibleTotal={disponibleTotalStr} />
+      <StatCards
+        disponibleTotal={disponibleTotalStr}
+        pctPresupuesto={pctPresupuesto}
+        ahorroMes={resumen?.flujo ?? "0.00"}
+        metaAhorroMensual={metaAhorroMensual}
+      />
       <ResumenMes resumen={resumen} />
 
       <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-5">
@@ -136,7 +157,7 @@ export default async function DashboardPage() {
 
       <SanWidget />
       <QuickActions />
-      <BannerMotivacional />
+      <BannerMotivacional ahorroMes={resumen?.flujo ?? "0.00"} />
     </div>
   );
 }

@@ -1,16 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ArrowUp, Info } from "lucide-react";
+import { ArrowRight, ArrowUp, ArrowDown, Info } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from "recharts";
-import { saludFinanciera as demoSalud } from "@/lib/demo-data";
 import { useCountUp } from "@/lib/use-count-up";
 import type { ScoreSalud } from "@/lib/kpi";
 
 const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 
 export interface ScoreCardProps {
-  salud?: ScoreSalud;
+  salud: ScoreSalud;
   seriePuntos?: { mes: string; valor: number }[];
 }
 
@@ -19,10 +18,10 @@ export interface ScoreCardProps {
  * dinámicamente según datos reales.
  */
 export function ScoreCard({ salud, seriePuntos }: ScoreCardProps) {
-  const score = salud?.score ?? demoSalud.score;
-  const etiqueta = salud?.etiqueta ?? demoSalud.etiqueta;
-  const mensaje = salud?.mensaje ?? demoSalud.mensaje;
-  const deltaVsMesAnterior = salud?.deltaVsMesAnterior ?? demoSalud.deltaVsMesAnterior;
+  const score = salud.score;
+  const etiqueta = salud.etiqueta;
+  const mensaje = salud.mensaje;
+  const deltaVsMesAnterior = salud.deltaVsMesAnterior;
 
   // Gráfico honesto: mostrar puntos reales de los meses transcurridos
   const ahora = new Date();
@@ -52,10 +51,16 @@ export function ScoreCard({ salud, seriePuntos }: ScoreCardProps) {
             Salud financiera
             <Info className="size-3.5 text-navy-muted" />
           </p>
-          <span className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-white/10 px-2 py-1 text-[11px] font-bold text-positive sm:text-xs">
-            <ArrowUp className="size-3.5" />
-            {deltaVsMesAnterior} pts
-          </span>
+          {deltaVsMesAnterior !== 0 && (
+            <span
+              className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-white/10 px-2 py-1 text-[11px] font-bold sm:text-xs ${
+                deltaVsMesAnterior > 0 ? "text-positive" : "text-negative"
+              }`}
+            >
+              {deltaVsMesAnterior > 0 ? <ArrowUp className="size-3.5" /> : <ArrowDown className="size-3.5" />}
+              {Math.abs(deltaVsMesAnterior)} pts
+            </span>
+          )}
         </div>
 
         <div className="mt-3.5 flex items-stretch gap-3 sm:mt-4 sm:gap-5">

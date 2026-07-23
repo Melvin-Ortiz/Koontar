@@ -2,13 +2,24 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PlantIllustration } from "./plant-illustration";
 
+export interface BannerMotivacionalProps {
+  /** Ahorro real del mes (ingresos − gastos). Determina el tono del mensaje. */
+  ahorroMes: string | number;
+}
+
 /**
  * Banner navy de refuerzo positivo. En móvil apila en filas cortas (ícono +
  * título, luego descripción breve, luego botón de ancho completo) para no
  * comprimir tres elementos en una sola fila y forzar el texto a partirse en
  * muchas líneas; desde sm vuelve al layout horizontal compacto.
  */
-export function BannerMotivacional() {
+export function BannerMotivacional({ ahorroMes }: BannerMotivacionalProps) {
+  const vaBien = Number(ahorroMes) > 0;
+  const titulo = vaBien ? "¡Vas bien!" : "Sigamos ajustando";
+  const mensaje = vaBien
+    ? "Este mes tus ingresos superan tus gastos."
+    : "Este mes tus gastos superaron tus ingresos. Revisa tus metas de ahorro.";
+
   return (
     <section className="navy-surface rounded-2xl p-4 shadow-md sm:p-5">
       <div className="flex items-center gap-3 sm:gap-4">
@@ -16,9 +27,9 @@ export function BannerMotivacional() {
           <PlantIllustration className="size-8 sm:size-9" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold">¡Vas excelente!</p>
+          <p className="text-sm font-bold">{titulo}</p>
           <p className="mt-0.5 text-[13px] leading-snug text-navy-muted">
-            3 meses seguidos ahorrando sin parar.
+            {mensaje}
           </p>
         </div>
         <Link
