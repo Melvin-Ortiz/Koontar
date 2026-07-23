@@ -6,7 +6,20 @@ import {
   ceroMonto,
   dineroToNumericString,
 } from "@/lib/money";
-import type { CodigoMoneda } from "@/lib/format";
+import { nombrePeriodo, type CodigoMoneda } from "@/lib/format";
+
+function iconoPorTipoCuenta(tipo: string): string {
+  switch (tipo) {
+    case "efectivo":
+      return "Banknote";
+    case "billetera_digital":
+      return "Smartphone";
+    case "bolsillo_virtual":
+      return "Shield";
+    default:
+      return "Landmark";
+  }
+}
 
 /**
  * Agregados del período. La aritmética de dinero se hace con Dinero.js sobre
@@ -139,17 +152,31 @@ export interface PatrimonioReal {
 export async function getPatrimonioReal(moneda: CodigoMoneda = "DOP"): Promise<PatrimonioReal> {
   const supabase = await createClient();
 
-  const [cuentasRes, deudasRes, cierresRes] = await Promise.all([
-    supabase.from("cuentas").select("id, nombre, tipo, saldo_actual::text, es_activo").eq("activo", true),
-    supabase.from("deudas").select("id, nombre, saldo_actual::text").eq("estado", "activa"),
-    supabase.from("auditoria_cierres").select("anio, mes, patrimonio_neto::text").order("anio", { ascending: true }).order("mes", { ascending: true }),
+  const [cuentasRes, deudasRes, inversionesRes, bienesRes, snapshotsRes] = await Promise.all([
+    supabase.from("cuentas").select("id, nombre, tipo, saldo_actual::text").eq("estado", "activo"),
+    supabase.from("deudas").select("id, nombre, saldo_actual::text").eq("estado", "activo"),
+    supabase.from("v_inversion_posiciones").select("activo_inversion_id, nombre, valor_mercado::text").gt("cantidad_actual", 0),
+    supabase.from("bienes_uso").select("id, nombre, valor_estimado::text").eq("estado", "activo"),
+    supabase.from("patrimonio_snapshots").select("fecha_corte, patrimonio_neto::text").eq("estado", "activo").order("fecha_corte", { ascending: true }),
   ]);
 
-  const cuentas = (cuentasRes.data ?? []) as { id: string; nombre: string; tipo: string; saldo_actual: string; es_activo: boolean }[];
-  const deudas = (deudasRes.data ?? []) as { id: string; nombre: string; saldo_actual: string }[];
-  const cierres = (cierresRes.data ?? []) as { anio: number; mes: number; patrimonio_neto: string }[];
+  if (cuentasRes.error) throw new Error(`getPatrimonioReal (cuentas): ${cuentasRes.error.message}`);
+  if (deudasRes.error) throw new Error(`getPatrimonioReal (deudas): ${deudasRes.error.message}`);
+  if (inversionesRes.error) throw new Error(`getPatrimonioReal (inversiones): ${inversionesRes.error.message}`);
+  if (bienesRes.error) throw new Error(`getPatrimonioReal (bienes_uso): ${bienesRes.error.message}`);
+  if (snapshotsRes.error) throw new Error(`getPatrimonioReal (snapshots): ${snapshotsRes.error.message}`);
 
-  const activosArr = cuentas.filter((c) => c.es_activo !== false).map((c) => numericStringToDinero(c.saldo_actual || "0", moneda));
+  const cuentas = (cuentasRes.data ?? []) as { id: string; nombre: string; tipo: string; saldo_actual: string }[];
+  const deudas = (deudasRes.data ?? []) as { id: string; nombre: string; saldo_actual: string }[];
+  const inversiones = (inversionesRes.data ?? []) as { activo_inversion_id: string; nombre: string; valor_mercado: string | null }[];
+  const bienes = (bienesRes.data ?? []) as { id: string; nombre: string; valor_estimado: string }[];
+  const snapshots = (snapshotsRes.data ?? []) as { fecha_corte: string; patrimonio_neto: string }[];
+
+  const activosArr = [
+    ...cuentas.map((c) => numericStringToDinero(c.saldo_actual || "0", moneda)),
+    ...inversiones.map((i) => numericStringToDinero(i.valor_mercado || "0", moneda)),
+    ...bienes.map((b) => numericStringToDinero(b.valor_estimado || "0", moneda)),
+  ];
   const pasivosArr = deudas.map((d) => numericStringToDinero(d.saldo_actual || "0", moneda));
 
   const totalActivosD = activosArr.length ? sumarMontos(activosArr) : ceroMonto(moneda);
@@ -160,7 +187,21 @@ export async function getPatrimonioReal(moneda: CodigoMoneda = "DOP"): Promise<P
     ...cuentas.map((c) => ({
       nombre: c.nombre,
       monto: c.saldo_actual,
-      icono: c.tipo === "bank" ? "Landmark" : c.tipo === "cash" ? "Banknote" : "Wallet",
+      icono: iconoPorTipoCuenta(c.tipo),
+      color: "positive",
+      tipo: "activo" as const,
+    })),
+    ...inversiones.map((i) => ({
+      nombre: i.nombre,
+      monto: i.valor_mercado ?? "0.00",
+      icono: "TrendingUp",
+      color: "positive",
+      tipo: "activo" as const,
+    })),
+    ...bienes.map((b) => ({
+      nombre: b.nombre,
+      monto: b.valor_estimado,
+      icono: "Home",
       color: "positive",
       tipo: "activo" as const,
     })),
@@ -173,11 +214,11 @@ export async function getPatrimonioReal(moneda: CodigoMoneda = "DOP"): Promise<P
     })),
   ];
 
-  const tieneHistorico = cierres.length > 0;
+  const tieneHistorico = snapshots.length > 0;
   const mesActualNombre = new Date().toLocaleString("es", { month: "short" });
 
   const serieHistorica = tieneHistorico
-    ? cierres.map((c) => ({ mes: `${c.mes}/${c.anio}`, neto: Number(c.patrimonio_neto) }))
+    ? snapshots.map((s) => ({ mes: nombrePeriodo(s.fecha_corte), neto: Number(s.patrimonio_neto) }))
     : [{ mes: mesActualNombre, neto: Number(dineroToNumericString(patrimonioNetoD)) }];
 
   return {
