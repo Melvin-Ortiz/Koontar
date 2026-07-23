@@ -92,9 +92,23 @@ const MESES = [
   "jul", "ago", "sep", "oct", "nov", "dic",
 ];
 
+/**
+ * "YYYY-MM-DD" (columnas `date` de Postgres, sin hora) se interpreta como
+ * medianoche UTC si se pasa directo a `new Date()`; en timezones negativos
+ * (RD es UTC-4) eso corre la fecha un día hacia atrás. Aquí se parsea en
+ * el día local para que fecha_objetivo/fecha de cuotas no se corran.
+ */
+function parseFechaLocal(fecha: Date | string): Date {
+  if (typeof fecha !== "string") return fecha;
+  const soloFecha = /^\d{4}-\d{2}-\d{2}$/.test(fecha);
+  if (!soloFecha) return new Date(fecha);
+  const [y, m, d] = fecha.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
 /** "12 jul" o "12 jul 2026" según includeYear. */
 export function formatFecha(fecha: Date | string, includeYear = false): string {
-  const d = typeof fecha === "string" ? new Date(fecha) : fecha;
+  const d = parseFechaLocal(fecha);
   if (Number.isNaN(d.getTime())) return "—";
   const base = `${d.getDate()} ${MESES[d.getMonth()]}`;
   return includeYear ? `${base} ${d.getFullYear()}` : base;
@@ -102,7 +116,7 @@ export function formatFecha(fecha: Date | string, includeYear = false): string {
 
 /** "hoy", "ayer", o la fecha corta. */
 export function formatFechaRelativa(fecha: Date | string): string {
-  const d = typeof fecha === "string" ? new Date(fecha) : fecha;
+  const d = parseFechaLocal(fecha);
   if (Number.isNaN(d.getTime())) return "—";
   const hoy = new Date();
   const dSolo = new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -121,6 +135,8 @@ const NOMBRE_MES = [
 
 /** "julio 2026" — encabezado de periodo. */
 export function nombrePeriodo(fecha: Date | string): string {
-  const d = typeof fecha === "string" ? new Date(fecha) : fecha;
+  const d = parseFechaLocal(fecha);
   return `${NOMBRE_MES[d.getMonth()]} ${d.getFullYear()}`;
 }
+
+export { parseFechaLocal };

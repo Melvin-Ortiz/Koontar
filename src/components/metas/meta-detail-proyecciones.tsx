@@ -552,7 +552,7 @@ export function MetaDetailProyecciones({ meta }: { meta: Objetivo }) {
                 ? `¡Excelente desempeño! Tu tendencia actual de ahorro te permitirá cumplir la meta ${diffMeses} meses antes de lo planificado. Si sigues así, no requieres cuotas extraordinarias.`
                 : ritmoEstado === "bien"
                   ? `Vas bien alineado. Sigues las directrices de tu plan y vas a terminar justo a tiempo. Un aporte extra de aguinaldo o bono aceleraría considerablemente la fecha.`
-                  : `Tu ritmo mensual está retrasado en un ${100 - consistencia}%. Para evitar demoras, te sugerimos ajustar tu presupuesto simulando un aumento de al menos RD$ ${(planAhorro - ritmoReal).toLocaleString("es-DO")} en el simulador.`}
+                  : `Tu ritmo mensual está retrasado en un ${Math.round(((planAhorro - ritmoReal) / planAhorro) * 100)}% respecto al plan. Para evitar demoras, te sugerimos ajustar tu presupuesto simulando un aumento de al menos RD$ ${(planAhorro - ritmoReal).toLocaleString("es-DO")} en el simulador.`}
             </p>
           </div>
         </div>

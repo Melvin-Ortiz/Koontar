@@ -3,7 +3,7 @@
 import { CalendarDays, Clock, CircleDollarSign, TrendingUp, ArrowUpRight, ArrowDownLeft } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
-import { formatFecha } from "@/lib/format";
+import { formatFecha, parseFechaLocal } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Objetivo } from "@/lib/demo-data";
 
@@ -100,7 +100,7 @@ export function MetaDetailResumen({
   let mesesRestantes = 0;
   if (meta.fechaObjetivo) {
     const hoy = new Date();
-    const fecha = new Date(meta.fechaObjetivo);
+    const fecha = parseFechaLocal(meta.fechaObjetivo);
     const diffMs = fecha.getTime() - hoy.getTime();
     mesesRestantes = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24 * 30)));
     const años = Math.floor(mesesRestantes / 12);
@@ -370,45 +370,47 @@ export function MetaDetailResumen({
       {/* Secciones adicionales para modo avanzado en lugar de la motivacional */}
       {esAvanzado && (
         <>
-          {/* Cuentas Vinculadas */}
+          {/* Bolsillo vinculado */}
           <Card className="p-4">
-            <h3 className="mb-3 text-sm font-bold">Cuentas vinculadas</h3>
+            <h3 className="mb-3 text-sm font-bold">Bolsillo de ahorro</h3>
             <div className="flex items-center justify-between rounded-xl border border-border/80 p-3 bg-muted/10">
               <div className="flex items-center gap-3">
                 <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <CircleDollarSign className="size-5" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold">Cuenta de Ahorros Popular</p>
-                  <p className="text-[10px] text-muted-foreground">****1234 • Débito automático</p>
+                  <p className="text-xs font-bold">{meta.bolsilloNombre ?? "Sin bolsillo asignado"}</p>
+                  <p className="text-[10px] text-muted-foreground">Donde se acumula el ahorro de esta meta</p>
                 </div>
               </div>
               <div className="text-right">
                 <Money monto={meta.acumulado} decimales={false} className="text-sm font-extrabold" />
-                <p className="text-[9px] text-muted-foreground font-medium">Asignado</p>
+                <p className="text-[9px] text-muted-foreground font-medium">Acumulado</p>
               </div>
             </div>
           </Card>
 
-          {/* Ahorro Programado */}
-          <Card className="p-4">
-            <h3 className="mb-3 text-sm font-bold">Ahorro programado</h3>
-            <div className="flex items-center justify-between rounded-xl border border-border/80 p-3 bg-muted/10">
-              <div className="flex items-center gap-3">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-orange-500/10 text-orange-500">
-                  <CalendarDays className="size-5" />
+          {/* Aporte mensual sugerido (no es un débito automático: no existe esa función en la app) */}
+          {meta.aportesMensuales ? (
+            <Card className="p-4">
+              <h3 className="mb-3 text-sm font-bold">Aporte mensual sugerido</h3>
+              <div className="flex items-center justify-between rounded-xl border border-border/80 p-3 bg-muted/10">
+                <div className="flex items-center gap-3">
+                  <div className="flex size-10 items-center justify-center rounded-xl bg-orange-500/10 text-orange-500">
+                    <CalendarDays className="size-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold">Meta de ahorro mensual</p>
+                    <p className="text-[10px] text-muted-foreground">Registra el aporte manualmente cuando lo hagas</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-xs font-bold">Próximo débito programado</p>
-                  <p className="text-[10px] text-muted-foreground">30 Jul 2026 • Mensual</p>
+                <div className="text-right">
+                  <Money monto={meta.aportesMensuales} decimales={false} className="text-sm font-extrabold text-orange-500" />
+                  <p className="text-[9px] text-orange-500/80 font-bold">Sugerido</p>
                 </div>
               </div>
-              <div className="text-right">
-                <Money monto={meta.aportesMensuales ?? 0} decimales={false} className="text-sm font-extrabold text-orange-500" />
-                <p className="text-[9px] text-orange-500/80 font-bold">Pendiente</p>
-              </div>
-            </div>
-          </Card>
+            </Card>
+          ) : null}
         </>
       )}
     </div>

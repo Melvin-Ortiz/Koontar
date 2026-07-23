@@ -58,6 +58,7 @@ export default async function MetaDetailPage({ params }: { params: Promise<{ id:
     aportesMensuales: meta.aporte_mensual_sugerido ? Number(meta.aporte_mensual_sugerido) : undefined,
     aportes,
     serieProgreso,
+    bolsilloNombre: meta.bolsillo?.nombre,
   };
 
   return <MetaDetailClient meta={objetivoUI} cuentas={cuentas} />;

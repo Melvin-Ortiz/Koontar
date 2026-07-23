@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, Plus, CircleDollarSign, ArrowUpRight, ArrowDownLeft, ShieldCheck, ChevronDown, ChevronUp } from "lucide-react";
+import { CalendarDays, Plus, CircleDollarSign, ArrowUpRight, ArrowDownLeft, ChevronDown, ChevronUp } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
 import { formatFecha } from "@/lib/format";
@@ -64,13 +64,9 @@ function AporteFila({ aporte, esAvanzado }: { aporte: Aporte; esAvanzado: boolea
 
       {esAvanzado && isOpen && (
         <div className="grid grid-cols-2 gap-y-3 text-xs border-t border-border/40 mt-3 pt-3 pl-12 animate-in fade-in slide-in-from-top-1 duration-200">
-          <div>
-            <span className="text-[10px] text-muted-foreground block font-medium">Cuenta vinculada</span>
-            <span className="font-semibold text-foreground">{aporte.cuenta || "Cuenta de Ahorros"}</span>
-          </div>
-          <div>
-            <span className="text-[10px] text-muted-foreground block font-medium">Método de pago</span>
-            <span className="font-semibold text-foreground">{aporte.metodoPago || "Manual / Depósito"}</span>
+          <div className="col-span-2">
+            <span className="text-[10px] text-muted-foreground block font-medium">Cuenta de origen</span>
+            <span className="font-semibold text-foreground">{aporte.cuenta ?? "Cuenta eliminada"}</span>
           </div>
           {aporte.nota && (
             <div className="col-span-2">
@@ -78,12 +74,6 @@ function AporteFila({ aporte, esAvanzado }: { aporte: Aporte; esAvanzado: boolea
               <p className="font-medium text-foreground leading-relaxed mt-0.5">{aporte.nota}</p>
             </div>
           )}
-          <div className="col-span-2">
-            <span className="text-[10px] text-muted-foreground block font-medium">Estado</span>
-            <span className="inline-flex items-center gap-1 font-bold text-positive mt-1">
-              <ShieldCheck className="size-3.5" /> Conciliado
-            </span>
-          </div>
         </div>
       )}
     </div>

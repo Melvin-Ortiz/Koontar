@@ -26,15 +26,6 @@ export const espacio = {
   inicial: "M",
 };
 
-// ── Score de salud financiera (5.11) ─────────────────────────────────────
-export const saludFinanciera = {
-  score: 82,
-  etiqueta: "Excelente",
-  mensaje: "Vas por buen camino",
-  deltaVsMesAnterior: 12,
-  serie: [58, 64, 61, 68, 73, 70, 74, 78, 76, 79, 81, 82],
-};
-
 // ── Cuentas ──────────────────────────────────────────────────────────────
 export interface Cuenta {
   id: string;
@@ -304,9 +295,6 @@ export const presupuesto = {
   ] as LineaPresupuesto[],
 };
 
-export const disponibleGastar = { monto: 8450, de: 15000, pctPresupuesto: 56 };
-export const ahorroDelMes = { monto: 12300, pctMeta: 68, faltan: 5700 };
-
 // ── Metas ────────────────────────────────────────────────────────────────
 export interface Aporte {
   id: string;
@@ -343,6 +331,8 @@ export interface Objetivo {
   recordatorios?: boolean;
   aportes?: Aporte[];
   serieProgreso?: { mes: string; monto: number }[];
+  /** Nombre del bolsillo virtual real donde se acumula el ahorro (solo datos reales, no demo). */
+  bolsilloNombre?: string;
 }
 
 /** Catálogo de categorías de metas con ícono y color */
