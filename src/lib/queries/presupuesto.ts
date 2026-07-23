@@ -67,10 +67,14 @@ interface NuevaLineaPayload {
   modoAsignacion: "monto_fijo" | "porcentaje";
   montoFijo?: string;
   porcentaje?: string;
+  /** Trazabilidad: nombre de la plantilla porcentual si la línea vino de "aplicar presupuesto". */
+  origen?: string;
 }
 
 /** Crea o actualiza una línea de presupuesto por categoría (upsert semántico). */
-export async function guardarPresupuestoReglaAction(payload: NuevaLineaPayload) {
+export async function guardarPresupuestoReglaAction(
+  payload: NuevaLineaPayload,
+): Promise<{ ok: true } | { error: string }> {
   const supabase = await createClient();
 
   // Buscar si ya existe una línea para esta categoría en el presupuesto
@@ -102,6 +106,7 @@ export async function guardarPresupuestoReglaAction(payload: NuevaLineaPayload) 
         modo_asignacion: payload.modoAsignacion,
         monto_fijo: montoFijoNumeric,
         porcentaje: porcentajeNumeric,
+        origen: payload.origen ?? null,
       })
       .eq("id", existente.id);
 
@@ -114,6 +119,7 @@ export async function guardarPresupuestoReglaAction(payload: NuevaLineaPayload) 
       modo_asignacion: payload.modoAsignacion,
       monto_fijo: montoFijoNumeric,
       porcentaje: porcentajeNumeric,
+      origen: payload.origen ?? null,
     });
 
     if (error) return { error: error.message };
@@ -124,7 +130,9 @@ export async function guardarPresupuestoReglaAction(payload: NuevaLineaPayload) 
 }
 
 /** Crea un presupuesto mensual para el espacio si no existe uno activo. */
-export async function crearPresupuestoMensual() {
+export async function crearPresupuestoMensual(
+  plantillaPorcentualId?: string,
+): Promise<{ id: string } | { error: string }> {
   const supabase = await createClient();
   const espacioId = await getEspacioId();
   if (!espacioId) return { error: "Sin espacio activo" };
@@ -148,6 +156,7 @@ export async function crearPresupuestoMensual() {
       periodo: "mensual",
       fecha_inicio: fechaInicio,
       fecha_fin: fechaFin,
+      plantilla_porcentual_id: plantillaPorcentualId ?? null,
     })
     .select("id")
     .single();

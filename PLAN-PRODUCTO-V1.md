@@ -59,8 +59,41 @@ layout compartido (shell, sidebar, topbar, bottom-nav, registrar-sheet).
 | E3 | Commits por fase lógica y push a `main` (deploy automático Vercel) |
 | E4 | Verificar deploy de producción responde 200 y sin errores runtime en Vercel |
 
+## Fase F — Aplicar presupuesto (plantillas porcentuales)
+
+Implementado el motor de reparto real para "Aplicar presupuesto" (50/30/20,
+70/20/10, 80/20, personalizada) que la auditoría de Fase C había dejado
+documentado sin resolver: `src/lib/presupuesto-plantillas.ts` (motor puro,
+testeado) + `src/lib/queries/presupuesto-plantillas.ts` (queries/acciones) +
+previsualización editable en `fase-presupuesto.tsx`.
+
+| # | Tarea | Estado |
+|---|-------|--------|
+| F1 | Motor de reparto (Necesidad/Deseo proporcional a historial + fondeo de metas por prioridad) con tests | Hecho |
+| F2 | Migración `20260723183820_presupuesto_lineas_origen.sql` (columna `origen` en `presupuesto_lineas`) | **Escrita, sin aplicar a producción** — requiere `npx supabase db push` (esta sesión no tuvo permiso de Supabase MCP/CLI para correrlo) |
+| F3 | UI de previsualización editable + wiring real en `banner-presupuesto.tsx` | Hecho |
+| F4 | Prueba manual end-to-end contra un espacio de prueba | **Pendiente** — bloqueada por F2; no se puede verificar en producción sin la migración aplicada |
+
+**Cross-referencias para trabajo futuro (dejadas explícitas a pedido del usuario):**
+- El **CRUD de categorías/subcategorías** (pendiente, ver hallazgo de Fase C:
+  "no existe UI para crear/editar/archivar categorías") va a interactuar
+  directo con el mapeo categoría→macro-categoría (`categorias.macro_categoria`)
+  que este motor de reparto asume ya poblado. Quien construya ese CRUD debe
+  leer `src/lib/presupuesto-plantillas.ts` y esta sección antes de tocar ese
+  campo — cambiar el mapeo sin avisar rompe silenciosamente el reparto de
+  "aplicar presupuesto".
+- El **excedente sin asignar** (dinero de un macro-grupo sin categorías
+  mapeadas, o de Ahorro/Deuda sin metas activas que lo absorban) es una señal
+  de alta calidad para un futuro **tip contextual de educación financiera**
+  (documento maestro §5.18, Fase 3): el usuario que ve excedente repetidamente
+  es, casi siempre, alguien a quien le falta mapear categorías o crear una
+  meta. No implementado ahora (Fase 3, fuera de alcance de este turno) — el
+  dato ya está disponible en `BorradorPresupuesto.excedenteSinAsignar` para
+  cuando se construya.
+
 ## Fuera de alcance (documentado, no se hace ahora)
 
 - SMTP Gmail (bloqueado por App Password — ver A4).
 - Apps nativas, precios en tiempo real, microservicios (regla del documento maestro §7.5).
 - Rediseño total de marca o layout: se pule lo existente, no se reinventa.
+- Tips contextuales de educación financiera (§5.18) — ver Fase F, Fase 3 del documento maestro.

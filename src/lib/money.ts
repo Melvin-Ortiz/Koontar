@@ -17,6 +17,7 @@ import {
   toDecimal,
   add,
   subtract,
+  allocate,
   type Dinero,
   DOP,
   USD,
@@ -122,6 +123,21 @@ export function ceroMonto(codigo: CodigoMoneda): Dinero<number> {
 /** a − b. Ambos deben ser de la misma moneda (Dinero.js lo exige). */
 export function restarMontos(a: Dinero<number>, b: Dinero<number>): Dinero<number> {
   return subtract(a, b);
+}
+
+/**
+ * Reparte un monto proporcionalmente a `ratios` sin perder centavos: la suma
+ * de los montos devueltos siempre es exactamente igual al monto original
+ * (Dinero.js `allocate` resuelve el remanente de redondeo repartiéndolo, un
+ * centavo a la vez, empezando por el ratio más alto -- por eso alcanza para
+ * "si sobra un centavo, va a la categoría de mayor promedio histórico": basta
+ * ordenar los ratios de mayor a menor antes de llamar esta función).
+ *
+ * Todos los ratios deben ser >= 0 y al menos uno > 0 (si el monto a repartir
+ * es 0 o todos los ratios son 0 no tiene sentido llamarla -- validar antes).
+ */
+export function repartirMonto(monto: Dinero<number>, ratios: number[]): Dinero<number>[] {
+  return allocate(monto, ratios);
 }
 
 /**

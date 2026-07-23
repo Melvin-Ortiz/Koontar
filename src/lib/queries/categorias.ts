@@ -5,7 +5,12 @@ export interface CategoriaDB {
   id: string;
   nombre: string;
   tipo: string; // tipo_categoria: 'ingreso' | 'gasto'
-  macro_categoria: string | null; // 'necesidad' | 'deseo' | 'ahorro_deuda' | null
+  // 'necesidad' | 'deseo' | 'ahorro_deuda' | null -- el motor de "aplicar
+  // presupuesto" (src/lib/presupuesto-plantillas.ts, PLAN-PRODUCTO-V1.md
+  // Fase F) reparte por este campo. Si el futuro CRUD de categorías permite
+  // cambiarlo, lee esa sección antes de tocarlo: reasignar el macro-grupo de
+  // una categoría con líneas de presupuesto ya aplicadas no las recalcula sola.
+  macro_categoria: string | null;
   categoria_padre_id: string | null; // subcategoría = fila con padre
   icono: string | null;
   color: string | null;

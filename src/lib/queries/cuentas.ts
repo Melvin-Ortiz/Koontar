@@ -32,3 +32,22 @@ export async function getCuentas(): Promise<CuentaDB[]> {
   if (error) throw new Error(`getCuentas: ${error.message}`);
   return (data ?? []) as unknown as CuentaDB[];
 }
+
+/**
+ * La primera cuenta principal (no bolsillo) del espacio -- usada como cuenta
+ * de origen por defecto cuando una acción necesita fondear algo (crear el
+ * bolsillo de una meta, aplicar un presupuesto) sin que el usuario elija
+ * explícitamente una cuenta en ese paso.
+ */
+export async function getCuentaPrincipalId(): Promise<string | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("cuentas")
+    .select("id")
+    .eq("estado", "activo")
+    .is("cuenta_padre_id", null)
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  return data?.id ?? null;
+}
