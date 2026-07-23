@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, Landmark, Banknote, Wallet, CreditCard, Layers } from "lucide-react";
+import { ArrowRight, Landmark, Banknote, Wallet } from "lucide-react";
 import { Stepper } from "@/components/onboarding/stepper";
 import { BancoSelector, type BancoItem } from "@/components/onboarding/banco-selector";
 
@@ -16,12 +16,16 @@ interface PantallaCuentaProps {
   isSaving?: boolean;
 }
 
+// Los `id` deben coincidir exactamente con el enum `tipo_cuenta` de Postgres
+// (bancaria|efectivo|billetera_digital|bolsillo_virtual|inversion) -- estos
+// tres son los mismos valores que ya usa correctamente
+// src/app/(app)/cuentas/crear-cuenta-dialog.tsx. bolsillo_virtual e inversion
+// no aplican a la primera cuenta del onboarding (requieren cuenta padre /
+// no son la cuenta principal).
 const TIPOS_CUENTA = [
-  { id: "bank", label: "Cuenta bancaria", icon: Landmark, defaultName: "Cuenta Principal" },
-  { id: "cash", label: "Efectivo", icon: Banknote, defaultName: "Efectivo en mano" },
-  { id: "digital_wallet", label: "Billetera digital (m-wallet)", icon: Wallet, defaultName: "Billetera Digital" },
-  { id: "prepaid_card", label: "Tarjeta prepago", icon: CreditCard, defaultName: "Tarjeta Prepago" },
-  { id: "other", label: "Otra", icon: Layers, defaultName: "Mi Cuenta" },
+  { id: "bancaria", label: "Cuenta bancaria", icon: Landmark, defaultName: "Cuenta Principal" },
+  { id: "efectivo", label: "Efectivo", icon: Banknote, defaultName: "Efectivo en mano" },
+  { id: "billetera_digital", label: "Billetera digital (m-wallet)", icon: Wallet, defaultName: "Billetera Digital" },
 ];
 
 /**
@@ -31,7 +35,7 @@ const TIPOS_CUENTA = [
 export function PantallaCuenta({
   countryCode,
   bancos,
-  initialType = "bank",
+  initialType = "bancaria",
   initialName = "",
   initialBankId = null,
   onSiguiente,
@@ -48,7 +52,7 @@ export function PantallaCuenta({
     setAccountType(tipoId);
     const def = TIPOS_CUENTA.find((t) => t.id === tipoId)?.defaultName || "Cuenta";
     setAccountName(def);
-    if (tipoId !== "bank") {
+    if (tipoId !== "bancaria") {
       setBankId(null);
     }
   };
@@ -58,7 +62,7 @@ export function PantallaCuenta({
     onSiguiente({
       accountType,
       accountName: accountName.trim() || "Cuenta Principal",
-      bankId: accountType === "bank" ? bankId : null,
+      bankId: accountType === "bancaria" ? bankId : null,
     });
   };
 
@@ -106,7 +110,7 @@ export function PantallaCuenta({
         </div>
 
         {/* Si elige Banco → Selector de Banco filtrado por país */}
-        {accountType === "bank" && (
+        {accountType === "bancaria" && (
           <BancoSelector
             countryCode={countryCode}
             bancos={bancos}

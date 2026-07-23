@@ -24,7 +24,7 @@ export const PasoOnboardingSchema = z.discriminatedUnion("paso", [
   }),
   z.object({
     paso: z.literal("cuenta"),
-    accountType: z.enum(["bank", "cash", "digital_wallet", "prepaid_card", "other"]),
+    accountType: z.enum(["bancaria", "efectivo", "billetera_digital"]),
     accountName: z.string().min(1).max(60),
     // "" y undefined también significan "sin banco" -- solo un UUID real pasa como string.
     bankId: z.preprocess((v) => (v ? v : null), z.string().uuid().nullable()),

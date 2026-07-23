@@ -71,6 +71,36 @@ export async function updateSession(request: NextRequest) {
       redirectUrl.pathname = "/dashboard";
       return NextResponse.redirect(redirectUrl);
     }
+
+    // Red de seguridad: un usuario autenticado con onboarding sin terminar
+    // no debe poder entrar a ninguna ruta protegida (dashboard, transacciones,
+    // etc.) por ningún camino -- antes solo /onboarding/page.tsx revisaba
+    // onboarding_completed, así que entrar por cualquier otra URL (bookmark,
+    // login tras cerrar sesión a medio configurar) dejaba a un espacio vacío
+    // sin cuentas ni categorías propias mostrado como si fuera un dashboard
+    // normal, sin ruta de regreso al wizard.
+    if (user && !esRutaPublica && pathname !== "/onboarding") {
+      const { data: miembro } = await supabase
+        .from("espacio_miembros")
+        .select("espacio_id")
+        .eq("usuario_id", user.id)
+        .eq("estado", "activo")
+        .maybeSingle();
+
+      if (miembro?.espacio_id) {
+        const { data: espacio } = await supabase
+          .from("espacios")
+          .select("onboarding_completed")
+          .eq("id", miembro.espacio_id)
+          .maybeSingle();
+
+        if (espacio?.onboarding_completed === false) {
+          const redirectUrl = request.nextUrl.clone();
+          redirectUrl.pathname = "/onboarding";
+          return NextResponse.redirect(redirectUrl);
+        }
+      }
+    }
   } catch (err) {
     console.error("[Middleware Error]:", err);
   }

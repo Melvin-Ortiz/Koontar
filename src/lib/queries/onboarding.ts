@@ -91,12 +91,15 @@ export async function guardarPasoOnboarding(data: PasoOnboardingData) {
   const completed = new Set(progress?.completed_screens || []);
   completed.add(validated.paso);
 
-  await supabase.from("onboarding_progress").upsert({
-    espacio_id: espacioId,
-    current_screen: validated.paso,
-    completed_screens: Array.from(completed),
-    last_updated: new Date().toISOString(),
-  });
+  await supabase.from("onboarding_progress").upsert(
+    {
+      espacio_id: espacioId,
+      current_screen: validated.paso,
+      completed_screens: Array.from(completed),
+      last_updated: new Date().toISOString(),
+    },
+    { onConflict: "espacio_id" }
+  );
 
   return { ok: true, espacioId };
 }

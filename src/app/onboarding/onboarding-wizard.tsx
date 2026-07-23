@@ -62,7 +62,7 @@ const BASE_INITIAL_STATE: OnboardingState = {
   currencyCode: "DOP",
   currencySymbol: "RD$",
   incomeFrequency: "biweekly",
-  accountType: "bank",
+  accountType: "bancaria",
   accountName: "Cuenta Principal",
   bankId: null,
   balanceInitial: "0",
