@@ -1,15 +1,21 @@
 "use client";
 
 import { useTransition, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ChevronLeft,
+  ChevronDown,
   FolderTree,
   Tag,
   Check,
   RefreshCw,
   Sparkles,
   Layers,
+  Pencil,
+  Archive,
+  ArchiveRestore,
+  X,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,6 +24,8 @@ import { cn } from "@/lib/utils";
 import type { CategoriaDB } from "@/lib/queries/categorias";
 import { actualizarEtiquetaCategoria } from "@/lib/queries/etiquetas";
 import { sembrarCategoriasIniciales } from "@/app/(app)/configuracion/actions";
+import { NuevaCategoriaDialog } from "./nueva-categoria-dialog";
+import { renombrarCategoriaAction, archivarCategoriaAction, reactivarCategoriaAction } from "./actions";
 
 const ETIQUETAS_ESTANDAR = [
   "Fijo",
@@ -37,6 +45,7 @@ export function CategoriasClient({
   categoriasDB,
   etiquetasMapInicial,
 }: CategoriasClientProps) {
+  const router = useRouter();
   const [etiquetasMap, setEtiquetasMap] = useState<Record<string, string>>(
     etiquetasMapInicial
   );
@@ -46,14 +55,20 @@ export function CategoriasClient({
     texto: string;
     tipo: "ok" | "error";
   } | null>(null);
+  const [renombrando, setRenombrando] = useState<{ id: string; valor: string } | null>(null);
+  const [procesandoId, setProcesandoId] = useState<string | null>(null);
+  const [mostrarArchivadas, setMostrarArchivadas] = useState(false);
 
   const [isPending, startTransition] = useTransition();
 
+  const activas = categoriasDB.filter((c) => c.estado !== "archivado");
+  const archivadas = categoriasDB.filter((c) => c.estado === "archivado");
+
   // Organizar jerarquía: Padres (sin categoria_padre_id) y sus Hijas (subcategorías)
-  const padres = categoriasDB.filter((c) => !c.categoria_padre_id);
+  const padres = activas.filter((c) => !c.categoria_padre_id);
   const hijasPorPadre = new Map<string, CategoriaDB[]>();
 
-  categoriasDB.forEach((c) => {
+  activas.forEach((c) => {
     if (c.categoria_padre_id) {
       if (!hijasPorPadre.has(c.categoria_padre_id)) {
         hijasPorPadre.set(c.categoria_padre_id, []);
@@ -105,19 +120,105 @@ export function CategoriasClient({
     });
   };
 
+  async function handleGuardarRenombrar() {
+    if (!renombrando) return;
+    if (!renombrando.valor.trim()) {
+      setRenombrando(null);
+      return;
+    }
+    setProcesandoId(renombrando.id);
+    const res = await renombrarCategoriaAction({ id: renombrando.id, nombre: renombrando.valor });
+    setProcesandoId(null);
+    setRenombrando(null);
+    if (!res.ok) {
+      alert(res.error);
+      return;
+    }
+    router.refresh();
+  }
+
+  async function handleArchivar(id: string, nombre: string) {
+    if (!confirm(`¿Archivar "${nombre}"? Los movimientos que ya la usan siguen siendo legibles; solo deja de ofrecerse para movimientos nuevos.`)) {
+      return;
+    }
+    setProcesandoId(id);
+    const res = await archivarCategoriaAction(id);
+    setProcesandoId(null);
+    if (!res.ok) {
+      alert(res.error);
+      return;
+    }
+    router.refresh();
+  }
+
+  async function handleReactivar(id: string) {
+    setProcesandoId(id);
+    const res = await reactivarCategoriaAction(id);
+    setProcesandoId(null);
+    if (!res.ok) {
+      alert(res.error);
+      return;
+    }
+    router.refresh();
+  }
+
+  function NombreEditable({ cat, tamano = "sm" }: { cat: CategoriaDB; tamano?: "sm" | "xs" }) {
+    if (renombrando?.id === cat.id) {
+      return (
+        <div className="flex items-center gap-1">
+          <input
+            autoFocus
+            value={renombrando.valor}
+            onChange={(e) => setRenombrando({ id: cat.id, valor: e.target.value })}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") handleGuardarRenombrar();
+              if (e.key === "Escape") setRenombrando(null);
+            }}
+            className={cn(
+              "rounded-md border border-primary/50 bg-card px-1.5 py-0.5 font-semibold text-foreground focus:outline-none",
+              tamano === "sm" ? "text-sm" : "text-xs",
+            )}
+          />
+          <button
+            type="button"
+            onClick={handleGuardarRenombrar}
+            disabled={procesandoId === cat.id}
+            aria-label="Guardar nombre"
+            className="text-positive hover:opacity-70"
+          >
+            <Check className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setRenombrando(null)}
+            aria-label="Cancelar"
+            className="text-muted-foreground hover:opacity-70"
+          >
+            <X className="size-3.5" />
+          </button>
+        </div>
+      );
+    }
+    return (
+      <span className={cn("truncate font-bold", tamano === "sm" ? "text-sm" : "text-xs font-semibold")}>
+        {cat.nombre}
+      </span>
+    );
+  }
+
   return (
     <div className="space-y-5">
       {/* Cabecera */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/configuracion"
-            className="flex size-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             aria-label="Volver a Configuración"
           >
             <ChevronLeft className="size-5" />
           </Link>
-          <div>
+          <div className="min-w-0">
             <h1 className="text-[22px] font-extrabold tracking-tight sm:text-2xl">
               Categorías y Etiquetas
             </h1>
@@ -127,17 +228,20 @@ export function CategoriasClient({
           </div>
         </div>
 
-        {categoriasDB.length === 0 && (
-          <Button
-            size="sm"
-            onClick={handleSembrar}
-            disabled={isPending}
-            className="gap-1.5 text-xs shadow-sm"
-          >
-            <Sparkles className="size-3.5" />
-            {isPending ? "Sembrando..." : "Sembrar catálogo inicial"}
-          </Button>
-        )}
+        <div className="flex shrink-0 items-center gap-2">
+          {categoriasDB.length === 0 && (
+            <Button
+              size="sm"
+              onClick={handleSembrar}
+              disabled={isPending}
+              className="gap-1.5 text-xs shadow-sm"
+            >
+              <Sparkles className="size-3.5" />
+              {isPending ? "Sembrando..." : "Sembrar catálogo inicial"}
+            </Button>
+          )}
+          {categoriasDB.length > 0 && <NuevaCategoriaDialog />}
+        </div>
       </div>
 
       {/* Banner explicativo */}
@@ -184,16 +288,16 @@ export function CategoriasClient({
                 <div className="flex flex-wrap items-center justify-between gap-3 bg-muted/30 px-4 py-3 border-b border-border/60">
                   <div className="flex items-center gap-3 min-w-0">
                     <IconTile name={padre.icono ?? undefined} color={padre.color ?? undefined} />
-                    <div>
-                      <p className="text-sm font-bold truncate">{padre.nombre}</p>
+                    <div className="min-w-0">
+                      <NombreEditable cat={padre} tamano="sm" />
                       <p className="text-[11px] font-medium text-muted-foreground capitalize">
                         {padre.tipo} · {padre.macro_categoria ?? "General"}
                       </p>
                     </div>
                   </div>
 
-                  {/* Selector de etiqueta para el padre */}
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {/* Selector de etiqueta para el padre */}
                     <select
                       value={etiquetaPadre || "Sin etiqueta"}
                       onChange={(e) =>
@@ -211,6 +315,28 @@ export function CategoriasClient({
                         </option>
                       ))}
                     </select>
+
+                    <NuevaCategoriaDialog padre={{ id: padre.id, nombre: padre.nombre }} variante="icono" />
+
+                    <button
+                      type="button"
+                      onClick={() => setRenombrando({ id: padre.id, valor: padre.nombre })}
+                      aria-label={`Renombrar ${padre.nombre}`}
+                      disabled={procesandoId === padre.id}
+                      className="flex size-7 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      <Pencil className="size-3.5" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleArchivar(padre.id, padre.nombre)}
+                      aria-label={`Archivar ${padre.nombre}`}
+                      disabled={procesandoId === padre.id}
+                      className="flex size-7 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <Archive className="size-3.5" />
+                    </button>
 
                     {guardandoId === padre.id && (
                       <RefreshCw className="size-3.5 animate-spin text-muted-foreground" />
@@ -241,12 +367,10 @@ export function CategoriasClient({
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <Layers className="size-3.5 text-muted-foreground shrink-0" />
-                            <span className="text-xs font-semibold text-foreground truncate">
-                              {hija.nombre}
-                            </span>
+                            <NombreEditable cat={hija} tamano="xs" />
                           </div>
 
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <select
                               value={etiquetaHija || "Sin etiqueta"}
                               onChange={(e) =>
@@ -264,6 +388,26 @@ export function CategoriasClient({
                                 </option>
                               ))}
                             </select>
+
+                            <button
+                              type="button"
+                              onClick={() => setRenombrando({ id: hija.id, valor: hija.nombre })}
+                              aria-label={`Renombrar ${hija.nombre}`}
+                              disabled={procesandoId === hija.id}
+                              className="flex size-6 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                            >
+                              <Pencil className="size-3" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleArchivar(hija.id, hija.nombre)}
+                              aria-label={`Archivar ${hija.nombre}`}
+                              disabled={procesandoId === hija.id}
+                              className="flex size-6 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                            >
+                              <Archive className="size-3" />
+                            </button>
 
                             {guardandoId === hija.id && (
                               <RefreshCw className="size-3 animate-spin text-muted-foreground" />
@@ -287,6 +431,43 @@ export function CategoriasClient({
               </Card>
             );
           })}
+        </div>
+      )}
+
+      {/* Archivadas -- nada se pierde en silencio, siempre reversible */}
+      {archivadas.length > 0 && (
+        <div className="space-y-2">
+          <button
+            type="button"
+            onClick={() => setMostrarArchivadas((v) => !v)}
+            className="flex items-center gap-1.5 px-1 text-xs font-bold text-muted-foreground hover:text-foreground"
+          >
+            <ChevronDown className={cn("size-3.5 transition-transform", mostrarArchivadas && "rotate-180")} />
+            Archivadas ({archivadas.length})
+          </button>
+          {mostrarArchivadas && (
+            <Card className="divide-y divide-border/40 p-0">
+              {archivadas.map((c) => (
+                <div key={c.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {c.categoria_padre_id && <Layers className="size-3.5 text-muted-foreground shrink-0" />}
+                    <span className="truncate text-xs font-semibold text-muted-foreground line-through">
+                      {c.nombre}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleReactivar(c.id)}
+                    disabled={procesandoId === c.id}
+                    className="flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-bold text-foreground transition-colors hover:bg-muted"
+                  >
+                    <ArchiveRestore className="size-3.5" />
+                    Reactivar
+                  </button>
+                </div>
+              ))}
+            </Card>
+          )}
         </div>
       )}
     </div>

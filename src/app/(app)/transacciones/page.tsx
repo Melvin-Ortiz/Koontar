@@ -24,7 +24,10 @@ export default async function TransaccionesPage() {
       getMovimientos(LIMITE_MOVIMIENTOS_RECIENTES),
       getCuentas(),
       getResumenMes(anio, mes),
-      getCategorias().catch(() => []),
+      // incluirArchivadas: un movimiento histórico puede apuntar a una
+      // categoría ya archivada -- debe seguir siendo legible, no mostrar
+      // "Sin categoría" solo porque se archivó después.
+      getCategorias({ incluirArchivadas: true }).catch(() => []),
       getEtiquetasEspacio().catch(() => ({})),
       getPeriodosCerrados().catch(() => []),
       // Libro de movimientos (Modo Avanzado, 5.8.5): enriquecimiento visual, no

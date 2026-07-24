@@ -4,7 +4,7 @@ import { CategoriasClient } from "./categorias-client";
 
 export default async function CategoriasPage() {
   const [categoriasDB, etiquetasMapInicial] = await Promise.all([
-    getCategorias().catch(() => []),
+    getCategorias({ incluirArchivadas: true }).catch(() => []),
     getEtiquetasEspacio().catch(() => ({})),
   ]);
 
