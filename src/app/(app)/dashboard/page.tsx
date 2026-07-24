@@ -15,7 +15,7 @@ import { getDeudas } from "@/lib/queries/deudas";
 import { getPresupuestoActual, getPresupuestoLineas } from "@/lib/queries/presupuesto";
 import { getMetas } from "@/lib/queries/metas";
 import { SanWidget } from "@/components/dashboard/san-widget";
-import { getPromedioAcumulado } from "@/lib/queries/kpi";
+import { getPromedioAcumulado, getScoreSaludUltimoCierre } from "@/lib/queries/kpi";
 import { getEspacioId } from "@/lib/queries/espacio";
 import { obtenerMisionAsignada } from "@/lib/queries/onboarding";
 import { calcularScoreSalud } from "@/lib/kpi";
@@ -54,20 +54,22 @@ export default async function DashboardPage() {
     ? null
     : await obtenerMisionAsignada().catch(() => null);
 
-  const [resumen, categoriasGasto, cuentas, deudasDB, presupuestoDB, promediosDB, metasDB] = await Promise.all([
-    getResumenMes(anio, mes).catch(() => null),
-    getGastoPorCategoria(anio, mes).catch(() => []),
-    getCuentas().catch(() => []),
-    getDeudas().catch(() => []),
-    getPresupuestoActual().catch(() => null),
-    getPromedioAcumulado().catch(() => ({
-      mesesConDatos: 0,
-      promedioIngresosMensual: "0.00",
-      promedioGastosMensual: "0.00",
-      serie: [],
-    })),
-    getMetas().catch(() => []),
-  ]);
+  const [resumen, categoriasGasto, cuentas, deudasDB, presupuestoDB, promediosDB, metasDB, scoreAnterior] =
+    await Promise.all([
+      getResumenMes(anio, mes).catch(() => null),
+      getGastoPorCategoria(anio, mes).catch(() => []),
+      getCuentas().catch(() => []),
+      getDeudas().catch(() => []),
+      getPresupuestoActual().catch(() => null),
+      getPromedioAcumulado().catch(() => ({
+        mesesConDatos: 0,
+        promedioIngresosMensual: "0.00",
+        promedioGastosMensual: "0.00",
+        serie: [],
+      })),
+      getMetas().catch(() => []),
+      getScoreSaludUltimoCierre().catch(() => null),
+    ]);
 
   const lineasPresupuesto = presupuestoDB ? await getPresupuestoLineas(presupuestoDB.id).catch(() => []) : [];
 
@@ -99,19 +101,22 @@ export default async function DashboardPage() {
     ? Number(dineroToNumericString(sumarMontos(aportesMensualesMetas)))
     : null;
 
-  const saludCalculada = calcularScoreSalud({
-    ingresosMes: Number(resumen?.ingresos ?? "0"),
-    gastosMes: Number(resumen?.gastos ?? "0"),
-    flujoMes: Number(resumen?.flujo ?? "0"),
-    hormigaMes: Number(resumen?.hormiga ?? "0"),
-    totalDeuda: Number(totalDeudaStr),
-    saldoTotalCuentas: Number(disponibleTotalStr),
-    presupuestadoMes: presupuestadoTotalD ? Number(dineroToNumericString(presupuestadoTotalD)) : undefined,
-    gastadoPresupuestoMes: gastadoPresupuestoD ? Number(dineroToNumericString(gastadoPresupuestoD)) : undefined,
-    promedioIngresosMensual: Number(promediosDB.promedioIngresosMensual),
-    promedioGastosMensual: Number(promediosDB.promedioGastosMensual),
-    mesesConDatos: promediosDB.mesesConDatos,
-  });
+  const saludCalculada = calcularScoreSalud(
+    {
+      ingresosMes: Number(resumen?.ingresos ?? "0"),
+      gastosMes: Number(resumen?.gastos ?? "0"),
+      flujoMes: Number(resumen?.flujo ?? "0"),
+      hormigaMes: Number(resumen?.hormiga ?? "0"),
+      totalDeuda: Number(totalDeudaStr),
+      saldoTotalCuentas: Number(disponibleTotalStr),
+      presupuestadoMes: presupuestadoTotalD ? Number(dineroToNumericString(presupuestadoTotalD)) : undefined,
+      gastadoPresupuestoMes: gastadoPresupuestoD ? Number(dineroToNumericString(gastadoPresupuestoD)) : undefined,
+      promedioIngresosMensual: Number(promediosDB.promedioIngresosMensual),
+      promedioGastosMensual: Number(promediosDB.promedioGastosMensual),
+      mesesConDatos: promediosDB.mesesConDatos,
+    },
+    scoreAnterior ?? undefined,
+  );
 
   return (
     <div className="space-y-4 sm:space-y-5">

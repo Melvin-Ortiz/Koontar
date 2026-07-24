@@ -9,6 +9,9 @@
  * 5. Disciplina Presupuestaria (10 pts max) — Ejecución del presupuesto del período
  */
 
+import { numericStringToDinero, sumarMontos, dineroToNumericString } from "./money";
+import { parseFechaLocal, type CodigoMoneda } from "./format";
+
 export interface KpiInputs {
   ingresosMes: number;
   gastosMes: number;
@@ -37,6 +40,12 @@ export interface ScoreSalud {
   score: number; // 0 - 100
   etiqueta: "Excelente" | "Bueno" | "Regular" | "Crítico";
   mensaje: string;
+  /**
+   * score - scoreAnterior (segundo parámetro de calcularScoreSalud). 0 si no
+   * se pasa `scoreAnterior` -- el caller lo obtiene del último
+   * kpi_valores_snapshot cerrado (getScoreSaludUltimoCierre); esta función
+   * sigue siendo pura, nunca lee la BD por su cuenta.
+   */
   deltaVsMesAnterior: number;
   dimensiones: {
     ahorro: DimensionScore;
@@ -87,7 +96,7 @@ export function calcularTasaAhorro(ingresos: number, gastos: number): { tasaPct:
   return { tasaPct, semaforo };
 }
 
-export function calcularScoreSalud(inputs: KpiInputs): ScoreSalud {
+export function calcularScoreSalud(inputs: KpiInputs, scoreAnterior?: number): ScoreSalud {
   const {
     ingresosMes,
     gastosMes,
@@ -228,7 +237,7 @@ export function calcularScoreSalud(inputs: KpiInputs): ScoreSalud {
     score: totalScore,
     etiqueta,
     mensaje,
-    deltaVsMesAnterior: 0,
+    deltaVsMesAnterior: scoreAnterior !== undefined ? totalScore - scoreAnterior : 0,
     dimensiones: {
       ahorro: dimAhorro,
       deuda: dimDeuda,
@@ -237,4 +246,171 @@ export function calcularScoreSalud(inputs: KpiInputs): ScoreSalud {
       presupuesto: dimPresupuesto,
     },
   };
+}
+
+// ── KPIs no-★ (§5.11, catálogo #8-14) ───────────────────────────────────
+// El dashboard del MVP solo muestra los ★ (documento maestro 5.11); estos
+// quedan disponibles como funciones puras reutilizables -- mismo rigor
+// (Dinero.js para todo lo monetario, umbrales del documento, sin números
+// mágicos) para cuando Modo Avanzado/Reportes los conecte.
+
+type Semaforo = "verde" | "amarillo" | "rojo";
+
+/**
+ * KPI #8 — Liquidez: activos líquidos ÷ gasto mensual promedio.
+ * Umbrales spec: rojo <1 mes, amarillo 1-3 meses, verde >3 meses.
+ */
+export function calcularLiquidez(
+  activosLiquidos: number,
+  gastoMensualPromedio: number,
+): { mesesLiquidez: number; semaforo: Semaforo } {
+  if (gastoMensualPromedio <= 0) return { mesesLiquidez: 99, semaforo: "verde" };
+  const mesesLiquidez = Math.round((activosLiquidos / gastoMensualPromedio) * 10) / 10;
+  const semaforo: Semaforo = mesesLiquidez > 3 ? "verde" : mesesLiquidez >= 1 ? "amarillo" : "rojo";
+  return { mesesLiquidez, semaforo };
+}
+
+/**
+ * KPI #9 — Endeudamiento patrimonial: pasivos ÷ activos.
+ * Umbrales spec: verde <30%, amarillo 30-50%, rojo >50%.
+ */
+export function calcularEndeudamientoPatrimonial(
+  pasivos: number,
+  activos: number,
+): { pct: number; semaforo: Semaforo } {
+  if (activos <= 0) return { pct: pasivos > 0 ? 100 : 0, semaforo: pasivos > 0 ? "rojo" : "verde" };
+  const pct = Math.round((pasivos / activos) * 10000) / 100;
+  const semaforo: Semaforo = pct < 30 ? "verde" : pct <= 50 ? "amarillo" : "rojo";
+  return { pct, semaforo };
+}
+
+/**
+ * KPI #11 — Variación de gasto: (gasto mes ÷ gasto mes anterior) − 1.
+ * Umbral spec (único definido en el documento): amarillo si > +10%.
+ * Sin mes anterior con gasto (espacio nuevo) no hay base de comparación --
+ * se reporta neutral, no se inventa una tendencia de la nada.
+ */
+export function calcularVariacionGasto(
+  gastoMes: number,
+  gastoMesAnterior: number,
+): { variacionPct: number; semaforo: Semaforo } {
+  if (gastoMesAnterior <= 0) return { variacionPct: 0, semaforo: "verde" };
+  const variacionPct = Math.round(((gastoMes - gastoMesAnterior) / gastoMesAnterior) * 10000) / 100;
+  const semaforo: Semaforo = variacionPct > 10 ? "amarillo" : "verde";
+  return { variacionPct, semaforo };
+}
+
+export interface PuntoSerieHistorica {
+  mes: string; // "YYYY-MM"
+  ingresos: string; // NUMERIC string
+  gastos: string;
+}
+
+export interface PromedioMovilResultado {
+  ventanaMeses: number;
+  promedioIngresos: string;
+  promedioGastos: string;
+  /** Puede ser menor a `ventanaMeses` si el espacio no tiene tanto historial todavía. */
+  mesesUsados: number;
+}
+
+/**
+ * KPI #12 — Ingreso/gasto promedio móvil (3, 6 y 12 meses por defecto).
+ * `serie` debe venir ordenada cronológicamente ascendente (mismo contrato
+ * que `getPromedioAcumulado().serie`, ya real y sin mocks). Cada ventana usa
+ * los últimos N meses disponibles -- nunca rellena con ceros los que faltan.
+ */
+export function calcularPromedioMovil(
+  serie: PuntoSerieHistorica[],
+  ventanas: number[] = [3, 6, 12],
+  moneda: CodigoMoneda = "DOP",
+): PromedioMovilResultado[] {
+  return ventanas.map((ventana) => {
+    const tramo = serie.slice(-ventana);
+    if (tramo.length === 0) {
+      return { ventanaMeses: ventana, promedioIngresos: "0.00", promedioGastos: "0.00", mesesUsados: 0 };
+    }
+    const totalIngresos = Number(
+      dineroToNumericString(sumarMontos(tramo.map((p) => numericStringToDinero(p.ingresos, moneda)))),
+    );
+    const totalGastos = Number(
+      dineroToNumericString(sumarMontos(tramo.map((p) => numericStringToDinero(p.gastos, moneda)))),
+    );
+    return {
+      ventanaMeses: ventana,
+      promedioIngresos: (totalIngresos / tramo.length).toFixed(2),
+      promedioGastos: (totalGastos / tramo.length).toFixed(2),
+      mesesUsados: tramo.length,
+    };
+  });
+}
+
+export interface MetaProgreso {
+  id: string;
+  acumulado: string;
+  objetivo: string;
+  /** "YYYY-MM-DD" o null si la meta no tiene fecha objetivo definida. */
+  fechaObjetivo: string | null;
+  /** Aporte mensual planificado (NUMERIC string) o null si no está definido. */
+  aportesMensuales: string | null;
+}
+
+export interface ProgresoMetasAgregado {
+  progresoPct: number;
+  totalAcumulado: string;
+  totalObjetivo: string;
+  /** Metas cuya fecha estimada (con el aporte planificado) excede su fecha objetivo. */
+  metasEnRiesgo: number;
+  semaforo: Semaforo;
+}
+
+/**
+ * KPI #13 — Progreso de metas (acumulado ÷ objetivo, agregado), con
+ * recálculo de riesgo por meta (doc: "🔴 si fecha estimada > fecha
+ * objetivo"). La fecha estimada usa el aporte mensual planificado de cada
+ * meta -- una meta sin fecha objetivo o sin aporte definido no se puede
+ * evaluar en riesgo (no hay con qué comparar) y simplemente no cuenta.
+ */
+export function calcularProgresoMetasAgregado(
+  metas: MetaProgreso[],
+  moneda: CodigoMoneda = "DOP",
+  hoy: Date = new Date(),
+): ProgresoMetasAgregado {
+  if (metas.length === 0) {
+    return { progresoPct: 0, totalAcumulado: "0.00", totalObjetivo: "0.00", metasEnRiesgo: 0, semaforo: "verde" };
+  }
+
+  const totalAcumuladoD = sumarMontos(metas.map((m) => numericStringToDinero(m.acumulado, moneda)));
+  const totalObjetivoD = sumarMontos(metas.map((m) => numericStringToDinero(m.objetivo, moneda)));
+  const totalAcumuladoNum = Number(dineroToNumericString(totalAcumuladoD));
+  const totalObjetivoNum = Number(dineroToNumericString(totalObjetivoD));
+  const progresoPct = totalObjetivoNum > 0 ? Math.round((totalAcumuladoNum / totalObjetivoNum) * 10000) / 100 : 0;
+
+  let metasEnRiesgo = 0;
+  for (const m of metas) {
+    if (!m.fechaObjetivo || !m.aportesMensuales) continue;
+    const faltante = Number(m.objetivo) - Number(m.acumulado);
+    const aporte = Number(m.aportesMensuales);
+    if (faltante <= 0 || aporte <= 0) continue;
+    const mesesRestantes = Math.ceil(faltante / aporte);
+    const fechaEstimada = new Date(hoy.getFullYear(), hoy.getMonth() + mesesRestantes, hoy.getDate());
+    // parseFechaLocal, no new Date(string): "YYYY-MM-DD" se interpretaría
+    // como medianoche UTC y correría la fecha un día en timezones negativos
+    // (RD es UTC-4) -- mismo criterio que el resto del proyecto (format.ts).
+    if (fechaEstimada > parseFechaLocal(m.fechaObjetivo)) metasEnRiesgo++;
+  }
+
+  return {
+    progresoPct,
+    totalAcumulado: dineroToNumericString(totalAcumuladoD),
+    totalObjetivo: dineroToNumericString(totalObjetivoD),
+    metasEnRiesgo,
+    semaforo: metasEnRiesgo > 0 ? "rojo" : "verde",
+  };
+}
+
+/** KPI #14 — Intereses pagados acumulados: Σ porción interés de todos los pagos (informativo). */
+export function calcularInteresesPagadosAcumulados(montosInteres: string[], moneda: CodigoMoneda = "DOP"): string {
+  if (montosInteres.length === 0) return "0.00";
+  return dineroToNumericString(sumarMontos(montosInteres.map((m) => numericStringToDinero(m, moneda))));
 }

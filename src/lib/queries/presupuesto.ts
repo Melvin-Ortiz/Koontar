@@ -3,7 +3,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { getEspacioId } from "./espacio";
-import { parseMontoInput, dineroToNumericString } from "@/lib/money";
+import { parseMontoInput, dineroToNumericString, numericStringToDinero, restarMontos } from "@/lib/money";
+import { aplicarRollover } from "@/lib/presupuesto-rollover";
 
 export interface PresupuestoDB {
   id: string;
@@ -19,9 +20,12 @@ export interface PresupuestoLineaEjecucionDB {
   categoria_id: string | null;
   objetivo_ahorro_id: string | null;
   modo_asignacion: "monto_fijo" | "porcentaje";
+  /** Ya incluye el ajuste de rollover (ver getPresupuestoLineas) si la línea lo tiene activo. */
   monto_presupuestado: string;
   monto_real: string;
+  /** Recalculada contra el monto_presupuestado ya ajustado por rollover. */
   varianza: string;
+  rollover: boolean;
   categoria: {
     id: string;
     nombre: string;
@@ -45,18 +49,76 @@ export async function getPresupuestoActual(): Promise<PresupuestoDB | null> {
   return data;
 }
 
-/** Obtiene las líneas de ejecución presupuestaria activas con su categoría. */
+/**
+ * Obtiene las líneas de ejecución presupuestaria activas con su categoría.
+ * Las líneas con `rollover` activo ajustan su `monto_presupuestado` sumando
+ * (o restando) la varianza de la línea de la MISMA categoría en el periodo
+ * inmediato anterior del espacio -- el switch existía en el esquema desde
+ * 0007 pero nada lo aplicaba (auditoría, "🔍 no verificado"). Sin periodo
+ * anterior (o sin línea de esa categoría en él), rollover no tiene nada que
+ * arrastrar y el monto queda igual al declarado.
+ */
 export async function getPresupuestoLineas(presupuestoId: string): Promise<PresupuestoLineaEjecucionDB[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("v_presupuesto_lineas_ejecucion")
     .select(
-      "presupuesto_linea_id,presupuesto_id,categoria_id,objetivo_ahorro_id,modo_asignacion,monto_presupuestado::text,monto_real::text,varianza::text,categoria:categorias(id,nombre,icono,color)"
+      "presupuesto_linea_id,presupuesto_id,categoria_id,objetivo_ahorro_id,modo_asignacion,monto_presupuestado::text,monto_real::text,varianza::text,rollover,categoria:categorias(id,nombre,icono,color)"
     )
     .eq("presupuesto_id", presupuestoId);
 
   if (error) throw new Error(`getPresupuestoLineas: ${error.message}`);
-  return (data ?? []) as unknown as PresupuestoLineaEjecucionDB[];
+  let lineas = (data ?? []) as unknown as PresupuestoLineaEjecucionDB[];
+
+  const conRollover = lineas.filter((l) => l.rollover && l.categoria_id);
+  if (conRollover.length === 0) return lineas;
+
+  const { data: presupuesto } = await supabase
+    .from("presupuestos")
+    .select("espacio_id,fecha_inicio")
+    .eq("id", presupuestoId)
+    .maybeSingle();
+  if (!presupuesto) return lineas;
+
+  const { data: anterior } = await supabase
+    .from("presupuestos")
+    .select("id")
+    .eq("espacio_id", presupuesto.espacio_id)
+    .eq("estado", "activo")
+    .lt("fecha_inicio", presupuesto.fecha_inicio)
+    .order("fecha_inicio", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!anterior) return lineas;
+
+  const { data: lineasAnteriores } = await supabase
+    .from("v_presupuesto_lineas_ejecucion")
+    .select("categoria_id,monto_presupuestado::text,monto_real::text")
+    .eq("presupuesto_id", anterior.id);
+
+  const varianzaAnteriorPorCategoria = new Map(
+    ((lineasAnteriores ?? []) as { categoria_id: string | null; monto_presupuestado: string; monto_real: string }[])
+      .filter((l) => l.categoria_id)
+      .map((l) => [
+        l.categoria_id as string,
+        restarMontos(numericStringToDinero(l.monto_real, "DOP"), numericStringToDinero(l.monto_presupuestado, "DOP")),
+      ]),
+  );
+
+  lineas = lineas.map((l) => {
+    if (!l.rollover || !l.categoria_id) return l;
+    const varianzaAnterior = varianzaAnteriorPorCategoria.get(l.categoria_id);
+    if (!varianzaAnterior) return l;
+
+    const nuevoPresupuestadoD = aplicarRollover(numericStringToDinero(l.monto_presupuestado, "DOP"), varianzaAnterior);
+    const nuevoPresupuestado = dineroToNumericString(nuevoPresupuestadoD);
+    const nuevaVarianza = dineroToNumericString(
+      restarMontos(numericStringToDinero(l.monto_real, "DOP"), numericStringToDinero(nuevoPresupuestado, "DOP")),
+    );
+    return { ...l, monto_presupuestado: nuevoPresupuestado, varianza: nuevaVarianza };
+  });
+
+  return lineas;
 }
 
 // ── Server Actions ───────────────────────────────────────────────────────

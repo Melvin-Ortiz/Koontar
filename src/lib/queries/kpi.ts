@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getEspacioId } from "./espacio";
 import type { CodigoMoneda } from "@/lib/format";
 import {
   numericStringToDinero,
@@ -124,4 +125,29 @@ export async function getPromedioAcumulado(
     promedioGastosMensual: promGasStr,
     serie,
   };
+}
+
+/**
+ * Score de salud del último cierre mensual guardado (kpi_valores_snapshot,
+ * §5.19) -- fuente real para `deltaVsMesAnterior` en `calcularScoreSalud`
+ * (lib/kpi.ts). Antes de esto quedaba hardcodeado a 0: el score en vivo
+ * nunca se comparaba contra nada. null si el espacio todavía no tiene ningún
+ * cierre (el badge de tendencia simplemente no se muestra en ese caso).
+ */
+export async function getScoreSaludUltimoCierre(): Promise<number | null> {
+  const supabase = await createClient();
+  const espacioId = await getEspacioId();
+  if (!espacioId) return null;
+
+  const { data } = await supabase
+    .from("kpi_valores_snapshot")
+    .select("valor::text")
+    .eq("espacio_id", espacioId)
+    .eq("kpi_codigo", "score_salud")
+    .eq("estado", "activo")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  return data ? Number(data.valor) : null;
 }

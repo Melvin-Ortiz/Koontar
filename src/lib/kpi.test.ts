@@ -4,6 +4,12 @@ import {
   calcularDTI,
   calcularCoberturaFondoEmergencia,
   calcularTasaAhorro,
+  calcularLiquidez,
+  calcularEndeudamientoPatrimonial,
+  calcularVariacionGasto,
+  calcularPromedioMovil,
+  calcularProgresoMetasAgregado,
+  calcularInteresesPagadosAcumulados,
   type KpiInputs,
 } from "./kpi";
 
@@ -99,5 +105,99 @@ describe("Motor de KPI - Score de Salud Financiera y KPIs Ampliados (§5.11)", (
     expect(calcularTasaAhorro(100000, 75000)).toEqual({ tasaPct: 25, semaforo: "verde" });
     expect(calcularTasaAhorro(100000, 85000)).toEqual({ tasaPct: 15, semaforo: "amarillo" });
     expect(calcularTasaAhorro(100000, 95000)).toEqual({ tasaPct: 5, semaforo: "rojo" });
+  });
+
+  it("deltaVsMesAnterior refleja el score anterior real cuando se pasa como segundo parámetro", () => {
+    const inputs: KpiInputs = {
+      ingresosMes: 100000,
+      gastosMes: 60000,
+      flujoMes: 40000,
+      hormigaMes: 2000,
+      totalDeuda: 0,
+      saldoTotalCuentas: 250000,
+      promedioIngresosMensual: 100000,
+      promedioGastosMensual: 60000,
+      mesesConDatos: 3,
+    };
+    const sinAnterior = calcularScoreSalud(inputs);
+    expect(sinAnterior.deltaVsMesAnterior).toBe(0);
+
+    const conAnterior = calcularScoreSalud(inputs, 70);
+    expect(conAnterior.deltaVsMesAnterior).toBe(conAnterior.score - 70);
+    expect(conAnterior.score).toBe(sinAnterior.score); // el score mismo no cambia, solo el delta
+  });
+});
+
+describe("KPIs no-★ (§5.11, catálogo #8-14)", () => {
+  it("KPI 8 Liquidez -- umbrales del spec (rojo <1, amarillo 1-3, verde >3)", () => {
+    expect(calcularLiquidez(200000, 50000)).toEqual({ mesesLiquidez: 4, semaforo: "verde" });
+    expect(calcularLiquidez(100000, 50000)).toEqual({ mesesLiquidez: 2, semaforo: "amarillo" });
+    expect(calcularLiquidez(25000, 50000)).toEqual({ mesesLiquidez: 0.5, semaforo: "rojo" });
+  });
+
+  it("KPI 9 Endeudamiento patrimonial -- umbrales del spec (verde <30%, amarillo 30-50%, rojo >50%)", () => {
+    expect(calcularEndeudamientoPatrimonial(200000, 1000000)).toEqual({ pct: 20, semaforo: "verde" });
+    expect(calcularEndeudamientoPatrimonial(400000, 1000000)).toEqual({ pct: 40, semaforo: "amarillo" });
+    expect(calcularEndeudamientoPatrimonial(600000, 1000000)).toEqual({ pct: 60, semaforo: "rojo" });
+  });
+
+  it("KPI 11 Variación de gasto -- amarillo si sube más de 10% (único umbral del spec)", () => {
+    expect(calcularVariacionGasto(55000, 50000)).toEqual({ variacionPct: 10, semaforo: "verde" });
+    expect(calcularVariacionGasto(60000, 50000)).toEqual({ variacionPct: 20, semaforo: "amarillo" });
+    expect(calcularVariacionGasto(40000, 50000)).toEqual({ variacionPct: -20, semaforo: "verde" });
+    // Sin mes anterior con gasto -- no hay base, neutral
+    expect(calcularVariacionGasto(10000, 0)).toEqual({ variacionPct: 0, semaforo: "verde" });
+  });
+
+  it("KPI 12 Promedio móvil -- usa solo los meses disponibles cuando hay menos que la ventana", () => {
+    const serie = [
+      { mes: "2026-05", ingresos: "1000.00", gastos: "600.00" },
+      { mes: "2026-06", ingresos: "1200.00", gastos: "700.00" },
+      { mes: "2026-07", ingresos: "1100.00", gastos: "800.00" },
+    ];
+    const resultado = calcularPromedioMovil(serie, [3, 6]);
+    const ventana3 = resultado.find((r) => r.ventanaMeses === 3)!;
+    const ventana6 = resultado.find((r) => r.ventanaMeses === 6)!;
+
+    // 3 meses: promedio exacto de los 3 puntos (1000+1200+1100)/3=1100, (600+700+800)/3=700
+    expect(ventana3.mesesUsados).toBe(3);
+    expect(ventana3.promedioIngresos).toBe("1100.00");
+    expect(ventana3.promedioGastos).toBe("700.00");
+
+    // 6 meses pedidos pero solo hay 3 -- usa los 3 disponibles, no rellena con ceros
+    expect(ventana6.mesesUsados).toBe(3);
+    expect(ventana6.promedioIngresos).toBe("1100.00");
+  });
+
+  it("KPI 13 Progreso de metas agregado -- progreso ponderado por monto y detección de riesgo por fecha", () => {
+    const hoy = new Date(2026, 6, 1); // 1 jul 2026
+    const metas = [
+      // Meta A: acumulado 5000/10000, aporte 1000/mes -> faltan 5 meses -> dic 2026, objetivo dic 2026 -> a tiempo
+      { id: "a", acumulado: "5000.00", objetivo: "10000.00", fechaObjetivo: "2026-12-01", aportesMensuales: "1000.00" },
+      // Meta B: acumulado 1000/20000, aporte 500/mes -> faltan 38 meses -> muy tarde vs objetivo cercano -> en riesgo
+      { id: "b", acumulado: "1000.00", objetivo: "20000.00", fechaObjetivo: "2026-09-01", aportesMensuales: "500.00" },
+    ];
+    const resultado = calcularProgresoMetasAgregado(metas, "DOP", hoy);
+
+    expect(resultado.totalAcumulado).toBe("6000.00");
+    expect(resultado.totalObjetivo).toBe("30000.00");
+    expect(resultado.progresoPct).toBe(20); // 6000/30000
+    expect(resultado.metasEnRiesgo).toBe(1);
+    expect(resultado.semaforo).toBe("rojo");
+  });
+
+  it("KPI 13 sin metas devuelve un resultado neutral, no un error", () => {
+    expect(calcularProgresoMetasAgregado([])).toEqual({
+      progresoPct: 0,
+      totalAcumulado: "0.00",
+      totalObjetivo: "0.00",
+      metasEnRiesgo: 0,
+      semaforo: "verde",
+    });
+  });
+
+  it("KPI 14 Intereses pagados acumulados -- suma exacta vía Dinero.js", () => {
+    expect(calcularInteresesPagadosAcumulados(["120.50", "89.25", "300.00"])).toBe("509.75");
+    expect(calcularInteresesPagadosAcumulados([])).toBe("0.00");
   });
 });
