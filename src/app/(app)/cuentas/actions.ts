@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getEspacioId } from "@/lib/queries/espacio";
 import { parseMontoInput, dineroToNumericString } from "@/lib/money";
 import type { CodigoMoneda } from "@/lib/format";
 
@@ -95,4 +96,51 @@ export async function crearCuenta(input: unknown): Promise<CrearCuentaResult> {
   revalidatePath("/dashboard");
   revalidatePath("/transacciones");
   return { ok: true, id: data.id };
+}
+
+/**
+ * Conciliación general de cuenta (doc 5.8.3): registra el saldo real que el
+ * usuario digitó al comparar contra su banco y cuándo. `cuentas.saldo_actual`
+ * (el caché mantenido por el trigger de movimientos) nunca se toca aquí --
+ * si hay diferencia, se registra un movimiento de ajuste aparte
+ * (ver `ConciliarCuentaDialog`); esto solo dejar constancia de la última
+ * conciliación, sin importar si hizo falta un ajuste o la cuenta ya cuadraba.
+ */
+export async function actualizarConciliacionCuentaAction(
+  cuentaId: string,
+  saldoReal: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const espacioId = await getEspacioId();
+  if (!espacioId) return { ok: false, error: "No hay un espacio activo." };
+
+  const supabase = await createClient();
+  const { data: cuenta } = await supabase
+    .from("cuentas")
+    .select("id,moneda:monedas(codigo_iso)")
+    .eq("id", cuentaId)
+    .eq("espacio_id", espacioId)
+    .eq("estado", "activo")
+    .maybeSingle<{ id: string; moneda: { codigo_iso: string } | null }>();
+  if (!cuenta) return { ok: false, error: "Cuenta no encontrada." };
+
+  let saldoNumeric: string;
+  try {
+    const codigo = (cuenta.moneda?.codigo_iso as CodigoMoneda) ?? "DOP";
+    saldoNumeric = dineroToNumericString(parseMontoInput(saldoReal, codigo));
+  } catch {
+    return { ok: false, error: "Saldo inválido." };
+  }
+
+  const { error } = await supabase
+    .from("cuentas")
+    .update({
+      saldo_conciliado_manual: saldoNumeric,
+      fecha_ultima_conciliacion: new Date().toISOString(),
+    })
+    .eq("id", cuentaId);
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/cuentas");
+  revalidatePath("/transacciones");
+  return { ok: true };
 }

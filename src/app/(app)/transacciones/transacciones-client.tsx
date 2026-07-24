@@ -25,6 +25,11 @@ import type { Movimiento, TipoMovimiento } from "@/lib/demo-data";
 import { useRegistrar } from "@/components/layout/app-shell";
 import { estaEnPeriodoCerrado, type RangoPeriodoCerrado } from "@/lib/cierre";
 import { puedeEditarseTipo } from "@/lib/movimiento-edicion";
+import { useDensity } from "@/components/providers/density-provider";
+import { LibroMovimientos } from "@/components/movimiento/libro-movimientos";
+import type { LibroMovimientoDB } from "@/lib/queries/movimientos";
+import { BookOpen, List } from "lucide-react";
+import { Segmented } from "@/components/ui/segmented";
 
 const MENSAJE_PERIODO_CERRADO =
   "Este movimiento pertenece a un periodo ya cerrado. No se puede editar ni anular sin reabrir el periodo primero.";
@@ -108,6 +113,7 @@ interface TransaccionesClientProps {
   etiquetasMap: Record<string, string>;
   resumenDB?: ResumenMes | null;
   periodosCerrados: RangoPeriodoCerrado[];
+  libroMovimientosDB: LibroMovimientoDB[];
 }
 
 export function TransaccionesClient({
@@ -117,11 +123,14 @@ export function TransaccionesClient({
   etiquetasMap,
   resumenDB,
   periodosCerrados,
+  libroMovimientosDB,
 }: TransaccionesClientProps) {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [busqueda, setBusqueda] = useState("");
+  const [vistaLibro, setVistaLibro] = useState(false);
   const router = useRouter();
   const { abrir } = useRegistrar();
+  const { esAvanzado } = useDensity();
 
   // Mapeos
   const categoriasMap = useMemo(() => new Map(categoriasDB.map((c) => [c.id, c])), [categoriasDB]);
@@ -248,6 +257,18 @@ export function TransaccionesClient({
             {filtrados.length} de {listaMovimientos.length} movimientos
           </p>
         </div>
+        {esAvanzado && (
+          <Segmented
+            size="sm"
+            className="w-full sm:w-56"
+            valor={vistaLibro ? "libro" : "historial"}
+            onChange={(v) => setVistaLibro(v === "libro")}
+            opciones={[
+              { valor: "historial", etiqueta: "Historial", icono: <List /> },
+              { valor: "libro", etiqueta: "Libro contable", icono: <BookOpen /> },
+            ]}
+          />
+        )}
       </div>
 
       {/* ── Tarjetas de métricas del período ───────────────────── */}
@@ -275,6 +296,15 @@ export function TransaccionesClient({
         />
       </div>
 
+      {esAvanzado && vistaLibro ? (
+        <LibroMovimientos
+          filas={libroMovimientosDB}
+          cuentasDB={cuentasDB}
+          categoriasDB={categoriasDB}
+          periodosCerrados={periodosCerrados}
+        />
+      ) : (
+        <>
       {/* ── Barra de búsqueda y filtros ──────────────────────── */}
       <div className="space-y-2.5">
         <div className="relative">
@@ -362,6 +392,8 @@ export function TransaccionesClient({
             </div>
           ))}
         </div>
+      )}
+        </>
       )}
     </div>
   );

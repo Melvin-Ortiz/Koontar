@@ -51,6 +51,46 @@ export async function getMovimientos(limite = 100): Promise<MovimientoDB[]> {
 }
 
 /**
+ * Una "pata" (débito o crédito) de `v_libro_movimientos` (§5.8.5) — un
+ * movimiento puede producir 1 o 2 filas (una por cuenta afectada; una
+ * transferencia interna aparece como débito en origen y crédito en destino).
+ * `debito`/`credito`/`saldo_resultante` llegan como texto (NUMERIC), igual
+ * que `monto` en `MovimientoDB`.
+ */
+export interface LibroMovimientoDB {
+  movimiento_id: string;
+  cuenta_id: string;
+  fecha: string;
+  tipo: string;
+  descripcion: string | null;
+  categoria_id: string | null;
+  debito: string | null;
+  credito: string | null;
+  conciliado: boolean;
+  fecha_conciliacion: string | null;
+  saldo_resultante: string;
+}
+
+/**
+ * Libro de movimientos (Modo Avanzado, §5.8.5) — lee directo de la vista, que
+ * ya aplica RLS vía `security_invoker` (0006). Un solo dato (`efecto_contable`
+ * ya definido desde 5.1.2) alimenta esta vista y el resumen del Modo Simple:
+ * no hay lógica de negocio duplicada aquí, solo lectura + cast a texto.
+ */
+export async function getLibroMovimientos(limite = 500): Promise<LibroMovimientoDB[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("v_libro_movimientos")
+    .select(
+      "movimiento_id,cuenta_id,fecha,tipo,descripcion,categoria_id,debito::text,credito::text,conciliado,fecha_conciliacion,saldo_resultante::text",
+    )
+    .order("fecha", { ascending: false })
+    .limit(limite);
+  if (error) throw new Error(`getLibroMovimientos: ${error.message}`);
+  return data ?? [];
+}
+
+/**
  * Periodos ya cerrados del espacio (§5.19). Se usa tanto para bloquear
  * edición/anulación en el servidor como para deshabilitar esas acciones en la
  * UI de Transacciones — misma fuente, sin duplicar la consulta.
@@ -121,6 +161,44 @@ export async function anularMovimientoAction(
       estado: "anulado",
       fecha_estado: new Date().toISOString(),
       motivo_estado: motivo?.trim() || "Anulado por el usuario",
+    })
+    .eq("id", id);
+
+  if (error) return { ok: false, error: error.message };
+
+  revalidarTodo();
+  return { ok: true };
+}
+
+/**
+ * Conciliación por línea (§5.8.5, extiende la conciliación agregada de
+ * 5.8.3): marca/desmarca un movimiento como `conciliado` y registra la fecha.
+ * Es metadata, no cambia montos ni saldos, pero pasa por la misma guardia de
+ * periodo cerrado que editar/anular -- el trigger de BD (20260723234000)
+ * bloquea igual cualquier UPDATE sobre un movimiento de un periodo cerrado,
+ * sin distinguir qué columna cambia.
+ */
+export async function toggleConciliadoAction(
+  id: string,
+  conciliado: boolean,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const espacioId = await getEspacioId();
+  if (!espacioId) return { ok: false, error: "Sin espacio activo" };
+
+  const existente = await obtenerMovimientoActivo(espacioId, id);
+  if (!existente) return { ok: false, error: "Movimiento no encontrado." };
+
+  const periodos = await getPeriodosCerrados();
+  if (estaEnPeriodoCerrado(existente.fecha, periodos)) {
+    return { ok: false, error: MENSAJE_PERIODO_CERRADO };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("movimientos")
+    .update({
+      conciliado,
+      fecha_conciliacion: conciliado ? new Date().toISOString() : null,
     })
     .eq("id", id);
 

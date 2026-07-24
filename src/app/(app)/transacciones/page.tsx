@@ -1,4 +1,4 @@
-import { getMovimientos, getPeriodosCerrados } from "@/lib/queries/movimientos";
+import { getMovimientos, getPeriodosCerrados, getLibroMovimientos } from "@/lib/queries/movimientos";
 import { getCuentas } from "@/lib/queries/cuentas";
 import { getCategorias } from "@/lib/queries/categorias";
 import { getEtiquetasEspacio } from "@/lib/queries/etiquetas";
@@ -19,14 +19,18 @@ export default async function TransaccionesPage() {
   // "0 movimientos" -- eso sería mostrarle al usuario un dato falso sobre su
   // dinero). categorías/etiquetas son enriquecimiento visual: su fallo no
   // debe tumbar la lista de movimientos.
-  const [movimientosDB, cuentasDB, resumenDB, categoriasDB, etiquetasMap, periodosCerrados] = await Promise.all([
-    getMovimientos(LIMITE_MOVIMIENTOS_RECIENTES),
-    getCuentas(),
-    getResumenMes(anio, mes),
-    getCategorias().catch(() => []),
-    getEtiquetasEspacio().catch(() => ({})),
-    getPeriodosCerrados().catch(() => []),
-  ]);
+  const [movimientosDB, cuentasDB, resumenDB, categoriasDB, etiquetasMap, periodosCerrados, libroMovimientosDB] =
+    await Promise.all([
+      getMovimientos(LIMITE_MOVIMIENTOS_RECIENTES),
+      getCuentas(),
+      getResumenMes(anio, mes),
+      getCategorias().catch(() => []),
+      getEtiquetasEspacio().catch(() => ({})),
+      getPeriodosCerrados().catch(() => []),
+      // Libro de movimientos (Modo Avanzado, 5.8.5): enriquecimiento visual, no
+      // el contenido principal de la página -- su fallo no debe tumbar la lista.
+      getLibroMovimientos().catch(() => []),
+    ]);
 
   return (
     <TransaccionesClient
@@ -36,6 +40,7 @@ export default async function TransaccionesPage() {
       etiquetasMap={etiquetasMap}
       resumenDB={resumenDB}
       periodosCerrados={periodosCerrados}
+      libroMovimientosDB={libroMovimientosDB}
     />
   );
 }

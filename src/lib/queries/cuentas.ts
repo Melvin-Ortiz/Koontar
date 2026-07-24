@@ -14,6 +14,10 @@ export interface CuentaDB {
   color: string | null;
   alias: string | null;
   moneda: { codigo_iso: string; simbolo: string } | null;
+  // Última conciliación general de cuenta (doc 5.8.3) -- null hasta que el
+  // usuario concilie por primera vez desde el libro de movimientos.
+  saldo_conciliado_manual: string | null;
+  fecha_ultima_conciliacion: string | null;
 }
 
 /** Cuentas activas del espacio (incluye bolsillos virtuales), con su moneda. */
@@ -25,7 +29,7 @@ export async function getCuentas(): Promise<CuentaDB[]> {
     // defecto; el cast a texto lo mantiene como string exacto para money.ts —
     // el dinero nunca pasa por float (regla del proyecto).
     .select(
-      "id,nombre,tipo,saldo_actual::text,cuenta_padre_id,color,alias,moneda:monedas(codigo_iso,simbolo)",
+      "id,nombre,tipo,saldo_actual::text,cuenta_padre_id,color,alias,moneda:monedas(codigo_iso,simbolo),saldo_conciliado_manual::text,fecha_ultima_conciliacion",
     )
     .eq("estado", "activo")
     .order("created_at", { ascending: true });
