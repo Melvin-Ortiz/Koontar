@@ -1,11 +1,14 @@
 import { CreditCard, Landmark } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
-import { getDeudas } from "@/lib/queries/deudas";
+import { getDeudas, getDeudaIdsConPagos } from "@/lib/queries/deudas";
 import { getTarjetas } from "@/lib/queries/tarjetas";
 import { sumarMontos, dineroToNumericString, numericStringToDinero } from "@/lib/money";
 import { CrearTarjetaDialog } from "./crear-tarjeta-dialog";
 import { CrearDeudaDialog } from "./crear-deuda-dialog";
+import { EditarDeudaDialog } from "./editar-deuda-dialog";
+import { EditarTarjetaDialog } from "./editar-tarjeta-dialog";
+import { SimuladorDialog } from "./simulador-dialog";
 
 function plural(n: number, singular: string, pluralForm: string): string {
   return `${n} ${n === 1 ? singular : pluralForm}`;
@@ -17,7 +20,11 @@ function plural(n: number, singular: string, pluralForm: string): string {
 export default async function DeudasPage() {
   // Contenido principal de la página: si falla, propaga al error boundary de
   // la ruta en vez de mostrarse como "sin deudas" (salud financiera falsa).
-  const [deudasDB, tarjetasDB] = await Promise.all([getDeudas(), getTarjetas()]);
+  const [deudasDB, tarjetasDB, idsConPagos] = await Promise.all([
+    getDeudas(),
+    getTarjetas(),
+    getDeudaIdsConPagos().catch(() => new Set<string>()),
+  ]);
 
   // deudas.tipo === 'tarjeta_credito' es la MISMA deuda que ya se muestra en
   // "Tarjetas de crédito" (vía tarjetas_credito.deuda_id) -- no duplicar en
@@ -37,7 +44,8 @@ export default async function DeudasPage() {
             {plural(tarjetasDB.length, "tarjeta", "tarjetas")} · {plural(prestamos.length, "préstamo", "préstamos")}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <SimuladorDialog deudasDB={deudasDB} />
           <CrearDeudaDialog />
           <CrearTarjetaDialog />
         </div>
@@ -80,6 +88,7 @@ export default async function DeudasPage() {
                         <p className="text-[11px] text-muted-foreground">saldo actual</p>
                       </div>
                     )}
+                    <EditarTarjetaDialog tarjeta={t} />
                   </div>
                 </div>
               );
@@ -108,9 +117,12 @@ export default async function DeudasPage() {
                       {d.entidad_acreedora ?? "Acreedor no especificado"}
                     </p>
                   </div>
-                  <div className="shrink-0 text-right">
-                    <Money monto={d.saldo_actual} decimales={false} className="block text-sm font-extrabold text-negative" />
-                    <p className="text-[11px] text-muted-foreground">saldo pendiente</p>
+                  <div className="flex shrink-0 items-start gap-2">
+                    <div className="text-right">
+                      <Money monto={d.saldo_actual} decimales={false} className="block text-sm font-extrabold text-negative" />
+                      <p className="text-[11px] text-muted-foreground">saldo pendiente</p>
+                    </div>
+                    <EditarDeudaDialog deuda={d} tienePagos={idsConPagos.has(d.id)} />
                   </div>
                 </div>
               </div>
