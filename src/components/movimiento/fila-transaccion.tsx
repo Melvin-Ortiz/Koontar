@@ -10,9 +10,13 @@ import {
   Landmark,
   RefreshCw,
   Paperclip,
+  EllipsisVertical,
+  Pencil,
+  Ban,
 } from "lucide-react";
 import { IconTile } from "@/components/ui/icon";
 import { Money } from "@/components/ui/money";
+import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import type { Movimiento, MetodoPago } from "@/lib/demo-data";
 
@@ -64,11 +68,26 @@ const EFECTO_LABEL: Record<MetodoPago, string> = {
 
 interface FilaTransaccionProps {
   mov: Movimiento;
+  onEditar?: () => void;
+  onAnular?: () => void;
+  puedeEditar?: boolean;
+  puedeAnular?: boolean;
+  motivoEditarBloqueado?: string;
+  motivoAnularBloqueado?: string;
 }
 
-export function FilaTransaccion({ mov }: FilaTransaccionProps) {
+export function FilaTransaccion({
+  mov,
+  onEditar,
+  onAnular,
+  puedeEditar = true,
+  puedeAnular = true,
+  motivoEditarBloqueado,
+  motivoAnularBloqueado,
+}: FilaTransaccionProps) {
   const [abierta, setAbierta] = useState(false);
   const { montoConSigno, colorClass, signoExplicito } = presentacion(mov);
+  const mostrarMenu = !!onEditar || !!onAnular;
 
   const cuentaLabel = mov.cuentaMascara
     ? `${mov.cuenta} •••• ${mov.cuentaMascara}`
@@ -77,69 +96,102 @@ export function FilaTransaccion({ mov }: FilaTransaccionProps) {
   return (
     <div className="overflow-hidden transition-all">
       {/* ── Fila colapsada ─────────────────────────────────── */}
-      <button
-        type="button"
-        onClick={() => setAbierta((a) => !a)}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/20"
-      >
-        {/* Icono de categoría */}
-        <div className="shrink-0">
-          <IconTile
-            name={mov.categoriaIcono}
-            color={mov.categoriaColor}
-            className="size-10 rounded-full"
-            iconClassName="size-5"
-          />
-        </div>
-
-        {/* Descripción + meta */}
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <p className="truncate text-[13px] font-bold leading-tight">
-              {mov.descripcion}
-            </p>
-            {mov.etiqueta && <EtiquetaBadge valor={mov.etiqueta} />}
-            {mov.esHormiga && (
-              <span className="shrink-0 rounded-full bg-caution/10 px-1.5 py-0.5 text-[10px] font-bold leading-none text-caution dark:bg-caution/15 whitespace-nowrap">
-                Hormiga
-              </span>
-            )}
+      <div className="flex items-center">
+        <button
+          type="button"
+          onClick={() => setAbierta((a) => !a)}
+          className="flex flex-1 items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/20"
+        >
+          {/* Icono de categoría */}
+          <div className="shrink-0">
+            <IconTile
+              name={mov.categoriaIcono}
+              color={mov.categoriaColor}
+              className="size-10 rounded-full"
+              iconClassName="size-5"
+            />
           </div>
-          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-            {[mov.categoria, mov.subcategoria].filter(Boolean).join(" · ")}
-          </p>
-          <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground whitespace-nowrap">
-            {mov.cuentaMascara ? (
-              <>
-                <CreditCard className="size-3 shrink-0" />
-                <span className="truncate">{mov.cuenta} •••• {mov.cuentaMascara}</span>
-              </>
-            ) : (
-              <>
-                <Landmark className="size-3 shrink-0" />
-                <span className="truncate">{mov.cuenta}</span>
-              </>
-            )}
-          </p>
-        </div>
 
-        {/* Monto + chevron */}
-        <div className="flex shrink-0 flex-col items-end gap-1">
-          <Money
-            monto={montoConSigno}
-            moneda={mov.moneda}
-            decimales={false}
-            signoExplicito={signoExplicito}
-            className={cn("text-[13px] font-extrabold tabular", colorClass)}
-          />
-          <ChevronUp
-            className={cn(
-              "size-4 text-muted-foreground/50 transition-transform duration-200",
-              !abierta && "rotate-180",
-            )}
-          />
-        </div>
-      </button>
+          {/* Descripción + meta */}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <p className="truncate text-[13px] font-bold leading-tight">
+                {mov.descripcion}
+              </p>
+              {mov.etiqueta && <EtiquetaBadge valor={mov.etiqueta} />}
+              {mov.esHormiga && (
+                <span className="shrink-0 rounded-full bg-caution/10 px-1.5 py-0.5 text-[10px] font-bold leading-none text-caution dark:bg-caution/15 whitespace-nowrap">
+                  Hormiga
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+              {[mov.categoria, mov.subcategoria].filter(Boolean).join(" · ")}
+            </p>
+            <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground whitespace-nowrap">
+              {mov.cuentaMascara ? (
+                <>
+                  <CreditCard className="size-3 shrink-0" />
+                  <span className="truncate">{mov.cuenta} •••• {mov.cuentaMascara}</span>
+                </>
+              ) : (
+                <>
+                  <Landmark className="size-3 shrink-0" />
+                  <span className="truncate">{mov.cuenta}</span>
+                </>
+              )}
+            </p>
+          </div>
+
+          {/* Monto + chevron */}
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            <Money
+              monto={montoConSigno}
+              moneda={mov.moneda}
+              decimales={false}
+              signoExplicito={signoExplicito}
+              className={cn("text-[13px] font-extrabold tabular", colorClass)}
+            />
+            <ChevronUp
+              className={cn(
+                "size-4 text-muted-foreground/50 transition-transform duration-200",
+                !abierta && "rotate-180",
+              )}
+            />
+          </div>
+        </button>
+
+        {/* Acciones: editar/anular */}
+        {mostrarMenu && (
+          <div className="shrink-0 pr-2">
+            <DropdownMenu
+              trigger={
+                <span className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                  <EllipsisVertical className="size-4" />
+                </span>
+              }
+              items={[
+                {
+                  label: "Editar",
+                  icon: <Pencil className="size-4" />,
+                  onClick: () => onEditar?.(),
+                  disabled: !puedeEditar,
+                  disabledReason: motivoEditarBloqueado,
+                },
+                {
+                  label: "Anular",
+                  icon: <Ban className="size-4" />,
+                  onClick: () => onAnular?.(),
+                  variant: "danger",
+                  disabled: !puedeAnular,
+                  disabledReason: motivoAnularBloqueado,
+                  separator: true,
+                },
+              ]}
+            />
+          </div>
+        )}
+      </div>
 
       {/* ── Panel expandido ─────────────────────────────────── */}
       <div

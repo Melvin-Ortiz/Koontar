@@ -9,18 +9,24 @@ import type { CuentaDB } from "@/lib/queries/cuentas";
 import type { CategoriaDB } from "@/lib/queries/categorias";
 import type { TarjetaDB } from "@/lib/queries/tarjetas";
 import type { DeudaDB } from "@/lib/queries/deudas";
+import type { MovimientoDB } from "@/lib/queries/movimientos";
 
 /**
  * Estructura de la aplicación. El sheet de "registrar transacción" es global:
  * lo abren el FAB móvil, el botón del sidebar y los accesos rápidos del
- * dashboard vía el contexto useRegistrar().
+ * dashboard vía el contexto useRegistrar() -- y también "Editar" desde la
+ * lista de Transacciones, pasando el movimiento a precargar en vez de abrir
+ * en blanco. Un solo sheet, dos modos (mismo principio que Modo Simple/
+ * Avanzado: un componente, no dos).
  *
  * Los datos de cuentas, categorías, tarjetas y etiquetas son Server-side
  * y se pasan como props desde el layout (Server Component) para que el sheet
  * no dependa de fetch de cliente.
  */
 
-const RegistrarContext = createContext<{ abrir: () => void }>({ abrir: () => {} });
+const RegistrarContext = createContext<{ abrir: (movimientoEditar?: MovimientoDB) => void }>({
+  abrir: () => {},
+});
 export const useRegistrar = () => useContext(RegistrarContext);
 
 /** Datos mínimos del perfil del usuario autenticado */
@@ -50,12 +56,16 @@ export function AppShell({
   perfil,
 }: AppShellProps) {
   const [registrarOpen, setRegistrarOpen] = useState(false);
-  const abrir = () => setRegistrarOpen(true);
+  const [movimientoEditar, setMovimientoEditar] = useState<MovimientoDB | null>(null);
+  const abrir = (editar?: MovimientoDB) => {
+    setMovimientoEditar(editar ?? null);
+    setRegistrarOpen(true);
+  };
 
   return (
     <RegistrarContext.Provider value={{ abrir }}>
       <div className="min-h-dvh bg-background">
-        <Sidebar onRegistrar={abrir} perfil={perfil} />
+        <Sidebar onRegistrar={() => abrir()} perfil={perfil} />
 
         <div className="lg:pl-[268px]">
           <TopBar perfil={perfil} />
@@ -64,15 +74,19 @@ export function AppShell({
           </main>
         </div>
 
-        <BottomNav onRegistrar={abrir} />
+        <BottomNav onRegistrar={() => abrir()} />
         <RegistrarSheet
           open={registrarOpen}
-          onOpenChange={setRegistrarOpen}
+          onOpenChange={(o) => {
+            setRegistrarOpen(o);
+            if (!o) setMovimientoEditar(null);
+          }}
           cuentas={cuentas}
           categorias={categorias}
           tarjetas={tarjetas}
           deudas={deudas}
           etiquetasMap={etiquetasMap}
+          movimientoEditar={movimientoEditar}
         />
       </div>
     </RegistrarContext.Provider>

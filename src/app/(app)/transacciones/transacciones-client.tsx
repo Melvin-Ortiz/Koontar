@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Search,
   TrendingUp,
@@ -16,11 +17,19 @@ import { FilaTransaccion } from "@/components/movimiento/fila-transaccion";
 import { cn } from "@/lib/utils";
 import type { CodigoMoneda } from "@/lib/format";
 import { sumarSaldosPorMoneda } from "@/lib/money";
-import type { MovimientoDB } from "@/lib/queries/movimientos";
+import { anularMovimientoAction, type MovimientoDB } from "@/lib/queries/movimientos";
 import type { CuentaDB } from "@/lib/queries/cuentas";
 import type { CategoriaDB } from "@/lib/queries/categorias";
 import type { ResumenMes } from "@/lib/queries/resumen";
 import type { Movimiento, TipoMovimiento } from "@/lib/demo-data";
+import { useRegistrar } from "@/components/layout/app-shell";
+import { estaEnPeriodoCerrado, type RangoPeriodoCerrado } from "@/lib/cierre";
+import { puedeEditarseTipo } from "@/lib/movimiento-edicion";
+
+const MENSAJE_PERIODO_CERRADO =
+  "Este movimiento pertenece a un periodo ya cerrado. No se puede editar ni anular sin reabrir el periodo primero.";
+const MENSAJE_PAGO_DEUDA_NO_EDITABLE =
+  "Los pagos de deuda no se pueden editar. Anúlalo y registra uno nuevo.";
 
 
 /* ─── Tipos ──────────────────────────────────────────────── */
@@ -98,6 +107,7 @@ interface TransaccionesClientProps {
   categoriasDB: CategoriaDB[];
   etiquetasMap: Record<string, string>;
   resumenDB?: ResumenMes | null;
+  periodosCerrados: RangoPeriodoCerrado[];
 }
 
 export function TransaccionesClient({
@@ -106,13 +116,34 @@ export function TransaccionesClient({
   categoriasDB,
   etiquetasMap,
   resumenDB,
+  periodosCerrados,
 }: TransaccionesClientProps) {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [busqueda, setBusqueda] = useState("");
+  const router = useRouter();
+  const { abrir } = useRegistrar();
 
   // Mapeos
   const categoriasMap = useMemo(() => new Map(categoriasDB.map((c) => [c.id, c])), [categoriasDB]);
   const cuentasMap = useMemo(() => new Map(cuentasDB.map((c) => [c.id, c])), [cuentasDB]);
+  const movimientosDBMap = useMemo(() => new Map(movimientosDB.map((m) => [m.id, m])), [movimientosDB]);
+
+  function handleEditar(id: string) {
+    const raw = movimientosDBMap.get(id);
+    if (raw) abrir(raw);
+  }
+
+  async function handleAnular(id: string, descripcion: string) {
+    if (!confirm(`¿Anular "${descripcion}"? Esto revierte su efecto en el saldo. Esta acción no se puede deshacer.`)) {
+      return;
+    }
+    const result = await anularMovimientoAction(id);
+    if (!result.ok) {
+      alert(result.error ?? "No se pudo anular el movimiento.");
+      return;
+    }
+    router.refresh();
+  }
 
   // Convertir DB -> UI Movimiento
   const listaMovimientos: Movimiento[] = useMemo(() => {
@@ -309,9 +340,24 @@ export function TransaccionesClient({
                 {dia}
               </p>
               <Card className="divide-y divide-border p-0 overflow-hidden">
-                {items.map((m) => (
-                  <FilaTransaccion key={m.id} mov={m} />
-                ))}
+                {items.map((m) => {
+                  const enPeriodoCerrado = estaEnPeriodoCerrado(m.fecha, periodosCerrados);
+                  const editableTipo = puedeEditarseTipo(m.tipo);
+                  return (
+                    <FilaTransaccion
+                      key={m.id}
+                      mov={m}
+                      onEditar={() => handleEditar(m.id)}
+                      onAnular={() => handleAnular(m.id, m.descripcion)}
+                      puedeEditar={editableTipo && !enPeriodoCerrado}
+                      puedeAnular={!enPeriodoCerrado}
+                      motivoEditarBloqueado={
+                        enPeriodoCerrado ? MENSAJE_PERIODO_CERRADO : !editableTipo ? MENSAJE_PAGO_DEUDA_NO_EDITABLE : undefined
+                      }
+                      motivoAnularBloqueado={enPeriodoCerrado ? MENSAJE_PERIODO_CERRADO : undefined}
+                    />
+                  );
+                })}
               </Card>
             </div>
           ))}

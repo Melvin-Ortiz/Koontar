@@ -27,6 +27,7 @@ import { Textarea } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { parseMontoInput, dineroToNumericString, sumarMontos } from "@/lib/money";
 import { registrarMovimiento } from "@/app/(app)/transacciones/actions";
+import { editarMovimientoAction, type MovimientoDB } from "@/lib/queries/movimientos";
 import type { CuentaDB } from "@/lib/queries/cuentas";
 import type { CategoriaDB } from "@/lib/queries/categorias";
 import type { TarjetaDB } from "@/lib/queries/tarjetas";
@@ -42,6 +43,8 @@ export interface RegistrarSheetProps {
   tarjetas: TarjetaDB[];
   deudas: DeudaDB[];
   etiquetasMap: Record<string, string>; // { [categoria_id]: etiqueta }
+  /** Si se pasa, el sheet abre en modo edición precargado con estos valores. */
+  movimientoEditar?: MovimientoDB | null;
 }
 
 /* ─── Constantes estáticas de UI ───────────────────────────── */
@@ -204,9 +207,11 @@ export function RegistrarSheet({
   tarjetas,
   deudas,
   etiquetasMap,
+  movimientoEditar,
 }: RegistrarSheetProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const editando = !!movimientoEditar;
 
   // Campos del formulario
   const [tipo, setTipo] = useState<string>("ingreso");
@@ -236,9 +241,44 @@ export function RegistrarSheet({
 
   const [fecha, setFecha] = useState(() => new Date().toISOString().split("T")[0]);
 
-  // Resetear al abrir/cerrar
+  // Resetear/precargar al abrir/cerrar. En modo edición, precarga desde el
+  // movimiento real en vez de los valores por defecto de creación.
   useEffect(() => {
     if (!open) return;
+    setFeedback(null);
+    setAvanzadasAbiertas(false);
+
+    if (movimientoEditar) {
+      setTipo(movimientoEditar.tipo);
+      setDescripcion(movimientoEditar.descripcion ?? "");
+      setMonto(movimientoEditar.monto);
+      setFecha(movimientoEditar.fecha.slice(0, 10));
+      setNotas(movimientoEditar.notas ?? "");
+      setConciliado(movimientoEditar.conciliado);
+      setEsHormiga(movimientoEditar.es_hormiga);
+      setEsExtraordinario(movimientoEditar.es_extraordinario);
+
+      const catId = movimientoEditar.categoria_id;
+      const cat = catId ? categorias.find((c) => c.id === catId) : null;
+      if (cat?.categoria_padre_id) {
+        setCategoriaId(cat.categoria_padre_id);
+        setSubcategoriaId(cat.id);
+      } else {
+        setCategoriaId(catId ?? "");
+        setSubcategoriaId("");
+      }
+
+      const conTarjeta = !!movimientoEditar.tarjeta_id;
+      setPagarConTarjeta(conTarjeta);
+      setTarjetaId(conTarjeta ? movimientoEditar.tarjeta_id! : (tarjetas[0]?.id ?? ""));
+      setCuentaOrigenId(movimientoEditar.cuenta_origen_id ?? cuentas[0]?.id ?? "");
+      setCuentaDestinoId(movimientoEditar.cuenta_destino_id ?? cuentas[1]?.id ?? cuentas[0]?.id ?? "");
+      setDeudaId(deudas[0]?.id ?? "");
+      setMontoInteres("");
+      setMontoCapital("");
+      return;
+    }
+
     setTipo("ingreso");
     setDescripcion("");
     setMonto("");
@@ -250,14 +290,12 @@ export function RegistrarSheet({
     setConciliado(false);
     setEsHormiga(false);
     setEsExtraordinario(false);
-    setAvanzadasAbiertas(false);
-    setFeedback(null);
     setPagarConTarjeta(false);
     setTarjetaId(tarjetas[0]?.id ?? "");
     setDeudaId(deudas[0]?.id ?? "");
     setMontoInteres("");
     setMontoCapital("");
-  }, [open, cuentas, tarjetas, deudas]);
+  }, [open, movimientoEditar, cuentas, tarjetas, deudas, categorias]);
 
   // Derivar categorías principales y subcategorías reales
   const categoriasPrincipales = categorias.filter((c) => !c.categoria_padre_id);
@@ -346,7 +384,9 @@ export function RegistrarSheet({
 
     setFeedback(null);
     startTransition(async () => {
-      const result = await registrarMovimiento(base);
+      const result = editando
+        ? await editarMovimientoAction(movimientoEditar!.id, base)
+        : await registrarMovimiento(base);
       if (result.ok) {
         onOpenChange(false);
         router.refresh();
@@ -366,8 +406,12 @@ export function RegistrarSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        title="Agregar movimiento"
-        description="Registra tus ingresos, gastos o transferencias"
+        title={editando ? "Editar movimiento" : "Agregar movimiento"}
+        description={
+          editando
+            ? "El tipo de movimiento no se puede cambiar -- anula este y crea uno nuevo si te equivocaste de tipo"
+            : "Registra tus ingresos, gastos o transferencias"
+        }
         size="lg"
       >
         <div className="space-y-4 pb-2">
@@ -397,6 +441,7 @@ export function RegistrarSheet({
                 <NativeSelect
                   value={tipo}
                   onChange={(e) => setTipo(e.target.value)}
+                  disabled={editando}
                   leading={
                     <TipoIcon
                       className={cn(
@@ -915,7 +960,7 @@ export function RegistrarSheet({
               ) : (
                 <Save className="size-4 shrink-0" />
               )}
-              {isPending ? "Guardando..." : "Guardar movimiento"}
+              {isPending ? "Guardando..." : editando ? "Guardar cambios" : "Guardar movimiento"}
             </Button>
           </div>
         </div>

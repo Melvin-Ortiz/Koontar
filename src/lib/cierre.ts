@@ -59,6 +59,23 @@ export interface DecisionCierre {
   motivo?: string;
 }
 
+export interface RangoPeriodoCerrado {
+  fechaInicio: string; // YYYY-MM-DD
+  fechaFin: string; // YYYY-MM-DD
+}
+
+/**
+ * ¿Una fecha (timestamptz o date, como string ISO) cae dentro de alguno de
+ * los periodos ya cerrados del espacio? Reutilizada tanto por las server
+ * actions de edición/anulación de movimientos como por la UI de
+ * Transacciones para deshabilitar esas acciones — una sola fuente de verdad
+ * para "¿este movimiento está en un periodo cerrado?", no dos.
+ */
+export function estaEnPeriodoCerrado(fechaISO: string, periodosCerrados: RangoPeriodoCerrado[]): boolean {
+  const fecha = fechaISO.slice(0, 10); // YYYY-MM-DD, sin hora ni zona
+  return periodosCerrados.some((p) => fecha >= p.fechaInicio && fecha <= p.fechaFin);
+}
+
 /**
  * Idempotencia (§5.19): cerrar el mismo periodo dos veces no debe duplicar
  * snapshots. Reabrir un periodo cerrado es una acción explícita separada

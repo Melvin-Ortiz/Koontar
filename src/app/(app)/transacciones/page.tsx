@@ -1,4 +1,4 @@
-import { getMovimientos } from "@/lib/queries/movimientos";
+import { getMovimientos, getPeriodosCerrados } from "@/lib/queries/movimientos";
 import { getCuentas } from "@/lib/queries/cuentas";
 import { getCategorias } from "@/lib/queries/categorias";
 import { getEtiquetasEspacio } from "@/lib/queries/etiquetas";
@@ -19,12 +19,13 @@ export default async function TransaccionesPage() {
   // "0 movimientos" -- eso sería mostrarle al usuario un dato falso sobre su
   // dinero). categorías/etiquetas son enriquecimiento visual: su fallo no
   // debe tumbar la lista de movimientos.
-  const [movimientosDB, cuentasDB, resumenDB, categoriasDB, etiquetasMap] = await Promise.all([
+  const [movimientosDB, cuentasDB, resumenDB, categoriasDB, etiquetasMap, periodosCerrados] = await Promise.all([
     getMovimientos(LIMITE_MOVIMIENTOS_RECIENTES),
     getCuentas(),
     getResumenMes(anio, mes),
     getCategorias().catch(() => []),
     getEtiquetasEspacio().catch(() => ({})),
+    getPeriodosCerrados().catch(() => []),
   ]);
 
   return (
@@ -34,6 +35,7 @@ export default async function TransaccionesPage() {
       categoriasDB={categoriasDB}
       etiquetasMap={etiquetasMap}
       resumenDB={resumenDB}
+      periodosCerrados={periodosCerrados}
     />
   );
 }

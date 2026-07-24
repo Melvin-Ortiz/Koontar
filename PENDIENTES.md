@@ -192,6 +192,47 @@ y se benefician del mismo cambio a `token_hash`.
   archivo nunca se ejecuta) si se coloca mal -- ya corregido, dejar esta nota
   para no repetir el error si se crea otro archivo de convención especial.
 
+## Edición y anulación de movimientos (23 jul 2026)
+
+**Construido:** `anularMovimientoAction` y `editarMovimientoAction` en
+`src/lib/queries/movimientos.ts`, menú "⋯" en cada fila de Transacciones
+(editar reutiliza el mismo `RegistrarSheet` global vía `useRegistrar()`,
+precargado y con el campo Tipo bloqueado).
+
+**Hallazgo de la investigación previa (Paso 0) que cambió el alcance real del
+trabajo:** los tres triggers de saldo (`fn_movimientos_actualizar_saldo_cuentas`,
+`fn_movimientos_actualizar_saldo_deudas_pago`,
+`fn_movimientos_actualizar_saldo_deudas_tarjeta`) YA reaccionaban a `UPDATE`
+simétricamente desde que se escribieron por primera vez (0006/0010/0011) —
+revierten el efecto de `old` si estaba activo y aplican el de `new` si queda
+activo. Igual con la bitácora: `trg_bitacora_movimientos` ya dispara en cada
+`UPDATE` de `movimientos`. No hizo falta ninguna migración nueva para que
+editar/anular revirtiera saldos o quedara auditado — un simple `UPDATE` desde
+la aplicación ya lo dispara todo correctamente. Vale la pena que quien lea el
+código en el futuro sepa que esto se confirmó leyendo el trigger, no se asumió.
+
+**Pendiente explícito, no resuelto en esta sesión:**
+
+- **`pago_deuda` no se puede editar**, solo anular (decisión de alcance,
+  `puedeEditarseTipo` en `src/lib/movimiento-edicion.ts`). Editar un pago ya
+  hecho implicaría recalcular la tabla de amortización de una forma más
+  delicada que los otros cuatro tipos. El camino es anular + registrar uno
+  nuevo.
+- **Periodo cerrado = bloqueo total, no parcial.** Como la UI de reapertura de
+  periodo (pendiente desde la sesión de cierre mensual) todavía no existe, un
+  movimiento dentro de un periodo cerrado no se puede editar ni anular, sin
+  excepción. Cuando exista la reapertura, esta regla se puede relajar en su
+  propia sesión — no antes.
+- **Cambiar el `tipo` de un movimiento existente sigue sin ser posible** (por
+  diseño): el camino es anular + crear uno nuevo del tipo correcto.
+- La cobertura de Vitest de esta sesión cubre la lógica de aplicación pura
+  (`estaEnPeriodoCerrado`, `puedeEditarseTipo`, `construirCuentasPorTipo`) —
+  deliberadamente NO reimplementa en TypeScript la aritmética de reversión de
+  saldo, porque esa lógica ya vive (correctamente) en los triggers SQL
+  mencionados arriba; duplicarla en un test sería exactamente la "lógica de
+  cálculo paralela" que el proyecto prohíbe. Esa correctitud se verificó vía
+  E2E real contra producción (ver commit), no vía Vitest.
+
 ---
 
 ## Deuda Técnica: Fase de Transacciones y Formulario de Registro (14 jul 2026)

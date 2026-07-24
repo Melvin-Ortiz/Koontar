@@ -10,6 +10,9 @@ export interface DropdownMenuItem {
   onClick: () => void;
   variant?: "default" | "danger";
   separator?: boolean;
+  disabled?: boolean;
+  /** Motivo mostrado como tooltip nativo cuando `disabled` es true. */
+  disabledReason?: string;
 }
 
 /**
@@ -147,15 +150,20 @@ export function DropdownMenu({
                 )}
                 <button
                   type="button"
+                  title={item.disabled ? item.disabledReason : undefined}
+                  aria-disabled={item.disabled}
                   className={cn(
                     "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] font-medium transition-colors",
-                    item.variant === "danger"
-                      ? "text-negative hover:bg-negative/10"
-                      : "text-foreground hover:bg-muted",
+                    item.disabled
+                      ? "cursor-not-allowed text-muted-foreground/50"
+                      : item.variant === "danger"
+                        ? "text-negative hover:bg-negative/10"
+                        : "text-foreground hover:bg-muted",
                   )}
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
+                    if (item.disabled) return;
                     item.onClick();
                     setOpen(false);
                   }}
