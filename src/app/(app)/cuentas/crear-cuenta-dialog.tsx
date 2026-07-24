@@ -6,7 +6,9 @@ import { Plus, Loader2, Wallet, Banknote, Smartphone, Shield, Landmark } from "l
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { crearCuenta } from "./actions";
+import type { MonedaDB } from "@/lib/queries/monedas";
 
 const TIPOS = [
   { valor: "bancaria", etiqueta: "Cuenta bancaria", icon: Landmark },
@@ -18,12 +20,18 @@ const TIPOS = [
  * Diálogo para crear la primera (o siguiente) cuenta del espacio. Sin esto no
  * había ninguna forma de agregar cuentas desde la interfaz -- crearCuenta()
  * existía pero ningún componente la invocaba.
+ *
+ * `monedasDB` habilita el selector de moneda -- antes el campo `monedaId`
+ * existía en el schema/acción pero ningún formulario lo ofrecía, así que
+ * toda cuenta nacía en la moneda base del espacio sin poder elegir otra
+ * (auditoría, "🔍 no verificado").
  */
-export function CrearCuentaDialog() {
+export function CrearCuentaDialog({ monedasDB }: { monedasDB: MonedaDB[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [nombre, setNombre] = useState("");
   const [tipo, setTipo] = useState<string>("bancaria");
+  const [monedaId, setMonedaId] = useState("");
   const [saldoInicial, setSaldoInicial] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -31,6 +39,7 @@ export function CrearCuentaDialog() {
   function resetear() {
     setNombre("");
     setTipo("bancaria");
+    setMonedaId("");
     setSaldoInicial("");
     setError(null);
   }
@@ -45,6 +54,7 @@ export function CrearCuentaDialog() {
       const result = await crearCuenta({
         nombre: nombre.trim(),
         tipo,
+        monedaId: monedaId || undefined,
         saldoInicial: saldoInicial || undefined,
       });
       if (result.ok) {
@@ -111,6 +121,22 @@ export function CrearCuentaDialog() {
               })}
             </div>
           </div>
+
+          {monedasDB.length > 1 && (
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+                Moneda
+              </label>
+              <Select value={monedaId} onChange={(e) => setMonedaId(e.target.value)}>
+                <option value="">Moneda base del espacio</option>
+                {monedasDB.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.codigo_iso} ({m.simbolo})
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
 
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">

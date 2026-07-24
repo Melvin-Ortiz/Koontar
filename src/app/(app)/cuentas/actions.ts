@@ -48,12 +48,17 @@ export async function crearCuenta(input: unknown): Promise<CrearCuentaResult> {
   }
 
   const supabase = await createClient();
+  // getEspacioId() -- no una query manual a espacios: es el único lugar del
+  // proyecto que resolvía el espacio "a mano" (el primero activo por
+  // created_at). Inofensivo hoy (1 espacio por usuario) pero se rompe en
+  // cuanto exista membresía multi-espacio y getEspacioId() resuelva el
+  // espacio "actual" con un criterio distinto al de esta query.
+  const espacioId = await getEspacioId();
+  if (!espacioId) return { ok: false, error: "No hay un espacio activo." };
   const { data: esp } = await supabase
     .from("espacios")
-    .select("id,moneda_base_id")
-    .eq("estado", "activo")
-    .order("created_at", { ascending: true })
-    .limit(1)
+    .select("moneda_base_id")
+    .eq("id", espacioId)
     .maybeSingle();
   if (!esp) return { ok: false, error: "No hay un espacio activo." };
 
@@ -77,7 +82,7 @@ export async function crearCuenta(input: unknown): Promise<CrearCuentaResult> {
   }
 
   const fila: Record<string, unknown> = {
-    espacio_id: esp.id,
+    espacio_id: espacioId,
     nombre: d.nombre,
     tipo: d.tipo,
     moneda_id: monedaId,

@@ -5,6 +5,7 @@ import { Money } from "@/components/ui/money";
 import { Badge } from "@/components/ui/badge";
 import { getCuentas } from "@/lib/queries/cuentas";
 import { getTarjetas } from "@/lib/queries/tarjetas";
+import { getMonedasDisponibles } from "@/lib/queries/monedas";
 import { sumarSaldosPorMoneda } from "@/lib/money";
 import type { CodigoMoneda } from "@/lib/format";
 import { CrearCuentaDialog } from "./crear-cuenta-dialog";
@@ -34,7 +35,11 @@ function plural(n: number, singular: string, pluralForm: string): string {
 export default async function CuentasPage() {
   // Cuentas/tarjetas son el contenido principal: si fallan, propagan al error
   // boundary de la ruta en vez de mostrar "no tienes cuentas" ante un fallo real.
-  const [cuentasDB, tarjetasDB] = await Promise.all([getCuentas(), getTarjetas()]);
+  const [cuentasDB, tarjetasDB, monedasDB] = await Promise.all([
+    getCuentas(),
+    getTarjetas(),
+    getMonedasDisponibles().catch(() => []),
+  ]);
 
   const principales = cuentasDB.filter((c) => !c.cuenta_padre_id);
   const bolsillos = cuentasDB.filter((c) => Boolean(c.cuenta_padre_id));
@@ -54,7 +59,7 @@ export default async function CuentasPage() {
             {plural(bolsillos.length, "bolsillo", "bolsillos")}
           </p>
         </div>
-        <CrearCuentaDialog />
+        <CrearCuentaDialog monedasDB={monedasDB} />
       </div>
 
       {/* Liquidez */}
@@ -77,7 +82,7 @@ export default async function CuentasPage() {
               <p className="text-sm font-medium">Aún no tienes cuentas</p>
               <p className="text-xs">Añade tu primera cuenta para empezar a registrar tu dinero.</p>
             </div>
-            <CrearCuentaDialog />
+            <CrearCuentaDialog monedasDB={monedasDB} />
           </Card>
         ) : (
           <Card className="divide-y divide-border p-0">

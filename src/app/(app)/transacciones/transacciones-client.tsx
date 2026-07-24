@@ -27,7 +27,8 @@ import { estaEnPeriodoCerrado, type RangoPeriodoCerrado } from "@/lib/cierre";
 import { puedeEditarseTipo } from "@/lib/movimiento-edicion";
 import { useDensity } from "@/components/providers/density-provider";
 import { LibroMovimientos } from "@/components/movimiento/libro-movimientos";
-import type { LibroMovimientoDB } from "@/lib/queries/movimientos";
+import { PapeleraDialog } from "@/components/movimiento/papelera-dialog";
+import type { LibroMovimientoDB, MovimientoAnuladoDB } from "@/lib/queries/movimientos";
 import { BookOpen, List } from "lucide-react";
 import { Segmented } from "@/components/ui/segmented";
 
@@ -114,6 +115,7 @@ interface TransaccionesClientProps {
   resumenDB?: ResumenMes | null;
   periodosCerrados: RangoPeriodoCerrado[];
   libroMovimientosDB: LibroMovimientoDB[];
+  movimientosAnuladosDB: MovimientoAnuladoDB[];
 }
 
 export function TransaccionesClient({
@@ -124,9 +126,13 @@ export function TransaccionesClient({
   resumenDB,
   periodosCerrados,
   libroMovimientosDB,
+  movimientosAnuladosDB,
 }: TransaccionesClientProps) {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [busqueda, setBusqueda] = useState("");
+  const [cuentaFiltro, setCuentaFiltro] = useState("todas");
+  const [fechaDesde, setFechaDesde] = useState("");
+  const [fechaHasta, setFechaHasta] = useState("");
   const [vistaLibro, setVistaLibro] = useState(false);
   const router = useRouter();
   const { abrir } = useRegistrar();
@@ -225,12 +231,23 @@ export function TransaccionesClient({
   const totalGastos = resumenDB?.gastos ?? "0.00";
   const totalFlujo = resumenDB?.flujo ?? "0.00";
 
-  // Filtrado de lista
+  // Filtrado de lista -- tipo (chips), cuenta y rango de fecha filtran contra
+  // datos reales ya cargados; categoría se cubre vía la búsqueda de texto
+  // (ya matchea nombre de categoría/subcategoría) en vez de duplicar un
+  // segundo selector para lo mismo.
   const filtrados = useMemo(() => {
+    const cuentaNombreFiltro = cuentaFiltro !== "todas" ? cuentasMap.get(cuentaFiltro)?.nombre : null;
+
     return listaMovimientos.filter((m) => {
       if (filtro === "gastos" && m.tipo !== "gasto" && m.tipo !== "pago_deuda") return false;
       if (filtro === "ingresos" && m.tipo !== "ingreso") return false;
       if (filtro === "transferencias" && m.tipo !== "transferencia_interna" && m.tipo !== "ajuste") return false;
+
+      if (cuentaNombreFiltro && m.cuenta !== cuentaNombreFiltro) return false;
+
+      const fechaSolo = m.fecha.slice(0, 10);
+      if (fechaDesde && fechaSolo < fechaDesde) return false;
+      if (fechaHasta && fechaSolo > fechaHasta) return false;
 
       if (busqueda.trim()) {
         const q = busqueda.toLowerCase();
@@ -243,7 +260,7 @@ export function TransaccionesClient({
       }
       return true;
     });
-  }, [listaMovimientos, filtro, busqueda]);
+  }, [listaMovimientos, filtro, busqueda, cuentaFiltro, fechaDesde, fechaHasta, cuentasMap]);
 
   const agrupados = useMemo(() => agruparPorDia(filtrados), [filtrados]);
 
@@ -257,18 +274,26 @@ export function TransaccionesClient({
             {filtrados.length} de {listaMovimientos.length} movimientos
           </p>
         </div>
-        {esAvanzado && (
-          <Segmented
-            size="sm"
-            className="w-full sm:w-56"
-            valor={vistaLibro ? "libro" : "historial"}
-            onChange={(v) => setVistaLibro(v === "libro")}
-            opciones={[
-              { valor: "historial", etiqueta: "Historial", icono: <List /> },
-              { valor: "libro", etiqueta: "Libro contable", icono: <BookOpen /> },
-            ]}
+        <div className="flex items-center gap-2">
+          {esAvanzado && (
+            <Segmented
+              size="sm"
+              className="w-full sm:w-56"
+              valor={vistaLibro ? "libro" : "historial"}
+              onChange={(v) => setVistaLibro(v === "libro")}
+              opciones={[
+                { valor: "historial", etiqueta: "Historial", icono: <List /> },
+                { valor: "libro", etiqueta: "Libro contable", icono: <BookOpen /> },
+              ]}
+            />
+          )}
+          <PapeleraDialog
+            movimientos={movimientosAnuladosDB}
+            cuentasDB={cuentasDB}
+            categoriasDB={categoriasDB}
+            periodosCerrados={periodosCerrados}
           />
-        )}
+        </div>
       </div>
 
       {/* ── Tarjetas de métricas del período ───────────────────── */}
@@ -348,6 +373,47 @@ export function TransaccionesClient({
               </button>
             );
           })}
+        </div>
+
+        {/* Filtros de cuenta y rango de fecha */}
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={cuentaFiltro}
+            onChange={(e) => setCuentaFiltro(e.target.value)}
+            className="h-9 rounded-full border border-input bg-card px-3 text-xs font-semibold text-foreground"
+          >
+            <option value="todas">Todas las cuentas</option>
+            {cuentasDB.map((c) => (
+              <option key={c.id} value={c.id}>{c.nombre}</option>
+            ))}
+          </select>
+          <input
+            type="date"
+            value={fechaDesde}
+            onChange={(e) => setFechaDesde(e.target.value)}
+            aria-label="Desde"
+            className="h-9 rounded-full border border-input bg-card px-3 text-xs font-medium text-foreground"
+          />
+          <input
+            type="date"
+            value={fechaHasta}
+            onChange={(e) => setFechaHasta(e.target.value)}
+            aria-label="Hasta"
+            className="h-9 rounded-full border border-input bg-card px-3 text-xs font-medium text-foreground"
+          />
+          {(cuentaFiltro !== "todas" || fechaDesde || fechaHasta) && (
+            <button
+              type="button"
+              onClick={() => {
+                setCuentaFiltro("todas");
+                setFechaDesde("");
+                setFechaHasta("");
+              }}
+              className="text-xs font-semibold text-muted-foreground hover:text-foreground"
+            >
+              Limpiar
+            </button>
+          )}
         </div>
       </div>
 

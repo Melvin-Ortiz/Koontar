@@ -294,3 +294,69 @@ export async function editarMovimientoAction(
   revalidarTodo();
   return { ok: true };
 }
+
+// ── Papelera ──────────────────────────────────────────────────────────────
+
+/**
+ * Movimiento anulado (§5.19): mismos campos base que `MovimientoDB` más el
+ * rastro de la anulación (cuándo y por qué) -- la papelera existe para que
+ * "anular" nunca se sienta como "borrar".
+ */
+export interface MovimientoAnuladoDB extends MovimientoDB {
+  fecha_estado: string | null;
+  motivo_estado: string | null;
+}
+
+/** Movimientos anulados del espacio, más recientes primero (la "papelera"). */
+export async function getMovimientosAnulados(limite = 200): Promise<MovimientoAnuladoDB[]> {
+  const supabase = await createClient();
+  const espacioId = await getEspacioId();
+  if (!espacioId) return [];
+
+  const { data, error } = await supabase
+    .from("movimientos")
+    .select(
+      "id,tipo,fecha,monto::text,descripcion,notas,categoria_id,cuenta_origen_id,cuenta_destino_id,tarjeta_id,es_hormiga,es_extraordinario,conciliado,fecha_estado,motivo_estado",
+    )
+    .eq("espacio_id", espacioId)
+    .eq("estado", "anulado")
+    .order("fecha_estado", { ascending: false })
+    .limit(limite);
+  if (error) throw new Error(`getMovimientosAnulados: ${error.message}`);
+  return data ?? [];
+}
+
+/**
+ * Restaura un movimiento anulado (vuelve a `estado='activo'`). El trigger de
+ * saldo de la BD (0006/0010/0011) reaplica su efecto automáticamente al ver
+ * el UPDATE -- mismo criterio que editar/anular, ningún cálculo paralelo
+ * aquí. Bloqueado en periodo cerrado igual que el resto de las acciones
+ * sobre movimientos -- restaurar uno viejo no debería ser la puerta trasera
+ * para saltarse esa regla.
+ *
+ * No se ofrece borrado definitivo automático (ej. a los 30 días) todavía --
+ * documentado como pendiente explícito, no una omisión silenciosa.
+ */
+export async function restaurarMovimientoAction(id: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const espacioId = await getEspacioId();
+  if (!espacioId) return { ok: false, error: "Sin espacio activo" };
+
+  const existente = await obtenerMovimientoActivo(espacioId, id);
+  if (!existente) return { ok: false, error: "Movimiento no encontrado." };
+  if (existente.estado !== "anulado") return { ok: false, error: "Este movimiento no está en la papelera." };
+
+  const periodos = await getPeriodosCerrados();
+  if (estaEnPeriodoCerrado(existente.fecha, periodos)) {
+    return { ok: false, error: MENSAJE_PERIODO_CERRADO };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("movimientos")
+    .update({ estado: "activo", fecha_estado: new Date().toISOString(), motivo_estado: null })
+    .eq("id", id);
+  if (error) return { ok: false, error: error.message };
+
+  revalidarTodo();
+  return { ok: true };
+}

@@ -28,9 +28,13 @@ export async function sembrarCategoriasIniciales(): Promise<SeedResult> {
   const espacioId = await getEspacioId();
   if (!espacioId) return { ok: false, error: "No hay un espacio activo para el usuario." };
 
+  // espacio_id explícito -- sin este filtro, en cuanto exista membresía
+  // multi-espacio este conteo contaría categorías de CUALQUIER espacio que
+  // el usuario pueda leer vía RLS, no las del espacio que se está sembrando.
   const { count } = await supabase
     .from("categorias")
     .select("id", { count: "exact", head: true })
+    .eq("espacio_id", espacioId)
     .eq("estado", "activo");
   if ((count ?? 0) > 0) return { ok: true, yaSembrado: true };
 
