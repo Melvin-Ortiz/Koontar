@@ -30,40 +30,66 @@ export interface CierreHistorico {
   scoreSalud: number | null;
 }
 
-/** Cierres mensuales ya ejecutados, con su snapshot de patrimonio y KPIs. */
+/**
+ * Cierres mensuales ya ejecutados, con su snapshot de patrimonio y KPIs.
+ *
+ * Dos queries planas + join en memoria en vez de un solo select con recursos
+ * embebidos: desde que un periodo reabierto puede recerrarse (§5.19),
+ * `patrimonio_snapshots`/`kpi_valores_snapshot` pueden tener más de una fila
+ * por `cierre_mensual_id` (la vieja anulada + la nueva activa) -- filtrar
+ * `estado='activo'` en cada tabla por separado es más explícito y menos
+ * propenso a error que depender de cómo PostgREST filtra un embed anidado.
+ */
 export async function getCierresHistoricos(): Promise<CierreHistorico[]> {
   const supabase = await createClient();
   const espacioId = await getEspacioId();
   if (!espacioId) return [];
 
-  const { data, error } = await supabase
+  const { data: periodos, error } = await supabase
     .from("periodos_cierre")
-    .select(
-      "id,fecha_fin,patrimonio_snapshots(total_activos::text,total_pasivos::text,patrimonio_neto::text),kpi_valores_snapshot(kpi_codigo,valor::text)",
-    )
+    .select("id,fecha_fin")
     .eq("espacio_id", espacioId)
     .eq("estado_cierre", "cerrado")
     .eq("estado", "activo")
     .order("fecha_fin", { ascending: true });
 
-  if (error || !data) return [];
+  if (error || !periodos || periodos.length === 0) return [];
+  const periodoIds = periodos.map((p) => p.id as string);
 
-  type Fila = {
-    id: string;
-    fecha_fin: string;
-    patrimonio_snapshots: { total_activos: string; total_pasivos: string; patrimonio_neto: string }[];
-    kpi_valores_snapshot: { kpi_codigo: string; valor: string }[];
-  };
+  const [{ data: snapshots }, { data: kpis }] = await Promise.all([
+    supabase
+      .from("patrimonio_snapshots")
+      .select("cierre_mensual_id,total_activos::text,total_pasivos::text,patrimonio_neto::text")
+      .in("cierre_mensual_id", periodoIds)
+      .eq("estado", "activo"),
+    supabase
+      .from("kpi_valores_snapshot")
+      .select("cierre_mensual_id,kpi_codigo,valor::text")
+      .in("cierre_mensual_id", periodoIds)
+      .eq("estado", "activo"),
+  ]);
 
-  return (data as unknown as Fila[]).map((f) => {
-    const snap = f.patrimonio_snapshots[0] as
-      | { total_activos: string; total_pasivos: string; patrimonio_neto: string }
-      | undefined;
-    const balance = f.kpi_valores_snapshot.find((k) => k.kpi_codigo === "balance_mes")?.valor ?? null;
-    const score = f.kpi_valores_snapshot.find((k) => k.kpi_codigo === "score_salud")?.valor ?? null;
+  type SnapshotFila = { cierre_mensual_id: string; total_activos: string; total_pasivos: string; patrimonio_neto: string };
+  type KpiFila = { cierre_mensual_id: string; kpi_codigo: string; valor: string };
+
+  const snapshotPorPeriodo = new Map(
+    ((snapshots ?? []) as unknown as SnapshotFila[]).map((s) => [s.cierre_mensual_id, s]),
+  );
+  const kpisPorPeriodo = new Map<string, KpiFila[]>();
+  for (const k of (kpis ?? []) as unknown as KpiFila[]) {
+    const arr = kpisPorPeriodo.get(k.cierre_mensual_id) ?? [];
+    arr.push(k);
+    kpisPorPeriodo.set(k.cierre_mensual_id, arr);
+  }
+
+  return periodos.map((p) => {
+    const snap = snapshotPorPeriodo.get(p.id as string);
+    const kpisPeriodo = kpisPorPeriodo.get(p.id as string) ?? [];
+    const balance = kpisPeriodo.find((k) => k.kpi_codigo === "balance_mes")?.valor ?? null;
+    const score = kpisPeriodo.find((k) => k.kpi_codigo === "score_salud")?.valor ?? null;
     return {
-      id: f.id,
-      fechaFin: f.fecha_fin,
+      id: p.id as string,
+      fechaFin: p.fecha_fin as string,
       patrimonioNeto: snap?.patrimonio_neto ?? "0.00",
       activosTotal: snap?.total_activos ?? "0.00",
       pasivosTotal: snap?.total_pasivos ?? "0.00",
@@ -296,7 +322,26 @@ export async function ejecutarCierreAction(
   }
   if (!periodoId) return { ok: false, error: "No se pudo determinar el periodo de cierre." };
 
-  // 2. Snapshot de patrimonio (§5.10.2) — inmutable, solo INSERT.
+  // 2. Si este periodo ya tenía snapshot/KPIs de un cierre anterior (se
+  // reabrió explícitamente y ahora se recierra -- decidirEjecucionCierre ya
+  // garantiza que no se llega aquí con estado_cierre='cerrado'), anúlalos
+  // primero. Nunca se sobrescriben ni se borran físicamente -- el snapshot
+  // anulado sigue siendo consultable, solo deja de ser "el activo" (mismo
+  // criterio que cualquier otro soft delete del proyecto).
+  const motivoReemplazo = "Reemplazado al recerrar un periodo reabierto";
+  const ahoraISO = new Date().toISOString();
+  await supabase
+    .from("patrimonio_snapshots")
+    .update({ estado: "anulado", fecha_estado: ahoraISO, motivo_estado: motivoReemplazo })
+    .eq("cierre_mensual_id", periodoId)
+    .eq("estado", "activo");
+  await supabase
+    .from("kpi_valores_snapshot")
+    .update({ estado: "anulado", fecha_estado: ahoraISO, motivo_estado: motivoReemplazo })
+    .eq("cierre_mensual_id", periodoId)
+    .eq("estado", "activo");
+
+  // 3. Snapshot de patrimonio (§5.10.2) — inmutable una vez guardado, solo INSERT.
   const { error: errSnapshot } = await supabase.from("patrimonio_snapshots").insert({
     espacio_id: espacioId,
     fecha_corte: datos.fechaFin,
@@ -305,17 +350,9 @@ export async function ejecutarCierreAction(
     detalle: datos.patrimonio.detalle,
     cierre_mensual_id: periodoId,
   });
-  if (errSnapshot) {
-    if (errSnapshot.code === "23505") {
-      return {
-        ok: false,
-        error: "Ya existe un snapshot de patrimonio para este periodo. Regenerar el snapshot de un periodo reabierto no está soportado todavía.",
-      };
-    }
-    return { ok: false, error: errSnapshot.message };
-  }
+  if (errSnapshot) return { ok: false, error: errSnapshot.message };
 
-  // 3. Valores de KPI (§5.11) — inmutables, solo INSERT.
+  // 4. Valores de KPI (§5.11) — inmutables una vez guardados, solo INSERT.
   const { error: errKpis } = await supabase.from("kpi_valores_snapshot").insert(
     datos.kpis.map((k) => ({
       espacio_id: espacioId,
@@ -325,17 +362,10 @@ export async function ejecutarCierreAction(
       semaforo_resultante: k.semaforo,
     })),
   );
-  if (errKpis) {
-    if (errKpis.code === "23505") {
-      return {
-        ok: false,
-        error: "Ya existen valores de KPI guardados para este periodo. Regenerar un periodo reabierto no está soportado todavía.",
-      };
-    }
-    return { ok: false, error: errKpis.message };
-  }
+  if (errKpis) return { ok: false, error: errKpis.message };
 
   // 4. Marcar el periodo como cerrado -- último paso, solo si 2 y 3 ya están guardados.
+  // 5. Marcar el periodo como cerrado -- último paso, solo si 3 y 4 ya están guardados.
   const { error: errCierre } = await supabase
     .from("periodos_cierre")
     .update({ estado_cierre: "cerrado", fecha_cierre: new Date().toISOString() })
@@ -347,4 +377,78 @@ export async function ejecutarCierreAction(
   revalidatePath("/dashboard");
 
   return { ok: true, cierreId: periodoId, advertencias: datos.advertencias };
+}
+
+// ── Reapertura ────────────────────────────────────────────────────────────
+
+/**
+ * Reabre un periodo cerrado (§5.19): fricción consciente (confirmación
+ * explícita en la UI, motivo opcional) para volver a permitir editar/anular
+ * los movimientos de ese periodo y, si hace falta, recerrarlo. No borra ni
+ * toca el snapshot/KPIs ya guardados -- solo cuando el usuario vuelve a
+ * ejecutar el cierre se anulan y se reemplazan (ver `ejecutarCierreAction`).
+ *
+ * La regla de bloqueo de edición/anulación de movimientos
+ * (fn_movimientos_bloquear_periodo_cerrado, trigger de BD, y
+ * `getPeriodosCerrados` en movimientos.ts) filtra únicamente por
+ * `estado_cierre = 'cerrado'` -- al volver a 'abierto' aquí, ambas capas
+ * dejan de bloquear ese periodo automáticamente, sin tocar ese código.
+ *
+ * Queda registrado en `bitacora_cambios` -- `periodos_cierre` no tiene el
+ * trigger genérico `fn_bitacora_registrar` (esa función asume una columna
+ * `motivo_estado` que esta tabla no tiene, usa `motivo_reapertura`), así que
+ * se inserta explícitamente con el mismo contrato que usa el resto del
+ * sistema (tabla_afectada, registro_id, operación, antes/después, motivo).
+ */
+export async function reabrirPeriodoAction(
+  periodoId: string,
+  motivo?: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const supabase = await createClient();
+  const espacioId = await getEspacioId();
+  if (!espacioId) return { ok: false, error: "Sin espacio activo" };
+
+  const { data: periodo } = await supabase
+    .from("periodos_cierre")
+    .select("id,estado_cierre,reabierto,motivo_reapertura")
+    .eq("id", periodoId)
+    .eq("espacio_id", espacioId)
+    .eq("estado", "activo")
+    .maybeSingle();
+  if (!periodo) return { ok: false, error: "Periodo no encontrado." };
+  if (periodo.estado_cierre !== "cerrado") {
+    return { ok: false, error: "Este periodo no está cerrado -- no hace falta reabrirlo." };
+  }
+
+  const motivoLimpio = motivo?.trim() || null;
+  const { error: errUpdate } = await supabase
+    .from("periodos_cierre")
+    .update({ estado_cierre: "abierto", reabierto: true, motivo_reapertura: motivoLimpio })
+    .eq("id", periodoId);
+  if (errUpdate) return { ok: false, error: errUpdate.message };
+
+  const { data: userData } = await supabase.auth.getUser();
+  const { error: errBitacora } = await supabase.from("bitacora_cambios").insert({
+    espacio_id: espacioId,
+    tabla_afectada: "periodos_cierre",
+    registro_id: periodoId,
+    operacion: "reabrir",
+    valores_anteriores: { estado_cierre: periodo.estado_cierre, reabierto: periodo.reabierto },
+    valores_nuevos: { estado_cierre: "abierto", reabierto: true, motivo_reapertura: motivoLimpio },
+    usuario_id: userData.user?.id ?? null,
+    motivo: motivoLimpio,
+  });
+  if (errBitacora) {
+    // La reapertura ya se aplicó (lo importante para el usuario); un fallo
+    // solo al registrar la bitácora no debe revertirla -- se loguea para
+    // investigar, no se le muestra como error al usuario.
+    console.error("[reabrirPeriodoAction] bitacora:", errBitacora.message);
+  }
+
+  revalidatePath("/patrimonio");
+  revalidatePath("/transacciones");
+  revalidatePath("/flujo");
+  revalidatePath("/dashboard");
+
+  return { ok: true };
 }

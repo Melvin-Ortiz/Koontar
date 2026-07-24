@@ -5,6 +5,7 @@ import { Money } from "@/components/ui/money";
 import { getPatrimonioReal } from "@/lib/queries/resumen";
 import { getCierresHistoricos } from "@/lib/queries/cierre";
 import { CerrarMesDialog } from "./cerrar-mes-dialog";
+import { ReabrirPeriodoDialog } from "./reabrir-periodo-dialog";
 
 const NOMBRE_MES_CORTO = [
   "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic",
@@ -60,17 +61,21 @@ export default async function PatrimonioPage() {
         <section className="space-y-2.5">
           <h2 className="text-[15px] font-bold">Histórico de cierres</h2>
           <Card className="divide-y divide-border p-0">
-            {cierres.map((c) => (
-              <div key={c.id} className="flex items-center gap-3 px-4 py-3">
-                <p className="min-w-0 flex-1 truncate text-sm font-semibold capitalize">{etiquetaFechaCorte(c.fechaFin)}</p>
-                {c.scoreSalud !== null && (
-                  <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold text-muted-foreground">
-                    {c.scoreSalud} pts
-                  </span>
-                )}
-                <Money monto={c.patrimonioNeto} decimales={false} className="shrink-0 text-sm font-bold" />
-              </div>
-            ))}
+            {cierres.map((c) => {
+              const etiqueta = etiquetaFechaCorte(c.fechaFin);
+              return (
+                <div key={c.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
+                  <p className="min-w-0 flex-1 truncate text-sm font-semibold capitalize">{etiqueta}</p>
+                  {c.scoreSalud !== null && (
+                    <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold text-muted-foreground">
+                      {c.scoreSalud} pts
+                    </span>
+                  )}
+                  <Money monto={c.patrimonioNeto} decimales={false} className="shrink-0 text-sm font-bold" />
+                  <ReabrirPeriodoDialog periodoId={c.id} etiqueta={etiqueta} />
+                </div>
+              );
+            })}
           </Card>
         </section>
       )}
