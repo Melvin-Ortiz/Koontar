@@ -4,6 +4,8 @@ import { Money } from "@/components/ui/money";
 import { getDeudas } from "@/lib/queries/deudas";
 import { getTarjetas } from "@/lib/queries/tarjetas";
 import { sumarMontos, dineroToNumericString, numericStringToDinero } from "@/lib/money";
+import { CrearTarjetaDialog } from "./crear-tarjeta-dialog";
+import { CrearDeudaDialog } from "./crear-deuda-dialog";
 
 function plural(n: number, singular: string, pluralForm: string): string {
   return `${n} ${n === 1 ? singular : pluralForm}`;
@@ -28,12 +30,16 @@ export default async function DeudasPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <div>
           <h1 className="text-[22px] font-extrabold tracking-tight sm:text-2xl">Deudas</h1>
           <p className="text-xs text-muted-foreground">
             {plural(tarjetasDB.length, "tarjeta", "tarjetas")} · {plural(prestamos.length, "préstamo", "préstamos")}
           </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <CrearDeudaDialog />
+          <CrearTarjetaDialog />
         </div>
       </div>
 

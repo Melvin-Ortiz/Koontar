@@ -8,6 +8,7 @@ import { RegistrarSheet } from "@/components/movimiento/registrar-sheet";
 import type { CuentaDB } from "@/lib/queries/cuentas";
 import type { CategoriaDB } from "@/lib/queries/categorias";
 import type { TarjetaDB } from "@/lib/queries/tarjetas";
+import type { DeudaDB } from "@/lib/queries/deudas";
 
 /**
  * Estructura de la aplicación. El sheet de "registrar transacción" es global:
@@ -34,6 +35,7 @@ export interface AppShellProps {
   cuentas: CuentaDB[];
   categorias: CategoriaDB[];
   tarjetas: TarjetaDB[];
+  deudas: DeudaDB[];
   etiquetasMap: Record<string, string>;
   perfil: PerfilUsuario;
 }
@@ -43,6 +45,7 @@ export function AppShell({
   cuentas,
   categorias,
   tarjetas,
+  deudas,
   etiquetasMap,
   perfil,
 }: AppShellProps) {
@@ -68,6 +71,7 @@ export function AppShell({
           cuentas={cuentas}
           categorias={categorias}
           tarjetas={tarjetas}
+          deudas={deudas}
           etiquetasMap={etiquetasMap}
         />
       </div>

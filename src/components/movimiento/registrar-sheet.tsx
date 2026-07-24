@@ -25,11 +25,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { parseMontoInput } from "@/lib/money";
+import { parseMontoInput, dineroToNumericString, sumarMontos } from "@/lib/money";
 import { registrarMovimiento } from "@/app/(app)/transacciones/actions";
 import type { CuentaDB } from "@/lib/queries/cuentas";
 import type { CategoriaDB } from "@/lib/queries/categorias";
 import type { TarjetaDB } from "@/lib/queries/tarjetas";
+import type { DeudaDB } from "@/lib/queries/deudas";
 
 /* ─── Tipos ────────────────────────────────────────────────── */
 
@@ -39,6 +40,7 @@ export interface RegistrarSheetProps {
   cuentas: CuentaDB[];
   categorias: CategoriaDB[];
   tarjetas: TarjetaDB[];
+  deudas: DeudaDB[];
   etiquetasMap: Record<string, string>; // { [categoria_id]: etiqueta }
 }
 
@@ -200,6 +202,7 @@ export function RegistrarSheet({
   cuentas,
   categorias,
   tarjetas,
+  deudas,
   etiquetasMap,
 }: RegistrarSheetProps) {
   const router = useRouter();
@@ -222,6 +225,15 @@ export function RegistrarSheet({
     null,
   );
 
+  // Gasto pagado con tarjeta (en vez de una cuenta): activa fn_movimientos_
+  // actualizar_saldo_deudas_tarjeta en la BD. Pago de deuda: deuda + desglose
+  // interés/capital -- monto = interés + capital (chk_movimientos_pago_deuda_split).
+  const [pagarConTarjeta, setPagarConTarjeta] = useState(false);
+  const [tarjetaId, setTarjetaId] = useState(tarjetas[0]?.id ?? "");
+  const [deudaId, setDeudaId] = useState(deudas[0]?.id ?? "");
+  const [montoInteres, setMontoInteres] = useState("");
+  const [montoCapital, setMontoCapital] = useState("");
+
   const [fecha, setFecha] = useState(() => new Date().toISOString().split("T")[0]);
 
   // Resetear al abrir/cerrar
@@ -240,7 +252,12 @@ export function RegistrarSheet({
     setEsExtraordinario(false);
     setAvanzadasAbiertas(false);
     setFeedback(null);
-  }, [open, cuentas]);
+    setPagarConTarjeta(false);
+    setTarjetaId(tarjetas[0]?.id ?? "");
+    setDeudaId(deudas[0]?.id ?? "");
+    setMontoInteres("");
+    setMontoCapital("");
+  }, [open, cuentas, tarjetas, deudas]);
 
   // Derivar categorías principales y subcategorías reales
   const categoriasPrincipales = categorias.filter((c) => !c.categoria_padre_id);
@@ -255,10 +272,13 @@ export function RegistrarSheet({
   const TipoIcon = tipoActual.icon;
 
   // La cuenta "activa" para el prefijo de moneda del monto: origen para todo
-  // salvo ingreso, que solo tiene destino.
+  // salvo ingreso, que solo tiene destino; si el gasto se paga con tarjeta,
+  // no hay cuenta involucrada en el monto.
   const cuentaActivaId = tipo === "ingreso" ? cuentaDestinoId : cuentaOrigenId;
   const simboloMontoActivo =
-    cuentas.find((c) => c.id === cuentaActivaId)?.moneda?.simbolo ?? "RD$";
+    tipo === "gasto" && pagarConTarjeta
+      ? "RD$"
+      : cuentas.find((c) => c.id === cuentaActivaId)?.moneda?.simbolo ?? "RD$";
 
   function guardar() {
     if (tipo === "transferencia_interna" && cuentaOrigenId === cuentaDestinoId) {
@@ -266,17 +286,9 @@ export function RegistrarSheet({
       return;
     }
 
-    try {
-      parseMontoInput(monto, "DOP"); // valida formato sin pasar por Number()/parseFloat
-    } catch {
-      setFeedback({ ok: false, msg: "Ingresa un monto válido." });
-      return;
-    }
-
     // Construir el input según el tipo
     const base = {
       tipo,
-      monto,
       descripcion: descripcion || undefined,
       notas: notas || undefined,
       fecha: fecha || undefined,
@@ -286,15 +298,50 @@ export function RegistrarSheet({
       esExtraordinario,
     } as Record<string, unknown>;
 
-    if (tipo === "ingreso") {
-      base.cuentaDestinoId = cuentaDestinoId;
-    } else if (tipo === "gasto") {
+    if (tipo === "pago_deuda") {
+      // monto = interés + capital, calculado con Dinero.js -- nunca con
+      // suma de floats -- para cumplir chk_movimientos_pago_deuda_split.
+      let montoTotal: string;
+      try {
+        const interesD = parseMontoInput(montoInteres || "0", "DOP");
+        const capitalD = parseMontoInput(montoCapital || "0", "DOP");
+        montoTotal = dineroToNumericString(sumarMontos([interesD, capitalD]));
+      } catch {
+        setFeedback({ ok: false, msg: "Interés y capital deben ser montos válidos." });
+        return;
+      }
+      if (Number(montoTotal) <= 0) {
+        setFeedback({ ok: false, msg: "El pago debe tener interés y/o capital mayor a cero." });
+        return;
+      }
+      base.monto = montoTotal;
       base.cuentaOrigenId = cuentaOrigenId;
-    } else if (tipo === "transferencia_interna") {
-      base.cuentaOrigenId = cuentaOrigenId;
-      base.cuentaDestinoId = cuentaDestinoId;
-    } else if (tipo === "ajuste") {
-      base.cuentaOrigenId = cuentaOrigenId;
+      base.deudaId = deudaId;
+      base.montoInteres = montoInteres || "0";
+      base.montoCapital = montoCapital || "0";
+    } else {
+      try {
+        parseMontoInput(monto, "DOP"); // valida formato sin pasar por Number()/parseFloat
+      } catch {
+        setFeedback({ ok: false, msg: "Ingresa un monto válido." });
+        return;
+      }
+      base.monto = monto;
+
+      if (tipo === "ingreso") {
+        base.cuentaDestinoId = cuentaDestinoId;
+      } else if (tipo === "gasto") {
+        if (pagarConTarjeta) {
+          base.tarjetaId = tarjetaId;
+        } else {
+          base.cuentaOrigenId = cuentaOrigenId;
+        }
+      } else if (tipo === "transferencia_interna") {
+        base.cuentaOrigenId = cuentaOrigenId;
+        base.cuentaDestinoId = cuentaDestinoId;
+      } else if (tipo === "ajuste") {
+        base.cuentaOrigenId = cuentaOrigenId;
+      }
     }
 
     setFeedback(null);
@@ -310,6 +357,11 @@ export function RegistrarSheet({
   }
 
   const sinCuentas = cuentas.length === 0;
+  const sinDeudas = deudas.length === 0;
+  const puedeEnviar =
+    tipo === "pago_deuda"
+      ? /^\d*\.?\d+$/.test(montoInteres || "0") && /^\d*\.?\d+$/.test(montoCapital || "0") && !sinDeudas
+      : /^\d*\.?\d+$/.test(monto) && !sinCuentas;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -323,6 +375,11 @@ export function RegistrarSheet({
           {sinCuentas && (
             <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
               Crea una cuenta primero para poder registrar movimientos.
+            </div>
+          )}
+          {tipo === "pago_deuda" && sinDeudas && (
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
+              No tienes deudas registradas. Crea una primero en Deudas.
             </div>
           )}
 
@@ -352,10 +409,7 @@ export function RegistrarSheet({
                   selectBgClass={tipoActual.bgColor}
                   selectTextClass={tipoActual.textColor}
                 >
-                  {/* "pago_deuda" queda fuera hasta tener el sub-formulario de
-                      deuda + interés/capital -- sin eso, guardar() no puede
-                      completar el payload y el registro siempre falla. */}
-                  {TIPOS.filter((t) => t.valor !== "pago_deuda").map((t) => (
+                  {TIPOS.map((t) => (
                     <option
                       key={t.valor}
                       value={t.valor}
@@ -387,30 +441,136 @@ export function RegistrarSheet({
 
               {/* Monto -- la moneda la define la cuenta elegida, no es un
                   campo aparte (evita un control que no coincida con la
-                  cuenta real y nunca se envía al servidor). */}
-              <div className="flex flex-col gap-1.5">
-                <FL req>Monto</FL>
-                <div className="relative group">
-                  <MonedaPrefix simbolo={simboloMontoActivo} />
-                  <Input
-                    inputMode="decimal"
-                    placeholder="0.00"
-                    value={monto}
-                    onChange={(e) =>
-                      setMonto(e.target.value.replace(/[^0-9.]/g, ""))
-                    }
-                    className={cn(
-                      "h-11 tabular font-extrabold text-base bg-card/60 dark:bg-card/40 border-input/80",
-                      "hover:bg-card/85 dark:hover:bg-card/60",
-                      "focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/10 focus-visible:outline-none focus-visible:ring-offset-0",
-                      simboloMontoActivo === "€" ? "pl-8" : "pl-12",
-                    )}
-                  />
+                  cuenta real y nunca se envía al servidor). Para pago de
+                  deuda no se pide directo: se deriva de interés + capital
+                  (más abajo), como exige chk_movimientos_pago_deuda_split. */}
+              {tipo !== "pago_deuda" && (
+                <div className="flex flex-col gap-1.5">
+                  <FL req>Monto</FL>
+                  <div className="relative group">
+                    <MonedaPrefix simbolo={simboloMontoActivo} />
+                    <Input
+                      inputMode="decimal"
+                      placeholder="0.00"
+                      value={monto}
+                      onChange={(e) =>
+                        setMonto(e.target.value.replace(/[^0-9.]/g, ""))
+                      }
+                      className={cn(
+                        "h-11 tabular font-extrabold text-base bg-card/60 dark:bg-card/40 border-input/80",
+                        "hover:bg-card/85 dark:hover:bg-card/60",
+                        "focus:border-primary focus:bg-card focus:ring-4 focus:ring-primary/10 focus-visible:outline-none focus-visible:ring-offset-0",
+                        simboloMontoActivo === "€" ? "pl-8" : "pl-12",
+                      )}
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
+
+              {/* Pago de deuda: elegir la deuda + desglose interés/capital.
+                  El interés es la porción que cuenta como costo financiero;
+                  el capital es lo que realmente reduce el pasivo (§5.1.2). */}
+              {tipo === "pago_deuda" && (
+                <>
+                  <div className="flex flex-col gap-1.5">
+                    <FL req>Deuda</FL>
+                    <NativeSelect
+                      value={deudaId}
+                      onChange={(e) => setDeudaId(e.target.value)}
+                      leading={<CreditCard className="size-4 text-amber-500 dark:text-amber-400" />}
+                      disabled={sinDeudas}
+                    >
+                      {sinDeudas ? (
+                        <option value="">Sin deudas disponibles</option>
+                      ) : (
+                        deudas.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.nombre}
+                          </option>
+                        ))
+                      )}
+                    </NativeSelect>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="flex flex-col gap-1.5">
+                      <FL req>Interés</FL>
+                      <div className="relative group">
+                        <MonedaPrefix simbolo="RD$" />
+                        <Input
+                          inputMode="decimal"
+                          placeholder="0.00"
+                          value={montoInteres}
+                          onChange={(e) => setMontoInteres(e.target.value.replace(/[^0-9.]/g, ""))}
+                          className="h-11 pl-12 tabular font-extrabold text-base bg-card/60 dark:bg-card/40 border-input/80"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <FL req>Capital</FL>
+                      <div className="relative group">
+                        <MonedaPrefix simbolo="RD$" />
+                        <Input
+                          inputMode="decimal"
+                          placeholder="0.00"
+                          value={montoCapital}
+                          onChange={(e) => setMontoCapital(e.target.value.replace(/[^0-9.]/g, ""))}
+                          className="h-11 pl-12 tabular font-extrabold text-base bg-card/60 dark:bg-card/40 border-input/80"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* Pagado con tarjeta: solo para gasto, cuando hay tarjetas
+                  registradas -- alterna entre cuenta y tarjeta como origen
+                  del gasto (chk_movimientos_gasto_medio_pago exige
+                  exactamente una de las dos). */}
+              {tipo === "gasto" && tarjetas.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setPagarConTarjeta((v) => !v)}
+                  className="flex w-full items-center gap-3 rounded-xl border border-border/60 bg-card/30 dark:bg-card/10 px-3.5 py-2.5 text-left transition-all hover:bg-card/60 hover:border-border"
+                >
+                  <span
+                    className={cn(
+                      "flex size-5 shrink-0 items-center justify-center rounded-md border transition-all",
+                      pagarConTarjeta
+                        ? "border-primary bg-primary text-primary-foreground scale-105"
+                        : "border-input bg-card",
+                    )}
+                  >
+                    {pagarConTarjeta && (
+                      <Check className="size-3.5 text-primary-foreground" strokeWidth={3} />
+                    )}
+                  </span>
+                  <span className="text-xs font-bold tracking-wide uppercase text-foreground/90">
+                    Pagado con tarjeta de crédito
+                  </span>
+                </button>
+              )}
+
+              {/* Tarjeta (cuando el gasto se paga con tarjeta) */}
+              {tipo === "gasto" && pagarConTarjeta && (
+                <div className="flex flex-col gap-1.5">
+                  <FL req>Tarjeta</FL>
+                  <NativeSelect
+                    value={tarjetaId}
+                    onChange={(e) => setTarjetaId(e.target.value)}
+                    leading={<CreditCard className="size-4 text-purple-500 dark:text-purple-400" />}
+                  >
+                    {tarjetas.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.alias ?? t.emisor}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </div>
+              )}
 
               {/* Cuenta origen */}
-              {(tipo === "gasto" ||
+              {((tipo === "gasto" && !pagarConTarjeta) ||
                 tipo === "transferencia_interna" ||
                 tipo === "ajuste" ||
                 tipo === "pago_deuda") && (
@@ -746,7 +906,7 @@ export function RegistrarSheet({
               Cancelar
             </Button>
             <Button
-              disabled={!/^\d*\.?\d+$/.test(monto) || isPending || sinCuentas}
+              disabled={!puedeEnviar || isPending}
               onClick={guardar}
               className="h-12 gap-2 whitespace-nowrap px-4 text-xs font-extrabold tracking-wider uppercase rounded-xl shadow-md hover:shadow-lg transition-all"
             >
