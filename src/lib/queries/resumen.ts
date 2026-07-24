@@ -33,7 +33,7 @@ export interface ResumenMes {
   numTransacciones: number;
 }
 
-function rangoMes(anio: number, mes: number): { desde: string; hasta: string } {
+export function rangoMes(anio: number, mes: number): { desde: string; hasta: string } {
   const desde = new Date(Date.UTC(anio, mes - 1, 1)).toISOString();
   const hasta = new Date(Date.UTC(anio, mes, 1)).toISOString();
   return { desde, hasta };

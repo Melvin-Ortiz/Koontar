@@ -1,31 +1,102 @@
 import type { Dinero } from "dinero.js";
-import { numericStringToDinero, sumarMontos, restarMontos, ceroMonto, dineroToNumericString } from "./money";
+import { dineroToNumericString, restarMontos } from "./money";
+import {
+  calcularDTI,
+  calcularCoberturaFondoEmergencia,
+  calcularTasaAhorro,
+  calcularScoreSalud,
+  type KpiInputs,
+} from "./kpi";
 
-export interface SnapshotCierreInput {
+export type Semaforo = "rojo" | "amarillo" | "verde";
+
+export interface PeriodoMensual {
+  fechaInicio: string; // YYYY-MM-DD
+  fechaFin: string; // YYYY-MM-DD, último día del mes
+}
+
+/** Rango de fechas (solo fecha, sin hora) del mes `mes` (1-12) del año `anio`. */
+export function periodoMensual(anio: number, mes: number): PeriodoMensual {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const fechaInicio = `${anio}-${pad(mes)}-01`;
+  const ultimoDia = new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+  const fechaFin = `${anio}-${pad(mes)}-${pad(ultimoDia)}`;
+  return { fechaInicio, fechaFin };
+}
+
+export interface ValidacionPeriodo {
+  valido: boolean;
+  motivo?: string;
+}
+
+/**
+ * El cierre es de un mes ya completo (§5.19): rechaza el mes en curso y
+ * cualquier mes futuro. `ahora` es inyectable para que el test sea
+ * determinista sin depender del reloj real.
+ */
+export function validarPeriodoCierre(
+  anio: number,
+  mes: number,
+  ahora: Date = new Date(),
+): ValidacionPeriodo {
+  if (!Number.isInteger(mes) || mes < 1 || mes > 12) {
+    return { valido: false, motivo: "Mes inválido." };
+  }
+  const { fechaFin } = periodoMensual(anio, mes);
+  const hoyUTC = Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), ahora.getUTCDate());
+  const finPeriodoUTC = new Date(`${fechaFin}T00:00:00Z`).getTime();
+  if (finPeriodoUTC >= hoyUTC) {
+    return {
+      valido: false,
+      motivo: "Solo se puede cerrar un mes que ya terminó por completo.",
+    };
+  }
+  return { valido: true };
+}
+
+export interface DecisionCierre {
+  puedeEjecutar: boolean;
+  motivo?: string;
+}
+
+/**
+ * Idempotencia (§5.19): cerrar el mismo periodo dos veces no debe duplicar
+ * snapshots. Reabrir un periodo cerrado es una acción explícita separada
+ * (fricción consciente) — fuera de alcance de esta función, que solo decide
+ * si el cierre puede ejecutarse ahora mismo.
+ */
+export function decidirEjecucionCierre(
+  periodoExistente: { estadoCierre: "abierto" | "cerrado" } | null,
+): DecisionCierre {
+  if (periodoExistente?.estadoCierre === "cerrado") {
+    return {
+      puedeEjecutar: false,
+      motivo: "Este periodo ya fue cerrado. Reábrelo explícitamente para volver a generarlo.",
+    };
+  }
+  return { puedeEjecutar: true };
+}
+
+export interface SnapshotPatrimonioInput {
   patrimonioNeto: Dinero<number>;
   activosTotal: Dinero<number>;
   pasivosTotal: Dinero<number>;
   ingresosMes: Dinero<number>;
   gastosMes: Dinero<number>;
-  scoreSalud: number;
 }
 
-export interface CierreCalculado {
+export interface SnapshotPatrimonioCalculado {
   flujoNetoMes: string;
   patrimonioNeto: string;
   activosTotal: string;
   pasivosTotal: string;
   ingresosMes: string;
   gastosMes: string;
-  scoreSalud: number;
 }
 
-/**
- * Función pura que calcula los valores inmutables para el snapshot de cierre mensual (§5.19).
- */
-export function calcularSnapshotCierre(input: SnapshotCierreInput): CierreCalculado {
+/** Función pura: la "foto" de patrimonio y flujo del mes, sin tocar la BD. */
+export function calcularSnapshotCierre(input: SnapshotPatrimonioInput): SnapshotPatrimonioCalculado {
   const flujoNeto = restarMontos(input.ingresosMes, input.gastosMes);
-
   return {
     flujoNetoMes: dineroToNumericString(flujoNeto),
     patrimonioNeto: dineroToNumericString(input.patrimonioNeto),
@@ -33,8 +104,55 @@ export function calcularSnapshotCierre(input: SnapshotCierreInput): CierreCalcul
     pasivosTotal: dineroToNumericString(input.pasivosTotal),
     ingresosMes: dineroToNumericString(input.ingresosMes),
     gastosMes: dineroToNumericString(input.gastosMes),
-    scoreSalud: Math.min(100, Math.max(0, input.scoreSalud)),
   };
+}
+
+export interface KpiSnapshotItem {
+  kpiCodigo: string;
+  /** String listo para NUMERIC — los valores monetarios nunca pasan por Number() intermedio. */
+  valor: string;
+  semaforo: Semaforo | null;
+}
+
+export interface KpisCierreInput {
+  flujoNetoMes: Dinero<number>;
+  patrimonioNeto: Dinero<number>;
+  /** Insumos de ratio (no dinero persistido) — mismo criterio que lib/kpi.ts. */
+  ingresosMes: number;
+  gastosMes: number;
+  cuotasMensuales: number;
+  fondoEmergenciaDisponible: number;
+  gastoMensualBase: number;
+  scoreInputs: KpiInputs;
+}
+
+/**
+ * Función pura: los KPIs que se guardan en cada cierre (§5.11, §5.19).
+ * Reutiliza las mismas funciones de `lib/kpi.ts` que ya usa el dashboard en
+ * vivo — no hay una segunda lógica de cálculo paralela.
+ */
+export function calcularKpisCierre(input: KpisCierreInput): KpiSnapshotItem[] {
+  const { tasaPct, semaforo: semaforoTasa } = calcularTasaAhorro(input.ingresosMes, input.gastosMes);
+  const { mesesCobertura, semaforo: semaforoFondo } = calcularCoberturaFondoEmergencia(
+    input.fondoEmergenciaDisponible,
+    input.gastoMensualBase,
+  );
+  const { dtiPct, semaforo: semaforoDti } = calcularDTI(input.cuotasMensuales, input.ingresosMes);
+  const salud = calcularScoreSalud(input.scoreInputs);
+  const semaforoSalud: Semaforo =
+    salud.etiqueta === "Crítico" ? "rojo" : salud.etiqueta === "Regular" ? "amarillo" : "verde";
+
+  const flujoNetoStr = dineroToNumericString(input.flujoNetoMes);
+  const semaforoBalance: Semaforo = Number(flujoNetoStr) > 0 ? "verde" : "rojo";
+
+  return [
+    { kpiCodigo: "balance_mes", valor: flujoNetoStr, semaforo: semaforoBalance },
+    { kpiCodigo: "patrimonio_neto", valor: dineroToNumericString(input.patrimonioNeto), semaforo: null },
+    { kpiCodigo: "tasa_ahorro", valor: tasaPct.toString(), semaforo: semaforoTasa },
+    { kpiCodigo: "cobertura_fondo_emergencia", valor: mesesCobertura.toString(), semaforo: semaforoFondo },
+    { kpiCodigo: "dti", valor: dtiPct.toString(), semaforo: semaforoDti },
+    { kpiCodigo: "score_salud", valor: salud.score.toString(), semaforo: semaforoSalud },
+  ];
 }
 
 /**
@@ -42,7 +160,7 @@ export function calcularSnapshotCierre(input: SnapshotCierreInput): CierreCalcul
  */
 export function construirSerieHistorica<T extends { anio: number; mes: number }>(
   cierresPasados: T[],
-  puntoActual: T
+  puntoActual: T,
 ): T[] {
   return [...cierresPasados, puntoActual];
 }

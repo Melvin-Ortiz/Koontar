@@ -271,6 +271,54 @@ se deriva.
 - **Almacenamiento (Supabase Storage)**: El botón de arrastrar/cargar archivos en el formulario debe subir los documentos a un bucket seguro de Supabase, generar el enlace firmado y guardar el nombre/ruta del archivo en la columna `adjunto` de la transacción.
 - **Descarga/Visualización**: El enlace del archivo en `FilaTransaccion` debe resolver la URL firmada de descarga de forma segura y temporal.
 
+## Cierre mensual y snapshots de Patrimonio (23 jul 2026)
+
+**Reparado:** `ejecutarCierreAction` apuntaba a `auditoria_cierres`, una tabla
+que nunca existió (la migración `0015_auditoria_cierres.sql`, pese a su
+nombre, creó `periodos_cierre` y `bitacora_cambios`). Además no estaba
+conectada a ningún componente -- código muerto e inalcanzable. Ahora inserta
+en `patrimonio_snapshots` y `kpi_valores_snapshot` (las tablas reales, ya
+existentes desde 0013/0014) y marca `periodos_cierre.estado_cierre`. Botón
+"Cerrar mes" conectado en `/patrimonio` (`cerrar-mes-dialog.tsx`).
+
+**Pendiente explícito, no resuelto en esta sesión:**
+
+- **UI de reabrir un periodo cerrado:** el modelo ya tiene los campos
+  (`periodos_cierre.reabierto`, `motivo_reapertura`) desde 0015, pero no existe
+  ninguna acción ni pantalla que los use. Sin reabrir, un periodo cerrado con
+  un error queda así permanentemente. Nota de coordinación (ver punto
+  siguiente): la edición/anulación de movimientos deberá revisar
+  `periodos_cierre.estado_cierre` antes de permitir editar un movimiento
+  dentro de un periodo cerrado -- exigir reabrir el periodo primero. Ninguna
+  de las dos cosas existe todavía; que quien construya "editar movimiento" no
+  lo pase por alto.
+- **Reejecutar un cierre reabierto falla, a propósito, sin arreglo automático:**
+  `patrimonio_snapshots` y `kpi_valores_snapshot` no tienen policy de UPDATE
+  (snapshot inmutable por diseño, §5.10.2) y sus columnas `unique` bloquean
+  una segunda fila para el mismo periodo. Si se reabre un periodo y se intenta
+  cerrar de nuevo, `ejecutarCierreAction` devuelve un error claro en vez de
+  fallar en silencio o duplicar -- pero no genera un snapshot nuevo. Resolver
+  esto es parte del trabajo pendiente de "reabrir periodo".
+- **Checklist Kakeibo (paso 2 del cierre, §5.19):** se omite siempre --  la
+  vista Kakeibo no existe en el producto todavía. El cierre lo declara como
+  advertencia visible en la previsualización, no lo finge.
+- **Automatización vía Supabase Cron/Edge Function (§7.3.3):** fuera de
+  alcance de esta sesión. El cierre es 100% disparo manual (botón).
+- **KPIs no-★ en el snapshot:** solo se guardan los KPIs que ya tienen función
+  pura reutilizable en `lib/kpi.ts` (`balance_mes`, `tasa_ahorro`,
+  `cobertura_fondo_emergencia`, `dti`, `patrimonio_neto`, `score_salud`).
+  `ejecucion_presupuesto`, `utilizacion_credito` y el resto del catálogo de 14
+  KPIs (§5.11) no se calculan todavía como función pura reutilizable fuera del
+  dashboard -- pendiente de extraerlos antes de incluirlos en el cierre.
+- **El snapshot de patrimonio refleja el momento en que se ejecuta el cierre,
+  no necesariamente el último día exacto del mes:** si el usuario cierra
+  julio varios días después de que terminó, el patrimonio guardado es el de
+  HOY (saldos actuales de cuentas/deudas/inversiones), no una reconstrucción
+  histórica de cómo estaban esos saldos el 31 de julio. Es honesto para el
+  caso común (cerrar el mes apenas termina) pero impreciso para cierres
+  atrasados. Documentado, no resuelto -- reconstruir saldos históricos
+  requeriría un libro mayor con fecha de corte, fuera de alcance.
+
 ### 5. Métricas y KPIs de la Página de Transacciones (`page.tsx`)
 - **Cruce de Saldos**: Las métricas de "Saldo disponible" se calculan sumando el saldo de las cuentas en mock. Deben obtenerse de las sumas de saldos reales de la tabla `cuentas`.
 - **Cálculo de Promedio Diario y Variaciones**: `promDiario` y `totalesMes.variacion...` están cableados. Requieren consultas SQL de agregación para comparar el mes corriente contra el anterior de forma dinámica según el periodo seleccionado.

@@ -1,0 +1,189 @@
+"use client";
+
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { CalendarCheck, Loader2, AlertTriangle, Lock } from "lucide-react";
+import { Sheet, SheetContent, SheetTrigger, SheetClose } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Money } from "@/components/ui/money";
+import { previsualizarCierreAction, ejecutarCierreAction, type DatosCierre } from "@/lib/queries/cierre";
+
+const NOMBRE_MES = [
+  "enero", "febrero", "marzo", "abril", "mayo", "junio",
+  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+];
+
+/** Últimos 12 meses ya completados (excluye el mes en curso), más reciente primero. */
+function mesesCerrables(): { anio: number; mes: number; etiqueta: string }[] {
+  const hoy = new Date();
+  const opciones: { anio: number; mes: number; etiqueta: string }[] = [];
+  for (let i = 1; i <= 12; i++) {
+    const d = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1);
+    opciones.push({ anio: d.getFullYear(), mes: d.getMonth() + 1, etiqueta: `${NOMBRE_MES[d.getMonth()]} ${d.getFullYear()}` });
+  }
+  return opciones;
+}
+
+/**
+ * Disparo manual del cierre mensual (§5.19): previsualiza patrimonio, KPIs y
+ * advertencias de conciliación antes de confirmar. La automatización vía
+ * Cron/Edge Function (§7.3.3) queda fuera de alcance -- esto es solo el botón.
+ */
+export function CerrarMesDialog() {
+  const router = useRouter();
+  const opciones = useMemo(() => mesesCerrables(), []);
+  const [open, setOpen] = useState(false);
+  const [seleccion, setSeleccion] = useState(opciones[0]);
+  const [preview, setPreview] = useState<DatosCierre | { ok: false; error: string } | null>(null);
+  const [cargandoPreview, setCargandoPreview] = useState(false);
+  const [confirmando, startConfirmar] = useTransition();
+  const [errorConfirmar, setErrorConfirmar] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelado = false;
+    setCargandoPreview(true);
+    setErrorConfirmar(null);
+    previsualizarCierreAction(seleccion.anio, seleccion.mes).then((res) => {
+      if (!cancelado) {
+        setPreview(res);
+        setCargandoPreview(false);
+      }
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, [open, seleccion]);
+
+  function confirmar() {
+    setErrorConfirmar(null);
+    startConfirmar(async () => {
+      const res = await ejecutarCierreAction(seleccion.anio, seleccion.mes);
+      if (res.ok) {
+        setOpen(false);
+        router.refresh();
+      } else {
+        setErrorConfirmar(res.error);
+      }
+    });
+  }
+
+  const puedeConfirmar = preview?.ok === true;
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger className="flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-bold text-foreground shadow-sm transition-all hover:bg-muted/50">
+        <CalendarCheck className="size-4" />
+        Cerrar mes
+      </SheetTrigger>
+      <SheetContent
+        title="Cerrar mes"
+        description="Guarda una foto inmutable de tu patrimonio y KPIs para el histórico"
+      >
+        <div className="space-y-4 pb-2">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+              Periodo a cerrar
+            </label>
+            <select
+              className="h-11 rounded-xl border border-border bg-card px-3 text-sm font-semibold"
+              value={`${seleccion.anio}-${seleccion.mes}`}
+              onChange={(e) => {
+                const [anio, mes] = e.target.value.split("-").map(Number);
+                setSeleccion(opciones.find((o) => o.anio === anio && o.mes === mes) ?? opciones[0]);
+              }}
+            >
+              {opciones.map((o) => (
+                <option key={`${o.anio}-${o.mes}`} value={`${o.anio}-${o.mes}`}>
+                  {o.etiqueta}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {cargandoPreview && (
+            <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" />
+              Calculando previsualización…
+            </div>
+          )}
+
+          {!cargandoPreview && preview && !preview.ok && (
+            <p className="flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive/10 px-4 py-2.5 text-sm font-semibold text-destructive">
+              <Lock className="size-4 shrink-0 translate-y-0.5" />
+              {preview.error}
+            </p>
+          )}
+
+          {!cargandoPreview && preview?.ok && (
+            <>
+              <Card className="space-y-3 p-4">
+                <p className="text-xs font-medium text-muted-foreground">Se guardará este snapshot</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase text-muted-foreground/70">Patrimonio neto</p>
+                    <Money monto={preview.patrimonio.neto} decimales={false} className="text-lg font-extrabold" />
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase text-muted-foreground/70">Balance del mes</p>
+                    <Money monto={preview.resumenMes.flujo} decimales={false} className="text-lg font-extrabold" />
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase text-muted-foreground/70">Activos</p>
+                    <Money monto={preview.patrimonio.activos} decimales={false} className="text-sm font-bold text-positive" />
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase text-muted-foreground/70">Pasivos</p>
+                    <Money monto={preview.patrimonio.pasivos} decimales={false} className="text-sm font-bold text-negative" />
+                  </div>
+                </div>
+                {(() => {
+                  const score = preview.kpis.find((k) => k.kpiCodigo === "score_salud");
+                  return score ? (
+                    <div className="border-t border-border pt-3">
+                      <p className="text-[11px] font-semibold uppercase text-muted-foreground/70">Score de salud</p>
+                      <p className="text-lg font-extrabold">{score.valor} / 100</p>
+                    </div>
+                  ) : null;
+                })()}
+              </Card>
+
+              {preview.advertencias.length > 0 && (
+                <div className="space-y-1.5">
+                  {preview.advertencias.map((a, i) => (
+                    <div
+                      key={i}
+                      className="flex items-start gap-2 rounded-xl bg-muted/60 px-3 py-2 text-xs text-muted-foreground border border-border/50"
+                    >
+                      <AlertTriangle className="size-4 shrink-0 text-primary" />
+                      <span>{a}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          {errorConfirmar && (
+            <p className="rounded-xl border border-destructive/20 bg-destructive/10 px-4 py-2.5 text-sm font-semibold text-destructive">
+              {errorConfirmar}
+            </p>
+          )}
+
+          <Button
+            onClick={confirmar}
+            disabled={!puedeConfirmar || confirmando}
+            className="h-12 w-full gap-2 font-bold"
+          >
+            {confirmando ? <Loader2 className="size-4 animate-spin" /> : <CalendarCheck className="size-4" />}
+            {confirmando ? "Cerrando…" : `Confirmar cierre de ${seleccion.etiqueta}`}
+          </Button>
+          <SheetClose className="w-full text-center text-xs font-semibold text-muted-foreground hover:text-foreground">
+            Cancelar
+          </SheetClose>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
