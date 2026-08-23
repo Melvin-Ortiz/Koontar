@@ -37,14 +37,18 @@ export default async function DeudasPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <div>
+      {/* En móvil el título y las tres acciones se apilan: juntos miden 408px y
+          no caben en 320px. `shrink-0` impedía que el contenedor se encogiera,
+          así que su `flex-wrap` nunca llegaba a activarse y la fila desbordaba
+          88px. A partir de sm vuelven a la misma línea. */}
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+        <div className="min-w-0">
           <h1 className="text-[22px] font-extrabold tracking-tight sm:text-2xl">Deudas</h1>
           <p className="text-xs text-muted-foreground">
             {plural(tarjetasDB.length, "tarjeta", "tarjetas")} · {plural(prestamos.length, "préstamo", "préstamos")}
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
           <SimuladorDialog deudasDB={deudasDB} />
           <CrearDeudaDialog />
           <CrearTarjetaDialog />

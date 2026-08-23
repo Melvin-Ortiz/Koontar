@@ -11,6 +11,8 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./e2e",
+  globalSetup: "./e2e/global-setup.ts",
+  globalTeardown: "./e2e/global-teardown.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -30,17 +32,21 @@ export default defineConfig({
   projects: [
     // Los cuatro anchos que importan. 320px es el suelo real (iPhone SE 1ª gen,
     // Android de entrada): si algo desborda, desborda aquí primero.
+    //
+    // Ojo: el perfil `iPhone SE` de Playwright son 320px, no 375. Los viewports
+    // se fijan de forma explícita para que el nombre del proyecto no mienta
+    // sobre el ancho que realmente se está probando.
     {
       name: "movil-320",
-      use: { ...devices["Desktop Chrome"], viewport: { width: 320, height: 640 }, isMobile: false },
+      use: { ...devices["Desktop Chrome"], viewport: { width: 320, height: 640 } },
     },
     {
       name: "movil-375",
-      use: { ...devices["iPhone SE"] },
+      use: { ...devices["iPhone SE"], viewport: { width: 375, height: 667 } },
     },
     {
       name: "tablet-768",
-      use: { ...devices["iPad Mini"] },
+      use: { ...devices["iPad Mini"], viewport: { width: 768, height: 1024 } },
     },
     {
       name: "escritorio-1280",

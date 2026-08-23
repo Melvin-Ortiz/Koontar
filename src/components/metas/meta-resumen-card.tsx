@@ -71,7 +71,11 @@ export function MetaResumenCard({
           </div>
           <div className="min-w-0">
             <span className="block text-xl font-extrabold leading-tight">{activas}</span>
-            <span className="block text-xs font-medium text-muted-foreground whitespace-nowrap">
+            {/* Sin `whitespace-nowrap`: a 320px cada columna deja ~51px para el
+                texto y estas etiquetas piden 78px, así que el `min-w-0` del
+                padre no podía hacer nada y la página desbordaba 21px. Partir en
+                dos líneas es preferible a recortar la etiqueta. */}
+            <span className="block text-xs font-medium leading-tight text-muted-foreground">
               Metas activas
             </span>
           </div>
@@ -84,7 +88,7 @@ export function MetaResumenCard({
           </div>
           <div className="min-w-0">
             <span className="block text-xl font-extrabold leading-tight">{progresoPromedio}%</span>
-            <span className="block text-xs font-medium text-muted-foreground whitespace-nowrap">
+            <span className="block text-xs font-medium leading-tight text-muted-foreground">
               Progreso promedio
             </span>
           </div>

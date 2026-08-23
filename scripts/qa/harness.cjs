@@ -17,7 +17,7 @@
  *   3. `limpiarResiduos()` barre por ese patrón, corra o no corra el `finally`
  *      de cada prueba. Es idempotente: se puede ejecutar suelto cuando sea.
  */
-require("dotenv").config({ path: ".env.local" });
+require("dotenv").config({ path: ".env.local", quiet: true });
 const { createClient } = require("@supabase/supabase-js");
 const { Client } = require("pg");
 

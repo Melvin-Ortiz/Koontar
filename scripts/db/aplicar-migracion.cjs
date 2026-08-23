@@ -13,7 +13,7 @@
  *
  *   node scripts/db/aplicar-migracion.cjs supabase/migrations/2026...sql
  */
-require("dotenv").config({ path: ".env.local" });
+require("dotenv").config({ path: ".env.local", quiet: true });
 const fs = require("node:fs");
 const path = require("node:path");
 const { Client } = require("pg");
