@@ -7,6 +7,55 @@ decidir conscientemente que no hace falta").
 
 ---
 
+## Estado al 23 ago 2026 — leer esto antes que el resto
+
+Este documento estaba DESACTUALIZADO: daba por pendientes la papelera, la
+reapertura de periodo y la conciliación, que ya existían. Lo de abajo se
+conserva por su valor histórico, pero **no es un inventario fiable**. Lo que
+sigue sí está medido.
+
+### Resuelto en la sesión del 23 ago (ver `DESIGN-produccion-v1.md`)
+
+- **PWA completa.** No existía nada: ni manifest, ni service worker, ni iconos.
+  El SW no cachea NADA autenticado por diseño explícito.
+- **Tres fallos de producción**, ninguno visible leyendo código:
+  `/auth/recuperar-password` respondía 307 a /login (recuperar contraseña era
+  inalcanzable); "Eliminar mi cuenta" fallaba con un 500 opaco y nunca borraba;
+  se podían insertar movimientos dentro de un periodo cerrado, invalidando en
+  silencio el snapshot de patrimonio y KPIs.
+- **Base de datos:** 39 claves foráneas indexadas, 2 funciones SECURITY DEFINER
+  con `search_path` fijo, estadísticas del planificador reconstruidas.
+- **Exportar datos (CSV)** construido, con protección contra CSV injection.
+- **ROI y concentración de cartera** construidos (25 tests).
+- **Todos los "Próximamente" retirados o construidos.** Ninguno sobrevive.
+- **Lint de 3172 reportados a 0.**
+
+### Verificación disponible
+
+    npm run build     # producción (webpack; Serwist no soporta Turbopack aún)
+    npm test          # 135 tests unitarios
+    npm run test:e2e  # 127 pruebas en 320/375/768/1280, WebKit real en iOS
+    npm run qa:crud   # 71 comprobaciones CRUD contra la base REAL
+    npm run qa:limpiar# barre identidades de prueba (@koontar.test)
+
+### Lo que sigue pendiente de verdad
+
+1. **SMTP propio** — sigue siendo el bloqueante nº1 para usuarios reales. Ver
+   la sección de correo transaccional más abajo; ese contenido sí está vigente.
+2. **68 `<label>` sin `htmlFor`** en pantallas autenticadas. Los 9 de
+   autenticación ya están corregidos.
+3. **`registrar-sheet.tsx`** conserva un `eslint-disable` explicado: el arreglo
+   correcto es extraer el formulario a un hijo con `key`, y eso merece su propia
+   sesión con pruebas de los cinco tipos de movimiento.
+4. **Transacciones programadas y adjuntos** — las únicas piezas que necesitan
+   esquema nuevo. Sus botones ya no se anuncian.
+5. **`mesesConDatos`** llega a `calcularScoreSalud` y no se usa. Aplicarlo
+   cambiaría la puntuación de todos los usuarios y queda archivada en
+   `kpi_valores_snapshot`: es decisión de producto, no limpieza.
+6. **Motor de alertas** (`reglas_alerta`, vacía desde 0016, sin UI).
+
+---
+
 ## Correo transaccional (bloqueante para producción)
 
 **Estado actual:** el mailer por defecto de Supabase (`noreply@mail.app.supabase.io`)
