@@ -1,0 +1,212 @@
+/**
+ * Arnés de verificación contra la base real (ver DESIGN-produccion-v1.md §2,
+ * opción C).
+ *
+ * Cada corrida crea su PROPIA identidad y su propio espacio, hace lo que tenga
+ * que hacer —incluido lo destructivo— y se borra a sí misma. Los datos reales
+ * del usuario nunca se tocan, y eso no es una promesa: es una consecuencia de
+ * que las 41 tablas tengan RLS con policy verificada, así que todo dato de
+ * prueba nace bajo un `espacio_id` distinto.
+ *
+ * Salvaguardas, en orden de importancia:
+ *   1. `snapshotEspaciosReales()` cuenta las filas de los espacios que ya
+ *      existían ANTES de empezar y las vuelve a contar al terminar. Si algo
+ *      cambió, la corrida se declara roja aunque todas las pruebas pasaran.
+ *   2. Toda identidad de prueba usa el dominio reservado `@koontar.test`, que
+ *      no es un dominio real y no puede colisionar con un usuario legítimo.
+ *   3. `limpiarResiduos()` barre por ese patrón, corra o no corra el `finally`
+ *      de cada prueba. Es idempotente: se puede ejecutar suelto cuando sea.
+ */
+require("dotenv").config({ path: ".env.local" });
+const { createClient } = require("@supabase/supabase-js");
+const { Client } = require("pg");
+
+const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const SERVICE_ROLE = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const PUBLISHABLE = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+/** Dominio reservado. Nada fuera de este patrón se borra jamás. */
+const DOMINIO_QA = "koontar.test";
+
+if (!URL || !SERVICE_ROLE) {
+  console.error("Faltan NEXT_PUBLIC_SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY.");
+  process.exit(1);
+}
+
+/** Cliente admin: salta RLS. Solo se usa para crear/borrar identidades. */
+const admin = createClient(URL, SERVICE_ROLE, {
+  auth: { autoRefreshToken: false, persistSession: false },
+});
+
+async function conectarPg() {
+  const c = new Client({
+    connectionString: process.env.DATABASE_URL,
+    ssl: { rejectUnauthorized: false },
+  });
+  await c.connect();
+  return c;
+}
+
+/**
+ * Cuenta las filas de cada tabla que pertenecen a los espacios preexistentes.
+ * Es el invariante #1 del diseño: si esto cambia, algo se salió del carril.
+ */
+async function snapshotEspaciosReales(pg) {
+  const { rows: espacios } = await pg.query(
+    `select id, nombre from espacios where nombre not like 'QA %' order by id`,
+  );
+  const idsReales = espacios.map((e) => e.id);
+
+  const { rows: tablas } = await pg.query(`
+    select table_name from information_schema.columns
+    where table_schema = 'public' and column_name = 'espacio_id'
+    order by table_name`);
+
+  const conteos = {};
+  for (const { table_name } of tablas) {
+    const { rows } = await pg.query(
+      `select count(*)::int c from "${table_name}" where espacio_id = any($1::uuid[])`,
+      [idsReales],
+    );
+    conteos[table_name] = rows[0].c;
+  }
+
+  return { idsReales, conteos, usuarios: (await pg.query("select count(*)::int c from auth.users where email not like $1", [`%@${DOMINIO_QA}`])).rows[0].c };
+}
+
+function compararSnapshots(antes, despues) {
+  const diferencias = [];
+
+  if (antes.idsReales.join() !== despues.idsReales.join()) {
+    diferencias.push(
+      `Los espacios reales cambiaron: ${antes.idsReales.length} -> ${despues.idsReales.length}`,
+    );
+  }
+  if (antes.usuarios !== despues.usuarios) {
+    diferencias.push(
+      `Los usuarios reales cambiaron: ${antes.usuarios} -> ${despues.usuarios}`,
+    );
+  }
+  for (const [tabla, c] of Object.entries(antes.conteos)) {
+    if (despues.conteos[tabla] !== c) {
+      diferencias.push(`${tabla}: ${c} -> ${despues.conteos[tabla]} filas`);
+    }
+  }
+  return diferencias;
+}
+
+/**
+ * Crea un usuario confirmado y devuelve un cliente Supabase con SU sesión.
+ * El cliente usa la clave publicable, no el service_role: así las pruebas
+ * atraviesan exactamente la misma RLS que un usuario real.
+ */
+async function crearUsuarioQA(etiqueta = "qa") {
+  const sello = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+  const email = `${etiqueta}+${sello}@${DOMINIO_QA}`;
+  const password = `Qa!${sello}aA1`;
+
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true, // se salta el correo; el flujo de correo se prueba aparte
+    user_metadata: { nombre: `QA ${sello}` },
+  });
+  if (error) throw new Error(`No se pudo crear el usuario QA: ${error.message}`);
+
+  const cliente = createClient(URL, PUBLISHABLE, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const { error: errorLogin } = await cliente.auth.signInWithPassword({ email, password });
+  if (errorLogin) throw new Error(`No se pudo iniciar sesión QA: ${errorLogin.message}`);
+
+  return { id: data.user.id, email, password, cliente };
+}
+
+/**
+ * Borra TODO lo que cuelgue del dominio reservado. Idempotente y seguro de
+ * ejecutar suelto: el `like` sobre el dominio de prueba es la única condición.
+ */
+async function limpiarResiduos({ verboso = true } = {}) {
+  const pg = await conectarPg();
+  try {
+    const { rows: usuarios } = await pg.query(
+      `select id, email from auth.users where email like $1`,
+      [`%@${DOMINIO_QA}`],
+    );
+
+    if (usuarios.length === 0) {
+      if (verboso) console.log("Sin residuos QA que limpiar.");
+      return 0;
+    }
+
+    const ids = usuarios.map((u) => u.id);
+
+    // Los espacios de los que el usuario QA es miembro. Se borran en cascada
+    // por las FKs; lo que no cascadea se limpia por `espacio_id` más abajo.
+    const { rows: espacios } = await pg.query(
+      `select distinct espacio_id from espacio_miembros where usuario_id = any($1::uuid[])`,
+      [ids],
+    );
+    const espacioIds = espacios.map((e) => e.espacio_id);
+
+    if (espacioIds.length > 0) {
+      const { rows: tablas } = await pg.query(`
+        select table_name from information_schema.columns
+        where table_schema = 'public' and column_name = 'espacio_id'`);
+
+      // Orden inverso de dependencia: primero las hijas. Se hace por fuerza
+      // bruta repitiendo hasta que no quede nada, porque el grafo de FKs es
+      // profundo y hardcodear el orden se rompe en cuanto se añade una tabla.
+      for (let intento = 0; intento < 6; intento++) {
+        let borradas = 0;
+        for (const { table_name } of tablas) {
+          try {
+            const r = await pg.query(
+              `delete from "${table_name}" where espacio_id = any($1::uuid[])`,
+              [espacioIds],
+            );
+            borradas += r.rowCount;
+          } catch {
+            // Bloqueada por una FK: se reintentará en la vuelta siguiente.
+          }
+        }
+        if (borradas === 0) break;
+      }
+
+      await pg.query(`delete from espacios where id = any($1::uuid[])`, [espacioIds]);
+    }
+
+    for (const u of usuarios) {
+      await admin.auth.admin.deleteUser(u.id);
+    }
+
+    if (verboso) {
+      console.log(`Limpiados ${usuarios.length} usuario(s) QA y ${espacioIds.length} espacio(s).`);
+    }
+    return usuarios.length;
+  } finally {
+    await pg.end();
+  }
+}
+
+module.exports = {
+  DOMINIO_QA,
+  admin,
+  conectarPg,
+  crearUsuarioQA,
+  limpiarResiduos,
+  snapshotEspaciosReales,
+  compararSnapshots,
+};
+
+// Ejecutado directamente: solo limpia. Útil para dejar la base impecable tras
+// una corrida que se murió a mitad.
+if (require.main === module) {
+  limpiarResiduos().then(
+    () => process.exit(0),
+    (e) => {
+      console.error(e.message);
+      process.exit(1);
+    },
+  );
+}
