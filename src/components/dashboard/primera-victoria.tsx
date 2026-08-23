@@ -14,18 +14,33 @@ interface PrimeraVictoriaProps {
  * Ref: implementation_plan_onboarding_v2.md (Sección 6.4)
  */
 export function PrimeraVictoria({ showCelebration, onFinished }: PrimeraVictoriaProps) {
-  const [visible, setVisible] = useState(showCelebration);
+  // La visibilidad es estado DERIVADO: se muestra mientras la prop lo pida y el
+  // temporizador no haya vencido. Antes se copiaba la prop a estado desde un
+  // efecto, lo que provocaba un render de más en cada celebración.
+  const [expirado, setExpirado] = useState(false);
+  const [showAnterior, setShowAnterior] = useState(showCelebration);
+
+  // Reinicio del contador cuando la prop cambia. Ajustar estado DURANTE el
+  // render es el patrón que React documenta para esto: se resuelve antes de
+  // pintar, sin el parpadeo que deja hacerlo en un efecto.
+  if (showAnterior !== showCelebration) {
+    setShowAnterior(showCelebration);
+    setExpirado(false);
+  }
+
+  const visible = showCelebration && !expirado;
 
   useEffect(() => {
-    if (showCelebration) {
-      setVisible(true);
-      const timer = setTimeout(() => {
-        setVisible(false);
-        if (onFinished) onFinished();
-      }, 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [showCelebration, onFinished]);
+    if (!visible) return;
+    // El `setState` vive dentro del callback del temporizador, no en el cuerpo
+    // del efecto: es sincronizar con un sistema externo, que es justo para lo
+    // que sirven los efectos.
+    const timer = setTimeout(() => {
+      setExpirado(true);
+      onFinished?.();
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [visible, onFinished]);
 
   if (!visible) return null;
 

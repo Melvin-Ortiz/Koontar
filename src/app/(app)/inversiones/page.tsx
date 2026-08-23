@@ -12,6 +12,7 @@ import {
   ceroMonto,
 } from "@/lib/money";
 import { AgregarActivoDialog } from "./agregar-activo-dialog";
+import { RendimientoCartera } from "./rendimiento-cartera";
 
 /** Mapea clase de activo a ícono y color de la UI */
 function claseUI(clase: string): { icono: string; color: string } {
@@ -240,9 +241,12 @@ export default async function InversionesPage() {
         </>
       )}
 
+      <RendimientoCartera posiciones={posiciones} hoyIso={new Date().toISOString().slice(0, 10)} />
+
       <p className="px-1 text-xs leading-relaxed text-muted-foreground">
-        Los precios se capturan manualmente en esta versión Demo. El análisis de
-        rendimiento (ROI, CAGR, diversificación) llegará próximamente.
+        Los precios se capturan manualmente: Koontar no consulta cotizaciones en
+        tiempo real (regla §7.5). El rendimiento se calcula sobre el último
+        precio que registraste.
       </p>
     </div>
   );

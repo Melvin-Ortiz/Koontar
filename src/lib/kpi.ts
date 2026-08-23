@@ -108,8 +108,15 @@ export function calcularScoreSalud(inputs: KpiInputs, scoreAnterior?: number): S
     gastadoPresupuestoMes,
     promedioIngresosMensual,
     promedioGastosMensual,
-    mesesConDatos = 1,
   } = inputs;
+
+  // `inputs.mesesConDatos` se recibe pero NO se usa todavía, y no se elimina del
+  // tipo porque los llamadores ya lo calculan y lo pasan (dashboard y cierre).
+  // Su uso natural sería degradar la confianza del score cuando el histórico es
+  // corto: con un solo mes de datos, `promedioGastosMensual` no sostiene la
+  // dimensión de fondo de emergencia. Aplicarlo cambia la puntuación de todos
+  // los usuarios y queda archivada en `kpi_valores_snapshot` al cerrar el mes,
+  // así que es una decisión de producto, no una limpieza. Ver DESIGN-produccion-v1.md.
 
   // Si no hay ingresos ni gastos ni cuentas (espacio recién creado), devolver estado neutral inicial
   if (ingresosMes === 0 && gastosMes === 0 && saldoTotalCuentas === 0 && totalDeuda === 0) {

@@ -1,15 +1,12 @@
 "use client";
+import type { ValueType, NameType } from "recharts/types/component/DefaultTooltipContent";
 
 import { useState } from "react";
 import { 
-  TrendingUp, 
-  CalendarDays, 
-  Clock, 
   ArrowUpRight, 
   ArrowDownLeft, 
   ShieldCheck, 
   Sparkles, 
-  AlertCircle, 
   Plus, 
   Minus,
   Flame,
@@ -43,7 +40,6 @@ export function MetaDetailProyecciones({ meta }: { meta: Objetivo }) {
   const [vista, setVista] = useState<"proyeccion" | "aportes">("proyeccion");
   const [simulatedIncrease, setSimulatedIncrease] = useState(0);
 
-  const pct = Math.min(100, Math.round((meta.acumulado / meta.objetivo) * 100));
   const faltan = Math.max(0, meta.objetivo - meta.acumulado);
   const planAhorro = meta.aportesMensuales ?? 0;
 
@@ -69,7 +65,6 @@ export function MetaDetailProyecciones({ meta }: { meta: Objetivo }) {
     return formatFecha(hoy, true);
   };
 
-  const fechaProyectadaPlan = getFechaFutura(mesesPlan);
   const fechaProyectadaReal = getFechaFutura(mesesReal);
   const diffMeses = mesesPlan - mesesReal;
 
@@ -256,7 +251,7 @@ export function MetaDetailProyecciones({ meta }: { meta: Objetivo }) {
                     fontSize: 11,
                     fontWeight: 600,
                   }}
-                  formatter={(val: any, name: any) => {
+                  formatter={(val: ValueType | undefined, name: NameType | undefined) => {
                     const labels = {
                       actual: "Historial Real",
                       planificado: "Proyección Plan",
@@ -334,7 +329,7 @@ export function MetaDetailProyecciones({ meta }: { meta: Objetivo }) {
                     fontSize: 11,
                     fontWeight: 600,
                   }}
-                  formatter={(val: any, name: any) => [
+                  formatter={(val: ValueType | undefined, name: NameType | undefined) => [
                     `RD$ ${Number(val).toLocaleString("es-DO")}`,
                     name === "aportado" ? "Ahorro Real" : "Cuota Objetivo"
                   ]}

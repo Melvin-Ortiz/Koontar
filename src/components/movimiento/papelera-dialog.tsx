@@ -83,7 +83,7 @@ export function PapeleraDialog({ movimientos, cuentasDB, categoriasDB, periodosC
                     <Money monto={m.monto} moneda={moneda} decimales={false} className="shrink-0 text-sm font-bold" />
                   </div>
                   {m.motivo_estado && (
-                    <p className="text-[11px] text-muted-foreground italic">"{m.motivo_estado}"</p>
+                    <p className="text-[11px] text-muted-foreground italic">“{m.motivo_estado}”</p>
                   )}
                   <div className="flex items-center justify-between gap-2 pt-1">
                     <p className="text-[10px] text-muted-foreground">

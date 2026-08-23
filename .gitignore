@@ -20,3 +20,14 @@ supabase/.temp
 *.log
 
 .vercel
+
+# Service worker generado por Serwist en cada build
+public/sw.js
+public/sw.js.map
+
+# Artefactos de Playwright
+/playwright-report
+/test-results
+
+# Sesión de prueba de Playwright (credenciales efímeras)
+e2e/.auth

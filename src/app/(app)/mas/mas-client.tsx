@@ -1,8 +1,9 @@
 "use client";
 
+import { ExportarDatosTile } from "./exportar-datos-tile";
+import { useHidratado } from "@/lib/use-hidratado";
 import Link from "next/link";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
 import {
   ChevronRight,
   Settings,
@@ -12,12 +13,9 @@ import {
   LayoutGrid,
   Landmark,
   ArrowRightLeft,
-  Bell,
-  Download,
   ShieldCheck,
   Palette,
   Globe,
-  Languages,
   Headphones,
   Scale,
   TrendingUp,
@@ -36,7 +34,6 @@ interface Tile {
   icono: React.ElementType;
   color: string;
   href?: string;
-  proximamente?: boolean;
 }
 
 // Descripciones cortas a propósito: la grilla es de 3 columnas a 375px
@@ -54,9 +51,16 @@ const FINANZAS: Tile[] = [
   { titulo: "Categorías", descripcion: "Organiza tus conceptos", icono: LayoutGrid, color: "chart-8", href: "/configuracion/categorias" },
 ];
 
+/**
+ * "Recordatorios" se retiró en vez de dejar el cartel de "Próximamente".
+ *
+ * La tabla `reglas_alerta` existe desde 0016 pero está vacía y no tiene ni una
+ * línea de interfaz: no es una función a medias, es una que no empezó. Un
+ * cartel permanente enseña al usuario a ignorar esa zona de la pantalla, así
+ * que se anuncia cuando exista. "Exportar datos" sí se construyó y vive en
+ * <ExportarDatosTile/>, justo debajo.
+ */
 const HERRAMIENTAS: Tile[] = [
-  { titulo: "Recordatorios", descripcion: "Alertas de pagos", icono: Bell, color: "chart-1", proximamente: true },
-  { titulo: "Exportar datos", descripcion: "Descarga tu información", icono: Download, color: "chart-3", proximamente: true },
   { titulo: "Seguridad", descripcion: "Privacidad y datos", icono: ShieldCheck, color: "chart-2", href: "/configuracion" },
 ];
 
@@ -109,16 +113,19 @@ export function MasClient({ nombre, email, inicial }: MasClientProps) {
           {HERRAMIENTAS.map((t) => (
             <TileCard key={t.titulo} tile={t} />
           ))}
+          <ExportarDatosTile />
         </div>
       </Seccion>
 
       {/* Personalización */}
       <Seccion titulo="Personalización">
         <Card className="divide-y divide-border p-0">
+          {/* "Notificaciones" e "Idioma" se retiraron en vez de dejar el cartel
+              de "Próximamente": no existe motor de alertas (ver nota en
+              HERRAMIENTAS) y la app es es-DO por diseño, no multiidioma a
+              medias. Se anuncian cuando existan. */}
           <FilaApariencia />
-          <FilaConfig icono={Bell} color="chart-1" titulo="Notificaciones" detalle="Alertas de pagos y presupuesto" proximamente />
           <FilaConfig icono={Globe} color="chart-3" titulo="Moneda" detalle="DOP (RD$) 🇩🇴" href="/configuracion" />
-          <FilaConfig icono={Languages} color="chart-4" titulo="Idioma" detalle="Español" proximamente />
         </Card>
       </Seccion>
 
@@ -176,24 +183,8 @@ function TileCard({ tile }: { tile: Tile }) {
       <p className="line-clamp-2 w-full text-center text-[10.5px] leading-tight text-muted-foreground">
         {tile.descripcion}
       </p>
-      {tile.proximamente && (
-        <span className="rounded-md bg-muted/80 px-1.5 py-0.5 text-[9px] font-bold text-muted-foreground">
-          Próximamente
-        </span>
-      )}
     </>
   );
-
-  if (tile.proximamente) {
-    return (
-      <div
-        aria-disabled="true"
-        className="flex flex-col items-center gap-1.5 rounded-2xl border border-border bg-card px-2 py-3.5 opacity-60 shadow-xs"
-      >
-        {contenido}
-      </div>
-    );
-  }
 
   return (
     <Link
@@ -211,14 +202,12 @@ function FilaConfig({
   titulo,
   detalle,
   href,
-  proximamente,
 }: {
   icono: React.ElementType;
   color: string;
   titulo: string;
   detalle: string;
   href?: string;
-  proximamente?: boolean;
 }) {
   const contenido = (
     <>
@@ -232,18 +221,12 @@ function FilaConfig({
         <p className="truncate text-sm font-semibold">{titulo}</p>
         <p className="truncate text-xs text-muted-foreground">{detalle}</p>
       </div>
-      {proximamente ? (
-        <span className="shrink-0 rounded-md bg-muted/80 px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
-          Próximamente
-        </span>
-      ) : (
-        <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-      )}
+      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
     </>
   );
   const clases = "flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50";
 
-  if (proximamente || !href) {
+  if (!href) {
     return (
       <div aria-disabled="true" className="flex w-full items-center gap-3 px-4 py-3 text-left opacity-70">
         {contenido}
@@ -269,8 +252,7 @@ function FilaConfig({
 
 function FilaApariencia() {
   const { resolvedTheme, setTheme } = useTheme();
-  const [montado, setMontado] = useState(false);
-  useEffect(() => setMontado(true), []);
+  const montado = useHidratado();
   const esOscuro = montado && resolvedTheme === "dark";
 
   return (

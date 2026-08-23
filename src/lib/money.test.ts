@@ -78,7 +78,11 @@ describe("borde de dinero (money.ts)", () => {
       expect(monedaDinero("DOP")).toBeDefined();
       expect(monedaDinero("USD")).toBeDefined();
       expect(monedaDinero("EUR")).toBeDefined();
-      expect(() => monedaDinero("XYZ" as any)).toThrow("Moneda no soportada");
+      // El cast simula lo que de verdad puede pasar en producción: un código de
+      // moneda que llega de la base de datos y que TypeScript nunca vio. Se
+      // castea al tipo del parámetro, no a `any`, para que siga siendo un
+      // `string` y no se desactive el resto de la comprobación de tipos.
+      expect(() => monedaDinero("XYZ" as CodigoMoneda)).toThrow("Moneda no soportada");
     });
   });
 });

@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Money } from "@/components/ui/money";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { MetaImagen } from "./meta-imagen";
-import { cn } from "@/lib/utils";
 import { formatFecha } from "@/lib/format";
 import type { Objetivo } from "@/lib/demo-data";
 import { archivarMetaAction, eliminarMetaAction } from "@/lib/queries/metas";

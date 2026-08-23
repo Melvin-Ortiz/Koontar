@@ -36,25 +36,41 @@ export function CerrarMesDialog() {
   const [open, setOpen] = useState(false);
   const [seleccion, setSeleccion] = useState(opciones[0]);
   const [preview, setPreview] = useState<DatosCierre | { ok: false; error: string } | null>(null);
-  const [cargandoPreview, setCargandoPreview] = useState(false);
   const [confirmando, startConfirmar] = useTransition();
   const [errorConfirmar, setErrorConfirmar] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    let cancelado = false;
-    setCargandoPreview(true);
+  // Identifica la previsualización que corresponde al estado actual. Cuando
+  // cambia (al abrir el diálogo o al elegir otro mes), la previsualización que
+  // haya en memoria deja de ser válida.
+  const peticionActual = open ? `${seleccion.anio}-${seleccion.mes}` : null;
+  const [peticionCargada, setPeticionCargada] = useState<string | null>(null);
+
+  // Ajuste durante el render, el patrón que React documenta para invalidar
+  // estado cuando cambia una entrada. Antes esto vivía en el efecto como
+  // `setCargandoPreview(true)` + `setErrorConfirmar(null)`, que es un `setState`
+  // síncrono en el cuerpo del efecto y provoca un render en cascada.
+  if (peticionCargada !== null && peticionCargada !== peticionActual) {
+    setPeticionCargada(null);
+    setPreview(null);
     setErrorConfirmar(null);
+  }
+
+  // `cargando` es estado DERIVADO: el diálogo está abierto y su previsualización
+  // todavía no ha llegado. No hace falta almacenarlo.
+  const cargandoPreview = open && preview === null;
+
+  useEffect(() => {
+    if (!peticionActual) return;
+    let cancelado = false;
     previsualizarCierreAction(seleccion.anio, seleccion.mes).then((res) => {
-      if (!cancelado) {
-        setPreview(res);
-        setCargandoPreview(false);
-      }
+      if (cancelado) return;
+      setPreview(res);
+      setPeticionCargada(peticionActual);
     });
     return () => {
       cancelado = true;
     };
-  }, [open, seleccion]);
+  }, [peticionActual, seleccion.anio, seleccion.mes]);
 
   function confirmar() {
     setErrorConfirmar(null);

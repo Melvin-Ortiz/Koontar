@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, Wallet } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Stepper } from "@/components/onboarding/stepper";
 
 interface PantallaSaldoProps {

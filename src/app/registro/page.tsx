@@ -123,7 +123,7 @@ export default function RegistroPage() {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             {/* Campo Nombre */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground tracking-wide uppercase">
+              <label htmlFor="registro-nombre" className="text-xs font-semibold text-foreground tracking-wide uppercase">
                 Nombre Completo
               </label>
               <div className="relative">
@@ -131,6 +131,7 @@ export default function RegistroPage() {
                   <User className="size-4" />
                 </div>
                 <input
+                  id="registro-nombre"
                   type="text"
                   autoComplete="name"
                   placeholder="Ej. Juan Pérez"
@@ -145,7 +146,7 @@ export default function RegistroPage() {
 
             {/* Campo Email */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground tracking-wide uppercase">
+              <label htmlFor="registro-email" className="text-xs font-semibold text-foreground tracking-wide uppercase">
                 Correo Electrónico
               </label>
               <div className="relative">
@@ -153,6 +154,7 @@ export default function RegistroPage() {
                   <Mail className="size-4" />
                 </div>
                 <input
+                  id="registro-email"
                   type="email"
                   autoComplete="email"
                   placeholder="tu@correo.com"
@@ -167,7 +169,7 @@ export default function RegistroPage() {
 
             {/* Campo Contraseña */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground tracking-wide uppercase">
+              <label htmlFor="registro-password" className="text-xs font-semibold text-foreground tracking-wide uppercase">
                 Contraseña
               </label>
               <div className="relative">
@@ -175,6 +177,7 @@ export default function RegistroPage() {
                   <Lock className="size-4" />
                 </div>
                 <input
+                  id="registro-password"
                   type="password"
                   autoComplete="new-password"
                   placeholder="Mínimo 6 caracteres"
@@ -189,7 +192,7 @@ export default function RegistroPage() {
 
             {/* Campo Confirmar Contraseña */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground tracking-wide uppercase">
+              <label htmlFor="registro-password-confirmar" className="text-xs font-semibold text-foreground tracking-wide uppercase">
                 Confirmar Contraseña
               </label>
               <div className="relative">
@@ -197,6 +200,7 @@ export default function RegistroPage() {
                   <Lock className="size-4" />
                 </div>
                 <input
+                  id="registro-password-confirmar"
                   type="password"
                   autoComplete="new-password"
                   placeholder="••••••••"

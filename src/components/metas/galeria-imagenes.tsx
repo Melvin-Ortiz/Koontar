@@ -1,10 +1,9 @@
 "use client";
 
 import { useState, useRef, useCallback } from "react";
-import { X, Upload, Check, Image as ImageIcon } from "lucide-react";
+import { Upload, Check, Image as ImageIcon } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { DynamicIcon } from "@/components/ui/icon";
 import { galeriaImagenesBase } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 
