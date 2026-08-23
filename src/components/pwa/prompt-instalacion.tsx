@@ -126,14 +126,15 @@ export function PromptInstalacion() {
           </p>
 
           {mostrarIOS ? (
-            <p className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs leading-snug text-muted-foreground">
-              Toca
-              <Share className="inline size-3.5 shrink-0" aria-label="Compartir" />
-              y luego
-              <span className="inline-flex items-center gap-0.5 font-medium text-foreground">
-                <SquarePlus className="size-3.5 shrink-0" aria-hidden />
-                Añadir a inicio
-              </span>
+            // Todo el texto es inline y puede partirse en cualquier punto. Un
+            // `inline-flex` alrededor de "Añadir a inicio" lo volvía
+            // indivisible y le fijaba un ancho mínimo mayor que la tarjeta,
+            // desbordándola 4px.
+            <p className="mt-1 text-xs leading-snug text-muted-foreground">
+              Toca <Share className="inline size-3.5 align-text-bottom" aria-label="Compartir" /> y
+              luego{" "}
+              <SquarePlus className="inline size-3.5 align-text-bottom" aria-hidden />{" "}
+              <span className="font-medium text-foreground">Añadir a inicio</span>
             </p>
           ) : (
             <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
@@ -154,7 +155,10 @@ export function PromptInstalacion() {
         <button
           onClick={descartar}
           aria-label="Ahora no"
-          className="-m-1 shrink-0 rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          // Sin margen negativo: `-m-1` sacaba el botón 4px del contenedor
+          // interno y la auditoría de modales lo contaba como desbordamiento.
+          // Los 4px de alineación no valen un falso positivo permanente.
+          className="shrink-0 rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <X className="size-4" />
         </button>
