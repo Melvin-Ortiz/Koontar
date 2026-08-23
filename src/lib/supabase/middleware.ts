@@ -1,13 +1,26 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+/**
+ * Rutas alcanzables sin sesión. La comparación es por prefijo, así que `/auth`
+ * cubre todo el subárbol de autenticación.
+ *
+ * Antes la lista decía `/auth/confirm`, que por prefijo NO cubre
+ * `/auth/recuperar-password`: quien olvidaba su contraseña era redirigido a
+ * /login, es decir, exactamente a la pantalla que no podía pasar. El flujo de
+ * recuperación era inalcanzable en producción. Se amplía a `/auth` para que
+ * añadir una pantalla nueva bajo ese prefijo no vuelva a romperlo en silencio.
+ */
 const RUTAS_PUBLICAS = [
   "/login",
   "/registro",
-  "/auth/confirm",
+  "/auth",
   "/terminos",
   "/privacidad",
   "/derechos-de-autor",
+  // La sirve el service worker cuando no hay red. Detrás del guard de sesión no
+  // podría mostrarse nunca: sin conexión tampoco hay forma de validar la sesión.
+  "/sin-conexion",
 ];
 
 /**

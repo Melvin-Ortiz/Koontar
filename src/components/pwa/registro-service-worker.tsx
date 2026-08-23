@@ -1,0 +1,100 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpCircle } from "lucide-react";
+
+/**
+ * Registra el service worker y avisa cuando hay una versión nueva esperando.
+ *
+ * El registro es manual (`register: false` en `next.config.ts`) porque el
+ * registro automático de Serwist no deja enganchar el ciclo de actualización, y
+ * sin ese enganche el usuario se queda con la versión vieja hasta que cierre
+ * todas las pestañas — que en un móvil puede ser nunca.
+ */
+export function RegistroServiceWorker() {
+  const [hayActualizacion, setHayActualizacion] = useState(false);
+  const [esperando, setEsperando] = useState<ServiceWorker | null>(null);
+
+  // Solo se recarga si el usuario pulsó "Actualizar". Sin este cerrojo, el
+  // `clientsClaim` del SW dispara `controllerchange` ya en la PRIMERA visita
+  // (cuando el SW recién instalado toma el control de la pestaña abierta) y la
+  // página se recargaría sola delante de cada usuario nuevo.
+  const actualizacionSolicitada = useRef(false);
+
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    // En desarrollo no existe /sw.js (Serwist está desactivado).
+    if (process.env.NODE_ENV === "development") return;
+
+    let registro: ServiceWorkerRegistration | undefined;
+
+    const registrar = async () => {
+      try {
+        registro = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+
+        // Ya había una versión nueva instalada de una visita anterior.
+        if (registro.waiting) {
+          setEsperando(registro.waiting);
+          setHayActualizacion(true);
+        }
+
+        registro.addEventListener("updatefound", () => {
+          const nuevo = registro?.installing;
+          if (!nuevo) return;
+          nuevo.addEventListener("statechange", () => {
+            // `controller` existente ⇒ es una actualización, no la primera
+            // instalación. En la primera no hay nada que avisar.
+            if (nuevo.state === "installed" && navigator.serviceWorker.controller) {
+              setEsperando(nuevo);
+              setHayActualizacion(true);
+            }
+          });
+        });
+      } catch {
+        // Un SW que no registra degrada la app a web normal, que funciona.
+        // No vale la pena molestar al usuario con esto.
+      }
+    };
+
+    registrar();
+
+    // El SW nuevo ya tomó el control: recargar para que la pestaña use su
+    // versión. Solo aplica a una actualización que el usuario pidió.
+    let recargando = false;
+    const alCambiarControl = () => {
+      if (!actualizacionSolicitada.current || recargando) return;
+      recargando = true;
+      window.location.reload();
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", alCambiarControl);
+
+    return () => {
+      navigator.serviceWorker.removeEventListener("controllerchange", alCambiarControl);
+    };
+  }, []);
+
+  if (!hayActualizacion) return null;
+
+  return (
+    <div
+      role="status"
+      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-50 mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-lg md:bottom-4 md:left-auto md:right-4 md:mx-0"
+    >
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <ArrowUpCircle className="size-5" />
+      </div>
+      <p className="min-w-0 flex-1 text-xs leading-snug text-foreground">
+        Hay una versión nueva de Koontar lista.
+      </p>
+      <button
+        onClick={() => {
+          actualizacionSolicitada.current = true;
+          esperando?.postMessage({ type: "SKIP_WAITING" });
+        }}
+        className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
+      >
+        Actualizar
+      </button>
+    </div>
+  );
+}
