@@ -123,6 +123,112 @@ async function crearUsuarioQA(etiqueta = "qa") {
 }
 
 /**
+ * Igual que `crearUsuarioQA`, pero con el onboarding ya terminado: espacio
+ * configurado, categorías sembradas y una cuenta con saldo inicial.
+ *
+ * Llama a la MISMA función que usa el wizard (`completar_onboarding_inicial`),
+ * no reimplementa sus pasos: si esa función cambia, estas pruebas cambian con
+ * ella en vez de validar un camino que ya no existe.
+ *
+ * El wizard en sí se prueba por interfaz en `e2e/onboarding.spec.ts`. Esta vía
+ * rápida existe para que los demás módulos no paguen 7 pantallas de setup.
+ */
+async function crearUsuarioConEspacioListo({
+  etiqueta = "qa",
+  saldoInicial = "50000.00",
+  nombreCuenta = "Cuenta principal",
+  // Valores válidos del enum `tipo_cuenta`: bancaria, efectivo,
+  // billetera_digital, bolsillo_virtual, inversion.
+  tipoCuenta = "bancaria",
+} = {}) {
+  const usuario = await crearUsuarioQA(etiqueta);
+
+  const { data: miembro, error: errorMiembro } = await usuario.cliente
+    .from("espacio_miembros")
+    .select("espacio_id")
+    .eq("usuario_id", usuario.id)
+    .eq("estado", "activo")
+    .maybeSingle();
+  if (errorMiembro || !miembro) {
+    throw new Error(`El trigger no creó el espacio: ${errorMiembro?.message ?? "sin membresía"}`);
+  }
+
+  const { error: errorRpc } = await usuario.cliente.rpc("completar_onboarding_inicial", {
+    p_espacio_id: miembro.espacio_id,
+    p_country_code: "DO",
+    p_country_name: "República Dominicana",
+    p_locale: "es-DO",
+    p_timezone: "America/Santo_Domingo",
+    p_currency_code: "DOP",
+    p_income_frequency: "biweekly",
+    p_account_type: tipoCuenta,
+    p_account_name: nombreCuenta,
+    p_bank_id: null,
+    p_initial_balance: saldoInicial,
+  });
+  if (errorRpc) throw new Error(`completar_onboarding_inicial falló: ${errorRpc.message}`);
+
+  // El RPC configura el espacio y crea la cuenta, pero NO siembra categorías.
+  // El wizard real las siembra en dos pasos más (`finalizarOnboarding` en
+  // src/lib/queries/onboarding.ts). Sin ellas el espacio queda con 0 categorías
+  // y no se puede registrar un gasto.
+  await sembrarCategorias(usuario.cliente, miembro.espacio_id);
+  await usuario.cliente.rpc("sembrar_subcategorias_espacio", {
+    p_espacio_id: miembro.espacio_id,
+  });
+
+  return { ...usuario, espacioId: miembro.espacio_id };
+}
+
+/**
+ * Clona `categoria_plantilla` en las categorías del espacio.
+ *
+ * Refleja `sembrarCategoriasIniciales()` de
+ * `src/app/(app)/configuracion/actions.ts`, que es una Server Action y no se
+ * puede invocar desde Node. Si aquella cambia, esta debe cambiar con ella — el
+ * flujo de onboarding por interfaz (`e2e/onboarding.spec.ts`) ejercita la
+ * original y detectaría la divergencia.
+ */
+async function sembrarCategorias(cliente, espacioId) {
+  const { data: plantilla, error } = await cliente
+    .from("categoria_plantilla")
+    .select("id,nombre,tipo,macro_categoria,categoria_padre_id,icono,color,orden")
+    .eq("estado", "activo");
+  if (error) throw new Error(`No se pudo leer categoria_plantilla: ${error.message}`);
+
+  const comoFila = (p, padreId) => ({
+    espacio_id: espacioId,
+    nombre: p.nombre,
+    tipo: p.tipo,
+    macro_categoria: p.macro_categoria,
+    icono: p.icono,
+    color: p.color,
+    orden: p.orden,
+    plantilla_origen_id: p.id,
+    ...(padreId ? { categoria_padre_id: padreId } : {}),
+  });
+
+  const principales = plantilla.filter((p) => !p.categoria_padre_id);
+  const { data: insertadas, error: errorPadres } = await cliente
+    .from("categorias")
+    .insert(principales.map((p) => comoFila(p)))
+    .select("id, plantilla_origen_id");
+  if (errorPadres) throw new Error(`No se pudieron sembrar categorías: ${errorPadres.message}`);
+
+  const mapaPadres = new Map(insertadas.map((i) => [i.plantilla_origen_id, i.id]));
+
+  const subs = plantilla
+    .filter((p) => p.categoria_padre_id)
+    .map((p) => comoFila(p, mapaPadres.get(p.categoria_padre_id)))
+    .filter((f) => f.categoria_padre_id);
+
+  if (subs.length > 0) {
+    const { error: errorSubs } = await cliente.from("categorias").insert(subs);
+    if (errorSubs) throw new Error(`No se pudieron sembrar subcategorías: ${errorSubs.message}`);
+  }
+}
+
+/**
  * Borra TODO lo que cuelgue del dominio reservado. Idempotente y seguro de
  * ejecutar suelto: el `like` sobre el dominio de prueba es la única condición.
  */
@@ -194,6 +300,7 @@ module.exports = {
   admin,
   conectarPg,
   crearUsuarioQA,
+  crearUsuarioConEspacioListo,
   limpiarResiduos,
   snapshotEspaciosReales,
   compararSnapshots,
