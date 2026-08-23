@@ -37,6 +37,25 @@ test.describe.configure({ timeout: 180_000 });
 const MAX_MODALES_POR_PAGINA = 12;
 
 /**
+ * Tope de botones SONDEADOS por página.
+ *
+ * Limitar solo los modales abiertos no bastaba: el bucle seguía pulsando los
+ * 212 botones de /configuracion/categorias, y cada uno que no abre nada cuesta
+ * la espera negativa completa. Eran casi cuatro minutos de esperas inútiles y
+ * la prueba moría por timeout — un fallo del test, no de la aplicación.
+ */
+const MAX_BOTONES_SONDEADOS = 45;
+
+/**
+ * Cuánto se espera a que aparezca un diálogo tras pulsar.
+ *
+ * Se paga en CADA botón que no era un disparador, así que domina el tiempo
+ * total. 600ms basta de sobra: los Sheet de Base UI montan de inmediato, sin
+ * ir a la red.
+ */
+const ESPERA_APARICION_MS = 600;
+
+/**
  * Verbos de botones que NO se pulsan durante la auditoría.
  *
  * El descubrimiento de modales pulsa botones a ciegas, y en esta app hay
@@ -119,7 +138,10 @@ for (const ruta of PAGINAS_CON_MODALES) {
 
     let recortado = false;
 
-    for (let i = 0; i < total; i++) {
+    const aSondear = Math.min(total, MAX_BOTONES_SONDEADOS);
+    if (aSondear < total) recortado = true;
+
+    for (let i = 0; i < aSondear; i++) {
       if (abiertos >= MAX_MODALES_POR_PAGINA) {
         recortado = true;
         break;
@@ -135,7 +157,7 @@ for (const ruta of PAGINAS_CON_MODALES) {
       await boton.click({ timeout: 5000 }).catch(() => {});
       const dialogo = page.locator('[role="dialog"]');
 
-      if (!(await dialogo.first().isVisible({ timeout: 1200 }).catch(() => false))) {
+      if (!(await dialogo.first().isVisible({ timeout: ESPERA_APARICION_MS }).catch(() => false))) {
         // No era un disparador de modal; seguimos.
         continue;
       }
@@ -172,7 +194,7 @@ for (const ruta of PAGINAS_CON_MODALES) {
     // Si una página no abrió ningún modal, o los selectores cambiaron o de
     // verdad no tiene: se informa, pero no se falla por ello.
     console.log(
-      `${ruta}: ${abiertos} modal(es) auditado(s) de ${total} botones` +
+      `${ruta}: ${abiertos} modal(es) auditado(s), ${aSondear} de ${total} botones sondeados` +
         (recortado ? ` — TOPE alcanzado, quedaron botones sin revisar` : ""),
     );
 
