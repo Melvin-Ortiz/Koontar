@@ -68,7 +68,7 @@ const {
     await limpiarResiduos();
 
     console.log("\nInvariante: los datos reales siguen intactos");
-    const despues = await snapshotEspaciosReales(pg);
+    const despues = await snapshotEspaciosReales(pg, antes.idsReales);
     const diferencias = compararSnapshots(antes, despues);
     ok(
       "ninguna fila de los espacios reales cambió",

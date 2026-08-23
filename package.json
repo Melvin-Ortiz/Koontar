@@ -8,7 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "qa:smoke": "node scripts/qa/smoke.cjs",
+    "qa:crud": "node scripts/qa/crud-movimientos.cjs && node scripts/qa/crud-modulos.cjs",
+    "qa:limpiar": "node scripts/qa/harness.cjs"
   },
   "dependencies": {
     "@base-ui-components/react": "^1.0.0-rc.0",

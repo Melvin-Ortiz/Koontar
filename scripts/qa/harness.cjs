@@ -51,10 +51,19 @@ async function conectarPg() {
  * Cuenta las filas de cada tabla que pertenecen a los espacios preexistentes.
  * Es el invariante #1 del diseño: si esto cambia, algo se salió del carril.
  */
-async function snapshotEspaciosReales(pg) {
-  const { rows: espacios } = await pg.query(
-    `select id, nombre from espacios where nombre not like 'QA %' order by id`,
-  );
+/**
+ * `idsFijados` permite volver a medir EXACTAMENTE los mismos espacios al final
+ * de una corrida. Es imprescindible: los espacios de prueba los crea el trigger
+ * `on_auth_user_created` con el nombre por defecto "Mi espacio", idéntico al de
+ * un espacio real, así que ninguna heurística por nombre puede distinguirlos.
+ * Identificarlos por id fijado es la única forma correcta.
+ */
+async function snapshotEspaciosReales(pg, idsFijados = null) {
+  const { rows: espacios } = idsFijados
+    ? await pg.query(`select id from espacios where id = any($1::uuid[]) order by id`, [
+        idsFijados,
+      ])
+    : await pg.query(`select id from espacios order by id`);
   const idsReales = espacios.map((e) => e.id);
 
   const { rows: tablas } = await pg.query(`
@@ -240,31 +249,85 @@ async function limpiarResiduos({ verboso = true } = {}) {
       [`%@${DOMINIO_QA}`],
     );
 
-    if (usuarios.length === 0) {
+    const ids = usuarios.map((u) => u.id);
+
+    // Espacios de los que un usuario QA es miembro.
+    const { rows: espacios } = ids.length
+      ? await pg.query(
+          `select distinct espacio_id from espacio_miembros where usuario_id = any($1::uuid[])`,
+          [ids],
+        )
+      : { rows: [] };
+
+    // Y espacios HUÉRFANOS: sin ningún miembro con usuario vivo. Se originan
+    // en la prueba de "eliminar cuenta", que borra la identidad de Auth y deja
+    // el espacio atrás. Sin esta segunda red se quedaban varados en producción.
+    //
+    // La condición mira `usuario_id IS NOT NULL`, no la mera existencia de la
+    // fila: desde 20260823095000 la FK es ON DELETE SET NULL, así que al borrar
+    // la identidad la membresía SOBREVIVE con el usuario en NULL. Buscar
+    // "espacios sin filas en espacio_miembros" ya no encuentra nada.
+    //
+    // Sigue siendo estricta: un espacio real siempre tiene al menos un miembro
+    // con usuario vivo (lo crea `on_auth_user_created` junto con la membresía
+    // del propietario), así que esta condición no puede describir a un espacio
+    // legítimo.
+    const { rows: huerfanos } = await pg.query(`
+      select e.id as espacio_id from espacios e
+      where not exists (
+        select 1 from espacio_miembros m
+        where m.espacio_id = e.id and m.usuario_id is not null)`);
+
+    const espacioIds = [
+      ...new Set([...espacios, ...huerfanos].map((e) => e.espacio_id)),
+    ];
+
+    if (usuarios.length === 0 && espacioIds.length === 0) {
       if (verboso) console.log("Sin residuos QA que limpiar.");
       return 0;
     }
-
-    const ids = usuarios.map((u) => u.id);
-
-    // Los espacios de los que el usuario QA es miembro. Se borran en cascada
-    // por las FKs; lo que no cascadea se limpia por `espacio_id` más abajo.
-    const { rows: espacios } = await pg.query(
-      `select distinct espacio_id from espacio_miembros where usuario_id = any($1::uuid[])`,
-      [ids],
-    );
-    const espacioIds = espacios.map((e) => e.espacio_id);
 
     if (espacioIds.length > 0) {
       const { rows: tablas } = await pg.query(`
         select table_name from information_schema.columns
         where table_schema = 'public' and column_name = 'espacio_id'`);
 
-      // Orden inverso de dependencia: primero las hijas. Se hace por fuerza
-      // bruta repitiendo hasta que no quede nada, porque el grafo de FKs es
-      // profundo y hardcodear el orden se rompe en cuanto se añade una tabla.
-      for (let intento = 0; intento < 6; intento++) {
+      // Seis tablas de dominio NO tienen `espacio_id`: llegan al espacio a
+      // través de su padre. Si no se borran primero, sus FKs impiden borrar la
+      // tabla padre y, en cascada, el propio espacio. `presupuesto_lineas` fue
+      // la que dejó un espacio varado en producción hasta que se listó aquí.
+      const INDIRECTAS = [
+        ["presupuesto_lineas", "presupuesto_id", "presupuestos"],
+        ["plantilla_porcentual_lineas", "plantilla_id", "plantillas_porcentuales"],
+        ["objetivo_ahorro_progresion", "objetivo_ahorro_id", "objetivos_ahorro"],
+        ["objetivo_ahorro_retiros", "objetivo_ahorro_id", "objetivos_ahorro"],
+        ["san_turnos", "san_id", "sanes"],
+        ["deuda_abonos_capital", "deuda_id", "deudas"],
+        ["deuda_amortizacion_cuotas", "version_id", "deuda_amortizacion_versiones"],
+        ["deuda_amortizacion_versiones", "deuda_id", "deudas"],
+        ["inversion_operaciones", "activo_id", "activos_inversion"],
+        ["inversion_precios_historicos", "activo_id", "activos_inversion"],
+      ];
+
+      // Fuerza bruta con reintentos: el grafo de FKs es profundo y fijar el
+      // orden a mano se rompe en cuanto alguien añade una tabla. Se repite
+      // hasta que una vuelta completa no borre nada.
+      for (let intento = 0; intento < 8; intento++) {
         let borradas = 0;
+
+        for (const [hija, fk, padre] of INDIRECTAS) {
+          try {
+            const r = await pg.query(
+              `delete from "${hija}" where "${fk}" in (
+                 select id from "${padre}" where espacio_id = any($1::uuid[]))`,
+              [espacioIds],
+            );
+            borradas += r.rowCount;
+          } catch {
+            // Su propia hija aún la referencia; se reintenta.
+          }
+        }
+
         for (const { table_name } of tablas) {
           try {
             const r = await pg.query(
@@ -276,10 +339,17 @@ async function limpiarResiduos({ verboso = true } = {}) {
             // Bloqueada por una FK: se reintentará en la vuelta siguiente.
           }
         }
+
         if (borradas === 0) break;
       }
 
-      await pg.query(`delete from espacios where id = any($1::uuid[])`, [espacioIds]);
+      const r = await pg.query(`delete from espacios where id = any($1::uuid[])`, [espacioIds]);
+      if (r.rowCount !== espacioIds.length) {
+        throw new Error(
+          `Quedaron ${espacioIds.length - r.rowCount} espacio(s) QA sin borrar. ` +
+            `Revisar qué tabla los sigue referenciando antes de volver a correr pruebas.`,
+        );
+      }
     }
 
     for (const u of usuarios) {

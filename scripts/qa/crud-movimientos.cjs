@@ -31,6 +31,10 @@ function eq(nombre, obtenido, esperado) {
 
 (async () => {
   const pg = await conectarPg();
+  // Se limpia ANTES de fijar la linea base: si una corrida anterior murio a
+  // mitad, sus residuos entrarian al snapshot como si fueran datos reales y el
+  // invariante final compararia contra una base contaminada.
+  await limpiarResiduos({ verboso: false });
   const antes = await snapshotEspaciosReales(pg);
 
   try {
@@ -259,7 +263,7 @@ function eq(nombre, obtenido, esperado) {
   } finally {
     console.log("\n── Limpieza ──");
     await limpiarResiduos();
-    const despues = await snapshotEspaciosReales(pg);
+    const despues = await snapshotEspaciosReales(pg, antes.idsReales);
     const dif = compararSnapshots(antes, despues);
     ok("los datos reales quedaron intactos", dif.length === 0, dif.join("; "));
     await pg.end();
