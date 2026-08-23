@@ -3,7 +3,6 @@
 import { CalendarDays, Target, BarChart3, ChevronDown, ArrowUpRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
-import { cn } from "@/lib/utils";
 
 // Función simple para formatear en K o M (ej. 18500 -> 18.5k)
 function formatoAbreviado(monto: number): string {
@@ -20,12 +19,10 @@ export function MetaResumenCard({
   activas,
   ahorradoTotal,
   progresoPromedio,
-  esAvanzado,
 }: {
   activas: number;
   ahorradoTotal: number;
   progresoPromedio: number;
-  esAvanzado: boolean;
 }) {
   // Simulación de incremento para el ejemplo visual
   const incrementoMes = 18500;

@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronRight, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { IconTile } from "@/components/ui/icon";
 import { Money } from "@/components/ui/money";

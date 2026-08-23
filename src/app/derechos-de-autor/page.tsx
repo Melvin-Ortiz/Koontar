@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, Copyright, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Copyright } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const metadata = {
@@ -82,7 +82,7 @@ export default function DerechosDeAutorPage() {
               Marcas y Logotipos Oficiales
             </h2>
             <p className="text-muted-foreground">
-              El nombre "<strong>Koontar</strong>", el eslogan "<em>Cada decisión cuenta</em>", así como el isotipo gráfico en azul de acción e imágenes oficiales (incluyendo `Branding/Logo_.png`), constituyen signos distintivos y marcas de su respectivo titular.
+              El nombre “<strong>Koontar</strong>”, el eslogan “<em>Cada decisión cuenta</em>”, así como el isotipo gráfico en azul de acción e imágenes oficiales (incluyendo `Branding/Logo_.png`), constituyen signos distintivos y marcas de su respectivo titular.
             </p>
             <p className="text-muted-foreground">
               Queda estrictamente prohibida la reproducción, copia, distribución o modificación no autorizada de estos signos distintivos para fines comerciales sin el consentimiento explícito por escrito del titular.

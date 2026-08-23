@@ -1,5 +1,5 @@
 import type { Dinero } from "dinero.js";
-import { numericStringToDinero, sumarMontos, restarMontos, ceroMonto } from "./money";
+import { sumarMontos, restarMontos, ceroMonto } from "./money";
 
 export type FrecuenciaSAN = "semanal" | "quincenal" | "mensual";
 

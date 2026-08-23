@@ -11,9 +11,6 @@ import {
   Users,
   CreditCard,
   PieChart,
-  Layers,
-  ArrowUpRight,
-  Lock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 

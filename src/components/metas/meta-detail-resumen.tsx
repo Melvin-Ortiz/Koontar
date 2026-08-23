@@ -10,17 +10,7 @@ import type { Objetivo } from "@/lib/demo-data";
 /**
  * Donut SVG circular para el progreso de la meta (solo modo Avanzado).
  */
-function DonutProgreso({
-  pct,
-  color,
-  acumulado,
-  objetivo,
-}: {
-  pct: number;
-  color: string;
-  acumulado: number;
-  objetivo: number;
-}) {
+function DonutProgreso({ pct, color }: { pct: number; color: string }) {
   const r = 60;
   const c = 2 * Math.PI * r;
   const dash = (pct / 100) * c;
@@ -178,12 +168,7 @@ export function MetaDetailResumen({
             Progreso de la meta
           </h3>
           <div className="flex items-center justify-center gap-6">
-            <DonutProgreso
-              pct={pct}
-              color={meta.color}
-              acumulado={meta.acumulado}
-              objetivo={meta.objetivo}
-            />
+            <DonutProgreso pct={pct} color={meta.color} />
             <div className="space-y-2">
               <div>
                 <Money

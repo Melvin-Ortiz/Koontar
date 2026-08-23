@@ -7,7 +7,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Camera,
-  Target,
   Flag,
   Loader2,
 } from "lucide-react";

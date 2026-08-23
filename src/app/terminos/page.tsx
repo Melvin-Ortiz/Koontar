@@ -145,7 +145,7 @@ export default function TerminosPage() {
             </h2>
             <p className="text-muted-foreground">
               Al acceder, registrarse o utilizar la plataforma <strong>Koontar</strong> (en adelante,
-              "el Servicio"), usted acepta quedar vinculado por los presentes Términos y Condiciones,
+              “el Servicio”), usted acepta quedar vinculado por los presentes Términos y Condiciones,
               incluyendo nuestra{" "}
               <Link href="/privacidad" className="text-primary underline underline-offset-2 hover:text-primary/80">
                 Política de Privacidad

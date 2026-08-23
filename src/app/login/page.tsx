@@ -162,7 +162,7 @@ function LoginFormContent() {
           ) : (
             <form onSubmit={handleSolicitarRecuperacion} className="space-y-4" noValidate>
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-foreground tracking-wide uppercase">
+                <label htmlFor="login-recuperar-email" className="text-xs font-semibold text-foreground tracking-wide uppercase">
                   Correo Electrónico
                 </label>
                 <div className="relative">
@@ -170,6 +170,7 @@ function LoginFormContent() {
                     <Mail className="size-4" />
                   </div>
                   <input
+                    id="login-recuperar-email"
                     type="email"
                     value={recuperarEmail}
                     onChange={(e) => setRecuperarEmail(e.target.value)}
@@ -218,7 +219,7 @@ function LoginFormContent() {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
           {/* Campo Email */}
           <div className="space-y-2">
-            <label className="text-xs font-semibold text-foreground tracking-wide uppercase">
+            <label htmlFor="login-email" className="text-xs font-semibold text-foreground tracking-wide uppercase">
               Correo Electrónico
             </label>
             <div className="relative">
@@ -226,6 +227,7 @@ function LoginFormContent() {
                 <Mail className="size-4" />
               </div>
               <input
+                id="login-email"
                 type="email"
                 autoComplete="email"
                 placeholder="tu@correo.com"
@@ -241,7 +243,7 @@ function LoginFormContent() {
           {/* Campo Contraseña */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-foreground tracking-wide uppercase">
+              <label htmlFor="login-password" className="text-xs font-semibold text-foreground tracking-wide uppercase">
                 Contraseña
               </label>
               <button
@@ -261,6 +263,7 @@ function LoginFormContent() {
                 <Lock className="size-4" />
               </div>
               <input
+                id="login-password"
                 type="password"
                 autoComplete="current-password"
                 placeholder="••••••••"

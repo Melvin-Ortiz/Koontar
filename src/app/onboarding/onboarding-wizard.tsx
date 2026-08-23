@@ -1,6 +1,6 @@
 "use client";
 
-import { useReducer, useEffect } from "react";
+import { useReducer } from "react";
 import { useRouter } from "next/navigation";
 import { PantallaBienvenida } from "./pasos/pantalla-bienvenida";
 import { PantallaNombre } from "./pasos/pantalla-nombre";
@@ -12,6 +12,20 @@ import { PantallaTransicion } from "./pasos/pantalla-transicion";
 import { guardarPasoOnboarding, finalizarOnboardingAction, getBancosPorPais } from "@/lib/queries/onboarding";
 import type { PaisOption } from "@/components/onboarding/pais-selector";
 import type { BancoItem } from "@/components/onboarding/banco-selector";
+import type { PasoOnboardingData } from "@/lib/schemas/onboarding";
+
+/**
+ * Tipos derivados del esquema Zod (`PasoOnboardingSchema`), que es la única
+ * fuente de verdad de estos enums. Derivarlos en vez de repetirlos hace que
+ * añadir o quitar un valor allí rompa la compilación aquí, en lugar de fallar
+ * en validación con el usuario delante.
+ */
+type FrecuenciaIngreso = Extract<
+  PasoOnboardingData,
+  { paso: "frecuencia" }
+>["incomeFrequency"];
+
+type TipoCuentaOnboarding = Extract<PasoOnboardingData, { paso: "cuenta" }>["accountType"];
 
 interface OnboardingState {
   currentScreen: 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -37,7 +51,12 @@ interface OnboardingState {
 type OnboardingAction =
   | { type: "NEXT_SCREEN" }
   | { type: "PREV_SCREEN" }
-  | { type: "SET_FIELD"; field: keyof OnboardingState; value: any }
+  | {
+      type: "SET_FIELD";
+      field: keyof OnboardingState;
+      // El valor solo puede ser el de alguno de los campos del estado.
+      value: OnboardingState[keyof OnboardingState];
+    }
   | { type: "SET_SAVING"; value: boolean }
   | { type: "SET_PAIS"; pais: PaisOption }
   | { type: "SET_BANCOS"; bancos: BancoItem[] }
@@ -92,9 +111,9 @@ export interface OnboardingInitialData {
 function onboardingReducer(state: OnboardingState, action: OnboardingAction): OnboardingState {
   switch (action.type) {
     case "NEXT_SCREEN":
-      return { ...state, currentScreen: Math.min(7, state.currentScreen + 1) as any };
+      return { ...state, currentScreen: Math.min(7, state.currentScreen + 1) as OnboardingState["currentScreen"] };
     case "PREV_SCREEN":
-      return { ...state, currentScreen: Math.max(1, state.currentScreen - 1) as any };
+      return { ...state, currentScreen: Math.max(1, state.currentScreen - 1) as OnboardingState["currentScreen"] };
     case "SET_FIELD":
       return { ...state, [action.field]: action.value };
     case "SET_SAVING":
@@ -204,7 +223,7 @@ export function OnboardingWizard({ initialData }: OnboardingWizardProps = {}) {
 
     const res = await guardarPasoOnboarding({
       paso: "frecuencia",
-      incomeFrequency: incomeFrequency as any,
+      incomeFrequency: incomeFrequency as FrecuenciaIngreso,
     });
 
     dispatch({ type: "SET_SAVING", value: false });
@@ -225,7 +244,7 @@ export function OnboardingWizard({ initialData }: OnboardingWizardProps = {}) {
 
     const res = await guardarPasoOnboarding({
       paso: "cuenta",
-      accountType: datos.accountType as any,
+      accountType: datos.accountType as TipoCuentaOnboarding,
       accountName: datos.accountName,
       bankId: datos.bankId,
     });

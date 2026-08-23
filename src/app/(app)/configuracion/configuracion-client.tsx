@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useHidratado } from "@/lib/use-hidratado";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import {
@@ -36,11 +36,7 @@ interface ConfiguracionClientProps {
 export function ConfiguracionClient({ nombre, email, inicial }: ConfiguracionClientProps) {
   const { modo, setModo } = useDensity();
   const { resolvedTheme, setTheme } = useTheme();
-  const [montado, setMontado] = useState(false);
-
-  useEffect(() => {
-    setMontado(true);
-  }, []);
+  const montado = useHidratado();
 
   const esOscuro = montado && resolvedTheme === "dark";
 
@@ -204,23 +200,6 @@ export function ConfiguracionClient({ nombre, email, inicial }: ConfiguracionCli
           Seguridad y Privacidad
         </h2>
         <Card className="p-0 divide-y divide-border">
-          <div className="flex w-full items-center justify-between gap-3 px-4 py-3.5">
-            <div className="flex items-center gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--chart-2)] text-white">
-                <ShieldCheck className="size-4.5" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm font-bold">Seguridad biométrica</p>
-                <p className="text-xs text-muted-foreground">
-                  Bloqueo por FaceID o Huella dactilar
-                </p>
-              </div>
-            </div>
-            <span className="text-xs font-bold text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-md">
-              Próximamente
-            </span>
-          </div>
-
           <div className="flex w-full items-center justify-between gap-3 px-4 py-3.5">
             <div className="flex items-center gap-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500">

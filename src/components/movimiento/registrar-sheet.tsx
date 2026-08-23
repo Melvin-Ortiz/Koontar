@@ -10,7 +10,6 @@ import {
   Save,
   Scale,
   Tag,
-  UploadCloud,
   Wallet,
   ArrowDownRight,
   ArrowUpLeft,
@@ -243,6 +242,18 @@ export function RegistrarSheet({
 
   // Resetear/precargar al abrir/cerrar. En modo edición, precarga desde el
   // movimiento real en vez de los valores por defecto de creación.
+  //
+  // DEUDA TÉCNICA CONSCIENTE. La solución correcta no es este efecto sino
+  // extraer el formulario a un componente hijo con
+  // `key={movimientoEditar?.id ?? "nuevo"}`: React lo remontaría y los ~18
+  // estados volverían solos a su valor inicial, sin efecto ninguno.
+  //
+  // No se hace ahora porque implica partir en dos el formulario de registro de
+  // movimientos —la pantalla más usada y más delicada de la app— y ese
+  // refactor merece su propia sesión con pruebas E2E de los cinco tipos de
+  // movimiento y del modo edición, no ir de acompañante en una limpieza de
+  // lint. El coste real de dejarlo es un render de más al abrir el panel.
+  /* eslint-disable react-hooks/set-state-in-effect -- ver nota de arriba */
   useEffect(() => {
     if (!open) return;
     setFeedback(null);
@@ -296,6 +307,7 @@ export function RegistrarSheet({
     setMontoInteres("");
     setMontoCapital("");
   }, [open, movimientoEditar, cuentas, tarjetas, deudas, categorias]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // Derivar categorías principales y subcategorías reales
   const categoriasPrincipales = categorias.filter((c) => !c.categoria_padre_id);
@@ -805,28 +817,6 @@ export function RegistrarSheet({
                 />
               </div>
 
-              {/* Archivo adjunto (UI sólo — Storage pendiente) */}
-              <div className="space-y-2">
-                <span className="text-xs font-bold tracking-wide uppercase text-muted-foreground/80">
-                  Archivo adjunto (recibo/póliza)
-                </span>
-                <button
-                  type="button"
-                  disabled
-                  className={cn(
-                    "flex w-full flex-col items-center gap-1.5 rounded-xl border border-dashed border-input/80 bg-card/30 dark:bg-card/10 px-4 py-4.5 text-center transition-all",
-                    "opacity-50 cursor-not-allowed",
-                  )}
-                >
-                  <UploadCloud className="size-6.5 text-primary" />
-                  <span className="text-[13px] font-bold text-primary">
-                    Próximamente — Supabase Storage
-                  </span>
-                  <span className="text-[11px] font-semibold text-muted-foreground/75">
-                    PDF, JPG, PNG (máx. 5MB)
-                  </span>
-                </button>
-              </div>
             </div>
           </section>
 

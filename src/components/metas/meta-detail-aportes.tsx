@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, Plus, CircleDollarSign, ArrowUpRight, ArrowDownLeft, ChevronDown, ChevronUp } from "lucide-react";
+import { CalendarDays, Plus, CircleDollarSign, ArrowDownLeft, ChevronDown, ChevronUp } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
 import { formatFecha } from "@/lib/format";

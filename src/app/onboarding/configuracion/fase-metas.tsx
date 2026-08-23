@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, Target, ShieldCheck, Check } from "lucide-react";
+import { ShieldCheck, Check } from "lucide-react";
 
 interface FaseMetasProps {
   onCompletar?: (datos: { tipoMeta: string; montoObjetivo: number }) => void;

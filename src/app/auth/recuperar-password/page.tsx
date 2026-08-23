@@ -91,7 +91,7 @@ export default function RestablecerPasswordPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Campo Nueva Contraseña */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground tracking-wide uppercase">
+              <label htmlFor="recuperar-password" className="text-xs font-semibold text-foreground tracking-wide uppercase">
                 Nueva Contraseña
               </label>
               <div className="relative">
@@ -99,6 +99,7 @@ export default function RestablecerPasswordPage() {
                   <Lock className="size-4" />
                 </div>
                 <input
+                  id="recuperar-password"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -111,7 +112,7 @@ export default function RestablecerPasswordPage() {
 
             {/* Campo Confirmar Contraseña */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-foreground tracking-wide uppercase">
+              <label htmlFor="recuperar-password-confirmar" className="text-xs font-semibold text-foreground tracking-wide uppercase">
                 Confirmar Contraseña
               </label>
               <div className="relative">
@@ -119,6 +120,7 @@ export default function RestablecerPasswordPage() {
                   <Lock className="size-4" />
                 </div>
                 <input
+                  id="recuperar-password-confirmar"
                   type="password"
                   value={confirmarPassword}
                   onChange={(e) => setConfirmarPassword(e.target.value)}

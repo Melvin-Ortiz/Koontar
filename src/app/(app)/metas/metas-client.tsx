@@ -125,7 +125,6 @@ export function MetasClient({ metasDB }: MetasClientProps) {
         activas={activasCount}
         ahorradoTotal={ahorradoTotal}
         progresoPromedio={progresoPromedio}
-        esAvanzado={esAvanzado}
       />
 
       {/* Lista */}
@@ -139,7 +138,7 @@ export function MetasClient({ metasDB }: MetasClientProps) {
               <SlidersHorizontal className="size-4" />
               <select
                 value={orden}
-                onChange={(e) => setOrden(e.target.value as any)}
+                onChange={(e) => setOrden(e.target.value as typeof orden)}
                 className="appearance-none bg-transparent text-[13px] font-semibold hover:text-foreground focus:outline-none"
               >
                 <option value="proximas">Más próximas</option>
@@ -181,11 +180,7 @@ export function MetasClient({ metasDB }: MetasClientProps) {
       </section>
 
       {/* Banner */}
-      <MetaBanner
-        ahorradoTotal={ahorradoTotal}
-        progresoPromedio={progresoPromedio}
-        esAvanzado={esAvanzado}
-      />
+      <MetaBanner ahorradoTotal={ahorradoTotal} />
     </div>
   );
 }

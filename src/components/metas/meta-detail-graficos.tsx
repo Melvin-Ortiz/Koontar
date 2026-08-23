@@ -1,6 +1,6 @@
 "use client";
+import type { ValueType } from "recharts/types/component/DefaultTooltipContent";
 
-import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
@@ -20,7 +20,6 @@ import {
  * Muestra la evolución del ahorro como gráfico de área con Recharts.
  */
 export function MetaDetailGraficos({ meta }: { meta: Objetivo }) {
-  const [periodo, setPeriodo] = useState("12m");
   const serie = meta.serieProgreso ?? [];
 
   return (
@@ -85,7 +84,7 @@ export function MetaDetailGraficos({ meta }: { meta: Objetivo }) {
                     fontSize: 12,
                     fontWeight: 600,
                   }}
-                  formatter={(val: any) => [
+                  formatter={(val: ValueType | undefined) => [
                     `RD$ ${Number(val).toLocaleString("es-DO")}`,
                     "Ahorrado",
                   ]}

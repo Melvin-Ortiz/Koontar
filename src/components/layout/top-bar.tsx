@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Bell } from "lucide-react";
 import { Wordmark } from "./brand";
 import { ThemeToggle } from "./theme-toggle";
