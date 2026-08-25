@@ -38,13 +38,70 @@ const admin = createClient(URL, SERVICE_ROLE, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
+/**
+ * Conecta a Postgres, con caída al pooler si la conexión directa no se alcanza.
+ *
+ * `DATABASE_URL` apunta a `db.<ref>.supabase.co`, que en el plan free resuelve
+ * SOLO a IPv6. Desde una red sin IPv6 —la mayoría de las conexiones domésticas
+ * de RD, entre otras— eso es un `ETIMEDOUT` de 30 segundos, no un error claro,
+ * y deja inservibles todos los scripts de QA sin decir por qué.
+ *
+ * Supavisor (el pooler) sí publica IPv4. Se usa en modo SESIÓN (puerto 5432,
+ * no 6543): el modo transacción no garantiza que sentencias consecutivas caigan
+ * en la misma conexión, y este arnés depende de que un `begin` y su `rollback`
+ * hablen con el mismo backend.
+ *
+ * El orden importa: se intenta la directa PRIMERO, porque cuando hay IPv6 es
+ * más rápida y no gasta cuota del pooler.
+ */
 async function conectarPg() {
-  const c = new Client({
-    connectionString: process.env.DATABASE_URL,
-    ssl: { rejectUnauthorized: false },
-  });
-  await c.connect();
-  return c;
+  const intentar = async (config, etiqueta) => {
+    const c = new Client({ ...config, ssl: { rejectUnauthorized: false } });
+    try {
+      await c.connect();
+      return c;
+    } catch (e) {
+      await c.end().catch(() => {});
+      throw new Error(`${etiqueta}: ${e.message}`);
+    }
+  };
+
+  try {
+    return await intentar(
+      { connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 12000 },
+      "conexión directa",
+    );
+  } catch (errorDirecta) {
+    // `URL` está tomado en este módulo por la constante de arriba
+    // (`const URL = process.env.NEXT_PUBLIC_SUPABASE_URL`), así que hay que
+    // pedirle el constructor a node:url explícitamente.
+    const u = new (require("node:url").URL)(process.env.DATABASE_URL);
+    const ref = u.hostname.split(".")[1];
+    // La región va en el host del pooler. Se deduce de `SUPABASE_POOLER_HOST`
+    // si está definido; si no, se prueba el de este proyecto (Ohio).
+    const host =
+      process.env.SUPABASE_POOLER_HOST ?? "aws-1-us-east-2.pooler.supabase.com";
+
+    try {
+      return await intentar(
+        {
+          host,
+          port: 5432,
+          user: `postgres.${ref}`,
+          password: decodeURIComponent(u.password),
+          database: "postgres",
+          connectionTimeoutMillis: 15000,
+        },
+        `pooler (${host})`,
+      );
+    } catch (errorPooler) {
+      throw new Error(
+        `No se pudo conectar a Postgres.\n  ${errorDirecta.message}\n  ${errorPooler.message}\n` +
+          "Si la directa da ETIMEDOUT es que tu red no tiene IPv6; define " +
+          "SUPABASE_POOLER_HOST si tu proyecto no está en us-east-2.",
+      );
+    }
+  }
 }
 
 /**
@@ -305,8 +362,11 @@ async function limpiarResiduos({ verboso = true } = {}) {
         ["deuda_abonos_capital", "deuda_id", "deudas"],
         ["deuda_amortizacion_cuotas", "version_id", "deuda_amortizacion_versiones"],
         ["deuda_amortizacion_versiones", "deuda_id", "deudas"],
-        ["inversion_operaciones", "activo_id", "activos_inversion"],
-        ["inversion_precios_historicos", "activo_id", "activos_inversion"],
+        // La columna es `activo_inversion_id`, no `activo_id` (ver 0012). Con el
+        // nombre equivocado el DELETE lanzaba, el catch lo tragaba y el espacio
+        // quedaba varado si la corrida había tocado inversiones.
+        ["inversion_operaciones", "activo_inversion_id", "activos_inversion"],
+        ["inversion_precios_historicos", "activo_inversion_id", "activos_inversion"],
       ];
 
       // Fuerza bruta con reintentos: el grafo de FKs es profundo y fijar el

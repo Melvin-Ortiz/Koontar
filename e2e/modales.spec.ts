@@ -1,5 +1,4 @@
 import { test, expect, type Page } from "@playwright/test";
-import { ESTADO_SESION } from "./global-setup";
 
 /**
  * Auditoría responsive de los formularios emergentes.
@@ -14,14 +13,12 @@ import { ESTADO_SESION } from "./global-setup";
  * queda inalcanzable.
  */
 
-test.use({ storageState: ESTADO_SESION });
-
-// En serie, a propósito. Los cuatro proyectos comparten UNA sola identidad de
-// prueba, y abrir modales implica pulsar botones que mutan datos reales; en
-// paralelo se pisan entre sí y producen fallos que no existen (10/10 en verde
-// en solitario, 29 rojos al paralelizar). El aislamiento correcto sería un
-// usuario por proyecto; hasta entonces, serializar es lo honesto.
-test.describe.configure({ mode: "serial" });
+// La sesión la aporta el proyecto (`playwright.config.ts`): cada ancho tiene su
+// propia identidad y su propio espacio.
+//
+// Ya NO va en serie. Se serializaba porque los cuatro proyectos compartían un
+// usuario y, al pulsar botones que mutan datos, se pisaban entre sí. Con un
+// espacio por proyecto la RLS hace el aislamiento y el paralelo es seguro.
 
 // Recorrer cientos de botones de uno en uno no cabe en el timeout por defecto.
 test.describe.configure({ timeout: 180_000 });
@@ -56,6 +53,22 @@ const MAX_BOTONES_SONDEADOS = 45;
 const ESPERA_APARICION_MS = 600;
 
 /**
+ * Presupuesto de TIEMPO por página, en milisegundos.
+ *
+ * Los topes por CANTIDAD (botones sondeados, modales abiertos) no bastan: lo
+ * que tarda cada modal depende del ancho emulado y de la red, así que la misma
+ * cuenta de 12 modales cabía en el timeout a 320px y lo desbordaba a 768px,
+ * donde el perfil de iPad emula toque y cada interacción cuesta más. La prueba
+ * moría por timeout — un fallo del test, no de la aplicación, y encima
+ * intermitente según la máquina.
+ *
+ * Con un presupuesto explícito la prueba TERMINA siempre y dice cuánto alcanzó
+ * a auditar. Se prefiere una cobertura parcial declarada a un rojo que no
+ * significa nada. 150s deja margen sobre el timeout de 180s del describe.
+ */
+const PRESUPUESTO_POR_PAGINA_MS = 150_000;
+
+/**
  * Verbos de botones que NO se pulsan durante la auditoría.
  *
  * El descubrimiento de modales pulsa botones a ciegas, y en esta app hay
@@ -77,12 +90,18 @@ const PAGINAS_CON_MODALES = [
   "/san",
   "/configuracion",
   "/configuracion/categorias",
+  "/transacciones/programadas",
 ];
 
 /** Excedente horizontal del propio diálogo respecto al viewport. */
 async function medirDialogo(page: Page) {
   return page.evaluate(() => {
-    const dialogo = document.querySelector<HTMLElement>('[role="dialog"]');
+    // NO `querySelector('[role="dialog"]')` a secas: el aviso de instalacion de
+    // la PWA es tambien un `role="dialog"` y, segun el orden del DOM, se medía
+    // ese en vez del modal recien abierto. Se descarta por su nombre accesible.
+    const dialogo = Array.from(
+      document.querySelectorAll<HTMLElement>('[role="dialog"]'),
+    ).find((d) => !/instalar koontar/i.test(d.getAttribute("aria-label") ?? ""));
     if (!dialogo) return null;
 
     const limite = document.documentElement.clientWidth;
@@ -141,9 +160,18 @@ for (const ruta of PAGINAS_CON_MODALES) {
     const aSondear = Math.min(total, MAX_BOTONES_SONDEADOS);
     if (aSondear < total) recortado = true;
 
+    const inicio = Date.now();
+    let sinTiempo = false;
+
     for (let i = 0; i < aSondear; i++) {
       if (abiertos >= MAX_MODALES_POR_PAGINA) {
         recortado = true;
+        break;
+      }
+
+      if (Date.now() - inicio > PRESUPUESTO_POR_PAGINA_MS) {
+        recortado = true;
+        sinTiempo = true;
         break;
       }
 
@@ -155,7 +183,11 @@ for (const ruta of PAGINAS_CON_MODALES) {
       if (VERBOS_DESTRUCTIVOS.test(etiquetaBoton) || VERBOS_DESTRUCTIVOS.test(aria)) continue;
 
       await boton.click({ timeout: 5000 }).catch(() => {});
-      const dialogo = page.locator('[role="dialog"]');
+      // Mismo motivo: excluir el aviso de instalacion, o cada boton pulsado
+      // parecería abrir un modal aunque no abriera nada.
+      const dialogo = page
+        .locator('[role="dialog"]')
+        .filter({ hasNot: page.getByRole("button", { name: /ahora no/i }) });
 
       if (!(await dialogo.first().isVisible({ timeout: ESPERA_APARICION_MS }).catch(() => false))) {
         // No era un disparador de modal; seguimos.
@@ -195,7 +227,11 @@ for (const ruta of PAGINAS_CON_MODALES) {
     // verdad no tiene: se informa, pero no se falla por ello.
     console.log(
       `${ruta}: ${abiertos} modal(es) auditado(s), ${aSondear} de ${total} botones sondeados` +
-        (recortado ? ` — TOPE alcanzado, quedaron botones sin revisar` : ""),
+        (recortado
+          ? sinTiempo
+            ? ` — se agotó el presupuesto de ${PRESUPUESTO_POR_PAGINA_MS / 1000}s, quedaron botones sin revisar`
+            : ` — TOPE alcanzado, quedaron botones sin revisar`
+          : ""),
     );
 
     expect(problemas, `Modales con problemas de layout:\n${problemas.join("\n")}`).toEqual([]);

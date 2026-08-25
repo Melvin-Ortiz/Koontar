@@ -2,18 +2,27 @@
  * Crea una identidad desechable con el espacio ya configurado y escribe sus
  * credenciales en stdout como JSON.
  *
+ * Recibe la etiqueta como argumento (el nombre del proyecto de Playwright) para
+ * que cada proyecto tenga su PROPIA identidad y su propio espacio. Sin eso los
+ * cuatro anchos compartían usuario y se pisaban al correr en paralelo.
+ *
  * Lo consume `e2e/global-setup.ts`, que no puede importar el arnés
  * directamente: el arnés es CommonJS y usa `service_role`, y no debe acabar en
  * el mismo módulo que los tests de navegador.
  *
- *   node scripts/qa/crear-sesion.cjs
+ *   node scripts/qa/crear-sesion.cjs [etiqueta]
  */
 const { crearUsuarioConEspacioListo } = require("./harness.cjs");
+
+// La etiqueta acaba en el correo (`e2e-movil-320+<sello>@koontar.test`), así que
+// se sanea: `@` y `+` en la parte local romperían el filtro de limpieza.
+const etiquetaCruda = process.argv[2] || "e2e";
+const etiqueta = `e2e-${etiquetaCruda}`.replace(/[^a-zA-Z0-9-]/g, "-").slice(0, 40);
 
 (async () => {
   try {
     const u = await crearUsuarioConEspacioListo({
-      etiqueta: "e2e",
+      etiqueta,
       saldoInicial: "85000.00",
       nombreCuenta: "Cuenta principal",
     });
@@ -26,6 +35,48 @@ const { crearUsuarioConEspacioListo } = require("./harness.cjs");
       .select("id")
       .eq("espacio_id", u.espacioId)
       .limit(1)
+      .single();
+
+    // Segunda cuenta y una deuda: sin ellas, dos de los cinco tipos de
+    // movimiento son IMPOSIBLES de probar por interfaz (una transferencia
+    // interna necesita origen y destino distintos; un pago de deuda necesita
+    // una deuda). Ver `e2e/movimientos.spec.ts`.
+    const { data: cuentaPrincipal } = await u.cliente
+      .from("cuentas")
+      .select("moneda_id")
+      .eq("id", cuenta.id)
+      .single();
+
+    const { data: segundaCuenta } = await u.cliente
+      .from("cuentas")
+      .insert({
+        espacio_id: u.espacioId,
+        tipo: "bancaria",
+        nombre: "Cuenta de ahorros",
+        moneda_id: cuentaPrincipal.moneda_id,
+        saldo_actual: "12000.00",
+      })
+      .select("id")
+      .single();
+
+    const { data: deuda } = await u.cliente
+      .from("deudas")
+      .insert({
+        espacio_id: u.espacioId,
+        tipo: "prestamo_personal",
+        nombre: "Préstamo de prueba",
+        entidad_acreedora: "Banco QA",
+        monto_principal_original: "200000.00",
+        saldo_actual: "135000.00",
+        moneda_id: cuentaPrincipal.moneda_id,
+        tasa_valor: "0.185000",
+        tasa_tipo: "nominal",
+        sistema_amortizacion: "frances",
+        plazo_meses: 36,
+        cuota_fija: "6500.00",
+        dia_pago: 5,
+      })
+      .select("id")
       .single();
 
     const { data: cats } = await u.cliente
@@ -82,7 +133,14 @@ const { crearUsuarioConEspacioListo } = require("./harness.cjs");
     });
 
     process.stdout.write(
-      JSON.stringify({ email: u.email, password: u.password, espacioId: u.espacioId }),
+      JSON.stringify({
+        email: u.email,
+        password: u.password,
+        espacioId: u.espacioId,
+        cuentaId: cuenta.id,
+        segundaCuentaId: segundaCuenta.id,
+        deudaId: deuda.id,
+      }),
     );
   } catch (e) {
     process.stderr.write(String(e.message));

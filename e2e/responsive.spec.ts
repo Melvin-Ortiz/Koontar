@@ -1,5 +1,4 @@
 import { test, expect, type Page } from "@playwright/test";
-import { ESTADO_SESION } from "./global-setup";
 
 /**
  * Auditoría responsive de todas las rutas autenticadas.
@@ -15,7 +14,7 @@ import { ESTADO_SESION } from "./global-setup";
  * mueve el scroll del body pero sí recorta contenido.
  */
 
-test.use({ storageState: ESTADO_SESION });
+// La sesión la aporta el proyecto (ver `playwright.config.ts`).
 
 const RUTAS = [
   { ruta: "/dashboard", nombre: "Dashboard" },
@@ -34,6 +33,12 @@ const RUTAS = [
   { ruta: "/configuracion", nombre: "Configuración" },
   { ruta: "/configuracion/categorias", nombre: "Categorías" },
   { ruta: "/mas", nombre: "Más" },
+  // Pantallas de la sesión del 24 ago. Van aquí desde el principio: tres
+  // pantallas nuevas sin la auditoría que reciben todas las demás era
+  // exactamente el hueco por el que se cuela un desborde a 320px.
+  { ruta: "/alertas", nombre: "Avisos" },
+  { ruta: "/transacciones/programadas", nombre: "Programadas" },
+  { ruta: "/configuracion/tasas", nombre: "Tipos de cambio" },
 ];
 
 /** Ancho del scroll horizontal del documento. Debe ser 0. */
