@@ -27,6 +27,8 @@ export interface MovimientoDB {
   es_hormiga: boolean;
   es_extraordinario: boolean;
   conciliado: boolean;
+  /** Plantilla que lo generó, si nació de una programación (§5.1.3). */
+  plantilla_recurrente_id: string | null;
 }
 
 /**
@@ -41,7 +43,7 @@ export async function getMovimientos(limite = 100): Promise<MovimientoDB[]> {
     // monto::text — ver nota en cuentas.ts: NUMERIC se mantiene string exacto
     // para money.ts en vez de volverse float JS.
     .select(
-      "id,tipo,fecha,monto::text,descripcion,notas,categoria_id,cuenta_origen_id,cuenta_destino_id,tarjeta_id,es_hormiga,es_extraordinario,conciliado",
+      "id,tipo,fecha,monto::text,descripcion,notas,categoria_id,cuenta_origen_id,cuenta_destino_id,tarjeta_id,es_hormiga,es_extraordinario,conciliado,plantilla_recurrente_id",
     )
     .eq("estado", "activo")
     .order("fecha", { ascending: false })
@@ -316,7 +318,7 @@ export async function getMovimientosAnulados(limite = 200): Promise<MovimientoAn
   const { data, error } = await supabase
     .from("movimientos")
     .select(
-      "id,tipo,fecha,monto::text,descripcion,notas,categoria_id,cuenta_origen_id,cuenta_destino_id,tarjeta_id,es_hormiga,es_extraordinario,conciliado,fecha_estado,motivo_estado",
+      "id,tipo,fecha,monto::text,descripcion,notas,categoria_id,cuenta_origen_id,cuenta_destino_id,tarjeta_id,es_hormiga,es_extraordinario,conciliado,plantilla_recurrente_id,fecha_estado,motivo_estado",
     )
     .eq("espacio_id", espacioId)
     .eq("estado", "anulado")

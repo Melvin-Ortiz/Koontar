@@ -15,6 +15,8 @@ export interface PosicionInversion {
   costo_promedio_ponderado: string | null;
   ultimo_precio: string | null;
   ultimo_precio_fecha: string | null;
+  /** `YYYY-MM-DD` de la primera compra activa. Sin ella no hay CAGR. */
+  primera_compra_fecha: string | null;
   valor_mercado: string | null;
   ganancia_perdida_no_realizada: string | null;
 }

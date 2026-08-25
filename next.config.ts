@@ -24,8 +24,8 @@ const withSerwist = withSerwistInit({
   reloadOnOnline: true,
 
   // Nada de `public/` entra al precaché, a propósito. El precaché se descarga
-  // ENTERO al instalar el SW, muchas veces con datos móviles: meter ahí
-  // `logo.png` (932 KB), `logo-dark.png` (855 KB) y 15 iconos sería casi 2 MB
+  // ENTERO al instalar el SW, muchas veces con datos móviles: meter ahí los
+  // logos, los 15 iconos y las capturas del manifiesto serían cientos de KB
   // que el usuario paga por adelantado para ver una pantalla de "sin conexión".
   // Esos assets los sirve la regla `koontar-imagenes` (StaleWhileRevalidate) la
   // primera vez que de verdad se piden, y el icono de la app ya lo guarda el

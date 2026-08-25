@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
 import { formatFecha, parseFechaLocal } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { Objetivo } from "@/lib/demo-data";
+import type { Objetivo } from "@/lib/types";
 
 /**
  * Donut SVG circular para el progreso de la meta (solo modo Avanzado).

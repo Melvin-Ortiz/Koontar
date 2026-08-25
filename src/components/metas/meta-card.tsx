@@ -9,7 +9,7 @@ import { Money } from "@/components/ui/money";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { MetaImagen } from "./meta-imagen";
 import { formatFecha } from "@/lib/format";
-import type { Objetivo } from "@/lib/demo-data";
+import type { Objetivo } from "@/lib/types";
 import { archivarMetaAction, eliminarMetaAction } from "@/lib/queries/metas";
 
 const PRIORIDAD_BADGE: Record<string, { variant: "positive" | "caution" | "negative"; label: string }> = {
@@ -83,6 +83,7 @@ export function MetaCard({
               {/* Acciones */}
               <div onClick={(e) => e.stopPropagation()} onClickCapture={(e) => e.preventDefault()}>
                 <DropdownMenu
+                  etiqueta={`Acciones de ${meta.nombre}`}
                   trigger={
                     <span className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
                       <EllipsisVertical className="size-4" />

@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { GrupoCampo } from "@/components/ui/grupo-campo";
 import { crearCuenta } from "./actions";
 import type { MonedaDB } from "@/lib/queries/monedas";
 
@@ -83,22 +84,19 @@ export function CrearCuentaDialog({ monedasDB }: { monedasDB: MonedaDB[] }) {
       </SheetTrigger>
       <SheetContent title="Añadir cuenta" description="Registra una cuenta bancaria, efectivo o billetera digital">
         <div className="space-y-4 pb-2">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
               Nombre
-            </label>
+            </span>
             <Input
               placeholder="Ej: Cuenta Nómina, Efectivo, Wise"
               value={nombre}
               onChange={(e) => setNombre(e.target.value)}
               className="h-11"
             />
-          </div>
+          </label>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
-              Tipo de cuenta
-            </label>
+          <GrupoCampo etiqueta="Tipo de cuenta">
             <div className="grid grid-cols-3 gap-2">
               {TIPOS.map((t) => {
                 const Icon = t.icon;
@@ -108,6 +106,7 @@ export function CrearCuentaDialog({ monedasDB }: { monedasDB: MonedaDB[] }) {
                     key={t.valor}
                     type="button"
                     onClick={() => setTipo(t.valor)}
+                    aria-pressed={activo}
                     className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-center transition-all ${
                       activo
                         ? "border-primary bg-primary/5 text-primary"
@@ -120,13 +119,13 @@ export function CrearCuentaDialog({ monedasDB }: { monedasDB: MonedaDB[] }) {
                 );
               })}
             </div>
-          </div>
+          </GrupoCampo>
 
           {monedasDB.length > 1 && (
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
                 Moneda
-              </label>
+              </span>
               <Select value={monedaId} onChange={(e) => setMonedaId(e.target.value)}>
                 <option value="">Moneda base del espacio</option>
                 {monedasDB.map((m) => (
@@ -135,13 +134,13 @@ export function CrearCuentaDialog({ monedasDB }: { monedasDB: MonedaDB[] }) {
                   </option>
                 ))}
               </Select>
-            </div>
+            </label>
           )}
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
               Saldo inicial (opcional)
-            </label>
+            </span>
             <Input
               inputMode="decimal"
               placeholder="0.00"
@@ -149,7 +148,7 @@ export function CrearCuentaDialog({ monedasDB }: { monedasDB: MonedaDB[] }) {
               onChange={(e) => setSaldoInicial(e.target.value.replace(/[^0-9.]/g, ""))}
               className="h-11"
             />
-          </div>
+          </label>
 
           {error && (
             <p className="rounded-xl border border-destructive/20 bg-destructive/10 px-4 py-2.5 text-sm font-semibold text-destructive">

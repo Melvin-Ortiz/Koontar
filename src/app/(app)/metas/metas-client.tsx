@@ -12,7 +12,7 @@ import { MetaResumenCard } from "@/components/metas/meta-resumen-card";
 import { MetaBanner } from "@/components/metas/meta-banner";
 import type { MetaDB } from "@/lib/queries/metas";
 import { numeroAPrioridad } from "@/lib/metas-helpers";
-import type { Objetivo, CategoriaMeta } from "@/lib/demo-data";
+import type { Objetivo, CategoriaMeta } from "@/lib/types";
 import { numericStringToDinero, sumarMontos, ceroMonto, dineroToNumericString } from "@/lib/money";
 
 interface MetasClientProps {

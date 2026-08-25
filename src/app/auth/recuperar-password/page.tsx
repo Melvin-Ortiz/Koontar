@@ -44,7 +44,7 @@ export default function RestablecerPasswordPage() {
         <div className="flex flex-col items-center text-center space-y-4">
           <div className="w-44 mb-1">
             <Image
-              src="/logo-dark.png"
+              src="/logo-dark.webp"
               alt="Koontar"
               width={260}
               height={80}
@@ -52,7 +52,7 @@ export default function RestablecerPasswordPage() {
               priority
             />
             <Image
-              src="/logo.png"
+              src="/logo.webp"
               alt="Koontar"
               width={260}
               height={80}

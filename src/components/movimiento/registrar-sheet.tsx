@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
@@ -198,6 +198,26 @@ function tipoCuentaIcon(tipo: string) {
 
 /* ─── Componente principal ────────────────────────────────── */
 
+/* ─── Contenedor ──────────────────────────────────────────── */
+
+/**
+ * Panel de registro/edición de movimiento.
+ *
+ * Solo abre el panel y decide QUÉ formulario montar. Todo el estado vive en
+ * `FormularioMovimiento`, que se monta con `key`: al pasar de "nuevo" a
+ * "editar el movimiento X" (o entre dos movimientos distintos), React desmonta
+ * el hijo y monta otro, y los ~18 campos vuelven solos a su valor inicial.
+ *
+ * Antes esto lo hacía un `useEffect` con 18 `setState` que corría en cada
+ * apertura — la deuda técnica que el archivo documentaba con un
+ * `eslint-disable`. La diferencia no es de estilo: aquel efecto provocaba un
+ * render con los datos del movimiento ANTERIOR antes de corregirse, y forzaba
+ * a mantener sincronizadas a mano dos listas de 18 asignaciones (la de crear y
+ * la de editar) cada vez que se añadía un campo.
+ *
+ * `{open && ...}` acompaña a la `key`: sin desmontar al cerrar, reabrir el
+ * panel para crear un movimiento nuevo conservaría lo tecleado en el anterior.
+ */
 export function RegistrarSheet({
   open,
   onOpenChange,
@@ -208,22 +228,146 @@ export function RegistrarSheet({
   etiquetasMap,
   movimientoEditar,
 }: RegistrarSheetProps) {
+  const editando = !!movimientoEditar;
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        title={editando ? "Editar movimiento" : "Agregar movimiento"}
+        description={
+          editando
+            ? "El tipo de movimiento no se puede cambiar -- anula este y crea uno nuevo si te equivocaste de tipo"
+            : "Registra tus ingresos, gastos o transferencias"
+        }
+        size="lg"
+      >
+        {open && (
+          <FormularioMovimiento
+            key={movimientoEditar?.id ?? "nuevo"}
+            cuentas={cuentas}
+            categorias={categorias}
+            tarjetas={tarjetas}
+            deudas={deudas}
+            etiquetasMap={etiquetasMap}
+            movimientoEditar={movimientoEditar ?? null}
+            onCerrar={() => onOpenChange(false)}
+          />
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+/* ─── Formulario ──────────────────────────────────────────── */
+
+interface FormularioMovimientoProps {
+  cuentas: CuentaDB[];
+  categorias: CategoriaDB[];
+  tarjetas: TarjetaDB[];
+  deudas: DeudaDB[];
+  etiquetasMap: Record<string, string>;
+  movimientoEditar: MovimientoDB | null;
+  onCerrar: () => void;
+}
+
+/**
+ * Estado inicial de los campos, derivado del movimiento a editar (o de los
+ * valores por defecto de creación).
+ *
+ * Se calcula UNA vez, en el inicializador perezoso de cada `useState`: el
+ * componente se remonta con `key` cuando cambia el movimiento, así que no hay
+ * nada que resincronizar después.
+ */
+function estadoInicial(
+  movimientoEditar: MovimientoDB | null,
+  cuentas: CuentaDB[],
+  categorias: CategoriaDB[],
+  tarjetas: TarjetaDB[],
+  deudas: DeudaDB[],
+) {
+  const primeraCuenta = cuentas[0]?.id ?? "";
+  const segundaCuenta = cuentas[1]?.id ?? primeraCuenta;
+
+  if (!movimientoEditar) {
+    return {
+      tipo: "ingreso",
+      descripcion: "",
+      monto: "",
+      fecha: new Date().toISOString().split("T")[0],
+      notas: "",
+      conciliado: false,
+      esHormiga: false,
+      esExtraordinario: false,
+      categoriaId: "",
+      subcategoriaId: "",
+      cuentaOrigenId: primeraCuenta,
+      cuentaDestinoId: segundaCuenta,
+      pagarConTarjeta: false,
+      tarjetaId: tarjetas[0]?.id ?? "",
+      deudaId: deudas[0]?.id ?? "",
+      montoInteres: "",
+      montoCapital: "",
+    };
+  }
+
+  // El movimiento guarda la hoja del árbol de categorías; la interfaz muestra
+  // padre + hijo, así que hay que remontar el padre desde el catálogo.
+  const cat = movimientoEditar.categoria_id
+    ? categorias.find((c) => c.id === movimientoEditar.categoria_id)
+    : null;
+  const conTarjeta = !!movimientoEditar.tarjeta_id;
+
+  return {
+    tipo: movimientoEditar.tipo,
+    descripcion: movimientoEditar.descripcion ?? "",
+    monto: movimientoEditar.monto,
+    fecha: movimientoEditar.fecha.slice(0, 10),
+    notas: movimientoEditar.notas ?? "",
+    conciliado: movimientoEditar.conciliado,
+    esHormiga: movimientoEditar.es_hormiga,
+    esExtraordinario: movimientoEditar.es_extraordinario,
+    categoriaId: cat?.categoria_padre_id ?? movimientoEditar.categoria_id ?? "",
+    subcategoriaId: cat?.categoria_padre_id ? cat.id : "",
+    cuentaOrigenId: movimientoEditar.cuenta_origen_id ?? primeraCuenta,
+    cuentaDestinoId: movimientoEditar.cuenta_destino_id ?? segundaCuenta,
+    pagarConTarjeta: conTarjeta,
+    tarjetaId: conTarjeta ? movimientoEditar.tarjeta_id! : (tarjetas[0]?.id ?? ""),
+    deudaId: deudas[0]?.id ?? "",
+    // El desglose interés/capital NO se precarga: `pago_deuda` no es editable
+    // (`puedeEditarseTipo`), así que aquí nunca llega uno.
+    montoInteres: "",
+    montoCapital: "",
+  };
+}
+
+function FormularioMovimiento({
+  cuentas,
+  categorias,
+  tarjetas,
+  deudas,
+  etiquetasMap,
+  movimientoEditar,
+  onCerrar,
+}: FormularioMovimientoProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const editando = !!movimientoEditar;
 
+  const inicial = estadoInicial(movimientoEditar, cuentas, categorias, tarjetas, deudas);
+
+
   // Campos del formulario
-  const [tipo, setTipo] = useState<string>("ingreso");
-  const [descripcion, setDescripcion] = useState("");
-  const [monto, setMonto] = useState("");
-  const [cuentaOrigenId, setCuentaOrigenId] = useState(cuentas[0]?.id ?? "");
-  const [cuentaDestinoId, setCuentaDestinoId] = useState(cuentas[1]?.id ?? cuentas[0]?.id ?? "");
-  const [categoriaId, setCategoriaId] = useState("");
-  const [subcategoriaId, setSubcategoriaId] = useState("");
-  const [notas, setNotas] = useState("");
-  const [conciliado, setConciliado] = useState(false);
-  const [esHormiga, setEsHormiga] = useState(false);
-  const [esExtraordinario, setEsExtraordinario] = useState(false);
+  const [tipo, setTipo] = useState<string>(inicial.tipo);
+  const [descripcion, setDescripcion] = useState(inicial.descripcion);
+  const [monto, setMonto] = useState(inicial.monto);
+  const [cuentaOrigenId, setCuentaOrigenId] = useState(inicial.cuentaOrigenId);
+  const [cuentaDestinoId, setCuentaDestinoId] = useState(inicial.cuentaDestinoId);
+  const [categoriaId, setCategoriaId] = useState(inicial.categoriaId);
+  const [subcategoriaId, setSubcategoriaId] = useState(inicial.subcategoriaId);
+  const [notas, setNotas] = useState(inicial.notas);
+  const [conciliado, setConciliado] = useState(inicial.conciliado);
+  const [esHormiga, setEsHormiga] = useState(inicial.esHormiga);
+  const [esExtraordinario, setEsExtraordinario] = useState(inicial.esExtraordinario);
   const [avanzadasAbiertas, setAvanzadasAbiertas] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(
     null,
@@ -232,82 +376,14 @@ export function RegistrarSheet({
   // Gasto pagado con tarjeta (en vez de una cuenta): activa fn_movimientos_
   // actualizar_saldo_deudas_tarjeta en la BD. Pago de deuda: deuda + desglose
   // interés/capital -- monto = interés + capital (chk_movimientos_pago_deuda_split).
-  const [pagarConTarjeta, setPagarConTarjeta] = useState(false);
-  const [tarjetaId, setTarjetaId] = useState(tarjetas[0]?.id ?? "");
-  const [deudaId, setDeudaId] = useState(deudas[0]?.id ?? "");
-  const [montoInteres, setMontoInteres] = useState("");
-  const [montoCapital, setMontoCapital] = useState("");
+  const [pagarConTarjeta, setPagarConTarjeta] = useState(inicial.pagarConTarjeta);
+  const [tarjetaId, setTarjetaId] = useState(inicial.tarjetaId);
+  const [deudaId, setDeudaId] = useState(inicial.deudaId);
+  const [montoInteres, setMontoInteres] = useState(inicial.montoInteres);
+  const [montoCapital, setMontoCapital] = useState(inicial.montoCapital);
 
-  const [fecha, setFecha] = useState(() => new Date().toISOString().split("T")[0]);
+  const [fecha, setFecha] = useState(inicial.fecha);
 
-  // Resetear/precargar al abrir/cerrar. En modo edición, precarga desde el
-  // movimiento real en vez de los valores por defecto de creación.
-  //
-  // DEUDA TÉCNICA CONSCIENTE. La solución correcta no es este efecto sino
-  // extraer el formulario a un componente hijo con
-  // `key={movimientoEditar?.id ?? "nuevo"}`: React lo remontaría y los ~18
-  // estados volverían solos a su valor inicial, sin efecto ninguno.
-  //
-  // No se hace ahora porque implica partir en dos el formulario de registro de
-  // movimientos —la pantalla más usada y más delicada de la app— y ese
-  // refactor merece su propia sesión con pruebas E2E de los cinco tipos de
-  // movimiento y del modo edición, no ir de acompañante en una limpieza de
-  // lint. El coste real de dejarlo es un render de más al abrir el panel.
-  /* eslint-disable react-hooks/set-state-in-effect -- ver nota de arriba */
-  useEffect(() => {
-    if (!open) return;
-    setFeedback(null);
-    setAvanzadasAbiertas(false);
-
-    if (movimientoEditar) {
-      setTipo(movimientoEditar.tipo);
-      setDescripcion(movimientoEditar.descripcion ?? "");
-      setMonto(movimientoEditar.monto);
-      setFecha(movimientoEditar.fecha.slice(0, 10));
-      setNotas(movimientoEditar.notas ?? "");
-      setConciliado(movimientoEditar.conciliado);
-      setEsHormiga(movimientoEditar.es_hormiga);
-      setEsExtraordinario(movimientoEditar.es_extraordinario);
-
-      const catId = movimientoEditar.categoria_id;
-      const cat = catId ? categorias.find((c) => c.id === catId) : null;
-      if (cat?.categoria_padre_id) {
-        setCategoriaId(cat.categoria_padre_id);
-        setSubcategoriaId(cat.id);
-      } else {
-        setCategoriaId(catId ?? "");
-        setSubcategoriaId("");
-      }
-
-      const conTarjeta = !!movimientoEditar.tarjeta_id;
-      setPagarConTarjeta(conTarjeta);
-      setTarjetaId(conTarjeta ? movimientoEditar.tarjeta_id! : (tarjetas[0]?.id ?? ""));
-      setCuentaOrigenId(movimientoEditar.cuenta_origen_id ?? cuentas[0]?.id ?? "");
-      setCuentaDestinoId(movimientoEditar.cuenta_destino_id ?? cuentas[1]?.id ?? cuentas[0]?.id ?? "");
-      setDeudaId(deudas[0]?.id ?? "");
-      setMontoInteres("");
-      setMontoCapital("");
-      return;
-    }
-
-    setTipo("ingreso");
-    setDescripcion("");
-    setMonto("");
-    setCuentaOrigenId(cuentas[0]?.id ?? "");
-    setCuentaDestinoId(cuentas[1]?.id ?? cuentas[0]?.id ?? "");
-    setCategoriaId("");
-    setSubcategoriaId("");
-    setNotas("");
-    setConciliado(false);
-    setEsHormiga(false);
-    setEsExtraordinario(false);
-    setPagarConTarjeta(false);
-    setTarjetaId(tarjetas[0]?.id ?? "");
-    setDeudaId(deudas[0]?.id ?? "");
-    setMontoInteres("");
-    setMontoCapital("");
-  }, [open, movimientoEditar, cuentas, tarjetas, deudas, categorias]);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   // Derivar categorías principales y subcategorías reales
   const categoriasPrincipales = categorias.filter((c) => !c.categoria_padre_id);
@@ -400,7 +476,7 @@ export function RegistrarSheet({
         ? await editarMovimientoAction(movimientoEditar!.id, base)
         : await registrarMovimiento(base);
       if (result.ok) {
-        onOpenChange(false);
+        onCerrar();
         router.refresh();
       } else {
         setFeedback({ ok: false, msg: result.error });
@@ -416,16 +492,6 @@ export function RegistrarSheet({
       : /^\d*\.?\d+$/.test(monto) && !sinCuentas;
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        title={editando ? "Editar movimiento" : "Agregar movimiento"}
-        description={
-          editando
-            ? "El tipo de movimiento no se puede cambiar -- anula este y crea uno nuevo si te equivocaste de tipo"
-            : "Registra tus ingresos, gastos o transferencias"
-        }
-        size="lg"
-      >
         <div className="space-y-4 pb-2">
           {/* Aviso de espacio sin cuentas */}
           {sinCuentas && (
@@ -740,7 +806,7 @@ export function RegistrarSheet({
               )}
 
               {/* Fecha + Efecto contable */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
                   <FL req>Fecha</FL>
                   <div className="relative group">
@@ -934,7 +1000,7 @@ export function RegistrarSheet({
           <div className="grid grid-cols-[2fr_3fr] gap-3 pb-1 pt-2">
             <Button
               variant="outline"
-              onClick={() => onOpenChange(false)}
+              onClick={onCerrar}
               disabled={isPending}
               className="h-12 whitespace-nowrap px-4 text-xs font-extrabold tracking-wider uppercase rounded-xl border-border/80 hover:bg-muted/30"
             >
@@ -954,7 +1020,5 @@ export function RegistrarSheet({
             </Button>
           </div>
         </div>
-      </SheetContent>
-    </Sheet>
   );
 }

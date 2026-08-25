@@ -36,6 +36,32 @@ export interface DimensionScore {
   mensaje: string;
 }
 
+/**
+ * Umbrales de confianza del score, en meses de historial.
+ *
+ * Parámetros con default, no números mágicos: el llamador puede sobreescribirlos
+ * desde `parametros_espacio` cuando exista la pantalla de configuración de KPIs,
+ * igual que `mesesObjetivo` en `calcularCoberturaFondoEmergencia`.
+ *
+ * Por qué 3 y 6: las dos dimensiones que dependen de promedios históricos
+ * (fondo de emergencia contra gasto promedio, y deuda contra ingreso promedio)
+ * usan `promedioGastosMensual` / `promedioIngresosMensual`. Con un solo mes ese
+ * "promedio" es un único dato, y un mes atípico —un aguinaldo, una reparación
+ * del carro— lo arrastra entero. A partir de 3 meses el promedio ya absorbe un
+ * atípico; a partir de 6 cubre un semestre completo con su estacionalidad.
+ */
+export const MESES_CONFIANZA_MEDIA = 3;
+export const MESES_CONFIANZA_ALTA = 6;
+
+export type NivelConfianza = "baja" | "media" | "alta";
+
+export interface ConfianzaScore {
+  nivel: NivelConfianza;
+  mesesConDatos: number;
+  /** Texto listo para mostrar bajo el score. Nunca vacío. */
+  mensaje: string;
+}
+
 export interface ScoreSalud {
   score: number; // 0 - 100
   etiqueta: "Excelente" | "Bueno" | "Regular" | "Crítico";
@@ -47,6 +73,11 @@ export interface ScoreSalud {
    * sigue siendo pura, nunca lee la BD por su cuenta.
    */
   deltaVsMesAnterior: number;
+  /**
+   * Cuánto historial sostiene este score. NO altera `score` — ver la nota de
+   * decisión en `calcularConfianzaScore`.
+   */
+  confianza: ConfianzaScore;
   dimensiones: {
     ahorro: DimensionScore;
     deuda: DimensionScore;
@@ -96,6 +127,74 @@ export function calcularTasaAhorro(ingresos: number, gastos: number): { tasaPct:
   return { tasaPct, semaforo };
 }
 
+/**
+ * Traduce los meses de historial a un nivel de confianza del score.
+ *
+ * DECISIÓN (23 ago 2026) — por qué `mesesConDatos` informa la confianza y no
+ * puntúa dentro del score:
+ *
+ * La tentación era restar puntos cuando el historial es corto. Se descartó
+ * porque rompe dos cosas que ya están construidas:
+ *
+ *  1. **El delta mes contra mes mentiría.** `deltaVsMesAnterior` compara el
+ *     score con el del último cierre. Si el score subiera porque el usuario
+ *     acumuló un mes más de historial, el dashboard anunciaría una mejora
+ *     financiera que no ocurrió. El usuario no hizo nada: pasó el tiempo.
+ *
+ *  2. **Los snapshots dejarían de ser comparables.** El score se archiva en
+ *     `kpi_valores_snapshot` al cerrar el mes, y es inmutable por diseño
+ *     (§5.10.2). Una serie donde los primeros valores están penalizados por
+ *     una razón ajena a las finanzas del usuario es una serie que no se puede
+ *     leer como tendencia — y la serie es justo lo que dibuja `ScoreCard`.
+ *
+ * El score responde "¿cómo está tu salud financiera?". Los meses de historial
+ * responden otra pregunta: "¿cuánto me puedo fiar de esa respuesta?". Son ejes
+ * distintos y mezclarlos pierde los dos. Así que el score queda intacto —
+ * ningún usuario ve su puntuación cambiar por este trabajo — y la confianza se
+ * publica al lado, que además es lo honesto: hoy un espacio con un mes de vida
+ * muestra un score con el mismo aplomo que uno con dos años.
+ */
+export function calcularConfianzaScore(
+  mesesConDatos: number = 0,
+  umbralMedia: number = MESES_CONFIANZA_MEDIA,
+  umbralAlta: number = MESES_CONFIANZA_ALTA,
+): ConfianzaScore {
+  const meses = Math.max(0, Math.floor(mesesConDatos));
+
+  if (meses >= umbralAlta) {
+    return {
+      nivel: "alta",
+      mesesConDatos: meses,
+      mensaje: `Basado en ${meses} meses de historial`,
+    };
+  }
+
+  if (meses >= umbralMedia) {
+    return {
+      nivel: "media",
+      mesesConDatos: meses,
+      mensaje: `Basado en ${meses} meses — gana precisión al llegar a ${umbralAlta}`,
+    };
+  }
+
+  if (meses <= 0) {
+    return {
+      nivel: "baja",
+      mesesConDatos: 0,
+      mensaje: "Sin historial todavía — el score es orientativo",
+    };
+  }
+
+  return {
+    nivel: "baja",
+    mesesConDatos: meses,
+    mensaje:
+      meses === 1
+        ? "Basado en 1 mes — todavía es orientativo"
+        : `Basado en ${meses} meses — todavía es orientativo`,
+  };
+}
+
 export function calcularScoreSalud(inputs: KpiInputs, scoreAnterior?: number): ScoreSalud {
   const {
     ingresosMes,
@@ -108,15 +207,10 @@ export function calcularScoreSalud(inputs: KpiInputs, scoreAnterior?: number): S
     gastadoPresupuestoMes,
     promedioIngresosMensual,
     promedioGastosMensual,
+    mesesConDatos,
   } = inputs;
 
-  // `inputs.mesesConDatos` se recibe pero NO se usa todavía, y no se elimina del
-  // tipo porque los llamadores ya lo calculan y lo pasan (dashboard y cierre).
-  // Su uso natural sería degradar la confianza del score cuando el histórico es
-  // corto: con un solo mes de datos, `promedioGastosMensual` no sostiene la
-  // dimensión de fondo de emergencia. Aplicarlo cambia la puntuación de todos
-  // los usuarios y queda archivada en `kpi_valores_snapshot` al cerrar el mes,
-  // así que es una decisión de producto, no una limpieza. Ver DESIGN-produccion-v1.md.
+  const confianza = calcularConfianzaScore(mesesConDatos);
 
   // Si no hay ingresos ni gastos ni cuentas (espacio recién creado), devolver estado neutral inicial
   if (ingresosMes === 0 && gastosMes === 0 && saldoTotalCuentas === 0 && totalDeuda === 0) {
@@ -125,6 +219,7 @@ export function calcularScoreSalud(inputs: KpiInputs, scoreAnterior?: number): S
       etiqueta: "Regular",
       mensaje: "Comienza a registrar movimientos para evaluar tu salud financiera",
       deltaVsMesAnterior: 0,
+      confianza,
       dimensiones: {
         ahorro: { puntos: 10, max: 30, porcentaje: 33, mensaje: "Sin ingresos registrados en el período" },
         deuda: { puntos: 25, max: 25, porcentaje: 100, mensaje: "Sin deudas registradas" },
@@ -245,6 +340,7 @@ export function calcularScoreSalud(inputs: KpiInputs, scoreAnterior?: number): S
     etiqueta,
     mensaje,
     deltaVsMesAnterior: scoreAnterior !== undefined ? totalScore - scoreAnterior : 0,
+    confianza,
     dimensiones: {
       ahorro: dimAhorro,
       deuda: dimDeuda,

@@ -17,7 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Money } from "@/components/ui/money";
 import { formatFecha } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { Objetivo } from "@/lib/demo-data";
+import type { Objetivo } from "@/lib/types";
 import {
   ComposedChart,
   Area,

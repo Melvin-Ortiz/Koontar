@@ -88,35 +88,35 @@ export function AgregarActivoDialog({ monedas }: { monedas: MonedaDB[] }) {
       </SheetTrigger>
       <SheetContent title="Agregar activo" description="Registra el activo y tu compra inicial">
         <div className="space-y-4 pb-2">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Nombre</label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Nombre</span>
             <Input placeholder="Ej: Apple Inc., Fondo XYZ" value={nombre} onChange={(e) => setNombre(e.target.value)} className="h-11" />
-          </div>
+          </label>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Clase</label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Clase</span>
               <select value={clase} onChange={(e) => setClase(e.target.value)} className="h-11 rounded-xl border border-input bg-card px-3 text-sm font-semibold">
                 {CLASES.map((c) => <option key={c.valor} value={c.valor}>{c.etiqueta}</option>)}
               </select>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Moneda</label>
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Moneda</span>
               <select value={monedaId} onChange={(e) => setMonedaId(e.target.value)} className="h-11 rounded-xl border border-input bg-card px-3 text-sm font-semibold">
                 {monedas.map((m) => <option key={m.id} value={m.id}>{m.codigo_iso}</option>)}
               </select>
-            </div>
+            </label>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Cantidad</label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Cantidad</span>
               <Input inputMode="decimal" placeholder="0" value={cantidad} onChange={(e) => setCantidad(e.target.value.replace(/[^0-9.]/g, ""))} className="h-11" />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Precio unitario</label>
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Precio unitario</span>
               <Input inputMode="decimal" placeholder="0.00" value={precioUnitario} onChange={(e) => setPrecioUnitario(e.target.value.replace(/[^0-9.]/g, ""))} className="h-11" />
-            </div>
+            </label>
           </div>
 
           {error && (

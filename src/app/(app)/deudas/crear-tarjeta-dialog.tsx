@@ -93,34 +93,34 @@ export function CrearTarjetaDialog() {
       </SheetTrigger>
       <SheetContent title="Añadir tarjeta de crédito" description="Registra el emisor, límite y ciclo de corte/pago">
         <div className="space-y-4 pb-2">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
               Banco emisor
-            </label>
+            </span>
             <Input
               placeholder="Ej: Banco Popular Dominicano"
               value={emisor}
               onChange={(e) => setEmisor(e.target.value)}
               className="h-11"
             />
-          </div>
+          </label>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
               Alias (opcional)
-            </label>
+            </span>
             <Input
               placeholder="Ej: Popular Platinum"
               value={alias}
               onChange={(e) => setAlias(e.target.value)}
               className="h-11"
             />
-          </div>
+          </label>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
               Red
-            </label>
+            </span>
             <Select value={red} onChange={(e) => setRed(e.target.value)}>
               {REDES.map((r) => (
                 <option key={r.valor} value={r.valor}>
@@ -128,12 +128,12 @@ export function CrearTarjetaDialog() {
                 </option>
               ))}
             </Select>
-          </div>
+          </label>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
               Límite de crédito
-            </label>
+            </span>
             <Input
               inputMode="decimal"
               placeholder="0.00"
@@ -141,13 +141,13 @@ export function CrearTarjetaDialog() {
               onChange={(e) => setLimiteCredito(e.target.value.replace(/[^0-9.]/g, ""))}
               className="h-11"
             />
-          </div>
+          </label>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
                 Día de corte
-              </label>
+              </span>
               <Input
                 inputMode="numeric"
                 placeholder="1-31"
@@ -155,11 +155,11 @@ export function CrearTarjetaDialog() {
                 onChange={(e) => setDiaCorte(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))}
                 className="h-11"
               />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
                 Día de pago
-              </label>
+              </span>
               <Input
                 inputMode="numeric"
                 placeholder="1-31"
@@ -167,13 +167,13 @@ export function CrearTarjetaDialog() {
                 onChange={(e) => setDiaPago(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))}
                 className="h-11"
               />
-            </div>
+            </label>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
               Saldo actual (opcional -- si ya la traes con consumo)
-            </label>
+            </span>
             <Input
               inputMode="decimal"
               placeholder="0.00"
@@ -181,7 +181,7 @@ export function CrearTarjetaDialog() {
               onChange={(e) => setSaldoInicial(e.target.value.replace(/[^0-9.]/g, ""))}
               className="h-11"
             />
-          </div>
+          </label>
 
           {error && (
             <p className="rounded-xl border border-destructive/20 bg-destructive/10 px-4 py-2.5 text-sm font-semibold text-destructive">

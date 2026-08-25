@@ -98,10 +98,10 @@ export function CerrarMesDialog() {
         description="Guarda una foto inmutable de tu patrimonio y KPIs para el histórico"
       >
         <div className="space-y-4 pb-2">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
               Periodo a cerrar
-            </label>
+            </span>
             <select
               className="h-11 rounded-xl border border-border bg-card px-3 text-sm font-semibold"
               value={`${seleccion.anio}-${seleccion.mes}`}
@@ -116,7 +116,7 @@ export function CerrarMesDialog() {
                 </option>
               ))}
             </select>
-          </div>
+          </label>
 
           {cargandoPreview && (
             <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">

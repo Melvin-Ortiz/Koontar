@@ -30,5 +30,6 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules"]
+  "//exclude": "supabase/functions es código Deno: usa `Deno.*`, importa por URL/jsr y corre sobre los tipos de Deno, no los del DOM. Compilarlo con la configuración de Next produce errores que no significan nada. Se verifica con `npx supabase functions serve` / `deno check`.",
+  "exclude": ["node_modules", "supabase/functions"]
 }

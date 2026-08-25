@@ -4,7 +4,7 @@ import { useState, useRef, useCallback } from "react";
 import { Upload, Check, Image as ImageIcon } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { galeriaImagenesBase } from "@/lib/demo-data";
+import { galeriaImagenesBase } from "@/lib/metas-catalogo";
 import { cn } from "@/lib/utils";
 
 const FORMATOS_PERMITIDOS = ["image/jpeg", "image/png", "image/webp"];

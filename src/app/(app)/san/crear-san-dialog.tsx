@@ -77,14 +77,14 @@ export function CrearSanDialog({ cuentas }: { cuentas: CuentaDB[] }) {
       </SheetTrigger>
       <SheetContent title="Crear SAN" description="Registra un San/Susú para rastrear tus cuotas y tu turno de cobro">
         <div className="space-y-4 pb-2">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Nombre</label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Nombre</span>
             <Input placeholder="Ej: San del trabajo" value={nombre} onChange={(e) => setNombre(e.target.value)} className="h-11" />
-          </div>
+          </label>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Monto de la cuota</label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Monto de la cuota</span>
               <Input
                 inputMode="decimal"
                 placeholder="0.00"
@@ -92,9 +92,9 @@ export function CrearSanDialog({ cuentas }: { cuentas: CuentaDB[] }) {
                 onChange={(e) => setCuotaMonto(e.target.value.replace(/[^0-9.]/g, ""))}
                 className="h-11"
               />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Periodicidad</label>
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Periodicidad</span>
               <select
                 value={periodicidad}
                 onChange={(e) => setPeriodicidad(e.target.value)}
@@ -104,35 +104,35 @@ export function CrearSanDialog({ cuentas }: { cuentas: CuentaDB[] }) {
                   <option key={p.valor} value={p.valor}>{p.etiqueta}</option>
                 ))}
               </select>
-            </div>
+            </label>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Participantes</label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Participantes</span>
               <Input
                 inputMode="numeric"
                 value={numeroParticipantes}
                 onChange={(e) => setNumeroParticipantes(e.target.value.replace(/[^0-9]/g, ""))}
                 className="h-11"
               />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Tu turno (Nº)</label>
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Tu turno (Nº)</span>
               <Input
                 inputMode="numeric"
                 value={miTurnoNumero}
                 onChange={(e) => setMiTurnoNumero(e.target.value.replace(/[^0-9]/g, ""))}
                 className="h-11"
               />
-            </div>
+            </label>
           </div>
 
           {cuentas.length > 0 && (
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
                 Cuenta para las cuotas (opcional)
-              </label>
+              </span>
               <select
                 value={cuentaOrigenId}
                 onChange={(e) => setCuentaOrigenId(e.target.value)}
@@ -143,7 +143,7 @@ export function CrearSanDialog({ cuentas }: { cuentas: CuentaDB[] }) {
                   <option key={c.id} value={c.id}>{c.nombre}</option>
                 ))}
               </select>
-            </div>
+            </label>
           )}
 
           {error && (

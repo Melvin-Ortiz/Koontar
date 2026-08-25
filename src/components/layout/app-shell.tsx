@@ -44,6 +44,8 @@ export interface AppShellProps {
   deudas: DeudaDB[];
   etiquetasMap: Record<string, string>;
   perfil: PerfilUsuario;
+  /** Avisos sin leer, para el punto de la campana. Lo cuenta el layout servidor. */
+  alertasNoLeidas?: number;
 }
 
 export function AppShell({
@@ -54,6 +56,7 @@ export function AppShell({
   deudas,
   etiquetasMap,
   perfil,
+  alertasNoLeidas = 0,
 }: AppShellProps) {
   const [registrarOpen, setRegistrarOpen] = useState(false);
   const [movimientoEditar, setMovimientoEditar] = useState<MovimientoDB | null>(null);
@@ -68,7 +71,7 @@ export function AppShell({
         <Sidebar onRegistrar={() => abrir()} perfil={perfil} />
 
         <div className="lg:pl-[268px]">
-          <TopBar perfil={perfil} />
+          <TopBar perfil={perfil} alertasNoLeidas={alertasNoLeidas} />
           <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-4 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
             {children}
           </main>

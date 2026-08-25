@@ -55,19 +55,26 @@ function EtiquetaResultado({
   if (!resultado) {
     return (
       <Card className="flex flex-col items-center justify-center gap-1.5 p-4 text-center text-muted-foreground">
-        <Icono className="size-5 opacity-40" />
-        <p className="text-xs font-bold">{titulo}</p>
-        <p className="text-[11px]">Completa el orden manual para comparar</p>
+        <Icono className="size-5 shrink-0 opacity-40" />
+        <p className="min-w-0 text-xs font-bold">{titulo}</p>
+        <p className="min-w-0 text-[11px]">Completa el orden manual para comparar</p>
       </Card>
     );
   }
   return (
     <Card className={cn("space-y-2 p-4", esOptimo && "border-primary/40 bg-primary-subtle/30")}>
-      <div className="flex items-center gap-1.5">
-        <Icono className="size-4 text-primary" />
-        <p className="text-xs font-bold">{titulo}</p>
+      {/*
+        `min-w-0` en la fila y en el titulo: sin ellos, la insignia "Menos
+        interes" (que no debe encogerse) aplastaba el titulo a 30px sin dejarlo
+        partir en dos lineas, y a 320px se recortaba "Bola de nieve". Los items
+        de un flex traen `min-width: auto`, asi que no encogen por debajo de su
+        contenido salvo que se les diga.
+      */}
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+        <Icono className="size-4 shrink-0 text-primary" />
+        <p className="min-w-0 flex-1 text-xs font-bold">{titulo}</p>
         {esOptimo && (
-          <span className="rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground">
+          <span className="shrink-0 whitespace-nowrap rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground">
             Menos interés
           </span>
         )}
@@ -169,10 +176,10 @@ export function SimuladorDialog({ deudasDB }: { deudasDB: DeudaDB[] }) {
           </p>
         ) : (
           <div className="space-y-5 pb-2">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
                 Extra mensual disponible
-              </label>
+              </span>
               <input
                 type="text"
                 inputMode="decimal"
@@ -184,7 +191,7 @@ export function SimuladorDialog({ deudasDB }: { deudasDB: DeudaDB[] }) {
               <p className="text-[11px] text-muted-foreground">
                 Además del mínimo de cada deuda, esto es lo que puedes destinar cada mes a acelerar el pago.
               </p>
-            </div>
+            </label>
 
             <div className="space-y-2">
               <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
@@ -197,8 +204,8 @@ export function SimuladorDialog({ deudasDB }: { deudasDB: DeudaDB[] }) {
                     <Money monto={f.saldo} moneda={f.moneda} decimales={false} className="shrink-0 text-sm font-bold text-negative" />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-semibold text-muted-foreground">Tasa mensual %</label>
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[10px] font-semibold text-muted-foreground">Tasa mensual %</span>
                       <input
                         type="text"
                         inputMode="decimal"
@@ -207,9 +214,9 @@ export function SimuladorDialog({ deudasDB }: { deudasDB: DeudaDB[] }) {
                         onChange={(e) => actualizarFila(f.id, "tasaMensualPct", e.target.value)}
                         className="h-9 rounded-lg border border-input bg-card px-2.5 text-xs font-semibold"
                       />
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-semibold text-muted-foreground">Pago mínimo</label>
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[10px] font-semibold text-muted-foreground">Pago mínimo</span>
                       <input
                         type="text"
                         inputMode="decimal"
@@ -218,7 +225,7 @@ export function SimuladorDialog({ deudasDB }: { deudasDB: DeudaDB[] }) {
                         onChange={(e) => actualizarFila(f.id, "pagoMinimo", e.target.value)}
                         className="h-9 rounded-lg border border-input bg-card px-2.5 text-xs font-semibold"
                       />
-                    </div>
+                    </label>
                   </div>
                 </Card>
               ))}

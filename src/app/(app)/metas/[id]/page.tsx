@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getMetaById, getAportesMeta } from "@/lib/queries/metas";
 import { numeroAPrioridad } from "@/lib/metas-helpers";
 import { getCuentas } from "@/lib/queries/cuentas";
-import type { Objetivo, Aporte } from "@/lib/demo-data";
+import type { Objetivo, Aporte } from "@/lib/types";
 import { MetaDetailClient } from "./metas-detail-client";
 
 const MESES_CORTOS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];

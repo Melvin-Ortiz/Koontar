@@ -112,6 +112,234 @@ export function movimientosACsv(filas: FilaMovimientoExportable[]): string {
   );
 }
 
+// ── Cuentas ──────────────────────────────────────────────────────────────
+
+export interface FilaCuentaExportable {
+  nombre: string;
+  tipo: string;
+  banco: string | null;
+  moneda: string;
+  saldoActual: string;
+  /** Cuenta real que contiene el bolsillo virtual, si lo es. */
+  cuentaPadre: string | null;
+  fechaUltimaConciliacion: string | null;
+}
+
+export const CABECERAS_CUENTAS = [
+  "Nombre",
+  "Tipo",
+  "Banco",
+  "Moneda",
+  "Saldo actual",
+  "Contenida en",
+  "Última conciliación",
+];
+
+const NOMBRE_TIPO_CUENTA: Record<string, string> = {
+  bancaria: "Bancaria",
+  efectivo: "Efectivo",
+  billetera_digital: "Billetera digital",
+  bolsillo_virtual: "Bolsillo virtual",
+  inversion: "Inversión",
+};
+
+export function cuentasACsv(filas: FilaCuentaExportable[]): string {
+  return conBomUtf8(
+    construirCsv(
+      CABECERAS_CUENTAS,
+      filas.map((c) => [
+        c.nombre,
+        NOMBRE_TIPO_CUENTA[c.tipo] ?? c.tipo,
+        c.banco,
+        c.moneda,
+        c.saldoActual,
+        c.cuentaPadre,
+        c.fechaUltimaConciliacion,
+      ]),
+    ),
+  );
+}
+
+// ── Deudas ───────────────────────────────────────────────────────────────
+
+export interface FilaDeudaExportable {
+  nombre: string;
+  tipo: string;
+  acreedor: string | null;
+  moneda: string;
+  montoOriginal: string;
+  saldoActual: string;
+  /** Fracción tal cual está en `deudas.tasa_valor` (0.24 = 24%). */
+  tasaValor: string | null;
+  tasaTipo: string | null;
+  sistemaAmortizacion: string | null;
+  plazoMeses: number | null;
+  cuotaFija: string | null;
+  diaPago: number | null;
+}
+
+export const CABECERAS_DEUDAS = [
+  "Nombre",
+  "Tipo",
+  "Acreedor",
+  "Moneda",
+  "Monto original",
+  "Saldo actual",
+  "Tasa anual (%)",
+  "Tipo de tasa",
+  "Sistema de amortización",
+  "Plazo (meses)",
+  "Cuota fija",
+  "Día de pago",
+];
+
+const NOMBRE_TIPO_DEUDA: Record<string, string> = {
+  tarjeta_credito: "Tarjeta de crédito",
+  prestamo_personal: "Préstamo personal",
+  prestamo_vehicular: "Préstamo vehicular",
+  hipoteca: "Hipoteca",
+  prestamo_informal: "Préstamo informal",
+};
+
+/**
+ * La tasa se guarda como fracción (0.24) y se exporta como porcentaje (24).
+ *
+ * Se formatea con 4 decimales y sin pasar por la aritmética de coma flotante
+ * más de lo imprescindible: es un ratio, no dinero, pero un `0.24 * 100 =
+ * 24.000000000000004` en la hoja de cálculo del usuario se lee como un error
+ * del sistema.
+ */
+export function tasaFraccionAPorcentaje(fraccion: string | null): string | null {
+  if (fraccion === null || fraccion === "") return null;
+  const n = Number(fraccion);
+  if (!Number.isFinite(n)) return null;
+  return (Math.round(n * 1_000_000) / 10_000).toString();
+}
+
+export function deudasACsv(filas: FilaDeudaExportable[]): string {
+  return conBomUtf8(
+    construirCsv(
+      CABECERAS_DEUDAS,
+      filas.map((d) => [
+        d.nombre,
+        NOMBRE_TIPO_DEUDA[d.tipo] ?? d.tipo,
+        d.acreedor,
+        d.moneda,
+        d.montoOriginal,
+        d.saldoActual,
+        tasaFraccionAPorcentaje(d.tasaValor),
+        d.tasaTipo,
+        d.sistemaAmortizacion,
+        d.plazoMeses,
+        d.cuotaFija,
+        d.diaPago,
+      ]),
+    ),
+  );
+}
+
+// ── Metas / objetivos de ahorro ──────────────────────────────────────────
+
+export interface FilaMetaExportable {
+  nombre: string;
+  tipo: string;
+  paraQue: string | null;
+  moneda: string;
+  montoObjetivo: string | null;
+  /** Saldo real del bolsillo vinculado; nunca una columna cacheada (§0008). */
+  acumulado: string;
+  fechaObjetivo: string | null;
+  prioridad: number | null;
+  bolsillo: string | null;
+}
+
+export const CABECERAS_METAS = [
+  "Nombre",
+  "Tipo",
+  "Para qué",
+  "Moneda",
+  "Monto objetivo",
+  "Acumulado",
+  "Fecha objetivo",
+  "Prioridad",
+  "Bolsillo",
+];
+
+const NOMBRE_TIPO_META: Record<string, string> = {
+  meta_compra: "Meta de compra",
+  sinking_fund: "Fondo específico",
+  fondo_emergencia: "Fondo de emergencia",
+  reto_ahorro: "Reto de ahorro",
+};
+
+export function metasACsv(filas: FilaMetaExportable[]): string {
+  return conBomUtf8(
+    construirCsv(
+      CABECERAS_METAS,
+      filas.map((m) => [
+        m.nombre,
+        NOMBRE_TIPO_META[m.tipo] ?? m.tipo,
+        m.paraQue,
+        m.moneda,
+        m.montoObjetivo,
+        m.acumulado,
+        m.fechaObjetivo,
+        m.prioridad,
+        m.bolsillo,
+      ]),
+    ),
+  );
+}
+
+// ── Presupuesto ──────────────────────────────────────────────────────────
+
+export interface FilaPresupuestoExportable {
+  periodoInicio: string;
+  periodoFin: string;
+  periodicidad: string;
+  cerrado: boolean;
+  /** Categoría o meta: una línea apunta a exactamente una de las dos (§0007). */
+  destino: string | null;
+  destinoTipo: "Categoría" | "Meta";
+  modoAsignacion: string;
+  montoFijo: string | null;
+  porcentaje: string | null;
+  rollover: boolean;
+}
+
+export const CABECERAS_PRESUPUESTO = [
+  "Periodo desde",
+  "Periodo hasta",
+  "Periodicidad",
+  "Cerrado",
+  "Asignado a",
+  "Tipo de destino",
+  "Modo",
+  "Monto fijo",
+  "Porcentaje",
+  "Arrastra saldo",
+];
+
+export function presupuestoACsv(filas: FilaPresupuestoExportable[]): string {
+  return conBomUtf8(
+    construirCsv(
+      CABECERAS_PRESUPUESTO,
+      filas.map((p) => [
+        p.periodoInicio,
+        p.periodoFin,
+        p.periodicidad,
+        p.cerrado ? "Sí" : "No",
+        p.destino,
+        p.destinoTipo,
+        p.modoAsignacion === "monto_fijo" ? "Monto fijo" : "Porcentaje",
+        p.montoFijo,
+        p.porcentaje,
+        p.rollover ? "Sí" : "No",
+      ]),
+    ),
+  );
+}
+
 /** Nombre de archivo estable y ordenable: `koontar-movimientos-2026-08-23.csv`. */
 export function nombreArchivoExport(prefijo: string, fecha: Date): string {
   const iso = fecha.toISOString().slice(0, 10);

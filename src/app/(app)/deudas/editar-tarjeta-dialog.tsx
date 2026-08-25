@@ -82,77 +82,77 @@ export function EditarTarjetaDialog({ tarjeta }: { tarjeta: TarjetaDB }) {
       </SheetTrigger>
       <SheetContent title="Editar tarjeta" description="Actualiza el emisor, límite, ciclo o fórmula de mínimo">
         <div className="space-y-4 pb-2">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Banco emisor</label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Banco emisor</span>
             <Input value={emisor} onChange={(e) => setEmisor(e.target.value)} className="h-11" />
-          </div>
+          </label>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Alias (opcional)</label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Alias (opcional)</span>
             <Input value={alias} onChange={(e) => setAlias(e.target.value)} className="h-11" />
-          </div>
+          </label>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Red</label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Red</span>
             <Select value={red} onChange={(e) => setRed(e.target.value)}>
               {REDES.map((r) => (
                 <option key={r.valor} value={r.valor}>{r.etiqueta}</option>
               ))}
             </Select>
-          </div>
+          </label>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Límite de crédito</label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Límite de crédito</span>
             <Input
               inputMode="decimal"
               value={limiteCredito}
               onChange={(e) => setLimiteCredito(e.target.value.replace(/[^0-9.]/g, ""))}
               className="h-11"
             />
-          </div>
+          </label>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Día de corte</label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Día de corte</span>
               <Input
                 inputMode="numeric"
                 value={diaCorte}
                 onChange={(e) => setDiaCorte(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))}
                 className="h-11"
               />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Día de pago</label>
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Día de pago</span>
               <Input
                 inputMode="numeric"
                 value={diaPago}
                 onChange={(e) => setDiaPago(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))}
                 className="h-11"
               />
-            </div>
+            </label>
           </div>
 
           <div className="space-y-2 rounded-xl border border-border p-3">
             <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Fórmula de pago mínimo</p>
             <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[11px] font-semibold text-muted-foreground">% del capital</label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[11px] font-semibold text-muted-foreground">% del capital</span>
                 <Input
                   inputMode="decimal"
                   value={pctCapital}
                   onChange={(e) => setPctCapital(e.target.value.replace(/[^0-9.]/g, ""))}
                   className="h-10"
                 />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[11px] font-semibold text-muted-foreground">Cargo fijo</label>
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[11px] font-semibold text-muted-foreground">Cargo fijo</span>
                 <Input
                   inputMode="decimal"
                   value={cargoFijo}
                   onChange={(e) => setCargoFijo(e.target.value.replace(/[^0-9.]/g, ""))}
                   className="h-10"
                 />
-              </div>
+              </label>
             </div>
             <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
               <input

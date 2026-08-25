@@ -4,7 +4,7 @@ import type { ValueType } from "recharts/types/component/DefaultTooltipContent";
 import { ChevronDown } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
-import type { Objetivo } from "@/lib/demo-data";
+import type { Objetivo } from "@/lib/types";
 import {
   Area,
   AreaChart,

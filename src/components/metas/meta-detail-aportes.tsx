@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
 import { formatFecha } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { Objetivo, Aporte } from "@/lib/demo-data";
+import type { Objetivo, Aporte } from "@/lib/types";
 
 function AporteFila({ aporte, esAvanzado }: { aporte: Aporte; esAvanzado: boolean }) {
   const [isOpen, setIsOpen] = useState(false);

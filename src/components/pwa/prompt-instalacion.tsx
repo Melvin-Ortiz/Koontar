@@ -113,7 +113,7 @@ export function PromptInstalacion() {
     <div
       role="dialog"
       aria-label="Instalar Koontar"
-      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-50 mx-auto max-w-sm rounded-2xl border border-border bg-card p-3 shadow-lg md:bottom-4 md:left-auto md:right-4 md:mx-0"
+      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+8.5rem)] z-50 mx-auto max-w-sm rounded-2xl border border-border bg-card p-3 shadow-lg md:bottom-4 md:left-auto md:right-4 md:mx-0"
     >
       <div className="flex items-start gap-3">
         <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">

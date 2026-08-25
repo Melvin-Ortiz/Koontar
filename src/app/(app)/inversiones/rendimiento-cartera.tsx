@@ -51,11 +51,11 @@ export function RendimientoCartera({
       clase: p.clase,
       costoTotal: Number(p.costo_promedio_ponderado) * Number(p.cantidad_actual),
       valorMercado: Number(p.valor_mercado),
-      // La vista no expone la fecha de la primera compra, solo la del último
-      // precio. Sin ella no se puede anualizar, y el motor devuelve `null`
-      // antes que inventar un CAGR — que es lo correcto: mejor un guion que una
-      // cifra que el usuario tomaría por una promesa de rendimiento.
-      fechaPrimeraCompra: null,
+      // Desde 20260823150000 la vista expone la fecha de la primera compra.
+      // Sigue pudiendo ser null (posición sin operaciones de compra activas), y
+      // en ese caso el motor devuelve `null` antes que inventar un CAGR — mejor
+      // un guion que una cifra que el usuario tomaría por promesa de rendimiento.
+      fechaPrimeraCompra: p.primera_compra_fecha,
     }));
 
   if (entrada.length === 0) return null;

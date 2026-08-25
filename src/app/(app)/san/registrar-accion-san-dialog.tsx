@@ -58,10 +58,10 @@ export function RegistrarAccionSanDialog({ sanId, tipo, montoSugerido, cuentas }
       </SheetTrigger>
       <SheetContent title={titulo}>
         <div className="space-y-4 pb-2">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
               {esCuota ? "Cuenta de origen" : "Cuenta de destino"}
-            </label>
+            </span>
             <select
               value={cuentaId}
               onChange={(e) => setCuentaId(e.target.value)}
@@ -71,17 +71,17 @@ export function RegistrarAccionSanDialog({ sanId, tipo, montoSugerido, cuentas }
                 <option key={c.id} value={c.id}>{c.nombre}</option>
               ))}
             </select>
-          </div>
+          </label>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Monto</label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Monto</span>
             <Input
               inputMode="decimal"
               value={monto}
               onChange={(e) => setMonto(e.target.value.replace(/[^0-9.]/g, ""))}
               className="h-11"
             />
-          </div>
+          </label>
 
           {error && (
             <p className="rounded-xl border border-destructive/20 bg-destructive/10 px-4 py-2.5 text-sm font-semibold text-destructive">

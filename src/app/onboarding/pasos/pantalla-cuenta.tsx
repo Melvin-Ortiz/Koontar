@@ -123,10 +123,10 @@ export function PantallaCuenta({
         )}
 
         {/* Nombre de la cuenta */}
-        <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-foreground">
+        <label className="space-y-1.5">
+          <span className="text-xs font-semibold text-foreground">
             Nombre de la cuenta (puedes cambiarlo):
-          </label>
+          </span>
           <input
             type="text"
             value={accountName}
@@ -134,7 +134,7 @@ export function PantallaCuenta({
             placeholder="Ej: Cuenta Nomina Popular"
             className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-[#1B7E85] focus:outline-none"
           />
-        </div>
+        </label>
 
         <div className="flex items-center gap-3 pt-2">
           <button

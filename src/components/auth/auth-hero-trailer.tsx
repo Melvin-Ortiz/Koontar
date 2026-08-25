@@ -280,7 +280,7 @@ export function AuthHeroTrailer() {
       <div className="relative z-10 flex items-center justify-between">
         <div className="w-48 sm:w-56">
           <Image
-            src="/logo.png"
+            src="/logo.webp"
             alt="Koontar"
             width={320}
             height={100}

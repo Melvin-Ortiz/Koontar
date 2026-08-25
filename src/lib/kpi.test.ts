@@ -10,8 +10,86 @@ import {
   calcularPromedioMovil,
   calcularProgresoMetasAgregado,
   calcularInteresesPagadosAcumulados,
+  calcularConfianzaScore,
+  MESES_CONFIANZA_MEDIA,
+  MESES_CONFIANZA_ALTA,
   type KpiInputs,
 } from "./kpi";
+
+describe("Confianza del score (mesesConDatos)", () => {
+  it("clasifica el historial en los tres niveles según los umbrales", () => {
+    expect(calcularConfianzaScore(0).nivel).toBe("baja");
+    expect(calcularConfianzaScore(1).nivel).toBe("baja");
+    expect(calcularConfianzaScore(MESES_CONFIANZA_MEDIA - 1).nivel).toBe("baja");
+    expect(calcularConfianzaScore(MESES_CONFIANZA_MEDIA).nivel).toBe("media");
+    expect(calcularConfianzaScore(MESES_CONFIANZA_ALTA - 1).nivel).toBe("media");
+    expect(calcularConfianzaScore(MESES_CONFIANZA_ALTA).nivel).toBe("alta");
+    expect(calcularConfianzaScore(24).nivel).toBe("alta");
+  });
+
+  it("siempre produce un mensaje mostrable, incluso sin historial", () => {
+    for (const meses of [0, 1, 2, 3, 6, 18]) {
+      expect(calcularConfianzaScore(meses).mensaje.length).toBeGreaterThan(0);
+    }
+    expect(calcularConfianzaScore(1).mensaje).toContain("1 mes");
+    expect(calcularConfianzaScore(undefined).mesesConDatos).toBe(0);
+  });
+
+  it("acepta umbrales propios del espacio en vez de los del catálogo global", () => {
+    // "Cero números mágicos": los umbrales son parámetros, no constantes
+    // cableadas dentro de la función.
+    expect(calcularConfianzaScore(2, 2, 4).nivel).toBe("media");
+    expect(calcularConfianzaScore(4, 2, 4).nivel).toBe("alta");
+  });
+
+  it("normaliza entradas absurdas en vez de propagarlas", () => {
+    expect(calcularConfianzaScore(-5).mesesConDatos).toBe(0);
+    expect(calcularConfianzaScore(2.7).mesesConDatos).toBe(2);
+  });
+
+  /**
+   * Esta es LA prueba de la decisión de producto: `mesesConDatos` informa la
+   * confianza pero no toca la puntuación. Si alguien decide más adelante
+   * puntuar con el historial, esta prueba se pone roja y le obliga a razonar
+   * sobre el delta mes-a-mes y sobre los snapshots ya archivados, en vez de
+   * cambiar la puntuación de todos los usuarios sin darse cuenta.
+   */
+  it("el historial NO altera la puntuación, solo su confianza", () => {
+    const base: KpiInputs = {
+      ingresosMes: 100000,
+      gastosMes: 60000,
+      flujoMes: 40000,
+      hormigaMes: 2000,
+      totalDeuda: 0,
+      saldoTotalCuentas: 250000,
+      promedioIngresosMensual: 100000,
+      promedioGastosMensual: 60000,
+    };
+
+    const conUnMes = calcularScoreSalud({ ...base, mesesConDatos: 1 });
+    const conDosAnios = calcularScoreSalud({ ...base, mesesConDatos: 24 });
+
+    expect(conUnMes.score).toBe(conDosAnios.score);
+    expect(conUnMes.dimensiones).toEqual(conDosAnios.dimensiones);
+
+    expect(conUnMes.confianza.nivel).toBe("baja");
+    expect(conDosAnios.confianza.nivel).toBe("alta");
+  });
+
+  it("el espacio recién creado también reporta su confianza", () => {
+    const vacio = calcularScoreSalud({
+      ingresosMes: 0,
+      gastosMes: 0,
+      flujoMes: 0,
+      hormigaMes: 0,
+      totalDeuda: 0,
+      saldoTotalCuentas: 0,
+    });
+    expect(vacio.score).toBe(50);
+    expect(vacio.confianza.nivel).toBe("baja");
+    expect(vacio.confianza.mesesConDatos).toBe(0);
+  });
+});
 
 describe("Motor de KPI - Score de Salud Financiera y KPIs Ampliados (§5.11)", () => {
   it("devuelve 50 (Regular) cuando el espacio no tiene ningún movimiento ni saldo registrado", () => {

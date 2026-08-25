@@ -121,3 +121,81 @@ self.addEventListener("message", (event) => {
     );
   }
 });
+
+/* ── Notificaciones push ────────────────────────────────────────────────── */
+
+interface PayloadAlerta {
+  titulo: string;
+  cuerpo: string;
+  ruta?: string | null;
+  alertaId?: string;
+  severidad?: "info" | "aviso" | "critica";
+}
+
+/**
+ * Llega una alerta desde `supabase/functions/despachar-alertas`.
+ *
+ * El payload trae el texto ya compuesto; el service worker NO consulta la base
+ * para completarlo. Es deliberado: un `push` puede llegar con la app cerrada y
+ * sin sesión válida, y una notificación que a veces dice "Error al cargar" es
+ * peor que ninguna.
+ *
+ * `event.waitUntil` es obligatorio: sin él el navegador puede matar el worker
+ * antes de que la notificación se muestre, y algunos navegadores penalizan al
+ * sitio mostrando "Este sitio se actualizó en segundo plano".
+ */
+self.addEventListener("push", (event) => {
+  let datos: PayloadAlerta = { titulo: "Koontar", cuerpo: "Tienes un aviso nuevo." };
+
+  try {
+    if (event.data) datos = { ...datos, ...(event.data.json() as PayloadAlerta) };
+  } catch {
+    // Payload no-JSON: se muestra el texto por defecto en vez de tragarse el
+    // evento, que dejaría al usuario sin aviso y sin explicación.
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(datos.titulo, {
+      body: datos.cuerpo,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-96.png",
+      lang: "es-DO",
+      // Agrupa por alerta: si la misma llega dos veces, se reemplaza en vez de
+      // apilarse.
+      tag: datos.alertaId ?? "koontar-alerta",
+      // Solo lo crítico vibra. Un aviso informativo que vibra a las 3:30 de la
+      // madrugada es la razón por la que la gente desactiva las notificaciones.
+      silent: datos.severidad === "info",
+      data: { ruta: datos.ruta ?? "/dashboard" },
+    }),
+  );
+});
+
+/**
+ * Al pulsar la notificación: reutiliza la pestaña de Koontar si ya hay una
+ * abierta, en vez de abrir una nueva cada vez.
+ */
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const ruta = (event.notification.data as { ruta?: string })?.ruta ?? "/dashboard";
+  const destino = new URL(ruta, self.location.origin).href;
+
+  event.waitUntil(
+    (async () => {
+      const clientes = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
+
+      for (const cliente of clientes) {
+        if (new URL(cliente.url).origin === self.location.origin) {
+          await cliente.focus();
+          if ("navigate" in cliente) await cliente.navigate(destino);
+          return;
+        }
+      }
+
+      await self.clients.openWindow(destino);
+    })(),
+  );
+});

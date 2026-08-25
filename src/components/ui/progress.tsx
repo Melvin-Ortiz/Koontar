@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import type { Semaforo } from "@/lib/demo-data";
+import type { Semaforo } from "@/lib/types";
 
 const RELLENO: Record<Semaforo | "primary" | "accent", string> = {
   verde: "bg-positive",

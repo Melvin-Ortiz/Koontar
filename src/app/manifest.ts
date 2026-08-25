@@ -68,6 +68,61 @@ export default function manifest(): MetadataRoute.Manifest {
       },
     ],
 
+    // Capturas de la tarjeta de instalación (Android) y base de la ficha de
+    // Play Store. Sin ellas, Chrome ofrece la tarjeta MÍNIMA —icono y un botón—
+    // en vez de la rica con nombre, descripción y carrusel.
+    //
+    // Chrome exige que haya al menos una `wide` y una `narrow`: si solo hay de
+    // un tipo, ignora TODAS en silencio y vuelve a la tarjeta mínima. Por eso
+    // van las dos familias.
+    //
+    // Se regeneran con `node scripts/capturar-screenshots.mjs` contra el build
+    // de producción y una identidad de prueba poblada.
+    screenshots: [
+      {
+        src: "/screenshots/movil-dashboard.png",
+        sizes: "780x1688",
+        type: "image/png",
+        form_factor: "narrow",
+        label: "Tu salud financiera de un vistazo",
+      },
+      {
+        src: "/screenshots/movil-presupuesto.png",
+        sizes: "780x1688",
+        type: "image/png",
+        form_factor: "narrow",
+        label: "Presupuesto por categorías, con lo que llevas gastado",
+      },
+      {
+        src: "/screenshots/movil-metas.png",
+        sizes: "780x1688",
+        type: "image/png",
+        form_factor: "narrow",
+        label: "Metas de ahorro con fecha y progreso real",
+      },
+      {
+        src: "/screenshots/movil-transacciones.png",
+        sizes: "780x1688",
+        type: "image/png",
+        form_factor: "narrow",
+        label: "Cada movimiento, con su categoría y su cuenta",
+      },
+      {
+        src: "/screenshots/escritorio-dashboard.png",
+        sizes: "2560x1600",
+        type: "image/png",
+        form_factor: "wide",
+        label: "Koontar en escritorio",
+      },
+      {
+        src: "/screenshots/escritorio-patrimonio.png",
+        sizes: "2560x1600",
+        type: "image/png",
+        form_factor: "wide",
+        label: "Patrimonio neto y su evolución",
+      },
+    ],
+
     // Atajos del menú contextual del icono (mantener pulsado en Android).
     shortcuts: [
       {

@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { DynamicIcon } from "@/components/ui/icon";
-import { galeriaImagenesBase } from "@/lib/demo-data";
+import { galeriaImagenesBase } from "@/lib/metas-catalogo";
 
 /**
  * Thumbnail de imagen para metas. Renderiza la imagen de la galería base

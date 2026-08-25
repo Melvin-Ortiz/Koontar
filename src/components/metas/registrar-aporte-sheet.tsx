@@ -6,7 +6,7 @@ import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input, Field } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import type { Objetivo } from "@/lib/demo-data";
+import type { Objetivo } from "@/lib/types";
 import type { CuentaDB } from "@/lib/queries/cuentas";
 
 /**

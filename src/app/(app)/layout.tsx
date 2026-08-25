@@ -6,6 +6,7 @@ import { getCategorias } from "@/lib/queries/categorias";
 import { getTarjetas } from "@/lib/queries/tarjetas";
 import { getDeudas } from "@/lib/queries/deudas";
 import { getEtiquetasEspacio } from "@/lib/queries/etiquetas";
+import { contarAlertasNoLeidas } from "@/lib/queries/alertas";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -27,13 +28,15 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const perfil = { nombre, email, inicial };
 
   // Carga paralela — si alguna falla (espacio sin configurar) devuelve []
-  const [cuentas, categorias, tarjetas, deudas, etiquetasMap] = await Promise.all([
-    getCuentas().catch(() => []),
-    getCategorias().catch(() => []),
-    getTarjetas().catch(() => []),
-    getDeudas().catch(() => []),
-    getEtiquetasEspacio().catch(() => ({})),
-  ]);
+  const [cuentas, categorias, tarjetas, deudas, etiquetasMap, alertasNoLeidas] =
+    await Promise.all([
+      getCuentas().catch(() => []),
+      getCategorias().catch(() => []),
+      getTarjetas().catch(() => []),
+      getDeudas().catch(() => []),
+      getEtiquetasEspacio().catch(() => ({})),
+      contarAlertasNoLeidas().catch(() => 0),
+    ]);
 
   return (
     <DensityProvider>
@@ -44,6 +47,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         deudas={deudas}
         etiquetasMap={etiquetasMap}
         perfil={perfil}
+        alertasNoLeidas={alertasNoLeidas}
       >
         {children}
       </AppShell>

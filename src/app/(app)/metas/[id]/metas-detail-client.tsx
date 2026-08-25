@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Pencil, Trash2, Archive, EllipsisVertical } from "lucide-react";
-import type { Objetivo } from "@/lib/demo-data";
+import type { Objetivo } from "@/lib/types";
 import { useDensity } from "@/components/providers/density-provider";
 import { MetaImagen } from "@/components/metas/meta-imagen";
 import { MetaDetailResumen } from "@/components/metas/meta-detail-resumen";

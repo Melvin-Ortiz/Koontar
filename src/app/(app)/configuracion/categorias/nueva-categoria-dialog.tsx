@@ -89,8 +89,8 @@ export function NuevaCategoriaDialog({ padre, variante = "boton" }: NuevaCategor
         }
       >
         <div className="space-y-4 pb-2">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Nombre</label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Nombre</span>
             <input
               type="text"
               autoFocus
@@ -99,29 +99,29 @@ export function NuevaCategoriaDialog({ padre, variante = "boton" }: NuevaCategor
               placeholder={padre ? "ej. Streaming" : "ej. Entretenimiento"}
               className="h-12 rounded-xl border border-input bg-card px-3.5 text-base font-semibold"
             />
-          </div>
+          </label>
 
           {!padre && (
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Tipo</label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Tipo</span>
               <Select value={tipo} onChange={(e) => setTipo(e.target.value as "gasto" | "ingreso")}>
                 <option value="gasto">Gasto</option>
                 <option value="ingreso">Ingreso</option>
               </Select>
-            </div>
+            </label>
           )}
 
           {!padre && tipo === "gasto" && (
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
                 Macro-grupo (para presupuesto)
-              </label>
+              </span>
               <Select value={macro} onChange={(e) => setMacro(e.target.value as typeof macro)}>
                 {MACRO_OPCIONES.map((m) => (
                   <option key={m.valor} value={m.valor}>{m.etiqueta}</option>
                 ))}
               </Select>
-            </div>
+            </label>
           )}
 
           {error && (

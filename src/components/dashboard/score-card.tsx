@@ -135,6 +135,26 @@ export function ScoreCard({ salud, seriePuntos }: ScoreCardProps) {
             </ResponsiveContainer>
           </div>
         </div>
+
+        {/*
+          Confianza del score. Va SIEMPRE, no solo cuando es baja: un espacio de
+          dos años y uno de tres semanas mostraban hasta ahora su puntuación con
+          idéntico aplomo, y esa equivalencia era la parte deshonesta. El score
+          en sí no cambia con el historial — ver `calcularConfianzaScore`.
+        */}
+        <p className="mt-3 flex items-center gap-1.5 border-t border-white/10 pt-2.5 text-[10.5px] leading-tight text-navy-muted sm:text-[11px]">
+          <span
+            aria-hidden
+            className={`size-1.5 shrink-0 rounded-full ${
+              salud.confianza.nivel === "alta"
+                ? "bg-positive"
+                : salud.confianza.nivel === "media"
+                  ? "bg-caution"
+                  : "bg-navy-muted"
+            }`}
+          />
+          {salud.confianza.mensaje}
+        </p>
       </div>
 
       <style>{`

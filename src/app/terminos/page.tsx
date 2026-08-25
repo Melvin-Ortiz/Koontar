@@ -48,7 +48,7 @@ export default function TerminosPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <Link href="/login" className="w-40 transition-opacity hover:opacity-90">
             <Image
-              src="/logo-dark.png"
+              src="/logo-dark.webp"
               alt="Koontar"
               width={260}
               height={80}
@@ -56,7 +56,7 @@ export default function TerminosPage() {
               priority
             />
             <Image
-              src="/logo.png"
+              src="/logo.webp"
               alt="Koontar"
               width={260}
               height={80}

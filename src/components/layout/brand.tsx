@@ -3,13 +3,13 @@ import { cn } from "@/lib/utils";
 
 /**
  * Logo oficial completo de Koontar
- * Usa logo-dark.png (letras ntar negras) en tema claro y logo.png (letras claras) en tema oscuro.
+ * Usa logo-dark.webp (letras ntar negras) en tema claro y logo.webp (letras claras) en tema oscuro.
  */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <div className={cn("relative inline-flex items-center justify-center", className)}>
       <Image
-        src="/logo-dark.png"
+        src="/logo-dark.webp"
         alt="Koontar"
         width={240}
         height={80}
@@ -17,7 +17,7 @@ export function LogoMark({ className }: { className?: string }) {
         priority
       />
       <Image
-        src="/logo.png"
+        src="/logo.webp"
         alt="Koontar"
         width={240}
         height={80}
@@ -46,7 +46,7 @@ export function Wordmark({
   return (
     <div className={cn("inline-flex items-center justify-center", widths[size], className)}>
       <Image
-        src="/logo-dark.png"
+        src="/logo-dark.webp"
         alt="Koontar"
         width={300}
         height={100}
@@ -54,7 +54,7 @@ export function Wordmark({
         priority
       />
       <Image
-        src="/logo.png"
+        src="/logo.webp"
         alt="Koontar"
         width={300}
         height={100}

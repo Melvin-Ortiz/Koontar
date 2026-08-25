@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useId } from "react";
 import { Landmark, Search, Check } from "lucide-react";
 
 export interface BancoItem {
@@ -25,6 +25,7 @@ export function BancoSelector({ countryCode, bancos, value, onChange }: BancoSel
   const [query, setQuery] = useState("");
   const [otroNombre, setOtroNombre] = useState("");
   const [esOtro, setEsOtro] = useState(false);
+  const idBuscador = useId();
 
   const filtrados = useMemo(() => {
     if (!query.trim()) return bancos;
@@ -44,7 +45,15 @@ export function BancoSelector({ countryCode, bancos, value, onChange }: BancoSel
 
   return (
     <div className="space-y-3">
-      <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+      {/*
+        `htmlFor` y no envolver el input: entre la etiqueta y el campo hay un
+        contenedor `relative` con el icono posicionado en absoluto, y meter todo
+        eso dentro del <label> cambiaría el contexto de posicionamiento.
+      */}
+      <label
+        htmlFor={idBuscador}
+        className="text-xs font-semibold text-foreground flex items-center gap-1.5"
+      >
         <Landmark className="size-3.5 text-[#1B7E85]" />
         ¿En qué banco?
       </label>
@@ -53,6 +62,7 @@ export function BancoSelector({ countryCode, bancos, value, onChange }: BancoSel
       <div className="relative">
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
         <input
+          id={idBuscador}
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

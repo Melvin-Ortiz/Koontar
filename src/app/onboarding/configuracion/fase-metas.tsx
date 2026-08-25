@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ShieldCheck, Check } from "lucide-react";
+import { GrupoCampo } from "@/components/ui/grupo-campo";
 
 interface FaseMetasProps {
   onCompletar?: (datos: { tipoMeta: string; montoObjetivo: number }) => void;
@@ -39,11 +40,16 @@ export function FaseMetas({ onCompletar, onCancelar }: FaseMetasProps) {
       </div>
 
       <div className="space-y-3">
-        <label className="text-xs font-semibold text-foreground">Selecciona el tipo de meta:</label>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <GrupoCampo
+          etiqueta="Selecciona el tipo de meta:"
+          etiquetaClassName="text-xs font-semibold normal-case tracking-normal text-foreground"
+          className="gap-3"
+        >
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <button
             type="button"
             onClick={() => setTipoMeta("emergencia")}
+            aria-pressed={tipoMeta === "emergencia"}
             className={`rounded-xl p-3 text-left border transition-all ${
               tipoMeta === "emergencia"
                 ? "bg-positive/15 border-positive text-foreground font-bold"
@@ -57,6 +63,7 @@ export function FaseMetas({ onCompletar, onCancelar }: FaseMetasProps) {
           <button
             type="button"
             onClick={() => setTipoMeta("ahorro")}
+            aria-pressed={tipoMeta === "ahorro"}
             className={`rounded-xl p-3 text-left border transition-all ${
               tipoMeta === "ahorro"
                 ? "bg-positive/15 border-positive text-foreground font-bold"
@@ -70,6 +77,7 @@ export function FaseMetas({ onCompletar, onCancelar }: FaseMetasProps) {
           <button
             type="button"
             onClick={() => setTipoMeta("inversion")}
+            aria-pressed={tipoMeta === "inversion"}
             className={`rounded-xl p-3 text-left border transition-all ${
               tipoMeta === "inversion"
                 ? "bg-positive/15 border-positive text-foreground font-bold"
@@ -79,10 +87,11 @@ export function FaseMetas({ onCompletar, onCancelar }: FaseMetasProps) {
             <span className="block text-xs">Fondo de Inversión</span>
             <span className="block text-[10px] opacity-75">Crecer patrimonio</span>
           </button>
-        </div>
+          </div>
+        </GrupoCampo>
 
-        <div className="space-y-1.5 pt-2">
-          <label className="text-xs font-semibold text-foreground">Monto objetivo sugerido:</label>
+        <label className="space-y-1.5 pt-2">
+          <span className="text-xs font-semibold text-foreground">Monto objetivo sugerido:</span>
           <input
             type="number"
             value={monto}
@@ -90,7 +99,7 @@ export function FaseMetas({ onCompletar, onCancelar }: FaseMetasProps) {
             placeholder="50000"
             className="w-full rounded-xl border border-border bg-card px-4 py-2.5 text-sm text-foreground focus:border-positive focus:outline-none"
           />
-        </div>
+        </label>
       </div>
 
       <div className="flex items-center justify-end gap-2 pt-2">

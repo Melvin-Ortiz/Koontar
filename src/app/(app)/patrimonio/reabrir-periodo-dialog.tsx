@@ -55,16 +55,16 @@ export function ReabrirPeriodoDialog({ periodoId, etiqueta }: { periodoId: strin
             </span>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
               Motivo (opcional)
-            </label>
+            </span>
             <Textarea
               placeholder="Ej: faltó registrar un gasto de esa fecha"
               value={motivo}
               onChange={(e) => setMotivo(e.target.value)}
             />
-          </div>
+          </label>
 
           {error && (
             <p className="rounded-xl border border-destructive/20 bg-destructive/10 px-4 py-2.5 text-sm font-semibold text-destructive">

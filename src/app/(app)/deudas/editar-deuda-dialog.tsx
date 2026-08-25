@@ -83,18 +83,18 @@ export function EditarDeudaDialog({ deuda, tienePagos }: { deuda: DeudaDB; tiene
       </SheetTrigger>
       <SheetContent title="Editar deuda" description="Actualiza los datos de esta deuda">
         <div className="space-y-4 pb-2">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Nombre</label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Nombre</span>
             <Input value={nombre} onChange={(e) => setNombre(e.target.value)} className="h-11" />
-          </div>
+          </label>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Acreedor (opcional)</label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Acreedor (opcional)</span>
             <Input value={entidadAcreedora} onChange={(e) => setEntidadAcreedora(e.target.value)} className="h-11" />
-          </div>
+          </label>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Día de pago</label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Día de pago</span>
             <Input
               inputMode="numeric"
               placeholder="1-31"
@@ -102,7 +102,7 @@ export function EditarDeudaDialog({ deuda, tienePagos }: { deuda: DeudaDB; tiene
               onChange={(e) => setDiaPago(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))}
               className="h-11"
             />
-          </div>
+          </label>
 
           {tienePagos ? (
             <p className="flex items-start gap-2 rounded-xl bg-muted/60 px-3.5 py-2.5 text-xs text-muted-foreground">
@@ -112,65 +112,65 @@ export function EditarDeudaDialog({ deuda, tienePagos }: { deuda: DeudaDB; tiene
             </p>
           ) : (
             <>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
                   Tasa anual % (deja vacío si es sin interés)
-                </label>
+                </span>
                 <Input
                   inputMode="decimal"
                   value={tasaValor}
                   onChange={(e) => setTasaValor(e.target.value.replace(/[^0-9.]/g, ""))}
                   className="h-11"
                 />
-              </div>
+              </label>
 
               {tasaValor && (
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Tipo de tasa</label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Tipo de tasa</span>
                     <Select value={tasaTipo} onChange={(e) => setTasaTipo(e.target.value)}>
                       <option value="nominal">Nominal</option>
                       <option value="efectiva">Efectiva</option>
                     </Select>
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Capitalización</label>
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Capitalización</span>
                     <Select value={tasaCapitalizacion} onChange={(e) => setTasaCapitalizacion(e.target.value)}>
                       <option value="mensual">Mensual</option>
                       <option value="trimestral">Trimestral</option>
                       <option value="semestral">Semestral</option>
                       <option value="anual">Anual</option>
                     </Select>
-                  </div>
+                  </label>
                 </div>
               )}
 
               {admiteAmortizacion && tasaValor && (
                 <>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
                       Sistema de amortización
-                    </label>
+                    </span>
                     <Select value={sistemaAmortizacion} onChange={(e) => setSistemaAmortizacion(e.target.value)}>
                       {SISTEMAS.map((s) => (
                         <option key={s.valor} value={s.valor}>{s.etiqueta}</option>
                       ))}
                     </Select>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Plazo (meses)</label>
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className="flex flex-col gap-1.5">
+                      <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Plazo (meses)</span>
                       <Input
                         inputMode="numeric"
                         value={plazoMeses}
                         onChange={(e) => setPlazoMeses(e.target.value.replace(/[^0-9]/g, ""))}
                         className="h-11"
                       />
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                      <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Fecha de inicio</label>
+                    </label>
+                    <label className="flex flex-col gap-1.5">
+                      <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Fecha de inicio</span>
                       <Input type="date" value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} className="h-11" />
-                    </div>
+                    </label>
                   </div>
                   <p className="text-xs text-muted-foreground">
                     Cambiar tasa/plazo/sistema regenera la tabla de amortización completa (versión nueva; la anterior

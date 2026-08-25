@@ -20,7 +20,8 @@ import { DynamicIcon } from "@/components/ui/icon";
 import { MetaImagen } from "./meta-imagen";
 import { GaleriaImagenes } from "./galeria-imagenes";
 import { cn } from "@/lib/utils";
-import { categoriasMeta, type CategoriaMeta, type PrioridadMeta } from "@/lib/demo-data";
+import { categoriasMeta } from "@/lib/metas-catalogo";
+import type { CategoriaMeta, PrioridadMeta } from "@/lib/types";
 import { crearMetaAction, actualizarMetaAction, type MetaDB } from "@/lib/queries/metas";
 
 const COLORES_DISPONIBLES = [
@@ -191,7 +192,7 @@ export function MetaForm({ meta }: { meta?: MetaDB }) {
       </Field>
 
       {/* Fecha objetivo + Aporte mensual */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="Fecha objetivo *">
           <Input
             type="date"
@@ -391,7 +392,7 @@ export function MetaForm({ meta }: { meta?: MetaDB }) {
           </Field>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="Meta total *">
             <div className="relative">
               <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">

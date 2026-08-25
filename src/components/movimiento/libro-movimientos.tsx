@@ -121,7 +121,7 @@ export function LibroMovimientos({ filas, cuentasDB, categoriasDB, periodosCerra
   return (
     <div className="space-y-3">
       <Card className="space-y-2.5 p-3">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
           <Select value={cuentaId} onChange={(e) => setCuentaId(e.target.value)}>
             <option value="todas">Todas las cuentas</option>
             {cuentasDB.map((c) => (

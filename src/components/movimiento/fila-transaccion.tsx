@@ -9,7 +9,6 @@ import {
   ArrowRightLeft,
   Landmark,
   RefreshCw,
-  Paperclip,
   EllipsisVertical,
   Pencil,
   Ban,
@@ -18,7 +17,8 @@ import { IconTile } from "@/components/ui/icon";
 import { Money } from "@/components/ui/money";
 import { DropdownMenu } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import type { Movimiento, MetodoPago } from "@/lib/demo-data";
+import { AdjuntosMovimiento } from "./adjuntos-movimiento";
+import type { Movimiento, MetodoPago } from "@/lib/types";
 
 /* ── Helpers ─────────────────────────────────────────────── */
 
@@ -165,6 +165,7 @@ export function FilaTransaccion({
         {mostrarMenu && (
           <div className="shrink-0 pr-2">
             <DropdownMenu
+              etiqueta={`Acciones de ${mov.descripcion}`}
               trigger={
                 <span className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
                   <EllipsisVertical className="size-4" />
@@ -246,8 +247,13 @@ export function FilaTransaccion({
                   </span>
                 )
               )}
-              {/* Recurrente */}
-              {mov.recurrente && (
+              {/*
+                Recurrente. No es un booleano del movimiento: lo es por haber
+                nacido de una plantilla recurrente (§5.1.3). Si la plantilla se
+                borra, el movimiento ya registrado sigue siendo real y deja de
+                anunciarse como recurrente, que es lo correcto.
+              */}
+              {mov.plantillaRecurrenteId && (
                 <span className="flex items-center gap-1 rounded-md bg-primary/8 px-1.5 py-0.5 text-[10px] font-bold text-primary dark:bg-primary/10">
                   <RefreshCw className="size-3" /> Recurrente
                 </span>
@@ -262,16 +268,18 @@ export function FilaTransaccion({
               {mov.etiqueta && <EtiquetaBadge valor={mov.etiqueta} />}
             </div>
 
-            {/* Adjunto */}
-            {mov.adjunto && (
+            {/*
+              Adjuntos reales sobre Supabase Storage.
+              `abierta &&` no es cosmético: el panel expandido SIEMPRE está en el
+              DOM (se colapsa con `grid-rows-[0fr]`, no se desmonta), así que sin
+              esta condición cada fila del libro montaría el componente y
+              dispararía su propia consulta de adjuntos — decenas de consultas
+              para un panel que nadie ha abierto.
+            */}
+            {abierta && (
               <>
                 <div className="my-2.5 border-t border-border/40" />
-                <div className="flex items-center gap-2">
-                  <Paperclip className="size-3.5 text-muted-foreground" />
-                  <span className="text-[11px] font-semibold text-muted-foreground">
-                    {mov.adjunto}
-                  </span>
-                </div>
+                <AdjuntosMovimiento movimientoId={mov.id} />
               </>
             )}
 

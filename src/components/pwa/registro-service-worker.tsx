@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpCircle } from "lucide-react";
+import { ArrowUpCircle, X } from "lucide-react";
 
 /**
  * Registra el service worker y avisa cuando hay una versión nueva esperando.
@@ -13,6 +13,7 @@ import { ArrowUpCircle } from "lucide-react";
  */
 export function RegistroServiceWorker() {
   const [hayActualizacion, setHayActualizacion] = useState(false);
+  const [descartado, setDescartado] = useState(false);
   const [esperando, setEsperando] = useState<ServiceWorker | null>(null);
 
   // Solo se recarga si el usuario pulsó "Actualizar". Sin este cerrojo, el
@@ -73,12 +74,12 @@ export function RegistroServiceWorker() {
     };
   }, []);
 
-  if (!hayActualizacion) return null;
+  if (!hayActualizacion || descartado) return null;
 
   return (
     <div
       role="status"
-      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-50 mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-lg md:bottom-4 md:left-auto md:right-4 md:mx-0"
+      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+8.5rem)] z-50 mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-lg md:bottom-4 md:left-auto md:right-4 md:mx-0"
     >
       <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
         <ArrowUpCircle className="size-5" />
@@ -94,6 +95,24 @@ export function RegistroServiceWorker() {
         className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary-hover"
       >
         Actualizar
+      </button>
+      {/*
+        Poder cerrarlo no es un detalle: sin esta salida el aviso se quedaba en
+        pantalla hasta que el usuario aceptara actualizar, y como flota sobre la
+        barra inferior tapaba el botón de registrar un movimiento. Quien no
+        quisiera actualizar en ese momento —a mitad de anotar un gasto, por
+        ejemplo— se quedaba sin poder usar la acción principal de la app.
+
+        Se cierra solo para esta carga: al recargar, si el service worker nuevo
+        sigue esperando, el aviso vuelve. Es lo correcto, porque la
+        actualización sigue pendiente.
+      */}
+      <button
+        onClick={() => setDescartado(true)}
+        aria-label="Descartar el aviso de actualización"
+        className="shrink-0 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      >
+        <X className="size-4" />
       </button>
     </div>
   );

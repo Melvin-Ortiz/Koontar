@@ -12,7 +12,12 @@
     "test:e2e": "playwright test",
     "qa:smoke": "node scripts/qa/smoke.cjs",
     "qa:crud": "node scripts/qa/crud-movimientos.cjs && node scripts/qa/crud-modulos.cjs",
-    "qa:limpiar": "node scripts/qa/harness.cjs"
+    "qa:limpiar": "node scripts/qa/harness.cjs",
+    "qa:alertas": "node scripts/qa/verificar-alertas.cjs",
+    "qa:recurrentes": "node scripts/qa/verificar-recurrentes.cjs",
+    "qa:adjuntos": "node scripts/qa/verificar-adjuntos.cjs",
+    "qa:migraciones": "node scripts/qa/validar-migraciones.cjs",
+    "qa:todo": "npm run qa:smoke && npm run qa:crud && npm run qa:alertas && npm run qa:recurrentes && npm run qa:adjuntos"
   },
   "dependencies": {
     "@base-ui-components/react": "^1.0.0-rc.0",

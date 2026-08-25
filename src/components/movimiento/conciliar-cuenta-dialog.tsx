@@ -106,8 +106,8 @@ export function ConciliarCuentaDialog({ cuentasDB, cuentaSeleccionadaId }: Conci
         description="Compara el saldo real de tu banco contra el saldo que Koontar calculó"
       >
         <div className="space-y-4 pb-2">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Cuenta</label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">Cuenta</span>
             <Select
               value={cuentaId}
               onChange={(e) => {
@@ -119,7 +119,7 @@ export function ConciliarCuentaDialog({ cuentasDB, cuentaSeleccionadaId }: Conci
                 <option key={c.id} value={c.id}>{c.nombre}</option>
               ))}
             </Select>
-          </div>
+          </label>
 
           {cuenta && (
             <div className="space-y-1">
@@ -135,10 +135,10 @@ export function ConciliarCuentaDialog({ cuentasDB, cuentaSeleccionadaId }: Conci
             </div>
           )}
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground/80">
               Saldo real (según tu banco)
-            </label>
+            </span>
             <input
               type="text"
               inputMode="decimal"
@@ -150,7 +150,7 @@ export function ConciliarCuentaDialog({ cuentasDB, cuentaSeleccionadaId }: Conci
               }}
               className="h-12 rounded-xl border border-input bg-card px-3.5 text-base font-semibold"
             />
-          </div>
+          </label>
 
           {diferenciaError && (
             <p className="text-xs font-semibold text-destructive">{diferenciaError}</p>

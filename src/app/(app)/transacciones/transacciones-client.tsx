@@ -21,7 +21,7 @@ import { anularMovimientoAction, type MovimientoDB } from "@/lib/queries/movimie
 import type { CuentaDB } from "@/lib/queries/cuentas";
 import type { CategoriaDB } from "@/lib/queries/categorias";
 import type { ResumenMes } from "@/lib/queries/resumen";
-import type { Movimiento, TipoMovimiento } from "@/lib/demo-data";
+import type { Movimiento, TipoMovimiento } from "@/lib/types";
 import { useRegistrar } from "@/components/layout/app-shell";
 import { estaEnPeriodoCerrado, type RangoPeriodoCerrado } from "@/lib/cierre";
 import { puedeEditarseTipo } from "@/lib/movimiento-edicion";
@@ -29,7 +29,8 @@ import { useDensity } from "@/components/providers/density-provider";
 import { LibroMovimientos } from "@/components/movimiento/libro-movimientos";
 import { PapeleraDialog } from "@/components/movimiento/papelera-dialog";
 import type { LibroMovimientoDB, MovimientoAnuladoDB } from "@/lib/queries/movimientos";
-import { BookOpen, List } from "lucide-react";
+import { BookOpen, List, CalendarClock } from "lucide-react";
+import Link from "next/link";
 import { Segmented } from "@/components/ui/segmented";
 
 const MENSAJE_PERIODO_CERRADO =
@@ -217,6 +218,7 @@ export function TransaccionesClient({
         esExtraordinario: m.es_extraordinario,
         conciliado: m.conciliado,
         etiqueta,
+        plantillaRecurrenteId: m.plantilla_recurrente_id ?? undefined,
       };
     });
   }, [movimientosDB, categoriasMap, cuentasMap, etiquetasMap]);
@@ -287,6 +289,18 @@ export function TransaccionesClient({
               ]}
             />
           )}
+          {/*
+            Programadas vuelve a anunciarse: se retiró cuando era un botón que
+            no llevaba a ninguna parte, y ahora la pantalla existe de verdad
+            (plantillas recurrentes, migración 20260823153000).
+          */}
+          <Link
+            href="/transacciones/programadas"
+            className="flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-bold text-foreground shadow-sm transition-all hover:bg-muted/50"
+          >
+            <CalendarClock className="size-4" />
+            Programadas
+          </Link>
           <PapeleraDialog
             movimientos={movimientosAnuladosDB}
             cuentasDB={cuentasDB}

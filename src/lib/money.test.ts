@@ -8,6 +8,7 @@ import {
   restarMontos,
   monedaDinero,
 } from "./money";
+import type { CodigoMoneda } from "./format";
 
 describe("borde de dinero (money.ts)", () => {
   describe("numericStringToDinero & dineroToNumericString", () => {

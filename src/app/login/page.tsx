@@ -80,7 +80,7 @@ function LoginFormContent() {
       <div className="flex flex-col items-center text-center space-y-4">
         <div className="w-48 sm:w-56 mb-2">
           <Image
-            src="/logo-dark.png"
+            src="/logo-dark.webp"
             alt="Koontar"
             width={4096}
             height={2730}
@@ -88,7 +88,7 @@ function LoginFormContent() {
             priority
           />
           <Image
-            src="/logo.png"
+            src="/logo.webp"
             alt="Koontar"
             width={4096}
             height={2730}
