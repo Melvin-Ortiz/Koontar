@@ -40,6 +40,9 @@ sigue sí está medido.
 
 ### Resuelto en la sesión del 24 ago
 
+> El **porqué** de cada decisión y de cada hallazgo está en
+> `DESIGN-produccion-v2.md`. Aquí solo el inventario.
+
 Los puntos 2 a 6 de la lista anterior ya no están pendientes:
 
 - **Los `<label>` sin `htmlFor`.** Medidos con el parser de TypeScript, no con

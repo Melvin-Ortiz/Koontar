@@ -6,6 +6,13 @@ Sistema web de gestión de finanzas personales, mobile-first, 100% configurable/
 ## Fuente de verdad
 `documento-maestro-diseno.md` en la raíz del repo. Fase 1 (investigación, con fórmulas exactas de cada módulo) y Fase 2 (arquitectura y stack) están completas ahí. Ante cualquier duda de negocio, fórmula o decisión de arquitectura, se lee ese documento antes de asumir o de preguntar.
 
+## Historial de diseño
+`DESIGN-produccion-v2.md` (24 ago 2026) documenta la última fase: transacciones
+programadas, adjuntos, motor de alertas, las tres decisiones que había que tomar
+y siete fallos que no se ven leyendo código. Antes de rehacer algo de esos
+módulos, leerlo: casi todo lo que parece una omisión está ahí explicado como
+decisión. `DESIGN-produccion-v1.md` cubre la fase anterior (PWA e integridad).
+
 ## Stack
 Next.js 16 (App Router, TypeScript) + Vercel · Supabase (Postgres, Auth, Storage, Realtime, Edge Functions, Cron) · Tailwind v4 + shadcn/ui (Base UI) + Tremor + Recharts · React Hook Form + Zod · Dinero.js v2 · Drizzle ORM (queries complejas) · Serwist (PWA) · Vitest + Playwright.
 

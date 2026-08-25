@@ -16,6 +16,15 @@ export function useCountUp(target: number, duracionMs = 900) {
   const inicio = useRef<number | null>(null);
 
   useEffect(() => {
+    // Reiniciar el origen en CADA animación. Sin esto, `inicio.current`
+    // conservaba el instante de la primera y cualquier animación posterior
+    // —cuando el score cambia tras un `router.refresh()`, por ejemplo—
+    // calculaba un progreso ya mayor que 1 y saltaba al valor final sin
+    // animar. El `eslint-disable` que había aquí tapaba justamente eso: la
+    // regla avisaba de que faltaba `duracionMs` en las dependencias, y al
+    // silenciarla se dejó de mirar el efecto entero.
+    inicio.current = null;
+
     let frame: number;
     const paso = (t: number) => {
       if (inicio.current === null) inicio.current = t;
@@ -25,8 +34,7 @@ export function useCountUp(target: number, duracionMs = 900) {
     };
     frame = requestAnimationFrame(paso);
     return () => cancelAnimationFrame(frame);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target]);
+  }, [target, duracionMs]);
 
   return valor;
 }
