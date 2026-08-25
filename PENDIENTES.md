@@ -38,21 +38,128 @@ sigue sí está medido.
     npm run qa:crud   # 71 comprobaciones CRUD contra la base REAL
     npm run qa:limpiar# barre identidades de prueba (@koontar.test)
 
+### Resuelto en la sesión del 24 ago
+
+Los puntos 2 a 6 de la lista anterior ya no están pendientes:
+
+- **Los `<label>` sin `htmlFor`.** Medidos con el parser de TypeScript, no con
+  grep: 62 eran hermanos de su control (rotos de verdad) y se convirtieron en
+  asociación implícita envolviéndolo; 3 etiquetaban grupos de botones, donde
+  `<label>` no aplica, y usan `role="group"` + `aria-labelledby`
+  (`components/ui/grupo-campo.tsx`); 1 usa `htmlFor`. Los 2 restantes ya eran
+  correctos.
+- **`registrar-sheet.tsx`** ya no tiene `eslint-disable`. El formulario se
+  extrajo a `FormularioMovimiento`, montado con `key`, y el `useEffect` con 18
+  `setState` desapareció. Respaldado por `e2e/movimientos.spec.ts`, que cubre
+  los cinco tipos, el modo edición y —lo importante— que el panel no arrastre
+  datos entre aperturas.
+- **Transacciones programadas** (`plantillas_recurrentes`, migración
+  20260823153000) y **adjuntos** (`movimiento_adjuntos` + bucket privado,
+  20260823152000). Sus botones vuelven a anunciarse.
+- **`mesesConDatos`**: decidido. Informa la CONFIANZA del score, no la
+  puntuación. Razonamiento completo en `calcularConfianzaScore` — resumido:
+  puntuar con el historial haría que el score subiera por el mero paso del
+  tiempo, mintiendo en `deltaVsMesAnterior` y volviendo incomparables los
+  snapshots ya archivados. Ningún usuario ve cambiar su puntuación.
+- **Motor de alertas**: evaluador SQL (4 de las 8 condiciones de §5.13 — las
+  otras 4 necesitan historial que todavía no existe y fingirlas produciría
+  avisos falsos), bandeja `alertas_generadas`, pantalla `/alertas`, push web
+  funcionando y correo listo a falta del dominio.
+
+Además: CAGR por posición, exportación CSV de las cinco entidades, pantalla de
+tipos de cambio, purga automática de la papelera, logos de 1,7 MB a 81 KB,
+`demo-data.ts` eliminado, un usuario QA por proyecto de Playwright (los modales
+vuelven a correr en paralelo) y el E2E del wizard de onboarding que faltaba.
+
+### Hallazgos de la verificación contra la base real (24 ago)
+
+Tres cosas que **no se ven leyendo el código** y que aparecieron al ejercitar
+el esquema recién aplicado. Las tres están corregidas; se dejan escritas porque
+son la clase de error que vuelve.
+
+1. **El evaluador de alertas razonaba en UTC.** Supabase corre el servidor en
+   UTC, así que desde las 20:00 hora de RD la base ya cree que es el día
+   siguiente: una cuota que vencía HOY no generaba su aviso si el usuario abría
+   la app por la noche. Ahora cada condición usa `espacios.timezone`
+   (`20260824000000`). El trabajo nocturno de pg_cron nunca lo notó porque
+   corre a las 03:30 local, cuando ambas fechas coinciden — un fallo que solo
+   existía en el camino que nadie estaba probando.
+
+2. **`create or replace view` no admite columnas en medio.** Añadir
+   `primera_compra_fecha` junto a `ultimo_precio_fecha` fallaba con "cannot
+   change name of view column". Va al final; recrear la vista habría tumbado lo
+   que dependiera de ella.
+
+3. **`DATABASE_URL` es inalcanzable desde una red sin IPv6.** El host directo
+   `db.<ref>.supabase.co` solo resuelve a IPv6 en el plan free, y todos los
+   scripts de QA morían con un `ETIMEDOUT` de 30 segundos sin explicar por qué.
+   `conectarPg()` ahora cae al pooler (IPv4, modo sesión) y explica el motivo si
+   fallan los dos.
+
+4. **`pantalla-bienvenida.tsx` es inalcanzable.** El trigger
+   `on_auth_user_created` crea el espacio al registrarse, así que al llegar a
+   `/onboarding` ya existe uno y la página reanuda desde `onboarding_progress`,
+   cuyo valor por defecto es `'nombre'` (índice 2). Ningún usuario ve nunca la
+   pantalla 1. Se deja anotado y NO se toca: si esa pantalla debe verse, la
+   decisión es de producto (¿arrancar en índice 1 cuando no hay progreso
+   guardado?, ¿retirarla?), no una corrección técnica.
+
+5. **El simulador de deudas desbordaba a 320 px.** La tarjeta del comparador
+   aplastaba su título a 30 px sin dejarlo partir, porque los items de un flex
+   traen `min-width: auto` y la insignia "Menos interés" no encogía. Solo se vio
+   al sembrar una deuda en los datos de prueba: hasta entonces el simulador se
+   auditaba vacío y no había nada que desbordara. La lección es sobre los datos
+   de prueba, no sobre el CSS — un modal sin datos no prueba el modal.
+
+6. **El aviso de "hay una versión nueva" bloqueaba la app.** Flota sobre la
+   barra inferior a `+5.5rem`, justo encima del botón redondo de registrar, y
+   solo ofrecía "Actualizar" — no había forma de cerrarlo. Quien no quisiera
+   actualizar en ese momento se quedaba sin la acción principal de Koontar,
+   indefinidamente. Ahora se puede descartar y los dos flotantes de PWA suben a
+   `+8.5rem`. Lo destapó Playwright reintentando un clic durante tres minutos
+   contra un botón "visible, enabled and stable" que algo tapaba.
+
+7. **El menú "⋯" se cerraba con cualquier scroll.** `DropdownMenu` escuchaba
+   `scroll` para cerrarse "y no quedar desfasado". En una pantalla pequeña el
+   menú de una fila baja abre parcialmente fuera de vista, el usuario hace
+   scroll para verlo — y desaparece. Ahora se REANCLA en scroll y resize
+   (`recalcularPosicion`), que era lo que se quería desde el principio. De paso,
+   el disparador ganó `aria-label`: era un `role="button"` con solo un icono, y
+   un lector de pantalla anunciaba "botón" una vez por fila, todos iguales.
+
+También se endureció `fn_evaluar_alertas`: era SECURITY DEFINER con `execute`
+para `authenticated`, así que cualquiera podía disparar la evaluación de un
+espacio ajeno pasando su uuid. Ahora exige membresía (`20260823160000`).
+
+### Verificación disponible
+
+    npm run build          # producción — limpio
+    npm test               # 155 tests unitarios — 155 pasan
+    npm run test:e2e       # 175 pruebas en 4 anchos EN PARALELO — 175 pasan, 4,9 min
+    npm run qa:migraciones # valida las pendientes en una transacción revertida
+    npm run qa:alertas     # 14 comprobaciones del motor de alertas
+    npm run qa:recurrentes # 18 de la recurrencia, la generación y el confirmado atómico
+    npm run qa:adjuntos    # 13 del bucket privado y sus policies
+    npm run qa:todo        # smoke + 71 CRUD + las tres de arriba, contra la base REAL
+    npm run qa:limpiar     # barre identidades de prueba (@koontar.test)
+
+Última corrida completa (24 ago): build limpio, lint 0, 155 unitarios, 175 E2E,
+27+44 CRUD y 45 comprobaciones de los módulos nuevos. Todo en verde.
+
 ### Lo que sigue pendiente de verdad
 
 1. **SMTP propio** — sigue siendo el bloqueante nº1 para usuarios reales. Ver
    la sección de correo transaccional más abajo; ese contenido sí está vigente.
-2. **68 `<label>` sin `htmlFor`** en pantallas autenticadas. Los 9 de
-   autenticación ya están corregidos.
-3. **`registrar-sheet.tsx`** conserva un `eslint-disable` explicado: el arreglo
-   correcto es extraer el formulario a un hijo con `key`, y eso merece su propia
-   sesión con pruebas de los cinco tipos de movimiento.
-4. **Transacciones programadas y adjuntos** — las únicas piezas que necesitan
-   esquema nuevo. Sus botones ya no se anuncian.
-5. **`mesesConDatos`** llega a `calcularScoreSalud` y no se usa. Aplicarlo
-   cambiaría la puntuación de todos los usuarios y queda archivada en
-   `kpi_valores_snapshot`: es decisión de producto, no limpieza.
-6. **Motor de alertas** (`reglas_alerta`, vacía desde 0016, sin UI).
+2. **Claves VAPID** — `node scripts/generar-vapid.mjs`. Sin ellas el push no
+   funciona (el correo tampoco, pero ese depende del dominio).
+3. **Secretos de Vault** para el despacho automático de notificaciones. Ver la
+   cabecera de `20260823155000_despacho_alertas_programado.sql`: ahí queda
+   escrito por qué esta es la excepción que justifica usar `service_role`.
+4. **Capturas del manifest** — `node scripts/capturar-screenshots.mjs` contra
+   `npm start`. Las rutas ya están declaradas; faltan los archivos.
+5. **Las 4 condiciones de alerta restantes** de §5.13 (gasto inusual μ+kσ,
+   suscripción por vencer, conciliación pendiente, meta en riesgo).
+6. **Tiendas de aplicaciones** — ver `TIENDAS.md`.
 
 ---
 

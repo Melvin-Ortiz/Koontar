@@ -37,7 +37,25 @@ Proyecto de producción: **Koontar** (`mecrhqjggybmwmmvrjkl`, Ohio us-east-2), y
 - `npm run dev` — levanta el cliente Next.js (Turbopack) en http://localhost:3000.
 - `npm run build` — build de producción (corre TypeScript; debe pasar limpio antes de commitear).
 - `npm run lint` — ESLint.
-(completar `test` cuando se agregue Vitest/Playwright en Fase 5)
+- `npm test` — Vitest (fórmulas puras).
+- `npm run test:e2e` — Playwright en 320/375/768/1280, en paralelo.
+- `npm run qa:todo` — verificación contra la base REAL (alertas, recurrentes, adjuntos, CRUD).
+- `npm run qa:migraciones` — corre las migraciones pendientes en una transacción y la **revierte**; valida que compilan contra el esquema real sin cambiar nada. Añadir `--aplicar` para confirmarlas.
+- `npm run qa:limpiar` — barre las identidades de prueba (`@koontar.test`).
+
+### Dos trampas de entorno que cuestan una tarde
+- **`DATABASE_URL` solo resuelve por IPv6.** El host `db.<ref>.supabase.co` no tiene A record en el plan free: desde una red sin IPv6 todos los scripts de QA mueren con `ETIMEDOUT` sin explicar nada. `conectarPg()` cae solo al pooler (`aws-1-us-east-2.pooler.supabase.com:5432`, modo sesión). Si el proyecto cambia de región, definir `SUPABASE_POOLER_HOST`.
+- **Los E2E reutilizan el servidor que ya escuche en el puerto.** Si otra app ocupa el 3000, la suíte corre entera contra ELLA. `global-setup` lo detecta comprobando el `short_name` del manifest y falla explícitamente; para levantar en otro puerto: `npx next start --port 3100` + `E2E_BASE_URL=http://localhost:3100 npm run test:e2e`. Y matar el servidor viejo antes de reconstruir: un `next start` con el `.next` reescrito debajo sirve chunks que ya no existen ("Loading chunk failed").
 
 ## Estructura del cliente (Fase 4)
-`src/app/(app)/` — rutas del MVP (dashboard, presupuesto, metas, cuentas, movimientos) bajo un shell compartido. `src/components/ui/` primitivos, `src/components/layout/` navegación, resto por módulo. `src/lib/` utils, formato de dinero (display), cliente Supabase y `demo-data.ts` (datos de muestra con la forma del esquema — se sustituye por consultas reales en Fase 5). Sistema de diseño en `src/app/globals.css` (OKLCH, tema claro/oscuro). Modo Simple/Avanzado en `src/components/providers/density-provider.tsx`.
+`src/app/(app)/` — rutas del MVP (dashboard, presupuesto, metas, cuentas, movimientos, transacciones/programadas, alertas) bajo un shell compartido. `src/components/ui/` primitivos, `src/components/layout/` navegación, resto por módulo. `src/lib/` utils, formato de dinero (display), cliente Supabase, `types.ts` (tipos de dominio de la interfaz) y `metas-catalogo.ts` (catálogos estáticos de presentación). Sistema de diseño en `src/app/globals.css` (OKLCH, tema claro/oscuro). Modo Simple/Avanzado en `src/components/providers/density-provider.tsx`.
+
+`demo-data.ts` ya no existe: todas las pantallas leen de Supabase. Sus tipos viven en `types.ts` y sus dos catálogos en `metas-catalogo.ts`. No reintroducirlo.
+
+## Trabajos programados (pg_cron)
+`fn_purgar_papelera` (03:15 UTC), `fn_generar_recurrentes_programado` (03:05), `fn_evaluar_alertas` (07:30) y `fn_despachar_alertas` (07:45). La aritmética de recurrencia vive en SQL (`fn_sumar_periodo`) y NO se reimplementa en TypeScript — el calendario consulta `fn_proximas_ocurrencias`.
+
+## Comandos añadidos
+- `node scripts/generar-vapid.mjs` — claves de notificaciones push (una sola vez).
+- `node scripts/optimizar-logos.mjs` — deriva `public/*.webp` desde `Branding/`.
+- `node scripts/capturar-screenshots.mjs` — capturas del manifest/tiendas (requiere `npm start`).
