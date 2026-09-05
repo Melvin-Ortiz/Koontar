@@ -80,6 +80,12 @@ test("un usuario nuevo completa el wizard y llega al dashboard", async ({ page }
   const usuario = crearUsuarioNuevo(`onboarding-${info.project.name}`);
   await entrar(page, usuario);
 
+  // ── Pantalla de bienvenida (si está presente) ──
+  const botonComenzar = page.getByRole("button", { name: /comenzar/i });
+  if (await botonComenzar.isVisible({ timeout: 4000 }).catch(() => false)) {
+    await botonComenzar.click();
+  }
+
   // ── Nombre del espacio ──
   const campoNombre = page.getByPlaceholder("Mis finanzas personales");
   await expect(campoNombre).toBeVisible({ timeout: 15_000 });
@@ -133,6 +139,12 @@ test("un usuario nuevo completa el wizard y llega al dashboard", async ({ page }
 test("salir a mitad del wizard no pierde lo ya escrito", async ({ page }, info) => {
   const usuario = crearUsuarioNuevo(`reanuda-${info.project.name}`);
   await entrar(page, usuario);
+
+  // ── Pantalla de bienvenida (si está presente) ──
+  const botonComenzar = page.getByRole("button", { name: /comenzar/i });
+  if (await botonComenzar.isVisible({ timeout: 4000 }).catch(() => false)) {
+    await botonComenzar.click();
+  }
 
   const campoNombre = page.getByPlaceholder("Mis finanzas personales");
   await expect(campoNombre).toBeVisible({ timeout: 15_000 });

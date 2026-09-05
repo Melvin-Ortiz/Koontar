@@ -1,7 +1,8 @@
 "use client";
 
-import { useReducer } from "react";
+import { useReducer, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
 import { PantallaBienvenida } from "./pasos/pantalla-bienvenida";
 import { PantallaNombre } from "./pasos/pantalla-nombre";
 import { PantallaPais } from "./pasos/pantalla-pais";
@@ -9,17 +10,14 @@ import { PantallaFrecuencia } from "./pasos/pantalla-frecuencia";
 import { PantallaCuenta } from "./pasos/pantalla-cuenta";
 import { PantallaSaldo } from "./pasos/pantalla-saldo";
 import { PantallaTransicion } from "./pasos/pantalla-transicion";
+import { VaultPassCard3D } from "@/components/onboarding/vault-pass-card-3d";
+import { PAISES_CATALOGO, type PaisOption } from "@/components/onboarding/pais-selector";
 import { guardarPasoOnboarding, finalizarOnboardingAction, getBancosPorPais } from "@/lib/queries/onboarding";
-import type { PaisOption } from "@/components/onboarding/pais-selector";
 import type { BancoItem } from "@/components/onboarding/banco-selector";
 import type { PasoOnboardingData } from "@/lib/schemas/onboarding";
+import { Haptics } from "@/lib/ui/haptics";
+import { SoundEngine } from "@/lib/ui/sound-effects";
 
-/**
- * Tipos derivados del esquema Zod (`PasoOnboardingSchema`), que es la única
- * fuente de verdad de estos enums. Derivarlos en vez de repetirlos hace que
- * añadir o quitar un valor allí rompa la compilación aquí, en lugar de fallar
- * en validación con el usuario delante.
- */
 type FrecuenciaIngreso = Extract<
   PasoOnboardingData,
   { paso: "frecuencia" }
@@ -29,6 +27,7 @@ type TipoCuentaOnboarding = Extract<PasoOnboardingData, { paso: "cuenta" }>["acc
 
 interface OnboardingState {
   currentScreen: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  direction: 1 | -1;
   espacioId: string | null;
   nombre: string;
   countryCode: string;
@@ -54,7 +53,6 @@ type OnboardingAction =
   | {
       type: "SET_FIELD";
       field: keyof OnboardingState;
-      // El valor solo puede ser el de alguno de los campos del estado.
       value: OnboardingState[keyof OnboardingState];
     }
   | { type: "SET_SAVING"; value: boolean }
@@ -72,6 +70,7 @@ const DEFAULT_BANCOS_DO = [
 
 const BASE_INITIAL_STATE: OnboardingState = {
   currentScreen: 1,
+  direction: 1,
   espacioId: null,
   nombre: "Mis finanzas personales",
   countryCode: "DO",
@@ -91,10 +90,6 @@ const BASE_INITIAL_STATE: OnboardingState = {
   error: null,
 };
 
-/**
- * Datos que el Server Component puede pasar para reanudar el wizard
- * desde la pantalla correcta tras cierre del navegador (§16 criterio 5)
- */
 export interface OnboardingInitialData {
   currentScreen: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   espacioId: string;
@@ -111,9 +106,17 @@ export interface OnboardingInitialData {
 function onboardingReducer(state: OnboardingState, action: OnboardingAction): OnboardingState {
   switch (action.type) {
     case "NEXT_SCREEN":
-      return { ...state, currentScreen: Math.min(7, state.currentScreen + 1) as OnboardingState["currentScreen"] };
+      return {
+        ...state,
+        direction: 1,
+        currentScreen: Math.min(7, state.currentScreen + 1) as OnboardingState["currentScreen"],
+      };
     case "PREV_SCREEN":
-      return { ...state, currentScreen: Math.max(1, state.currentScreen - 1) as OnboardingState["currentScreen"] };
+      return {
+        ...state,
+        direction: -1,
+        currentScreen: Math.max(1, state.currentScreen - 1) as OnboardingState["currentScreen"],
+      };
     case "SET_FIELD":
       return { ...state, [action.field]: action.value };
     case "SET_SAVING":
@@ -137,16 +140,44 @@ function onboardingReducer(state: OnboardingState, action: OnboardingAction): On
   }
 }
 
-/**
- * Componente principal OnboardingWizard v2.0
- * Ref: implementation_plan_onboarding_v2.md (Sección 9)
- */
 interface OnboardingWizardProps {
   initialData?: OnboardingInitialData;
 }
 
+// Variantes cinemáticas direccionales
+const slideVariants = {
+  enter: (direction: number) => ({
+    x: direction > 0 ? 30 : -30,
+    opacity: 0,
+    scale: 0.98,
+    filter: "blur(4px)",
+  }),
+  center: {
+    x: 0,
+    opacity: 1,
+    scale: 1,
+    filter: "blur(0px)",
+    transition: {
+      x: { type: "spring" as const, stiffness: 380, damping: 32 },
+      opacity: { duration: 0.22 },
+      scale: { type: "spring" as const, stiffness: 350, damping: 28 },
+      filter: { duration: 0.18 },
+    },
+  },
+  exit: (direction: number) => ({
+    x: direction > 0 ? -30 : 30,
+    opacity: 0,
+    scale: 0.98,
+    filter: "blur(4px)",
+    transition: {
+      x: { type: "spring" as const, stiffness: 380, damping: 32 },
+      opacity: { duration: 0.16 },
+      filter: { duration: 0.14 },
+    },
+  }),
+};
+
 export function OnboardingWizard({ initialData }: OnboardingWizardProps = {}) {
-  // Si viene initialData del SSR, mezcla con BASE_INITIAL_STATE para reanudar
   const hydratedState: OnboardingState = initialData
     ? { ...BASE_INITIAL_STATE, ...initialData }
     : BASE_INITIAL_STATE;
@@ -196,8 +227,6 @@ export function OnboardingWizard({ initialData }: OnboardingWizardProps = {}) {
     });
 
     if (res.ok) {
-      // Cargar el catálogo de bancos real del país elegido -- antes se
-      // quedaba siempre con DEFAULT_BANCOS_DO sin importar el país.
       const bancos = await getBancosPorPais(pais.code);
       if (bancos.length > 0) {
         dispatch({
@@ -276,7 +305,6 @@ export function OnboardingWizard({ initialData }: OnboardingWizardProps = {}) {
       return;
     }
 
-    // Finalizar onboarding mediante RPC atómica
     const resFinal = await finalizarOnboardingAction({
       countryCode: state.countryCode,
       countryName: state.countryName,
@@ -304,71 +332,150 @@ export function OnboardingWizard({ initialData }: OnboardingWizardProps = {}) {
     router.push("/dashboard");
   };
 
+  // Atajos de teclado en escritorio (Escape para volver)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && state.currentScreen > 1 && state.currentScreen < 7) {
+        dispatch({ type: "PREV_SCREEN" });
+        Haptics.selection();
+        SoundEngine.playClick();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [state.currentScreen]);
+
+  // Obtener bandera y nombre de banco seleccionado para la tarjeta 3D
+  const paisFlag = PAISES_CATALOGO.find((p) => p.code === state.countryCode)?.flag || "🇩🇴";
+  const bancoNombre =
+    state.bancosCatalog.find((b) => b.id === state.bankId)?.nombreCorto ||
+    state.bancosCatalog.find((b) => b.id === state.bankId)?.nombre ||
+    undefined;
+
+  // Determinar si mostramos la tarjeta 3D (en pantallas 2 a 6)
+  const showVaultCard = state.currentScreen >= 2 && state.currentScreen <= 6;
+
   return (
-    <div className="w-full px-6">
+    <div className="w-full max-w-5xl mx-auto px-4 sm:px-6">
       {state.error && (
-        <div className="mb-4 rounded-lg border border-negative/30 bg-negative-subtle px-4 py-3 text-sm text-negative">
+        <div className="mb-4 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive font-semibold shadow-sm">
           {state.error}
         </div>
       )}
 
+      {/* Pantalla 1: Bienvenida (Full Hero centrado) */}
       {state.currentScreen === 1 && (
-        <PantallaBienvenida onSiguiente={handlePaso1Siguiente} />
+        <div className="w-full max-w-xl mx-auto">
+          <div className="rounded-3xl border border-white/10 bg-card/60 backdrop-blur-2xl p-6 sm:p-10 shadow-2xl">
+            <PantallaBienvenida onSiguiente={handlePaso1Siguiente} />
+          </div>
+        </div>
       )}
 
-      {state.currentScreen === 2 && (
-        <PantallaNombre
-          initialValue={state.nombre}
-          onSiguiente={handlePaso2Siguiente}
-          onAtras={() => dispatch({ type: "PREV_SCREEN" })}
-          isSaving={state.isSaving}
-        />
-      )}
-
-      {state.currentScreen === 3 && (
-        <PantallaPais
-          initialCode={state.countryCode}
-          onSiguiente={handlePaso3Siguiente}
-          onAtras={() => dispatch({ type: "PREV_SCREEN" })}
-          isSaving={state.isSaving}
-        />
-      )}
-
-      {state.currentScreen === 4 && (
-        <PantallaFrecuencia
-          initialValue={state.incomeFrequency}
-          onSiguiente={handlePaso4Siguiente}
-          onAtras={() => dispatch({ type: "PREV_SCREEN" })}
-          isSaving={state.isSaving}
-        />
-      )}
-
-      {state.currentScreen === 5 && (
-        <PantallaCuenta
-          countryCode={state.countryCode}
-          bancos={state.bancosCatalog}
-          initialType={state.accountType}
-          initialName={state.accountName}
-          initialBankId={state.bankId}
-          onSiguiente={handlePaso5Siguiente}
-          onAtras={() => dispatch({ type: "PREV_SCREEN" })}
-          isSaving={state.isSaving}
-        />
-      )}
-
-      {state.currentScreen === 6 && (
-        <PantallaSaldo
-          accountName={state.accountName}
-          currencySymbol={state.currencySymbol}
-          initialBalance={state.balanceInitial}
-          onSiguiente={handlePaso6Siguiente}
-          onAtras={() => dispatch({ type: "PREV_SCREEN" })}
-          isSaving={state.isSaving}
-        />
-      )}
-
+      {/* Pantalla 7: Activación de Bóveda (Celebración centrada) */}
       {state.currentScreen === 7 && (
-        <PantallaTransicion onFinalizar={handleFinalizarTransicion} />
+        <div className="w-full max-w-xl mx-auto">
+          <div className="rounded-3xl border border-white/10 bg-card/60 backdrop-blur-2xl p-6 sm:p-10 shadow-2xl">
+            <PantallaTransicion onFinalizar={handleFinalizarTransicion} />
+          </div>
+        </div>
+      )}
+
+      {/* Pantallas 2 a 6: Layout interactivo con Split-Screen en Desktop y Hero Card en Mobile */}
+      {showVaultCard && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
+          {/* Columna Izquierda: Formulario dentro de Glassmorphism Card */}
+          <div className="lg:col-span-7 order-2 lg:order-1">
+            <div className="rounded-3xl border border-white/10 bg-card/60 backdrop-blur-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+              <AnimatePresence mode="wait" custom={state.direction}>
+                <motion.div
+                  key={state.currentScreen}
+                  custom={state.direction}
+                  variants={slideVariants}
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  className="w-full"
+                >
+                  {state.currentScreen === 2 && (
+                    <PantallaNombre
+                      initialValue={state.nombre}
+                      onSiguiente={handlePaso2Siguiente}
+                      onAtras={() => dispatch({ type: "PREV_SCREEN" })}
+                      isSaving={state.isSaving}
+                    />
+                  )}
+
+                  {state.currentScreen === 3 && (
+                    <PantallaPais
+                      initialCode={state.countryCode}
+                      onSiguiente={handlePaso3Siguiente}
+                      onAtras={() => dispatch({ type: "PREV_SCREEN" })}
+                      isSaving={state.isSaving}
+                    />
+                  )}
+
+                  {state.currentScreen === 4 && (
+                    <PantallaFrecuencia
+                      initialValue={state.incomeFrequency}
+                      onSiguiente={handlePaso4Siguiente}
+                      onAtras={() => dispatch({ type: "PREV_SCREEN" })}
+                      isSaving={state.isSaving}
+                    />
+                  )}
+
+                  {state.currentScreen === 5 && (
+                    <PantallaCuenta
+                      countryCode={state.countryCode}
+                      bancos={state.bancosCatalog}
+                      initialType={state.accountType}
+                      initialName={state.accountName}
+                      initialBankId={state.bankId}
+                      onSiguiente={handlePaso5Siguiente}
+                      onAtras={() => dispatch({ type: "PREV_SCREEN" })}
+                      isSaving={state.isSaving}
+                    />
+                  )}
+
+                  {state.currentScreen === 6 && (
+                    <PantallaSaldo
+                      accountName={state.accountName}
+                      currencySymbol={state.currencySymbol}
+                      initialBalance={state.balanceInitial}
+                      onSiguiente={handlePaso6Siguiente}
+                      onAtras={() => dispatch({ type: "PREV_SCREEN" })}
+                      isSaving={state.isSaving}
+                    />
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </div>
+
+          {/* Columna Derecha: Tarjeta 3D Viva (Vault Pass) */}
+          <div className="lg:col-span-5 order-1 lg:order-2 flex flex-col items-center justify-center">
+            <div className="w-full max-w-sm space-y-2">
+              <div className="text-center lg:text-left text-[11px] font-bold text-[#2EC486] tracking-wider uppercase flex items-center justify-center lg:justify-start gap-1 px-1">
+                <span>Tu Bóveda Personal en Vivo</span>
+              </div>
+              <VaultPassCard3D
+                nombreEspacio={state.nombre}
+                paisNombre={state.countryName}
+                paisFlag={paisFlag}
+                monedaSimbolo={state.currencySymbol}
+                monedaCodigo={state.currencyCode}
+                nombreCuenta={state.accountName}
+                tipoCuenta={state.accountType}
+                saldo={state.balanceInitial}
+                saldoOmitido={state.balanceOmitted}
+                bancoNombre={bancoNombre}
+              />
+              <div className="text-center text-[10px] text-muted-foreground/60 hidden lg:block">
+                <span>✦ Mueve el cursor sobre la tarjeta para interactuar con la perspectiva 3D</span>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -50,7 +50,7 @@ export default async function OnboardingPage() {
       .eq("espacio_id", espacioId)
       .maybeSingle();
 
-    const currentScreen = SCREEN_INDEX[progress?.current_screen ?? "nombre"] ?? 2;
+    const currentScreen = SCREEN_INDEX[progress?.current_screen ?? "welcome"] ?? 1;
 
     // Pasar estado persistido al wizard para reanudar (Criterio 5 §16)
     const initialData = {

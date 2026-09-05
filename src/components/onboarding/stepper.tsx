@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { Check } from "lucide-react";
 
 interface StepperProps {
@@ -7,8 +8,8 @@ interface StepperProps {
 }
 
 /**
- * Indicador de progreso por hitos (milestones), no numérico.
- * Ref: implementation_plan_onboarding_v2.md (Sección 10)
+ * Liquid Stepper v2.0
+ * Indicador de progreso por hitos con física de resortes y cápsula fluida.
  */
 export function Stepper({ currentMilestone }: StepperProps) {
   const milestones = [
@@ -29,35 +30,55 @@ export function Stepper({ currentMilestone }: StepperProps) {
   };
 
   return (
-    <div className="w-full max-w-sm mx-auto px-4 py-3">
+    <div className="w-full max-w-sm mx-auto px-4 py-2 select-none">
       <div className="flex items-center justify-between relative">
-        {/* Línea conectora */}
-        <div className="absolute top-1/2 left-0 right-0 h-0.5 -translate-y-1/2 bg-muted/30 -z-0" />
+        {/* Barra de progreso de fondo */}
+        <div className="absolute top-1/2 left-4 right-4 h-0.5 -translate-y-1/2 bg-white/10 -z-0" />
 
         {milestones.map((m) => {
           const status = getStatus(m.key);
           return (
-            <div key={m.key} className="relative z-10 flex flex-col items-center gap-1 bg-[#0D1B2A] px-2">
-              <div
-                className={`flex size-6 items-center justify-center rounded-full text-[10px] font-bold transition-all duration-300 ${
-                  status === "active"
-                    ? "bg-[#2EC486] text-[#0D1B2A] ring-4 ring-[#2EC486]/20 scale-110"
-                    : status === "completed"
-                    ? "bg-[#1B7E85] text-white"
-                    : "bg-muted/40 text-muted-foreground border border-muted/50"
-                }`}
-              >
-                {status === "completed" ? <Check className="size-3.5 stroke-[3]" /> : null}
-                {status === "active" ? <span className="size-2 rounded-full bg-[#0D1B2A]" /> : null}
-                {status === "pending" ? <span className="size-1.5 rounded-full bg-muted-foreground/40" /> : null}
+            <div key={m.key} className="relative z-10 flex flex-col items-center gap-1.5 px-1">
+              <div className="relative flex items-center justify-center">
+                {/* Anillo de resplandor activo */}
+                {status === "active" && (
+                  <motion.div
+                    layoutId="stepper-glow"
+                    transition={{ type: "spring", stiffness: 350, damping: 28 }}
+                    className="absolute -inset-1 rounded-full bg-[#2EC486]/30 blur-sm"
+                  />
+                )}
+
+                <motion.div
+                  animate={{
+                    scale: status === "active" ? 1.15 : 1,
+                  }}
+                  transition={{ type: "spring", stiffness: 400, damping: 25 }}
+                  className={`flex size-6 items-center justify-center rounded-full text-[10px] font-bold transition-colors ${
+                    status === "active"
+                      ? "bg-[#2EC486] text-[#0D1B2A] ring-2 ring-[#2EC486]/40 shadow-md shadow-[#2EC486]/30"
+                      : status === "completed"
+                      ? "bg-[#1B7E85] text-white"
+                      : "bg-[#0D1B2A] text-white/40 border border-white/20"
+                  }`}
+                >
+                  {status === "completed" ? (
+                    <Check className="size-3.5 stroke-[3]" />
+                  ) : status === "active" ? (
+                    <span className="size-2 rounded-full bg-[#0D1B2A]" />
+                  ) : (
+                    <span className="size-1.5 rounded-full bg-white/30" />
+                  )}
+                </motion.div>
               </div>
+
               <span
-                className={`text-[11px] font-medium transition-colors ${
+                className={`text-[11px] tracking-tight transition-colors ${
                   status === "active"
-                    ? "text-[#2EC486] font-bold"
+                    ? "text-[#2EC486] font-extrabold"
                     : status === "completed"
-                    ? "text-[#1B7E85]"
-                    : "text-muted-foreground/60"
+                    ? "text-[#1B7E85] font-semibold"
+                    : "text-white/40 font-medium"
                 }`}
               >
                 {m.label}
