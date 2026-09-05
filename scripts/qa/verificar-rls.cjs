@@ -131,6 +131,26 @@ const DEUDA_CONOCIDA = {};
       subcatsAjeno.error?.message?.slice(0, 50) ?? `devolvio ${subcatsAjeno.data}`,
     );
 
+    // La contraprueba, y no es de adorno.
+    //
+    // Las dos aserciones de arriba también pasarían si alguien REVOCARA estas
+    // funciones en vez de ponerles una guarda de membresía — y eso rompería el
+    // registro de todos los usuarios nuevos, porque el wizard las llama con la
+    // sesión del propio usuario. Una prueba de seguridad que solo comprueba
+    // que algo está prohibido no distingue "bien cerrado" de "cerrado a todos".
+    //
+    // El camino legítimo se ejercita además en cada script del arnés (que llama
+    // a `completar_onboarding_inicial` para su propio espacio), pero conviene
+    // que esté aquí, al lado de la aserción que podría enmascararlo.
+    const subcatsPropias = await a.cliente.rpc("sembrar_subcategorias_espacio", {
+      p_espacio_id: a.espacioId,
+    });
+    comprobar(
+      !subcatsPropias.error,
+      "pero SI en el suyo (el onboarding de un usuario nuevo sigue funcionando)",
+      subcatsPropias.error?.message?.slice(0, 60) ?? `devolvio ${subcatsPropias.data}`,
+    );
+
     // ── Los tres casos que la revision encontro ──
     const sembrarAjeno = await a.cliente.rpc("fn_sembrar_reglas_alerta", {
       p_espacio_id: b.espacioId,
