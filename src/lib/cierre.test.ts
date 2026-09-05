@@ -86,18 +86,18 @@ describe("Lógica de Cierre Mensual (§5.19)", () => {
       const kpis = calcularKpisCierre({
         flujoNetoMes: numericStringToDinero("22700.00", "DOP"),
         patrimonioNeto: numericStringToDinero("412500.00", "DOP"),
-        ingresosMes: 85000,
-        gastosMes: 62300,
-        cuotasMensuales: 17000, // 20% de 85000 → DTI verde
-        fondoEmergenciaDisponible: 373800, // 6 meses de 62300 → verde
-        gastoMensualBase: 62300,
+        ingresosMes: "85000.00",
+        gastosMes: "62300.00",
+        cuotasMensuales: "17000.00", // 20% de 85000 → DTI verde
+        fondoEmergenciaDisponible: "373800.00", // 6 meses de 62300 → verde
+        gastoMensualBase: "62300.00",
         scoreInputs: {
-          ingresosMes: 85000,
-          gastosMes: 62300,
-          flujoMes: 22700,
-          hormigaMes: 1000,
-          totalDeuda: 17000,
-          saldoTotalCuentas: 373800,
+          ingresosMes: "85000.00",
+          gastosMes: "62300.00",
+          flujoMes: "22700.00",
+          hormigaMes: "1000.00",
+          totalDeuda: "17000.00",
+          saldoTotalCuentas: "373800.00",
         },
       });
 
@@ -126,18 +126,18 @@ describe("Lógica de Cierre Mensual (§5.19)", () => {
       const kpis = calcularKpisCierre({
         flujoNetoMes: numericStringToDinero("-5000.00", "DOP"),
         patrimonioNeto: numericStringToDinero("100000.00", "DOP"),
-        ingresosMes: 30000,
-        gastosMes: 35000,
-        cuotasMensuales: 0,
-        fondoEmergenciaDisponible: 0,
-        gastoMensualBase: 35000,
+        ingresosMes: "30000.00",
+        gastosMes: "35000.00",
+        cuotasMensuales: "0.00",
+        fondoEmergenciaDisponible: "0.00",
+        gastoMensualBase: "35000.00",
         scoreInputs: {
-          ingresosMes: 30000,
-          gastosMes: 35000,
-          flujoMes: -5000,
-          hormigaMes: 0,
-          totalDeuda: 0,
-          saldoTotalCuentas: 5000,
+          ingresosMes: "30000.00",
+          gastosMes: "35000.00",
+          flujoMes: "-5000.00",
+          hormigaMes: "0.00",
+          totalDeuda: "0.00",
+          saldoTotalCuentas: "5000.00",
         },
       });
 

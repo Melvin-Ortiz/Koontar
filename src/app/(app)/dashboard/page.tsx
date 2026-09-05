@@ -103,16 +103,20 @@ export default async function DashboardPage() {
 
   const saludCalculada = calcularScoreSalud(
     {
-      ingresosMes: Number(resumen?.ingresos ?? "0"),
-      gastosMes: Number(resumen?.gastos ?? "0"),
-      flujoMes: Number(resumen?.flujo ?? "0"),
-      hormigaMes: Number(resumen?.hormiga ?? "0"),
-      totalDeuda: Number(totalDeudaStr),
-      saldoTotalCuentas: Number(disponibleTotalStr),
-      presupuestadoMes: presupuestadoTotalD ? Number(dineroToNumericString(presupuestadoTotalD)) : undefined,
-      gastadoPresupuestoMes: gastadoPresupuestoD ? Number(dineroToNumericString(gastadoPresupuestoD)) : undefined,
-      promedioIngresosMensual: Number(promediosDB.promedioIngresosMensual),
-      promedioGastosMensual: Number(promediosDB.promedioGastosMensual),
+      // Los montos van EXACTOS, tal y como salen de `NUMERIC`. Aquí había once
+      // `Number(...)` seguidos: el borde de dinero del proyecto se cruzaba en
+      // esta llamada, fuera de `money.ts` y fuera de `kpi.ts`, donde nadie lo
+      // veía. Ahora `kpi.ts` recibe strings y convierte una sola vez por dentro.
+      ingresosMes: resumen?.ingresos ?? "0",
+      gastosMes: resumen?.gastos ?? "0",
+      flujoMes: resumen?.flujo ?? "0",
+      hormigaMes: resumen?.hormiga ?? "0",
+      totalDeuda: totalDeudaStr,
+      saldoTotalCuentas: disponibleTotalStr,
+      presupuestadoMes: presupuestadoTotalD ? dineroToNumericString(presupuestadoTotalD) : undefined,
+      gastadoPresupuestoMes: gastadoPresupuestoD ? dineroToNumericString(gastadoPresupuestoD) : undefined,
+      promedioIngresosMensual: promediosDB.promedioIngresosMensual,
+      promedioGastosMensual: promediosDB.promedioGastosMensual,
       mesesConDatos: promediosDB.mesesConDatos,
     },
     scoreAnterior ?? undefined,

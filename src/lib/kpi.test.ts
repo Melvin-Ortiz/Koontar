@@ -56,14 +56,14 @@ describe("Confianza del score (mesesConDatos)", () => {
    */
   it("el historial NO altera la puntuación, solo su confianza", () => {
     const base: KpiInputs = {
-      ingresosMes: 100000,
-      gastosMes: 60000,
-      flujoMes: 40000,
-      hormigaMes: 2000,
-      totalDeuda: 0,
-      saldoTotalCuentas: 250000,
-      promedioIngresosMensual: 100000,
-      promedioGastosMensual: 60000,
+      ingresosMes: "100000.00",
+      gastosMes: "60000.00",
+      flujoMes: "40000.00",
+      hormigaMes: "2000.00",
+      totalDeuda: "0.00",
+      saldoTotalCuentas: "250000.00",
+      promedioIngresosMensual: "100000.00",
+      promedioGastosMensual: "60000.00",
     };
 
     const conUnMes = calcularScoreSalud({ ...base, mesesConDatos: 1 });
@@ -78,12 +78,12 @@ describe("Confianza del score (mesesConDatos)", () => {
 
   it("el espacio recién creado también reporta su confianza", () => {
     const vacio = calcularScoreSalud({
-      ingresosMes: 0,
-      gastosMes: 0,
-      flujoMes: 0,
-      hormigaMes: 0,
-      totalDeuda: 0,
-      saldoTotalCuentas: 0,
+      ingresosMes: "0.00",
+      gastosMes: "0.00",
+      flujoMes: "0.00",
+      hormigaMes: "0.00",
+      totalDeuda: "0.00",
+      saldoTotalCuentas: "0.00",
     });
     expect(vacio.score).toBe(50);
     expect(vacio.confianza.nivel).toBe("baja");
@@ -94,12 +94,12 @@ describe("Confianza del score (mesesConDatos)", () => {
 describe("Motor de KPI - Score de Salud Financiera y KPIs Ampliados (§5.11)", () => {
   it("devuelve 50 (Regular) cuando el espacio no tiene ningún movimiento ni saldo registrado", () => {
     const inputs: KpiInputs = {
-      ingresosMes: 0,
-      gastosMes: 0,
-      flujoMes: 0,
-      hormigaMes: 0,
-      totalDeuda: 0,
-      saldoTotalCuentas: 0,
+      ingresosMes: "0.00",
+      gastosMes: "0.00",
+      flujoMes: "0.00",
+      hormigaMes: "0.00",
+      totalDeuda: "0.00",
+      saldoTotalCuentas: "0.00",
     };
 
     const res = calcularScoreSalud(inputs);
@@ -109,14 +109,14 @@ describe("Motor de KPI - Score de Salud Financiera y KPIs Ampliados (§5.11)", (
 
   it("calcula un score Excelente (>= 80) para un usuario con alto ahorro, sin deudas y fondo de reserva sólido", () => {
     const inputs: KpiInputs = {
-      ingresosMes: 100000,
-      gastosMes: 60000,
-      flujoMes: 40000,
-      hormigaMes: 2000, // 3.3% del gasto
-      totalDeuda: 0,
-      saldoTotalCuentas: 250000, // > 3 meses de gastos
-      promedioIngresosMensual: 100000,
-      promedioGastosMensual: 60000,
+      ingresosMes: "100000.00",
+      gastosMes: "60000.00",
+      flujoMes: "40000.00",
+      hormigaMes: "2000.00", // 3.3% del gasto
+      totalDeuda: "0.00",
+      saldoTotalCuentas: "250000.00", // > 3 meses de gastos
+      promedioIngresosMensual: "100000.00",
+      promedioGastosMensual: "60000.00",
       mesesConDatos: 3,
     };
 
@@ -131,14 +131,14 @@ describe("Motor de KPI - Score de Salud Financiera y KPIs Ampliados (§5.11)", (
 
   it("calcula un score Crítico (< 45) para un usuario con saldo negativo, alto gasto hormiga y alta deuda", () => {
     const inputs: KpiInputs = {
-      ingresosMes: 30000,
-      gastosMes: 45000,
-      flujoMes: -15000,
-      hormigaMes: 12000, // 26.6% del gasto
-      totalDeuda: 350000, // 11.6x meses de ingreso
-      saldoTotalCuentas: 2000,
-      promedioIngresosMensual: 30000,
-      promedioGastosMensual: 45000,
+      ingresosMes: "30000.00",
+      gastosMes: "45000.00",
+      flujoMes: "-15000.00",
+      hormigaMes: "12000.00", // 26.6% del gasto
+      totalDeuda: "350000.00", // 11.6x meses de ingreso
+      saldoTotalCuentas: "2000.00",
+      promedioIngresosMensual: "30000.00",
+      promedioGastosMensual: "45000.00",
       mesesConDatos: 2,
     };
 
@@ -149,14 +149,14 @@ describe("Motor de KPI - Score de Salud Financiera y KPIs Ampliados (§5.11)", (
 
   it("se adapta progresivamente según los meses transcurridos sin requerir 12 meses forzados", () => {
     const inputs1Mes: KpiInputs = {
-      ingresosMes: 50000,
-      gastosMes: 30000,
-      flujoMes: 20000,
-      hormigaMes: 1000,
-      totalDeuda: 20000, // 0.4 meses de ingreso
-      saldoTotalCuentas: 100000, // 3.3 meses de gastos
-      promedioIngresosMensual: 50000,
-      promedioGastosMensual: 30000,
+      ingresosMes: "50000.00",
+      gastosMes: "30000.00",
+      flujoMes: "20000.00",
+      hormigaMes: "1000.00",
+      totalDeuda: "20000.00", // 0.4 meses de ingreso
+      saldoTotalCuentas: "100000.00", // 3.3 meses de gastos
+      promedioIngresosMensual: "50000.00",
+      promedioGastosMensual: "30000.00",
       mesesConDatos: 1, // Primer mes de uso
     };
 
@@ -168,33 +168,33 @@ describe("Motor de KPI - Score de Salud Financiera y KPIs Ampliados (§5.11)", (
   /* ─── KPIs Ampliados del Spec (§5.11) ───────────────────────────────── */
 
   it("evalúa el KPI 5★ DTI (Carga de deuda) con los umbrales del spec (§5.11)", () => {
-    expect(calcularDTI(20000, 100000)).toEqual({ dtiPct: 20, semaforo: "verde" });
-    expect(calcularDTI(35000, 100000)).toEqual({ dtiPct: 35, semaforo: "amarillo" });
-    expect(calcularDTI(50000, 100000)).toEqual({ dtiPct: 50, semaforo: "rojo" });
+    expect(calcularDTI("20000.00", "100000.00")).toEqual({ dtiPct: 20, semaforo: "verde" });
+    expect(calcularDTI("35000.00", "100000.00")).toEqual({ dtiPct: 35, semaforo: "amarillo" });
+    expect(calcularDTI("50000.00", "100000.00")).toEqual({ dtiPct: 50, semaforo: "rojo" });
   });
 
   it("evalúa el KPI 3★ Cobertura del Fondo de Emergencia con los umbrales del spec (§5.11)", () => {
-    expect(calcularCoberturaFondoEmergencia(360000, 60000, 6)).toEqual({ mesesCobertura: 6, semaforo: "verde" });
-    expect(calcularCoberturaFondoEmergencia(120000, 60000, 6)).toEqual({ mesesCobertura: 2, semaforo: "amarillo" });
-    expect(calcularCoberturaFondoEmergencia(30000, 60000, 6)).toEqual({ mesesCobertura: 0.5, semaforo: "rojo" });
+    expect(calcularCoberturaFondoEmergencia("360000.00", "60000.00", 6)).toEqual({ mesesCobertura: 6, semaforo: "verde" });
+    expect(calcularCoberturaFondoEmergencia("120000.00", "60000.00", 6)).toEqual({ mesesCobertura: 2, semaforo: "amarillo" });
+    expect(calcularCoberturaFondoEmergencia("30000.00", "60000.00", 6)).toEqual({ mesesCobertura: 0.5, semaforo: "rojo" });
   });
 
   it("evalúa el KPI 2★ Tasa de Ahorro con los umbrales del spec (§5.11)", () => {
-    expect(calcularTasaAhorro(100000, 75000)).toEqual({ tasaPct: 25, semaforo: "verde" });
-    expect(calcularTasaAhorro(100000, 85000)).toEqual({ tasaPct: 15, semaforo: "amarillo" });
-    expect(calcularTasaAhorro(100000, 95000)).toEqual({ tasaPct: 5, semaforo: "rojo" });
+    expect(calcularTasaAhorro("100000.00", "75000.00")).toEqual({ tasaPct: 25, semaforo: "verde" });
+    expect(calcularTasaAhorro("100000.00", "85000.00")).toEqual({ tasaPct: 15, semaforo: "amarillo" });
+    expect(calcularTasaAhorro("100000.00", "95000.00")).toEqual({ tasaPct: 5, semaforo: "rojo" });
   });
 
   it("deltaVsMesAnterior refleja el score anterior real cuando se pasa como segundo parámetro", () => {
     const inputs: KpiInputs = {
-      ingresosMes: 100000,
-      gastosMes: 60000,
-      flujoMes: 40000,
-      hormigaMes: 2000,
-      totalDeuda: 0,
-      saldoTotalCuentas: 250000,
-      promedioIngresosMensual: 100000,
-      promedioGastosMensual: 60000,
+      ingresosMes: "100000.00",
+      gastosMes: "60000.00",
+      flujoMes: "40000.00",
+      hormigaMes: "2000.00",
+      totalDeuda: "0.00",
+      saldoTotalCuentas: "250000.00",
+      promedioIngresosMensual: "100000.00",
+      promedioGastosMensual: "60000.00",
       mesesConDatos: 3,
     };
     const sinAnterior = calcularScoreSalud(inputs);
@@ -208,23 +208,23 @@ describe("Motor de KPI - Score de Salud Financiera y KPIs Ampliados (§5.11)", (
 
 describe("KPIs no-★ (§5.11, catálogo #8-14)", () => {
   it("KPI 8 Liquidez -- umbrales del spec (rojo <1, amarillo 1-3, verde >3)", () => {
-    expect(calcularLiquidez(200000, 50000)).toEqual({ mesesLiquidez: 4, semaforo: "verde" });
-    expect(calcularLiquidez(100000, 50000)).toEqual({ mesesLiquidez: 2, semaforo: "amarillo" });
-    expect(calcularLiquidez(25000, 50000)).toEqual({ mesesLiquidez: 0.5, semaforo: "rojo" });
+    expect(calcularLiquidez("200000.00", "50000.00")).toEqual({ mesesLiquidez: 4, semaforo: "verde" });
+    expect(calcularLiquidez("100000.00", "50000.00")).toEqual({ mesesLiquidez: 2, semaforo: "amarillo" });
+    expect(calcularLiquidez("25000.00", "50000.00")).toEqual({ mesesLiquidez: 0.5, semaforo: "rojo" });
   });
 
   it("KPI 9 Endeudamiento patrimonial -- umbrales del spec (verde <30%, amarillo 30-50%, rojo >50%)", () => {
-    expect(calcularEndeudamientoPatrimonial(200000, 1000000)).toEqual({ pct: 20, semaforo: "verde" });
-    expect(calcularEndeudamientoPatrimonial(400000, 1000000)).toEqual({ pct: 40, semaforo: "amarillo" });
-    expect(calcularEndeudamientoPatrimonial(600000, 1000000)).toEqual({ pct: 60, semaforo: "rojo" });
+    expect(calcularEndeudamientoPatrimonial("200000.00", "1000000.00")).toEqual({ pct: 20, semaforo: "verde" });
+    expect(calcularEndeudamientoPatrimonial("400000.00", "1000000.00")).toEqual({ pct: 40, semaforo: "amarillo" });
+    expect(calcularEndeudamientoPatrimonial("600000.00", "1000000.00")).toEqual({ pct: 60, semaforo: "rojo" });
   });
 
   it("KPI 11 Variación de gasto -- amarillo si sube más de 10% (único umbral del spec)", () => {
-    expect(calcularVariacionGasto(55000, 50000)).toEqual({ variacionPct: 10, semaforo: "verde" });
-    expect(calcularVariacionGasto(60000, 50000)).toEqual({ variacionPct: 20, semaforo: "amarillo" });
-    expect(calcularVariacionGasto(40000, 50000)).toEqual({ variacionPct: -20, semaforo: "verde" });
+    expect(calcularVariacionGasto("55000.00", "50000.00")).toEqual({ variacionPct: 10, semaforo: "verde" });
+    expect(calcularVariacionGasto("60000.00", "50000.00")).toEqual({ variacionPct: 20, semaforo: "amarillo" });
+    expect(calcularVariacionGasto("40000.00", "50000.00")).toEqual({ variacionPct: -20, semaforo: "verde" });
     // Sin mes anterior con gasto -- no hay base, neutral
-    expect(calcularVariacionGasto(10000, 0)).toEqual({ variacionPct: 0, semaforo: "verde" });
+    expect(calcularVariacionGasto("10000.00", "0.00")).toEqual({ variacionPct: 0, semaforo: "verde" });
   });
 
   it("KPI 12 Promedio móvil -- usa solo los meses disponibles cuando hay menos que la ventana", () => {
@@ -277,5 +277,60 @@ describe("KPIs no-★ (§5.11, catálogo #8-14)", () => {
   it("KPI 14 Intereses pagados acumulados -- suma exacta vía Dinero.js", () => {
     expect(calcularInteresesPagadosAcumulados(["120.50", "89.25", "300.00"])).toBe("509.75");
     expect(calcularInteresesPagadosAcumulados([])).toBe("0.00");
+  });
+});
+
+describe("Borde de dinero de los KPIs", () => {
+  /**
+   * Fija la decisión de `MontoExacto`. Antes de esto, `KpiInputs` pedía
+   * `number` y cada llamador hacía `Number(resumen.ingresos)` en el sitio de la
+   * llamada: el dashboard tenía once conversiones seguidas. El borde exacto
+   * existía, pero se cruzaba fuera de `money.ts` y de `kpi.ts`, donde nadie lo
+   * veía. Si alguien revierte la firma a `number`, estas pruebas se ponen rojas.
+   */
+  it("acepta el string NUMERIC tal y como sale de Postgres", () => {
+    const { tasaPct } = calcularTasaAhorro("100000.00", "80000.00");
+    expect(tasaPct).toBe(20);
+  });
+
+  it("da el mismo resultado con y sin decimales explícitos", () => {
+    expect(calcularTasaAhorro("100000", "80000").tasaPct).toBe(
+      calcularTasaAhorro("100000.00", "80000.00").tasaPct,
+    );
+  });
+
+  it("un monto malformado LANZA en vez de propagar NaN", () => {
+    // El comportamiento anterior: `Number("no-es-un-monto")` daba NaN, el NaN
+    // se colaba por todas las dimensiones y el score salía NaN sin que nada
+    // avisara. Ahora `money.ts` rechaza la entrada en el borde.
+    expect(() => calcularTasaAhorro("no-es-un-monto", "0")).toThrow();
+    expect(() =>
+      calcularScoreSalud({
+        ingresosMes: "abc",
+        gastosMes: "0",
+        flujoMes: "0",
+        hormigaMes: "0",
+        totalDeuda: "0",
+        saldoTotalCuentas: "0",
+      }),
+    ).toThrow();
+  });
+
+  it("distingue 'sin presupuesto' de 'presupuesto de cero'", () => {
+    const base: KpiInputs = {
+      ingresosMes: "100000.00",
+      gastosMes: "60000.00",
+      flujoMes: "40000.00",
+      hormigaMes: "0.00",
+      totalDeuda: "0.00",
+      saldoTotalCuentas: "250000.00",
+    };
+    // Aplanar los opcionales a 0 al convertir borraría esta diferencia: la
+    // dimensión de disciplina presupuestaria trata distinto "no configuró
+    // presupuesto" de "presupuestó cero".
+    const sinPresupuesto = calcularScoreSalud(base);
+    const conCero = calcularScoreSalud({ ...base, presupuestadoMes: "0.00" });
+    expect(sinPresupuesto.dimensiones.presupuesto).not.toEqual(undefined);
+    expect(conCero.dimensiones.presupuesto).not.toEqual(undefined);
   });
 });

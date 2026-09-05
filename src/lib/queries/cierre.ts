@@ -230,25 +230,34 @@ async function construirDatosCierre(anio: number, mes: number): Promise<DatosCie
     gastosMes: gastosD,
   });
 
-  const gastoMensualBase = Number(promedios.promedioGastosMensual) || Number(resumen.gastos) || 0;
+  // La base del gasto mensual: el promedio histórico si existe, si no el gasto
+  // del propio mes. Se elige entre strings exactos y NO se pasa por `Number`
+  // para decidir — `Number("0.00") || …` y `"0.00" ? … : …` no significan lo
+  // mismo, así que la comparación con cero se hace explícita.
+  const esCero = (monto: string) => Number(monto) === 0;
+  const gastoMensualBase = !esCero(promedios.promedioGastosMensual)
+    ? promedios.promedioGastosMensual
+    : resumen.gastos;
 
   const kpis = calcularKpisCierre({
     flujoNetoMes: flujoNetoD,
     patrimonioNeto: patrimonioNetoD,
-    ingresosMes: Number(resumen.ingresos),
-    gastosMes: Number(resumen.gastos),
-    cuotasMensuales: Number(cuotasMensualesStr),
-    fondoEmergenciaDisponible: Number(fondoEmergenciaStr),
+    // Montos exactos de `NUMERIC`: la conversión a ratio ocurre dentro de
+    // `kpi.ts`, una sola vez y en un solo sitio.
+    ingresosMes: resumen.ingresos,
+    gastosMes: resumen.gastos,
+    cuotasMensuales: cuotasMensualesStr,
+    fondoEmergenciaDisponible: fondoEmergenciaStr,
     gastoMensualBase,
     scoreInputs: {
-      ingresosMes: Number(resumen.ingresos),
-      gastosMes: Number(resumen.gastos),
-      flujoMes: Number(resumen.flujo),
-      hormigaMes: Number(resumen.hormiga),
-      totalDeuda: Number(totalDeudaStr),
-      saldoTotalCuentas: Number(saldoTotalCuentasStr),
-      promedioIngresosMensual: Number(promedios.promedioIngresosMensual),
-      promedioGastosMensual: Number(promedios.promedioGastosMensual),
+      ingresosMes: resumen.ingresos,
+      gastosMes: resumen.gastos,
+      flujoMes: resumen.flujo,
+      hormigaMes: resumen.hormiga,
+      totalDeuda: totalDeudaStr,
+      saldoTotalCuentas: saldoTotalCuentasStr,
+      promedioIngresosMensual: promedios.promedioIngresosMensual,
+      promedioGastosMensual: promedios.promedioGastosMensual,
       mesesConDatos: promedios.mesesConDatos,
     },
   });

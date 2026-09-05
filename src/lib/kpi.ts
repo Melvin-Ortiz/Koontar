@@ -12,20 +12,60 @@
 import { numericStringToDinero, sumarMontos, dineroToNumericString } from "./money";
 import { parseFechaLocal, type CodigoMoneda } from "./format";
 
+/**
+ * Un monto tal y como sale de una columna `NUMERIC` de Postgres: `"45000.00"`.
+ *
+ * ── Por qué los KPIs reciben string y no `number` ─────────────────────────
+ *
+ * La regla dura del proyecto es que el dinero nunca pasa por `number`. Este
+ * archivo la incumplía: `KpiInputs` pedía `number`, así que cada llamador hacía
+ * `Number(resumen.ingresos)` en el sitio de la llamada — el dashboard tenía
+ * once de esas conversiones seguidas. El borde exacto estaba, pero se cruzaba
+ * antes de llegar aquí y nadie lo veía porque la conversión ocurría en otro
+ * archivo.
+ *
+ * Ahora el borde está DENTRO: los montos entran exactos y se convierten una
+ * sola vez, en `aRatio()`. La aritmética de ratios sigue en `number` a
+ * propósito (ver `aRatio`), pero ya no hay ningún punto del sistema donde un
+ * monto se vuelva coma flotante sin que se vea.
+ */
+export type MontoExacto = string;
+
+/**
+ * Convierte un monto exacto al `number` con el que se calculan los ratios.
+ *
+ * ── Por qué aquí SÍ se usa `number`, y por qué es seguro ─────────────────
+ *
+ * Lo que sale de estas funciones no es dinero: son porcentajes, meses de
+ * cobertura y una puntuación de 0 a 100. Ninguno se persiste como importe ni
+ * se suma a otro importe. Dinero.js no divide de forma natural, y forzar cada
+ * ratio a pasar por él daría un código artificioso sin ganar un solo centavo
+ * de exactitud en el resultado.
+ *
+ * Lo que sí importa es que la conversión ocurra en UN sitio y que sea
+ * verificada. `numericStringToDinero` parsea por texto (no por
+ * `parseFloat`) y LANZA con una entrada malformada; el `Number(...)` de antes
+ * devolvía `NaN` en silencio y lo propagaba por todo el score.
+ */
+function aRatio(monto: MontoExacto | undefined, moneda: CodigoMoneda = "DOP"): number {
+  if (monto === undefined || monto === null || monto === "") return 0;
+  return Number(dineroToNumericString(numericStringToDinero(monto, moneda)));
+}
+
 export interface KpiInputs {
-  ingresosMes: number;
-  gastosMes: number;
-  flujoMes: number;
-  hormigaMes: number;
-  totalDeuda: number;
-  saldoTotalCuentas: number;
-  presupuestadoMes?: number;
-  gastadoPresupuestoMes?: number;
+  ingresosMes: MontoExacto;
+  gastosMes: MontoExacto;
+  flujoMes: MontoExacto;
+  hormigaMes: MontoExacto;
+  totalDeuda: MontoExacto;
+  saldoTotalCuentas: MontoExacto;
+  presupuestadoMes?: MontoExacto;
+  gastadoPresupuestoMes?: MontoExacto;
   /** Promedio histórico de ingresos mensuales por los meses transcurridos */
-  promedioIngresosMensual?: number;
+  promedioIngresosMensual?: MontoExacto;
   /** Promedio histórico de gastos mensuales por los meses transcurridos */
-  promedioGastosMensual?: number;
-  /** Cantidad de meses/períodos con actividad en el sistema */
+  promedioGastosMensual?: MontoExacto;
+  /** Cantidad de meses/períodos con actividad en el sistema. NO es dinero. */
   mesesConDatos?: number;
 }
 
@@ -92,7 +132,12 @@ export interface ScoreSalud {
  * DTI = Σ cuotas mensuales ÷ ingreso mensual
  * Umbrales spec: verde <30%, amarillo 30-40%, rojo >40%
  */
-export function calcularDTI(cuotasMensuales: number, ingresoMensual: number): { dtiPct: number; semaforo: "verde" | "amarillo" | "rojo" } {
+export function calcularDTI(
+  cuotasMensualesExactas: MontoExacto,
+  ingresoMensualExacto: MontoExacto,
+): { dtiPct: number; semaforo: "verde" | "amarillo" | "rojo" } {
+  const cuotasMensuales = aRatio(cuotasMensualesExactas);
+  const ingresoMensual = aRatio(ingresoMensualExacto);
   if (ingresoMensual <= 0) return { dtiPct: cuotasMensuales > 0 ? 100 : 0, semaforo: "rojo" };
   const dtiPct = Math.round((cuotasMensuales / ingresoMensual) * 10000) / 100;
   const semaforo = dtiPct < 30 ? "verde" : dtiPct <= 40 ? "amarillo" : "rojo";
@@ -105,10 +150,12 @@ export function calcularDTI(cuotasMensuales: number, ingresoMensual: number): { 
  * Umbrales spec: verde >= 6 meses (o mesesObjetivo), amarillo 1-3 meses, rojo < 1 mes
  */
 export function calcularCoberturaFondoEmergencia(
-  fondoDisponible: number,
-  gastoMensualBase: number,
+  fondoDisponibleExacto: MontoExacto,
+  gastoMensualBaseExacto: MontoExacto,
   mesesObjetivo: number = 6
 ): { mesesCobertura: number; semaforo: "verde" | "amarillo" | "rojo" } {
+  const fondoDisponible = aRatio(fondoDisponibleExacto);
+  const gastoMensualBase = aRatio(gastoMensualBaseExacto);
   if (gastoMensualBase <= 0) return { mesesCobertura: 99, semaforo: "verde" };
   const mesesCobertura = Math.round((fondoDisponible / gastoMensualBase) * 10) / 10;
   const semaforo = mesesCobertura >= mesesObjetivo ? "verde" : mesesCobertura >= 1 ? "amarillo" : "rojo";
@@ -120,7 +167,12 @@ export function calcularCoberturaFondoEmergencia(
  * Tasa = (Ingresos − Gastos) ÷ Ingresos
  * Umbrales spec: verde > 20%, amarillo 10-20%, rojo < 10%
  */
-export function calcularTasaAhorro(ingresos: number, gastos: number): { tasaPct: number; semaforo: "verde" | "amarillo" | "rojo" } {
+export function calcularTasaAhorro(
+  ingresosExactos: MontoExacto,
+  gastosExactos: MontoExacto,
+): { tasaPct: number; semaforo: "verde" | "amarillo" | "rojo" } {
+  const ingresos = aRatio(ingresosExactos);
+  const gastos = aRatio(gastosExactos);
   if (ingresos <= 0) return { tasaPct: 0, semaforo: "rojo" };
   const tasaPct = Math.round(((ingresos - gastos) / ingresos) * 10000) / 100;
   const semaforo = tasaPct > 20 ? "verde" : tasaPct >= 10 ? "amarillo" : "rojo";
@@ -196,19 +248,26 @@ export function calcularConfianzaScore(
 }
 
 export function calcularScoreSalud(inputs: KpiInputs, scoreAnterior?: number): ScoreSalud {
-  const {
-    ingresosMes,
-    gastosMes,
-    flujoMes,
-    hormigaMes,
-    totalDeuda,
-    saldoTotalCuentas,
-    presupuestadoMes,
-    gastadoPresupuestoMes,
-    promedioIngresosMensual,
-    promedioGastosMensual,
-    mesesConDatos,
-  } = inputs;
+  // El borde exacto, cruzado una sola vez. A partir de aquí el cuerpo razona
+  // en `number` porque todo lo que produce son ratios y puntos, nunca importes.
+  const ingresosMes = aRatio(inputs.ingresosMes);
+  const gastosMes = aRatio(inputs.gastosMes);
+  const flujoMes = aRatio(inputs.flujoMes);
+  const hormigaMes = aRatio(inputs.hormigaMes);
+  const totalDeuda = aRatio(inputs.totalDeuda);
+  const saldoTotalCuentas = aRatio(inputs.saldoTotalCuentas);
+  // Los opcionales conservan su `undefined`: el cuerpo distingue "no hay
+  // presupuesto" de "hay un presupuesto de cero", y aplanarlos a 0 borraría esa
+  // diferencia en la dimensión de disciplina presupuestaria.
+  const presupuestadoMes =
+    inputs.presupuestadoMes === undefined ? undefined : aRatio(inputs.presupuestadoMes);
+  const gastadoPresupuestoMes =
+    inputs.gastadoPresupuestoMes === undefined ? undefined : aRatio(inputs.gastadoPresupuestoMes);
+  const promedioIngresosMensual =
+    inputs.promedioIngresosMensual === undefined ? undefined : aRatio(inputs.promedioIngresosMensual);
+  const promedioGastosMensual =
+    inputs.promedioGastosMensual === undefined ? undefined : aRatio(inputs.promedioGastosMensual);
+  const mesesConDatos = inputs.mesesConDatos;
 
   const confianza = calcularConfianzaScore(mesesConDatos);
 
@@ -364,9 +423,11 @@ type Semaforo = "verde" | "amarillo" | "rojo";
  * Umbrales spec: rojo <1 mes, amarillo 1-3 meses, verde >3 meses.
  */
 export function calcularLiquidez(
-  activosLiquidos: number,
-  gastoMensualPromedio: number,
+  activosLiquidosExactos: MontoExacto,
+  gastoMensualPromedioExacto: MontoExacto,
 ): { mesesLiquidez: number; semaforo: Semaforo } {
+  const activosLiquidos = aRatio(activosLiquidosExactos);
+  const gastoMensualPromedio = aRatio(gastoMensualPromedioExacto);
   if (gastoMensualPromedio <= 0) return { mesesLiquidez: 99, semaforo: "verde" };
   const mesesLiquidez = Math.round((activosLiquidos / gastoMensualPromedio) * 10) / 10;
   const semaforo: Semaforo = mesesLiquidez > 3 ? "verde" : mesesLiquidez >= 1 ? "amarillo" : "rojo";
@@ -378,9 +439,11 @@ export function calcularLiquidez(
  * Umbrales spec: verde <30%, amarillo 30-50%, rojo >50%.
  */
 export function calcularEndeudamientoPatrimonial(
-  pasivos: number,
-  activos: number,
+  pasivosExactos: MontoExacto,
+  activosExactos: MontoExacto,
 ): { pct: number; semaforo: Semaforo } {
+  const pasivos = aRatio(pasivosExactos);
+  const activos = aRatio(activosExactos);
   if (activos <= 0) return { pct: pasivos > 0 ? 100 : 0, semaforo: pasivos > 0 ? "rojo" : "verde" };
   const pct = Math.round((pasivos / activos) * 10000) / 100;
   const semaforo: Semaforo = pct < 30 ? "verde" : pct <= 50 ? "amarillo" : "rojo";
@@ -394,9 +457,11 @@ export function calcularEndeudamientoPatrimonial(
  * se reporta neutral, no se inventa una tendencia de la nada.
  */
 export function calcularVariacionGasto(
-  gastoMes: number,
-  gastoMesAnterior: number,
+  gastoMesExacto: MontoExacto,
+  gastoMesAnteriorExacto: MontoExacto,
 ): { variacionPct: number; semaforo: Semaforo } {
+  const gastoMes = aRatio(gastoMesExacto);
+  const gastoMesAnterior = aRatio(gastoMesAnteriorExacto);
   if (gastoMesAnterior <= 0) return { variacionPct: 0, semaforo: "verde" };
   const variacionPct = Math.round(((gastoMes - gastoMesAnterior) / gastoMesAnterior) * 10000) / 100;
   const semaforo: Semaforo = variacionPct > 10 ? "amarillo" : "verde";

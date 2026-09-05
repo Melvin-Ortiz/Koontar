@@ -5,6 +5,7 @@ import {
   calcularCoberturaFondoEmergencia,
   calcularTasaAhorro,
   calcularScoreSalud,
+  type MontoExacto,
   type KpiInputs,
 } from "./kpi";
 
@@ -134,12 +135,18 @@ export interface KpiSnapshotItem {
 export interface KpisCierreInput {
   flujoNetoMes: Dinero<number>;
   patrimonioNeto: Dinero<number>;
-  /** Insumos de ratio (no dinero persistido) — mismo criterio que lib/kpi.ts. */
-  ingresosMes: number;
-  gastosMes: number;
-  cuotasMensuales: number;
-  fondoEmergenciaDisponible: number;
-  gastoMensualBase: number;
+  /**
+   * Insumos de los ratios, como string `NUMERIC` exacto — mismo criterio que
+   * `lib/kpi.ts`. Antes eran `number`: el comentario decía "no dinero
+   * persistido", pero `ingresosMes` y `gastoMensualBase` SON dinero, y lo que
+   * no se persistía era el ratio, no el insumo. La conversión ocurre una sola
+   * vez dentro de `kpi.ts`.
+   */
+  ingresosMes: MontoExacto;
+  gastosMes: MontoExacto;
+  cuotasMensuales: MontoExacto;
+  fondoEmergenciaDisponible: MontoExacto;
+  gastoMensualBase: MontoExacto;
   scoreInputs: KpiInputs;
 }
 
