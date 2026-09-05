@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CalendarDays, PieChartIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { IconTile } from "@/components/ui/icon";
@@ -6,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { getPresupuestoActual, getPresupuestoLineas } from "@/lib/queries/presupuesto";
 import { getGastoPorCategoria, getResumenMes } from "@/lib/queries/resumen";
 import { numericStringToDinero, sumarMontos, dineroToNumericString, restarMontos, ceroMonto } from "@/lib/money";
+import { calcularPorAsignar } from "@/lib/presupuesto-zbb";
 
 /** % de gasto sobre presupuesto comparando enteros de unidades menores (centavos), no floats. */
 function pctDinero(gastadoStr: string, presupuestadoStr: string): number {
@@ -73,16 +75,38 @@ export default async function PresupuestoPage() {
   const disponibleD = restarMontos(totalPresupuestadoD, totalGastadoD);
   const disponibleStr = dineroToNumericString(disponibleD);
 
+  // Contador de Base Cero (§5.2.1). No es otra metodología con su propio
+  // motor: es una lectura del MISMO presupuesto, que es lo que exige la regla
+  // "un motor de presupuesto, no cinco". Compara el ingreso real del periodo
+  // con lo que ya está asignado en líneas.
+  const zbb = calcularPorAsignar(
+    resumenMes?.ingresos ?? "0.00",
+    lineas.map((l) => l.presupuestado),
+  );
+
   const periodoNombre = `${MESES_ES[ahora.getMonth()]} ${anio}`;
   const gastoHormigaStr = resumenMes?.hormiga ?? "0.00";
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <h1 className="text-[22px] font-extrabold tracking-tight sm:text-2xl">Presupuesto</h1>
-        <div className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-2 text-[13px] font-semibold text-muted-foreground">
-          <CalendarDays className="size-4 text-primary" />
-          {periodoNombre}
+        <div className="flex shrink-0 items-center gap-2">
+          {/*
+            Kakeibo es una LENTE sobre este mismo presupuesto, no otro módulo, y
+            por eso se entra desde aquí y no desde el menú principal. La ruta
+            (`/presupuesto/kakeibo`) dice lo mismo que el enlace.
+          */}
+          <Link
+            href="/presupuesto/kakeibo"
+            className="rounded-full border border-border bg-card px-3.5 py-2 text-[13px] font-semibold text-muted-foreground transition-colors hover:bg-muted"
+          >
+            Vista Kakeibo
+          </Link>
+          <div className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-2 text-[13px] font-semibold text-muted-foreground sm:flex">
+            <CalendarDays className="size-4 text-primary" />
+            {periodoNombre}
+          </div>
         </div>
       </div>
 
@@ -113,6 +137,51 @@ export default async function PresupuestoPage() {
           <p className="text-sm text-muted-foreground">Disponible</p>
           <Money monto={disponibleStr} decimales={false} className="text-base text-primary" />
         </div>
+      </Card>
+
+      {/* Base Cero: "Por asignar" (§5.2.1) */}
+      <Card className="p-4 sm:p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-muted-foreground">Por asignar</p>
+            <Money
+              monto={zbb.porAsignar}
+              decimales={false}
+              className={cn(
+                "text-xl font-extrabold sm:text-2xl",
+                zbb.estado === "equilibrado" && "text-positive",
+                zbb.estado === "sobreasignado" && "text-negative",
+              )}
+            />
+          </div>
+          <div className="text-right">
+            <p className="text-xs font-medium text-muted-foreground">Ingreso del mes</p>
+            <Money monto={zbb.ingresoPeriodo} decimales={false} className="text-base font-bold" />
+          </div>
+        </div>
+
+        <div className="mt-3 flex items-center gap-2">
+          <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted">
+            <div
+              className={cn(
+                "h-full rounded-full transition-[width] duration-500",
+                zbb.estado === "sobreasignado" ? "bg-negative" : "bg-primary",
+              )}
+              style={{ width: `${Math.min(100, zbb.porcentajeAsignado)}%` }}
+            />
+          </div>
+          <span className="tabular shrink-0 text-sm font-bold">{zbb.porcentajeAsignado}%</span>
+        </div>
+
+        {/*
+          Advertencia, nunca bloqueo: §5.2.1 lo pide expresamente. Impedir
+          guardar hasta que cuadre a cero empuja al usuario a inventarse una
+          línea de "varios" para que le deje seguir — el gasto fantasma que ZBB
+          existe para eliminar.
+        */}
+        <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
+          {zbb.mensaje}
+        </p>
       </Card>
 
       {/* Por categorías */}

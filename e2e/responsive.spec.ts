@@ -39,6 +39,14 @@ const RUTAS = [
   { ruta: "/alertas", nombre: "Avisos" },
   { ruta: "/transacciones/programadas", nombre: "Programadas" },
   { ruta: "/configuracion/tasas", nombre: "Tipos de cambio" },
+  // Vistas y reportes añadidos en la fase del 5 sep. Los reportes se auditan
+  // por slug y no solo el índice: la tabla de detalle es lo que desborda, y a
+  // 320 px con seis columnas es donde se rompería primero.
+  { ruta: "/presupuesto/kakeibo", nombre: "Vista Kakeibo" },
+  { ruta: "/reportes/flujo-mensual", nombre: "Reporte: flujo mensual" },
+  { ruta: "/reportes/gastos-por-categoria", nombre: "Reporte: gastos por categoría" },
+  { ruta: "/reportes/progreso-deudas", nombre: "Reporte: progreso de deudas" },
+  { ruta: "/reportes/inversiones", nombre: "Reporte: inversiones" },
 ];
 
 /** Ancho del scroll horizontal del documento. Debe ser 0. */
