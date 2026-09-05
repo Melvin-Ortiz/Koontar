@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { purgarAdjuntosDelEspacio } from "@/lib/adjuntos-purga";
 import { getEspacioId } from "@/lib/queries/espacio";
 
 export type SeedResult =
@@ -153,16 +154,21 @@ export async function sembrarCategoriasIniciales(): Promise<SeedResult> {
  *
  * Secuencia real (regla del proyecto: soft delete universal, nunca DELETE):
  *   1. Verificar usuario autenticado.
- *   2. Anular `espacios` (mientras el usuario todavía es miembro activo, para
+ *   2. Borrar los BYTES de los adjuntos del espacio en Storage. Es el único
+ *      borrado físico de datos del usuario, y es obligado: los archivos no
+ *      tienen columna `estado`, así que el soft delete no los alcanza y
+ *      sobrevivían enteros al borrado de la cuenta. Ver el comentario en el
+ *      cuerpo para por qué va primero y por qué aborta si falla.
+ *   3. Anular `espacios` (mientras el usuario todavía es miembro activo, para
  *      que la policy de RLS lo permita).
- *   3. Anular la membresía en `espacio_miembros` -- esto por sí solo revoca,
+ *   4. Anular la membresía en `espacio_miembros` -- esto por sí solo revoca,
  *      vía `fn_espacios_usuario_actual()`, el acceso RLS a absolutamente todo
  *      lo demás del espacio (cuentas, movimientos, metas, deudas, categorías,
  *      etc.), sin tener que tocar cada tabla una por una.
- *   4. Eliminar el usuario de Supabase Auth vía Admin API (esto sí es una
+ *   5. Eliminar el usuario de Supabase Auth vía Admin API (esto sí es una
  *      eliminación física real y correcta: es la identidad/credenciales, no
  *      un registro financiero).
- *   5. Redirigir al login con confirmación visual.
+ *   6. Redirigir al login con confirmación visual.
  *
  * IMPORTANTE: Requiere SUPABASE_SERVICE_ROLE_KEY en variables de entorno.
  * Esta key NUNCA va al cliente — solo se usa en Server Actions/Route Handlers.
@@ -193,7 +199,39 @@ export async function eliminarCuentaAction(): Promise<{ error: string } | never>
     }
 
     if (miembro?.espacio_id) {
-      // 2. Anular el espacio primero: la policy de update depende de que el
+      // 2. Borrar los BYTES de los adjuntos antes de tocar nada más.
+      //
+      // Anular filas revoca el acceso, pero los archivos de Storage no tienen
+      // `estado`: viven fuera del modelo de soft delete y sobrevivían intactos
+      // al borrado de la cuenta. Un usuario que ejerce su derecho de
+      // cancelación y deja atrás sus facturas escaneadas no ha cancelado nada.
+      //
+      // Va PRIMERO y aborta si falla. Es deliberado: en este punto todavía no
+      // se ha destruido nada, así que reintentar es seguro e idempotente. Al
+      // revés —seguir adelante y avisar— dejaría al usuario sin cuenta con la
+      // que volver a intentarlo y sin forma de pedir el borrado otra vez.
+      //
+      // Se usa el cliente de servicio, no el del usuario: la RLS de Storage
+      // exige membresía activa, y esta operación tiene que poder repetirse aunque
+      // una ejecución anterior ya la hubiera anulado a medias.
+      const almacenamiento = createAdminClient();
+      try {
+        const purga = await purgarAdjuntosDelEspacio(almacenamiento, miembro.espacio_id);
+        if (purga.supervivientes.length > 0) {
+          return {
+            error:
+              `No se pudieron borrar ${purga.supervivientes.length} archivo(s) adjunto(s). ` +
+              "Tu cuenta NO se ha eliminado; inténtalo de nuevo en unos minutos.",
+          };
+        }
+      } catch (e) {
+        const detalle = e instanceof Error ? e.message : "error desconocido";
+        return {
+          error: `No se pudo acceder a tus archivos adjuntos (${detalle}). Tu cuenta NO se ha eliminado.`,
+        };
+      }
+
+      // 3. Anular el espacio: la policy de update depende de que el
       // usuario siga siendo miembro activo en este momento.
       const { error: eEspacio } = await supabase
         .from("espacios")
@@ -204,7 +242,7 @@ export async function eliminarCuentaAction(): Promise<{ error: string } | never>
         return { error: `Error al eliminar datos: ${eEspacio.message}` };
       }
 
-      // 3. Anular la membresía al final -- corta el acceso RLS a todo lo demás.
+      // 4. Anular la membresía al final -- corta el acceso RLS a todo lo demás.
       const { error: eMiembroUpdate } = await supabase
         .from("espacio_miembros")
         .update({ estado: "anulado", fecha_estado: ahora, motivo_estado: motivo })
@@ -215,7 +253,7 @@ export async function eliminarCuentaAction(): Promise<{ error: string } | never>
       }
     }
 
-    // 4. Eliminar usuario de Auth con Admin API (requiere service_role key)
+    // 5. Eliminar usuario de Auth con Admin API (requiere service_role key)
     const adminClient = createAdminClient();
     const { error: eAdmin } = await adminClient.auth.admin.deleteUser(userId);
 
@@ -227,6 +265,6 @@ export async function eliminarCuentaAction(): Promise<{ error: string } | never>
     return { error: msg };
   }
 
-  // 5. Redirigir al login con parámetro de confirmación
+  // 6. Redirigir al login con parámetro de confirmación
   redirect("/login?eliminada=1");
 }

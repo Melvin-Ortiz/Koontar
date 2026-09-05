@@ -177,12 +177,55 @@ export async function urlFirmadaAdjunto(
 }
 
 /**
+ * Comprueba si los bytes de una ruta siguen en el bucket.
+ *
+ * Existe porque `storage.remove()` NO es de fiar como señal de éxito: cuando la
+ * RLS deniega el borrado devuelve `error: null` y `data: []`, exactamente igual
+ * que cuando el archivo ya no estaba. La única respuesta honesta es mirar.
+ */
+async function siguenLosBytes(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  ruta: string,
+): Promise<boolean> {
+  const barra = ruta.lastIndexOf("/");
+  const carpeta = barra === -1 ? "" : ruta.slice(0, barra);
+  const nombre = barra === -1 ? ruta : ruta.slice(barra + 1);
+
+  const { data } = await supabase.storage
+    .from(BUCKET_ADJUNTOS)
+    .list(carpeta, { search: nombre, limit: 100 });
+
+  // `search` es una coincidencia parcial, así que se compara el nombre exacto:
+  // un archivo `recibo.png` no debe dar por presente a `recibo-2.png`.
+  return (data ?? []).some((o) => o.name === nombre);
+}
+
+/**
  * Quita un adjunto de un movimiento.
  *
  * Soft delete en la tabla y borrado de los bytes en el bucket. Aquí SÍ se
  * borran los bytes, a diferencia del resto del proyecto, porque un archivo que
  * el usuario retiró y que sigue ocupando su cuota de almacenamiento es una
  * factura suya guardada sin su permiso. El registro de que existió permanece.
+ *
+ * ── Por qué los bytes van PRIMERO y por qué se comprueba el resultado ──────
+ *
+ * La versión anterior anulaba la fila y luego llamaba a `remove()` sin mirar
+ * qué devolvía, razonando que un huérfano ocasional en el bucket era mejor que
+ * una fila viva apuntando a bytes ausentes. El razonamiento era defendible; el
+ * problema es que la tasa de huérfanos era del 100%: no existía policy de
+ * `delete` sobre `storage.objects`, la RLS denegaba cada borrado, y `remove()`
+ * lo reportaba como éxito. Todo archivo "quitado" seguía almacenado.
+ *
+ * Con la policy puesta (`20260905000000`), el orden se invierte a propósito:
+ *
+ *   1. Se borran los bytes y se COMPRUEBA que ya no están.
+ *   2. Solo entonces se anula la fila.
+ *
+ * Si el paso 1 falla, no se toca la fila y el usuario recibe un error que puede
+ * reintentar. El criterio: un adjunto que sigue visible y no se dejó borrar es
+ * un problema que el usuario ve y puede resolver; un recibo suyo retenido en
+ * silencio después de que pidió quitarlo no lo detecta nadie.
  */
 export async function eliminarAdjunto(adjuntoId: string): Promise<ResultadoAdjunto> {
   const supabase = await createClient();
@@ -196,6 +239,21 @@ export async function eliminarAdjunto(adjuntoId: string): Promise<ResultadoAdjun
 
   if (!adjunto) return { ok: false, error: "El adjunto ya no existe." };
 
+  const { error: errorBytes } = await supabase.storage
+    .from(BUCKET_ADJUNTOS)
+    .remove([adjunto.ruta]);
+
+  // Se comprueba el efecto, no el código de retorno. Un archivo que ya no
+  // estaba también cuenta como borrado: lo que no se admite es seguir ahí.
+  if (await siguenLosBytes(supabase, adjunto.ruta)) {
+    return {
+      ok: false,
+      error: `No se pudo borrar el archivo del almacenamiento${
+        errorBytes ? `: ${errorBytes.message}` : ""
+      }. El adjunto sigue en su sitio; inténtalo de nuevo.`,
+    };
+  }
+
   const { error } = await supabase
     .from("movimiento_adjuntos")
     .update({
@@ -206,11 +264,6 @@ export async function eliminarAdjunto(adjuntoId: string): Promise<ResultadoAdjun
     .eq("id", adjuntoId);
 
   if (error) return { ok: false, error: `No se pudo quitar el adjunto: ${error.message}` };
-
-  // Si el borrado de los bytes falla, la fila ya quedó anulada y el archivo no
-  // se muestra. Es un huérfano en el bucket, no un dato visible de más: se
-  // prefiere eso a dejar la fila viva apuntando a bytes que ya no están.
-  await supabase.storage.from(BUCKET_ADJUNTOS).remove([adjunto.ruta]);
 
   revalidatePath("/transacciones");
   return { ok: true };

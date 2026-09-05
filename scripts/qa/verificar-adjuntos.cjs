@@ -133,6 +133,80 @@ const PNG_MINIMO = Buffer.from(
       .select("id")
       .eq("espacio_id", a.espacioId);
     comprobar((ajenos ?? []).length === 0, "RLS oculta los adjuntos de otro espacio");
+
+    // ── Borrado de los bytes ─────────────────────────────────────────────
+    //
+    // Este bloque no existía, y por eso el borrado estuvo roto una fase
+    // entera: no había policy de `delete` sobre `storage.objects`, la RLS
+    // denegaba cada borrado y `remove()` lo reportaba como éxito con
+    // `error: null` y `data: []`. Las 13 comprobaciones anteriores pasaban.
+    //
+    // La lección para quien añada comprobaciones aquí: NUNCA se da por buena
+    // la respuesta de `remove()`. Se vuelve a listar y se mira.
+    const sigueEnBucket = async (cliente, ruta) => {
+      const barra = ruta.lastIndexOf("/");
+      const { data } = await cliente.storage
+        .from(BUCKET)
+        .list(ruta.slice(0, barra), { search: ruta.slice(barra + 1), limit: 100 });
+      return (data ?? []).some((o) => o.name === ruta.slice(barra + 1));
+    };
+
+    // Un usuario ajeno NO puede borrar: se comprueba antes que el caso feliz,
+    // porque una policy demasiado abierta también pondría el caso feliz en
+    // verde.
+    await b.cliente.storage.from(BUCKET).remove([rutaPropia]);
+    comprobar(
+      await sigueEnBucket(a.cliente, rutaPropia),
+      "borrar un archivo de OTRO espacio no lo borra",
+    );
+
+    // El dueño sí puede, y el archivo desaparece de verdad.
+    const borrado = await a.cliente.storage.from(BUCKET).remove([rutaPropia]);
+    comprobar(!borrado.error, "el dueño puede borrar su adjunto", borrado.error?.message);
+    comprobar(
+      !(await sigueEnBucket(a.cliente, rutaPropia)),
+      "los BYTES ya no están en el bucket tras borrarlos",
+    );
+
+    // La URL firmada emitida antes del borrado.
+    //
+    // ── Por qué esto NO es una comprobación estricta ──────────────────────
+    //
+    // La intención es legítima: un adjunto "quitado" no debería poder seguir
+    // descargándose durante los 5 minutos que vive su firma. Pero afirmar que
+    // deja de servir INMEDIATAMENTE es afirmar algo que no es cierto: Supabase
+    // sirve el objeto desde caché de borde un rato después de borrarlo, así que
+    // la respuesta es 400 o 200 según el momento.
+    //
+    // Se dejó como aserción estricta y falló una corrida de cada dos. Una
+    // comprobación que a veces falla es peor que no tenerla: enseña a reintentar
+    // hasta que salga verde, y el día que rompa algo de verdad nadie la creerá.
+    //
+    // La garantía real —que los bytes ya no están— la comprueba la aserción de
+    // arriba contra el bucket, que es autoritativa y no depende de ninguna
+    // caché. Esta se conserva como observación informativa.
+    if (firmada.data?.signedUrl) {
+      let estado = 0;
+      for (let intento = 0; intento < 3; intento++) {
+        estado = (await fetch(firmada.data.signedUrl)).status;
+        if (estado >= 400) break;
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+      console.log(
+        estado >= 400
+          ? `ok     la URL firmada deja de servir el archivo borrado  -> HTTP ${estado}`
+          : `nota   la URL firmada sigue sirviendo desde caché  -> HTTP ${estado} ` +
+            "(los bytes ya no están; la firma caduca sola en 5 min)",
+      );
+    }
+
+    // Y la fila sobrevive anulada: se destruye el archivo, no el rastro.
+    const { data: filaTrasBorrado } = await a.cliente
+      .from("movimiento_adjuntos")
+      .select("id, ruta")
+      .eq("ruta", rutaPropia)
+      .maybeSingle();
+    comprobar(!!filaTrasBorrado, "la fila del adjunto sigue existiendo (rastro conservado)");
   } finally {
     await pg.end();
     await limpiarResiduos({ verboso: false });
