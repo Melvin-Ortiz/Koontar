@@ -17,7 +17,9 @@
     "qa:recurrentes": "node scripts/qa/verificar-recurrentes.cjs",
     "qa:adjuntos": "node scripts/qa/verificar-adjuntos.cjs",
     "qa:migraciones": "node scripts/qa/validar-migraciones.cjs",
-    "qa:todo": "npm run qa:smoke && npm run qa:crud && npm run qa:alertas && npm run qa:recurrentes && npm run qa:adjuntos"
+    "qa:todo": "npm run qa:smoke && npm run qa:crud && npm run qa:alertas && npm run qa:recurrentes && npm run qa:adjuntos && npm run qa:rls && npm run qa:despacho",
+    "qa:despacho": "node scripts/qa/verificar-despacho.cjs",
+    "qa:rls": "node scripts/qa/verificar-rls.cjs"
   },
   "dependencies": {
     "@base-ui-components/react": "^1.0.0-rc.0",

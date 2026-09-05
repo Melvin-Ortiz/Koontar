@@ -30,6 +30,62 @@
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
+/**
+ * Los secretos del despacho, leídos de Vault al arrancar la petición.
+ *
+ * ── Por qué Vault y no `Deno.env` ─────────────────────────────────────────
+ *
+ * Los secretos de Edge Function solo se escriben con el CLI autenticado o desde
+ * el panel, así que poner en marcha las notificaciones exigía copiar una clave
+ * privada VAPID a mano. Una clave privada que pasa por la terminal y el
+ * portapapeles es una clave privada que se filtra.
+ *
+ * Vault ya guardaba `service_role_key` y `url_proyecto`, y se escribe por la
+ * conexión de Postgres. Mover aquí el resto no añade un almacén: quita uno, y
+ * deja la configuración entera en un sitio al que se llega con SQL.
+ *
+ * `Deno.env` se mantiene como RESPALDO para que un despliegue que ya tuviera
+ * los secretos puestos a la antigua siga funcionando sin tocar nada.
+ */
+type Secretos = Record<string, string | undefined>;
+
+const NOMBRES = [
+  "vapid_public_key",
+  "vapid_private_key",
+  "vapid_subject",
+  "resend_api_key",
+  "correo_remitente",
+] as const;
+
+/** `vapid_private_key` → `VAPID_PRIVATE_KEY`. */
+const comoVariable = (nombre: string) => nombre.toUpperCase();
+
+/**
+ * Lo único que `cargarSecretos` necesita del cliente: invocar una RPC.
+ *
+ * Se declara así y no como `ReturnType<typeof createClient>` porque ese tipo
+ * arrastra cinco parámetros genéricos que no coinciden entre la instancia real
+ * y la inferida, y el error resultante habla de `PostgrestVersion` en vez de
+ * de lo que pasa. Pedir solo lo que se usa es más honesto y no se rompe cuando
+ * supabase-js cambie sus genéricos.
+ */
+interface ClienteRpc {
+  rpc(nombre: string, argumentos: Record<string, unknown>): Promise<{ data: unknown }>;
+}
+
+async function cargarSecretos(supabase: ClienteRpc): Promise<Secretos> {
+  const secretos: Secretos = {};
+
+  for (const nombre of NOMBRES) {
+    const { data } = await supabase.rpc("fn_secreto_despacho", { p_nombre: nombre });
+    // Vault primero, variable de entorno después. Si no hay ninguna, queda
+    // `undefined` y el canal correspondiente se salta sin romper el resto.
+    secretos[nombre] = (data as string | null) ?? Deno.env.get(comoVariable(nombre)) ?? undefined;
+  }
+
+  return secretos;
+}
+
 // ── Utilidades de base64url ──────────────────────────────────────────────
 
 function base64UrlADatos(texto: string): Uint8Array {
@@ -84,10 +140,10 @@ async function importarClavePrivadaVapid(privadaB64: string, publicaB64: string)
   );
 }
 
-async function cabeceraVapid(endpoint: string): Promise<string> {
-  const publica = Deno.env.get("VAPID_PUBLIC_KEY")!;
-  const privada = Deno.env.get("VAPID_PRIVATE_KEY")!;
-  const sujeto = Deno.env.get("VAPID_SUBJECT") ?? "mailto:soporte@koontar.app";
+async function cabeceraVapid(endpoint: string, secretos: Secretos): Promise<string> {
+  const publica = secretos.vapid_public_key!;
+  const privada = secretos.vapid_private_key!;
+  const sujeto = secretos.vapid_subject ?? "mailto:soporte@koontar.app";
 
   const origen = new URL(endpoint).origin;
   const cabecera = { typ: "JWT", alg: "ES256" };
@@ -220,6 +276,7 @@ interface Suscripcion {
 async function enviarPush(
   suscripcion: Suscripcion,
   payload: unknown,
+  secretos: Secretos,
 ): Promise<{ ok: boolean; caducada: boolean; error?: string }> {
   try {
     const cuerpo = await cifrarPayload(
@@ -231,7 +288,7 @@ async function enviarPush(
     const respuesta = await fetch(suscripcion.endpoint, {
       method: "POST",
       headers: {
-        Authorization: await cabeceraVapid(suscripcion.endpoint),
+        Authorization: await cabeceraVapid(suscripcion.endpoint, secretos),
         "Content-Encoding": "aes128gcm",
         "Content-Type": "application/octet-stream",
         TTL: "86400",
@@ -258,6 +315,36 @@ async function enviarPush(
 
 // ── Correo (Resend) ──────────────────────────────────────────────────────
 
+/**
+ * Escapa texto para incrustarlo en HTML.
+ *
+ * ── Por qué hace falta ahora y antes no ──────────────────────────────────
+ *
+ * El título y el cuerpo de una alerta los componía SQL a partir de datos del
+ * sistema: nombres de deuda, alias de tarjeta, nombres de categoría. Desde que
+ * el evaluador es dirigido por reglas (`20260905003000`), la condición
+ * `gasto_inusual` mete `movimientos.descripcion` —texto libre que escribe el
+ * usuario— directamente en el cuerpo del aviso.
+ *
+ * En un espacio compartido eso significa que un miembro puede escribir la
+ * descripción de un gasto y acabar inyectando HTML en el correo que recibe
+ * otro. No es un XSS clásico (los clientes de correo no ejecutan JavaScript),
+ * pero sí permite colar un `<a href>` con aspecto legítimo dentro de un correo
+ * que viene del dominio de Koontar. Eso es phishing con nuestro sello encima.
+ *
+ * Se hace aquí y no en SQL a propósito: es una preocupación de la capa que
+ * RENDERIZA. El canal in-app pasa por React, que ya escapa solo; solo el correo
+ * concatena HTML a mano, y solo el correo necesita esto.
+ */
+function escaparHtml(texto: string): string {
+  return texto
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function plantillaCorreo(titulo: string, cuerpo: string, ruta: string | null, sitio: string) {
   // Hex y tablas, no OKLCH ni flexbox: los clientes de correo no soportan CSS
   // moderno de forma fiable. Mismo criterio que la plantilla de confirmación
@@ -272,10 +359,10 @@ function plantillaCorreo(titulo: string, cuerpo: string, ruta: string | null, si
 <span style="font-size:20px;font-weight:800;color:#0F1E3D;letter-spacing:-0.3px;">Koontar</span>
 </td></tr>
 <tr><td style="padding:12px 32px 0 32px;">
-<h1 style="margin:0;font-size:18px;font-weight:700;color:#0F1E3D;">${titulo}</h1>
+<h1 style="margin:0;font-size:18px;font-weight:700;color:#0F1E3D;">${escaparHtml(titulo)}</h1>
 </td></tr>
 <tr><td style="padding:10px 32px 24px 32px;">
-<p style="margin:0;font-size:14px;line-height:1.6;color:#5B6479;">${cuerpo}</p>
+<p style="margin:0;font-size:14px;line-height:1.6;color:#5B6479;">${escaparHtml(cuerpo)}</p>
 </td></tr>
 <tr><td style="padding:0 32px 32px 32px;">
 <a href="${enlace}" style="display:inline-block;background-color:#2554EB;color:#FFFFFF;font-size:15px;font-weight:700;text-decoration:none;padding:12px 28px;border-radius:999px;">Abrir Koontar</a>
@@ -295,9 +382,10 @@ async function enviarCorreo(
   titulo: string,
   cuerpo: string,
   ruta: string | null,
+  secretos: Secretos,
 ): Promise<{ ok: boolean; error?: string }> {
-  const clave = Deno.env.get("RESEND_API_KEY");
-  const remitente = Deno.env.get("CORREO_REMITENTE");
+  const clave = secretos.resend_api_key;
+  const remitente = secretos.correo_remitente;
   const sitio = Deno.env.get("SITE_URL") ?? "https://koontar.vercel.app";
 
   // Sin dominio verificado todavía: el canal se salta en silencio y la alerta
@@ -343,9 +431,32 @@ Deno.serve(async (peticion) => {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
+  // Una sola lectura de Vault por invocación, no una por alerta.
+  //
+  // El cast es necesario y tiene motivo: el cliente se crea sin los tipos
+  // generados de la base, así que supabase-js no sabe que
+  // `fn_secreto_despacho` existe y tipa sus argumentos como `undefined`.
+  // Generar los tipos del esquema entero para una sola RPC sería el remedio
+  // peor que la enfermedad.
+  const secretos = await cargarSecretos(supabase as unknown as ClienteRpc);
+
+  // Sin par VAPID no hay push posible. Se sale pronto y se dice por qué, en
+  // vez de recorrer todas las alertas fallando una a una con un error de
+  // cifrado que no apunta a la causa.
+  if (!secretos.vapid_private_key || !secretos.vapid_public_key) {
+    return Response.json(
+      {
+        error:
+          "Faltan las claves VAPID. Genéralas con `node scripts/vapid-a-vault.cjs`: " +
+          "se guardan en Vault y esta función las lee de ahí.",
+      },
+      { status: 503 },
+    );
+  }
+
   const { data: alertas } = await supabase
     .from("alertas_generadas")
-    .select("id,espacio_id,codigo,severidad,titulo,cuerpo,ruta,push_enviada_at,correo_enviado_at")
+    .select("id,espacio_id,codigo,severidad,titulo,cuerpo,ruta,canal,push_enviada_at,correo_enviado_at")
     .eq("estado", "activo")
     .is("push_enviada_at", null)
     // Solo lo reciente: reintentar una alerta de hace un mes no ayuda a nadie.
@@ -357,22 +468,45 @@ Deno.serve(async (peticion) => {
   const errores: string[] = [];
 
   for (const alerta of alertas ?? []) {
-    const { data: suscripciones } = await supabase
-      .from("suscripciones_push")
-      .select("id,endpoint,p256dh,auth")
-      .eq("espacio_id", alerta.espacio_id)
-      .eq("estado", "activo");
+    // El canal lo decidió la REGLA que disparó el aviso y viajó con él hasta
+    // aquí (`alertas_generadas.canal`, migración 20260905002000).
+    //
+    // Antes esto no existía: el despachador mandaba push a todo dispositivo
+    // registrado del espacio, mirara el usuario lo que mirara. Los parámetros
+    // `alertas.canal.in_app`, `.push` y `.correo` llevaban una fase entera
+    // sembrados sin que ningún código los leyera, así que la única forma de no
+    // recibir push era revocarle el permiso al navegador.
+    //
+    // El respaldo es `{in_app}` y no "todos": ante la duda, el canal que no
+    // molesta. Un aviso de más en la campana no despierta a nadie a las 3 a.m.
+    const canales: string[] = Array.isArray(alerta.canal) && alerta.canal.length > 0
+      ? alerta.canal
+      : ["in_app"];
+
+    let suscripciones: Suscripcion[] = [];
+    if (canales.includes("push")) {
+      const { data } = await supabase
+        .from("suscripciones_push")
+        .select("id,endpoint,p256dh,auth")
+        .eq("espacio_id", alerta.espacio_id)
+        .eq("estado", "activo");
+      suscripciones = (data ?? []) as Suscripcion[];
+    }
 
     let algunPushOk = false;
 
-    for (const s of (suscripciones ?? []) as Suscripcion[]) {
-      const res = await enviarPush(s, {
-        titulo: alerta.titulo,
-        cuerpo: alerta.cuerpo,
-        ruta: alerta.ruta,
-        alertaId: alerta.id,
-        severidad: alerta.severidad,
-      });
+    for (const s of suscripciones) {
+      const res = await enviarPush(
+        s,
+        {
+          titulo: alerta.titulo,
+          cuerpo: alerta.cuerpo,
+          ruta: alerta.ruta,
+          alertaId: alerta.id,
+          severidad: alerta.severidad,
+        },
+        secretos,
+      );
 
       if (res.ok) {
         algunPushOk = true;
@@ -408,11 +542,17 @@ Deno.serve(async (peticion) => {
       .limit(1)
       .maybeSingle();
 
-    if (miembro?.usuario_id && !alerta.correo_enviado_at) {
+    if (canales.includes("correo") && miembro?.usuario_id && !alerta.correo_enviado_at) {
       const { data: usuario } = await supabase.auth.admin.getUserById(miembro.usuario_id);
       const correo = usuario?.user?.email;
       if (correo) {
-        const res = await enviarCorreo(correo, alerta.titulo, alerta.cuerpo, alerta.ruta);
+        const res = await enviarCorreo(
+          correo,
+          alerta.titulo,
+          alerta.cuerpo,
+          alerta.ruta,
+          secretos,
+        );
         correoOk = res.ok;
         errorCorreo = res.error;
         if (res.ok) correosEnviados++;

@@ -22,7 +22,7 @@
  * El par es estable: si lo regeneras, TODAS las suscripciones existentes dejan
  * de funcionar y cada usuario tendría que volver a dar permiso.
  */
-import { generateKeyPairSync, createPublicKey } from "node:crypto";
+import { generateKeyPairSync } from "node:crypto";
 
 const b64url = (buf) => buf.toString("base64url");
 
@@ -30,7 +30,12 @@ const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime
 
 // La pública en formato "sin comprimir" (0x04 || X || Y), 65 bytes: es lo que
 // espera `applicationServerKey` en el navegador y la cabecera `k=` de VAPID.
-const jwkPublica = createPublicKey(publicKey).export({ format: "jwk" });
+// `publicKey` ya es un KeyObject público. `createPublicKey()` solo sirve
+// para DERIVAR la pública desde una PRIVADA: pasarle una pública lanza
+// "Invalid key object type public, expected private" en Node moderno. El
+// fallo estaba aquí desde que se escribió el script, lo que significa que
+// nunca llegó a ejecutarse.
+const jwkPublica = publicKey.export({ format: "jwk" });
 const publica = Buffer.concat([
   Buffer.from([0x04]),
   Buffer.from(jwkPublica.x, "base64url"),
