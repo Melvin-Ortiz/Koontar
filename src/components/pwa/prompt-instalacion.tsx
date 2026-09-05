@@ -1,5 +1,7 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+
 import { useEffect, useState } from "react";
 import { Download, Share, SquarePlus, X } from "lucide-react";
 
@@ -57,7 +59,30 @@ function esIOS() {
   );
 }
 
+/**
+ * Rutas donde los flotantes de PWA NO deben aparecer.
+ *
+ * El onboarding es un flujo de sesenta segundos que el usuario está
+ * atravesando por primera vez. Interrumpirlo con "instala la app" es pedirle
+ * que se comprometa con algo que todavía no ha visto — y en una pantalla de
+ * 375 px el aviso flota justo encima del botón principal y lo tapa.
+ *
+ * Lo destapó Playwright: cuatro pruebas del wizard morían a los 180 s con el
+ * aviso interceptando el clic de "Comenzar". La prueba tenía razón: si un
+ * robot no puede pulsar ese botón, un pulgar tampoco.
+ *
+ * `/login` y `/registro` van por lo mismo: nadie instala una app en la que
+ * aún no ha entrado.
+ */
+const RUTAS_SIN_FLOTANTES = ["/onboarding", "/login", "/registro"];
+
+function enRutaSinFlotantes(pathname: string): boolean {
+  return RUTAS_SIN_FLOTANTES.some((r) => pathname.startsWith(r));
+}
+
 export function PromptInstalacion() {
+  const pathname = usePathname();
+
   const [evento, setEvento] = useState<EventoInstalacion | null>(null);
   const [mostrarIOS, setMostrarIOS] = useState(false);
 
@@ -107,13 +132,14 @@ export function PromptInstalacion() {
     setEvento(null);
   };
 
+  if (enRutaSinFlotantes(pathname)) return null;
   if (!evento && !mostrarIOS) return null;
 
   return (
     <div
       role="dialog"
       aria-label="Instalar Koontar"
-      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+8.5rem)] z-50 mx-auto max-w-sm rounded-2xl border border-border bg-card p-3 shadow-lg md:bottom-4 md:left-auto md:right-4 md:mx-0"
+      className="flotante-pwa fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+8.5rem)] z-40 mx-auto max-w-sm rounded-2xl border border-border bg-card p-3 shadow-lg md:bottom-4 md:left-auto md:right-4 md:mx-0"
     >
       <div className="flex items-start gap-3">
         <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">

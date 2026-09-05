@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
+import { MotionProvider } from "@/components/providers/motion-provider";
 import { RegistroServiceWorker } from "@/components/pwa/registro-service-worker";
 import { PromptInstalacion } from "@/components/pwa/prompt-instalacion";
 import "./globals.css";
@@ -67,9 +68,17 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          {children}
-          <RegistroServiceWorker />
-          <PromptInstalacion />
+          {/*
+            Envuelve TODO, no solo el onboarding: el dashboard anima contadores,
+            las hojas modales entran deslizando y los gráficos tienen
+            transiciones. La preferencia de movimiento reducido es del sistema y
+            del usuario, no de una pantalla.
+          */}
+          <MotionProvider>
+            {children}
+            <RegistroServiceWorker />
+            <PromptInstalacion />
+          </MotionProvider>
         </ThemeProvider>
       </body>
     </html>

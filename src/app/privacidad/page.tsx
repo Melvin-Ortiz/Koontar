@@ -44,7 +44,7 @@ export default function PrivacidadPage() {
   return (
     <div className="min-h-screen bg-background text-foreground antialiased font-sans flex flex-col">
       {/* Header Legal Navbar */}
-      <header className="sticky top-0 z-50 w-full border-b border-border bg-card/80 backdrop-blur-md">
+      <header className="sticky top-0 z-20 w-full border-b border-border bg-card/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <Link href="/login" className="w-40 transition-opacity hover:opacity-90">
             <Image

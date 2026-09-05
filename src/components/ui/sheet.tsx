@@ -2,7 +2,7 @@
 
 import { Dialog } from "@base-ui-components/react/dialog";
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -14,6 +14,54 @@ import { cn } from "@/lib/utils";
 export const Sheet = Dialog.Root;
 export const SheetTrigger = Dialog.Trigger;
 export const SheetClose = Dialog.Close;
+
+/**
+ * Cuántas hojas hay abiertas ahora mismo.
+ *
+ * Es un contador y no un booleano porque puede haber una hoja sobre otra (el
+ * panel de registrar movimiento abre el selector de categoría, por ejemplo). Con
+ * un booleano, cerrar la de arriba desmarcaría el body y los flotantes
+ * reaparecerían encima de la de abajo.
+ */
+let hojasAbiertas = 0;
+
+const ATRIBUTO_MODAL = "data-modal-abierto";
+
+/**
+ * Marca el `<body>` mientras haya una hoja abierta.
+ *
+ * ── Por qué existe ───────────────────────────────────────────────────────
+ *
+ * Los flotantes de PWA ("instalar Koontar", "hay una versión nueva") viven en
+ * z-40, por debajo del modal (z-50). Eso es correcto —nada que el usuario no
+ * pidió puede taparle lo que sí abrió— pero deja un estado feo y confuso:
+ * el aviso sigue ahí, medio velado por el fondo oscurecido del modal, visible
+ * pero imposible de pulsar. Ni informa ni se deja cerrar.
+ *
+ * Lo destapó Playwright: su `addLocatorHandler` intentaba descartar el aviso,
+ * el clic caía sobre el fondo del modal, el manejador lo tragaba en silencio y
+ * la prueba moría a los 180 s esperando a que el aviso desapareciera. La prueba
+ * tenía razón: un aviso que no se puede cerrar es un aviso roto.
+ *
+ * Se marca el body en vez de pasar el estado por contexto porque los flotantes
+ * se montan en el layout raíz, fuera del árbol de cualquier hoja. Un contexto
+ * exigiría envolver la app entera para resolver una regla de presentación que
+ * el CSS ya sabe expresar.
+ */
+function useMarcarModalAbierto() {
+  useEffect(() => {
+    hojasAbiertas += 1;
+    document.body.setAttribute(ATRIBUTO_MODAL, "");
+
+    return () => {
+      hojasAbiertas -= 1;
+      if (hojasAbiertas <= 0) {
+        hojasAbiertas = 0;
+        document.body.removeAttribute(ATRIBUTO_MODAL);
+      }
+    };
+  }, []);
+}
 
 export function SheetContent({
   children,
@@ -28,6 +76,8 @@ export function SheetContent({
   className?: string;
   size?: "default" | "lg" | "full";
 }) {
+  useMarcarModalAbierto();
+
   const maxW = {
     default: "sm:max-w-md",
     lg: "sm:max-w-lg",

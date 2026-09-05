@@ -190,7 +190,7 @@ export function DropdownMenu({
           <div
             id="dropdown-portal-menu"
             className={cn(
-              "fixed z-[9999] min-w-[180px] rounded-xl border border-border bg-popover p-1 shadow-lg animate-in fade-in-0 zoom-in-95",
+              "fixed z-[60] min-w-[180px] rounded-xl border border-border bg-popover p-1 shadow-lg animate-in fade-in-0 zoom-in-95",
               coords.placement === "up" ? "-translate-y-full origin-bottom" : "origin-top",
             )}
             style={{

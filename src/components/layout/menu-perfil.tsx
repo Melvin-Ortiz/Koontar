@@ -58,7 +58,7 @@ export function MenuPerfil({ align = "bottom", className, perfil }: MenuPerfilPr
       {abierto && (
         <div
           className={cn(
-            "absolute right-0 z-50 w-64 rounded-2xl border border-border/80 bg-popover p-2 text-popover-foreground shadow-lg backdrop-blur-md transition-all animate-scale-in focus:outline-none",
+            "absolute right-0 z-[60] w-64 rounded-2xl border border-border/80 bg-popover p-2 text-popover-foreground shadow-lg backdrop-blur-md transition-all animate-scale-in focus:outline-none",
             align === "top" ? "bottom-full mb-2 origin-bottom-right" : "top-full mt-2 origin-top-right"
           )}
           role="menu"

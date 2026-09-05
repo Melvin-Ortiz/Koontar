@@ -1,5 +1,7 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpCircle, X } from "lucide-react";
 
@@ -11,7 +13,18 @@ import { ArrowUpCircle, X } from "lucide-react";
  * sin ese enganche el usuario se queda con la versión vieja hasta que cierre
  * todas las pestañas — que en un móvil puede ser nunca.
  */
+/**
+ * Mismas rutas que en `prompt-instalacion.tsx`, y por el mismo motivo: durante
+ * el onboarding, el login y el registro no puede flotar nada encima del botón
+ * principal. El service worker SÍ se registra en esas rutas — lo que se calla
+ * es el AVISO de que hay versión nueva, que puede esperar a que el usuario
+ * termine de crear su cuenta.
+ */
+const RUTAS_SIN_FLOTANTES = ["/onboarding", "/login", "/registro"];
+
 export function RegistroServiceWorker() {
+  const pathname = usePathname();
+
   const [hayActualizacion, setHayActualizacion] = useState(false);
   const [descartado, setDescartado] = useState(false);
   const [esperando, setEsperando] = useState<ServiceWorker | null>(null);
@@ -74,12 +87,13 @@ export function RegistroServiceWorker() {
     };
   }, []);
 
+  if (RUTAS_SIN_FLOTANTES.some((r) => pathname.startsWith(r))) return null;
   if (!hayActualizacion || descartado) return null;
 
   return (
     <div
       role="status"
-      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+8.5rem)] z-50 mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-lg md:bottom-4 md:left-auto md:right-4 md:mx-0"
+      className="flotante-pwa fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+8.5rem)] z-40 mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-lg md:bottom-4 md:left-auto md:right-4 md:mx-0"
     >
       <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
         <ArrowUpCircle className="size-5" />

@@ -16,6 +16,33 @@
  * ────────────────────────────────────────────────────────────────
  */
 
+/*
+ * ── Escala de z-index ────────────────────────────────────────────────────
+ *
+ * Declarada aquí porque una escala que vive repartida en las clases de cada
+ * componente no es una escala: es un conjunto de números que empatan.
+ *
+ *    10  contenido elevado dentro de una tarjeta
+ *    20  top-bar y cabeceras fijas de páginas públicas
+ *    30  navegación fija (bottom-nav, sidebar)
+ *    40  flotantes de PWA (instalar, hay versión nueva)
+ *    50  overlay y panel de modal (Sheet)
+ *    60  menús que salen DE un modal (dropdown-menu, menu-perfil)
+ *
+ * Los flotantes de PWA van por DEBAJO del modal a propósito. Antes empataban
+ * los dos en 50 y decidía el orden del DOM: el aviso de "instalar Koontar"
+ * quedaba por encima de un panel abierto e interceptaba sus clics. Costó tres
+ * pruebas E2E que morían a los 180 s contra un `addLocatorHandler` que agotaba
+ * sus diez intentos de cerrar un aviso que no estorbaba a la vista, solo al
+ * puntero.
+ *
+ * El criterio: la prioridad la marca la intención del usuario, no la novedad
+ * del aviso. Nada que el usuario no pidió puede taparle lo que sí abrió.
+ *
+ * `dropdown-menu` bajó de 9999 a 60. Un número fuera de escala no protege de
+ * nada; solo impide razonar sobre lo que queda encima de qué.
+ */
+
 :root {
   color-scheme: light;
   /* Superficies y texto */
@@ -316,4 +343,50 @@
     color-mix(in oklch, var(--navy) 82%, oklch(0.4 0.14 262))
   );
   color: var(--navy-foreground);
+}
+
+/*
+ * Los flotantes de PWA desaparecen mientras haya un modal abierto.
+ *
+ * Bajarlos a z-40 los puso donde debían estar —detrás del panel— pero eso solo
+ * cambiaba el síntoma: el aviso seguía en pantalla, velado por el fondo
+ * oscurecido, visible e imposible de pulsar. Un aviso que no informa y no se
+ * deja cerrar no es un aviso, es ruido con el que el usuario no puede hacer
+ * nada.
+ *
+ * `data-modal-abierto` lo pone y lo quita `SheetContent` (ver el comentario de
+ * `useMarcarModalAbierto`, que explica por qué el body y no un contexto de
+ * React). Cuando el modal se cierra, el aviso vuelve solo: la actualización
+ * sigue pendiente y el usuario debe enterarse, solo que no a mitad de anotar un
+ * gasto.
+ */
+body[data-modal-abierto] .flotante-pwa {
+  display: none;
+}
+
+/*
+ * Movimiento reducido: lo que Framer Motion no alcanza.
+ *
+ * `MotionProvider` (con `reducedMotion="user"`) desactiva las animaciones de
+ * Framer, pero no las de CSS puro: los `transition-*` de Tailwind, los
+ * `@keyframes` de este archivo y los `animate-*`. Este bloque las neutraliza.
+ *
+ * No se ponen a `none`: se dejan en 0.01 ms. La diferencia importa — una
+ * animación con duración cero sigue disparando `animationend` y `transitionend`,
+ * y hay componentes que esperan ese evento para desmontarse. Con `none` se
+ * quedarían colgados en pantalla para siempre, que es peor que el mareo que
+ * esto viene a evitar.
+ *
+ * `scroll-behavior: auto` cancela el desplazamiento suave, que es la otra
+ * fuente clásica de mareo y no la cubre ninguna librería.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
