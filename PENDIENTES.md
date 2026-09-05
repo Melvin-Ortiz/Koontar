@@ -7,6 +7,126 @@ decidir conscientemente que no hace falta").
 
 ---
 
+## Estado al 5 sep 2026 — leer esto antes que el resto
+
+Una auditoría profunda midió el repo y la base de producción en vez de leer los
+documentos, y encontró **cuatro fallos que ningún documento registraba**. Los
+cuatro comparten forma: **devuelven verde y no hacen nada**. Esa es la lección de
+esta fase, más que el código.
+
+El porqué de cada decisión está en `DESIGN-produccion-v3.md`.
+
+### Los cuatro fallos silenciosos (corregidos)
+
+1. **`/.well-known/assetlinks.json` respondía 307 a /login en producción.**
+   Termina en `.json`, que no estaba en la lista de extensiones exentas del
+   matcher de `proxy.ts`. Android lo pide SIN sesión al instalar una TWA: la
+   verificación de Digital Asset Links habría fallado y la app descargada de
+   Play Store habría abierto con la barra de Chrome encima. **Play Store estaba
+   bloqueada por una línea de regex.** Ninguna prueba pedía una ruta pública sin
+   sesión; ahora `e2e/pwa.spec.ts` tiene un bloque entero que lo hace, con
+   contraprueba de que la guarda de sesión sigue puesta.
+
+2. **La Edge Function `despachar-alertas` nunca se desplegó.**
+   `DESIGN-produccion-v2.md` §4.2 documentaba TRES cosas por configurar; son
+   cuatro. Se descubrió pidiéndole un POST y viendo el mismo `NOT_FOUND` que
+   devuelve una función inventada. Nadie lo notó porque `fn_despachar_alertas`
+   sale por `raise notice` cuando faltan los secretos, y el trabajo de pg_cron
+   lleva meses reportando `succeeded` por no hacer nada. Ahora
+   `npm run qa:despacho` interroga los cinco eslabones uno por uno y dice cuál
+   falta.
+
+3. **"Quitar adjunto" nunca borraba los bytes.** No existía policy de `delete`
+   sobre `storage.objects`; la RLS denegaba cada borrado y `storage.remove()` lo
+   reportaba como éxito con `error: null` y `data: []`. La tasa de huérfanos era
+   del **100%**, y ni "Eliminar mi cuenta" ni la purga tocaban Storage: los
+   recibos sobrevivían al borrado de la cuenta. `qa:adjuntos` pasaba sus 13
+   comprobaciones porque ninguna borraba nada.
+
+4. **La purga nocturna reventaba con un adjunto.**
+   `movimiento_adjuntos.movimiento_id` referencia `movimientos(id)` sin
+   `on delete`, así que `fn_purgar_papelera` lanzaba `23503`. Como es UNA sola
+   sentencia, **un movimiento con adjunto en un espacio cualquiera habría
+   impedido purgar la papelera de todos los espacios, cada noche, para
+   siempre.** Hoy reporta `succeeded` porque no hay nada que purgar; habría
+   empezado a fallar 30 días después del primer usuario real que borrara un
+   movimiento con la foto de un recibo.
+
+### La suite E2E volvió a verde
+
+Estaba en **172/175 con 3 fallos**, no en el 175/175 que afirmaba la fase
+anterior. Los tres compartían causa: los flotantes de PWA usaban `z-50`, el
+mismo que el overlay y el panel de `Sheet`. Con el empate decidía el orden del
+DOM y el aviso de "instalar Koontar" quedaba **encima de un modal abierto**,
+interceptando sus clics.
+
+Bajarlos a `z-40` los puso donde debían, pero eso solo cambiaba el síntoma: el
+aviso seguía visible tras el fondo oscurecido e imposible de pulsar. Ahora hay
+una **escala de z-index declarada** en `globals.css` y los flotantes
+desaparecen mientras haya un modal abierto (`data-modal-abierto` en el body).
+
+### Desviaciones del documento maestro, corregidas
+
+- **El motor de alertas vuelve a estar dirigido por `reglas_alerta`**, como
+  exige §7.3.3 ("cada fila de la tabla es una regla del catálogo, no código
+  nuevo"). Antes cableaba 4 condiciones en SQL y la tabla estaba **vacía**.
+  Ahora hay un catálogo (`alerta_condiciones`) con **las 10 condiciones de
+  §5.13 más `saldo_bajo`**, reglas por espacio con sus propios umbrales y
+  canales, y una regla rota apaga su propia condición sin tumbar las otras diez.
+- **Los parámetros muertos ya tienen lector.**
+  `alertas.canal.{in_app,push,correo}` siembran los canales de cada regla, el
+  canal viaja a `alertas_generadas` y el despachador lo respeta.
+  `alertas.saldo_bajo.monto` pasó de umbral huérfano a condición de primera
+  clase.
+- **`kpi.ts` recibe dinero como string exacto.** `KpiInputs` pedía `number` y el
+  dashboard hacía **once `Number(...)` seguidos** en el sitio de la llamada: el
+  borde de dinero se cruzaba fuera de `money.ts` y de `kpi.ts`, donde nadie lo
+  veía. Ninguna puntuación cambió — los valores esperados de los tests son los
+  mismos.
+- **`CLAUDE.md` declaraba Drizzle ORM y Tremor**, que no están instalados. Ahora
+  dice lo que hay y por qué las dos se descartaron.
+
+### Construido de §5.2, §5.12 y §5.14
+
+- **Contador ZBB "Por asignar"** (§5.2.1) en /presupuesto, con validación suave.
+- **Proyección de flujo de caja** (§5.12) en /flujo: recurrentes programados +
+  promedio móvil de variables + eventos con fecha, y el primer mes en rojo. La
+  aritmética de recurrencia sigue en SQL, no se duplicó en TypeScript.
+- **Los 10 reportes de §5.14**, con rango de fechas en la URL y exportación CSV.
+  Antes /reportes era un menú de cinco enlaces a otras secciones de la app.
+- **Vista Kakeibo** (§5.2) bajo /presupuesto: los cuatro grupos, las cuatro
+  preguntas y el mapeo de categorías editable.
+
+### Verificación de esta fase
+
+    npm run build          # limpio, 35 rutas
+    npm run lint           # 0 propios (los 10 avisos son del onboarding en curso)
+    npm test               # 204 unitarios (eran 155)
+    npm run test:e2e       # sin fallos (excluyendo onboarding, en rediseño)
+    npm run qa:despacho    # los 5 eslabones de la cadena de notificaciones
+    npm run qa:todo        # + 18 de adjuntos y 31 de alertas contra la base REAL
+
+### Lo que sigue pendiente de verdad
+
+1. **SMTP propio** — sigue siendo el bloqueante nº1. Un dominio desbloquea tres
+   cosas: correo transaccional, Play Store y la ficha de Apple.
+2. **Claves VAPID** (`node scripts/generar-vapid.mjs`) y **secretos de Vault**.
+   Implican claves privadas: se hacen a mano, no se delegan a un agente.
+3. **Desplegar las dos Edge Functions**: `supabase login` y luego
+   `npx supabase functions deploy despachar-alertas` y
+   `npx supabase functions deploy purgar-adjuntos`. Sin la segunda, los
+   movimientos con adjunto se quedan en la papelera en vez de purgarse —
+   degradación documentada, nada falla.
+4. **`pantalla-bienvenida.tsx` es inalcanzable por el fallback `?? "nombre"`**
+   de `src/app/onboarding/page.tsx:53`, **no** por el valor por defecto de
+   `onboarding_progress` (que es `'welcome'`). Lo que este documento dice más
+   abajo sobre eso es incorrecto. Queda para la sesión que rediseña el
+   onboarding.
+5. **Tiendas de aplicaciones** — ver `TIENDAS.md`. Con `assetlinks.json`
+   arreglado, Android ya solo espera el dominio y la cuenta de Play Console.
+
+---
+
 ## Estado al 23 ago 2026 — leer esto antes que el resto
 
 Este documento estaba DESACTUALIZADO: daba por pendientes la papelera, la

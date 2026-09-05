@@ -14,7 +14,15 @@ módulos, leerlo: casi todo lo que parece una omisión está ahí explicado como
 decisión. `DESIGN-produccion-v1.md` cubre la fase anterior (PWA e integridad).
 
 ## Stack
-Next.js 16 (App Router, TypeScript) + Vercel · Supabase (Postgres, Auth, Storage, Realtime, Edge Functions, Cron) · Tailwind v4 + shadcn/ui (Base UI) + Tremor + Recharts · React Hook Form + Zod · Dinero.js v2 · Drizzle ORM (queries complejas) · Serwist (PWA) · Vitest + Playwright.
+Lo que está REALMENTE instalado (verificado contra `package.json`, 5 sep 2026):
+Next.js 16 (App Router, TypeScript) + Vercel · Supabase (Postgres, Auth, Storage, Edge Functions, pg_cron) · Tailwind v4 + Base UI · Recharts · React Hook Form + Zod · Dinero.js v2 · Serwist (PWA) · Vitest + Playwright.
+
+**Declarado en la Fase 2 y NO instalado, a propósito:** Drizzle ORM y Tremor.
+La capa de lectura (`src/lib/queries/*`) usa el cliente de Supabase con casts a
+texto para el dinero, y las queries que no le caben viven en SQL como funciones
+o vistas — que es donde deben estar. Los gráficos se construyen con Recharts
+directamente. Si alguna de las dos hace falta algún día, se instala entonces con
+un motivo escrito; no están "pendientes".
 
 ## Reglas que no se rompen
 - El dinero nunca pasa por `number`/`float` de JS. Siempre Dinero.js en código, siempre `NUMERIC` en Postgres.
@@ -32,6 +40,14 @@ Sin microservicios, sin colas de mensajes, sin app nativa, sin APIs de precios e
 ## Estilo de trabajo
 Incrementos verificables, no corridas silenciosas largas. Si el documento maestro choca con una "mejor práctica" genérica, gana el documento. Ante ambigüedad real, preguntar con una opción concreta sugerida, no con una pregunta abierta.
 
+## Secretos
+Todos los del despacho viven en **Supabase Vault**, no en los secretos de Edge
+Function: aquellos solo se escriben con el CLI autenticado o desde el panel, y
+eso obligaba a copiar una clave privada a mano. En Vault se escriben por la
+conexión de Postgres con los dos scripts de arriba, y `fn_secreto_despacho`
+(lista blanca, solo `service_role`) es lo que la Edge Function usa para leerlos.
+`npm run qa:despacho` dice qué eslabón falta en cada momento.
+
 ## Proyecto Supabase
 Proyecto de producción: **Koontar** (`mecrhqjggybmwmmvrjkl`, Ohio us-east-2), ya linkeado con el CLI. Credenciales en `.env.local` (gitignorado).
 
@@ -46,7 +62,8 @@ Proyecto de producción: **Koontar** (`mecrhqjggybmwmmvrjkl`, Ohio us-east-2), y
 - `npm run lint` — ESLint.
 - `npm test` — Vitest (fórmulas puras).
 - `npm run test:e2e` — Playwright en 320/375/768/1280, en paralelo.
-- `npm run qa:todo` — verificación contra la base REAL (alertas, recurrentes, adjuntos, CRUD).
+- `npm run qa:todo` — verificación contra la base REAL (alertas, recurrentes, adjuntos, CRUD, despacho).
+- `npm run qa:despacho` — los cuatro eslabones de la cadena de notificaciones, uno por uno, diciendo cuál falta. Existe porque el trabajo de pg_cron reporta `succeeded` sin hacer nada cuando faltan los secretos.
 - `npm run qa:migraciones` — corre las migraciones pendientes en una transacción y la **revierte**; valida que compilan contra el esquema real sin cambiar nada. Añadir `--aplicar` para confirmarlas.
 - `npm run qa:limpiar` — barre las identidades de prueba (`@koontar.test`).
 
@@ -63,6 +80,8 @@ Proyecto de producción: **Koontar** (`mecrhqjggybmwmmvrjkl`, Ohio us-east-2), y
 `fn_purgar_papelera` (03:15 UTC), `fn_generar_recurrentes_programado` (03:05), `fn_evaluar_alertas` (07:30) y `fn_despachar_alertas` (07:45). La aritmética de recurrencia vive en SQL (`fn_sumar_periodo`) y NO se reimplementa en TypeScript — el calendario consulta `fn_proximas_ocurrencias`.
 
 ## Comandos añadidos
-- `node scripts/generar-vapid.mjs` — claves de notificaciones push (una sola vez).
+- `node scripts/secretos-a-vault.cjs` — guarda en Supabase Vault los secretos del despacho (service_role, URL, y Resend cuando exista). Los lee de `.env.local` y no los imprime.
+- `node scripts/vapid-a-vault.cjs` — genera el par VAPID y lo guarda en Vault (una sola vez). La privada nunca se imprime; la pública va sola a `.env.local`. Regenerar invalida TODAS las suscripciones push, por eso exige `--rotar`.
+- `node scripts/generar-vapid.mjs` — variante que imprime las claves para pegarlas a mano. Solo si hace falta ponerlas en un sitio que no sea Vault.
 - `node scripts/optimizar-logos.mjs` — deriva `public/*.webp` desde `Branding/`.
 - `node scripts/capturar-screenshots.mjs` — capturas del manifest/tiendas (requiere `npm start`).
