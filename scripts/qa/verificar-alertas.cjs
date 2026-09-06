@@ -148,6 +148,38 @@ const comprobar = (ok, etiqueta, detalle = "") => {
       "cada alerta apunta a la regla que la disparo",
     );
 
+    // ...pero la comprobacion de arriba pasa por el DEFAULT de la columna.
+    //
+    // `alertas_generadas.canal` tiene `default '{in_app}'`, asi que "no esta
+    // vacio" seguiria siendo cierto aunque el evaluador dejara de copiar el
+    // canal de la regla. Verde que no prueba nada, otra vez. Lo unico que lo
+    // prueba es poner en una regla un canal que el default NO tiene y buscarlo
+    // en el aviso que genere.
+    const reglaCanal = (reglas ?? []).find((r) => r.codigo === "pago_prestamo_proximo");
+    if (!reglaCanal) {
+      comprobar(false, "existe la regla pago_prestamo_proximo para probar el canal");
+    } else {
+      await pg.query("delete from alertas_generadas where espacio_id = $1", [a.espacioId]);
+      await pg.query(
+        `update reglas_alerta set canal = '{in_app,push,correo}'::text[] where id = $1`,
+        [reglaCanal.id],
+      );
+      await a.cliente.rpc("fn_evaluar_alertas", { p_espacio_id: a.espacioId });
+
+      const { data: avisoCanal } = await a.cliente
+        .from("alertas_generadas").select("canal")
+        .eq("espacio_id", a.espacioId).eq("codigo", "pago_prestamo_proximo").limit(1).maybeSingle();
+      comprobar(
+        Array.isArray(avisoCanal?.canal) && avisoCanal.canal.includes("correo"),
+        "el canal del aviso sale de SU regla, no del default de la columna",
+        JSON.stringify(avisoCanal?.canal),
+      );
+
+      await pg.query(`update reglas_alerta set canal = '{in_app}'::text[] where id = $1`, [
+        reglaCanal.id,
+      ]);
+    }
+
     // Un codigo que no esta en el catalogo no entra: la FK lo impide. Sin ella
     // una regla con un codigo mal escrito seria invisible hasta que alguien se
     // preguntara por que no avisa.
@@ -289,6 +321,118 @@ const comprobar = (ok, etiqueta, detalle = "") => {
       clave_ocurrencia: "inventada:" + Date.now(),
     });
     comprobar(!!inventada.error, "el cliente NO puede insertar alertas", inventada.error?.message ?? "la inserto");
+
+    // ══ Lo que la pantalla de reglas necesita del cliente ════════════════
+    //
+    // `/configuracion/alertas` edita `reglas_alerta` con la sesion del usuario,
+    // no por `pg`. Todo lo de arriba se monta con superusuario, asi que ninguna
+    // de esas comprobaciones dice si la pantalla puede escribir de verdad.
+    //
+    // Y hay una trampa concreta: un `update` de PostgREST que la RLS filtra a
+    // cero filas devuelve `error: null`. Es la misma forma de los cuatro fallos
+    // de `DESIGN-produccion-v3.md` 0 — algo devuelve verde y no hace nada—,
+    // asi que aqui NUNCA se comprueba el codigo de retorno: se relee la fila.
+
+    // (1) El embed con el que la pantalla trae etiqueta y `parametros_schema`.
+    //     Si el nombre de la FK cambia, la pantalla se queda sin formulario y
+    //     esto es lo unico que lo dice.
+    const conCatalogo = await a.cliente
+      .from("reglas_alerta")
+      .select(
+        "id,codigo,parametros,canal,activa," +
+          "catalogo:alerta_condiciones!reglas_alerta_codigo_fkey(etiqueta,parametros_schema,orden)",
+      )
+      .eq("espacio_id", a.espacioId)
+      .eq("estado", "activo");
+    comprobar(
+      !conCatalogo.error && (conCatalogo.data ?? []).length > 0,
+      "el cliente puede traer cada regla con su condicion del catalogo",
+      conCatalogo.error?.message?.slice(0, 80),
+    );
+    comprobar(
+      (conCatalogo.data ?? []).every(
+        (r) => r.catalogo && typeof r.catalogo.etiqueta === "string" && r.catalogo.parametros_schema,
+      ),
+      "y cada una trae su etiqueta y su parametros_schema",
+    );
+
+    // (2) El usuario edita SU regla: umbral, canal e interruptor.
+    //
+    // Si `saldo_bajo` no estuviera, lo que seguia era un `.eq("id", undefined)`
+    // y un TypeError opaco en la linea siguiente: el bloque que existe para
+    // diagnosticar reventaba sin decir que faltaba. Se dice.
+    const reglaEditable = (conCatalogo.data ?? []).find((r) => r.codigo === "saldo_bajo");
+    if (!reglaEditable) {
+      comprobar(false, "existe la regla saldo_bajo para probar la edicion desde el cliente");
+      throw new Error("sin regla saldo_bajo no hay nada que editar; revisa la siembra del catalogo");
+    }
+    await a.cliente
+      .from("reglas_alerta")
+      // Se manda como STRING, que es lo que escribe la pantalla desde que el
+      // umbral de dinero dejo de pasar por `number` de JS. `fn_param_regla` lee
+      // con `->>`, asi que le da igual — pero conviene que el QA pruebe la forma
+      // que la aplicacion usa de verdad, no una comoda.
+      .update({ parametros: { monto: "2500.50" }, canal: ["in_app", "push"], activa: false })
+      .eq("id", reglaEditable.id);
+
+    const { data: releida } = await a.cliente
+      .from("reglas_alerta")
+      .select("parametros,canal,activa")
+      .eq("id", reglaEditable.id)
+      .single();
+    comprobar(
+      String(releida?.parametros?.monto) === "2500.50",
+      "el usuario puede cambiar el umbral de su regla desde el cliente",
+      JSON.stringify(releida?.parametros),
+    );
+    comprobar(
+      Array.isArray(releida?.canal) && releida.canal.includes("push"),
+      "y anadir el canal push",
+      JSON.stringify(releida?.canal),
+    );
+    comprobar(releida?.activa === false, "y apagarla");
+
+    // (3) La contraprueba de 9.4: prohibido para el vecino, permitido para el
+    //     dueno. Sin el paso (2), esta asercion tambien pasaria si la tabla
+    //     estuviera cerrada a todo el mundo — y entonces la pantalla no serviria.
+    await b.cliente
+      .from("reglas_alerta")
+      .update({ activa: true, parametros: { monto: "999999" } })
+      .eq("id", reglaEditable.id);
+
+    const { data: traselVecino } = await a.cliente
+      .from("reglas_alerta")
+      .select("parametros,activa")
+      .eq("id", reglaEditable.id)
+      .single();
+    comprobar(
+      traselVecino?.activa === false && String(traselVecino?.parametros?.monto) === "2500.50",
+      "otro usuario NO puede tocar la regla de este espacio",
+      JSON.stringify(traselVecino),
+    );
+
+    // (4) El catalogo es de solo lectura: se elige entre lo que el producto
+    //     sabe vigilar, no se inventan condiciones.
+    const catalogoEscrito = await a.cliente
+      .from("alerta_condiciones")
+      .update({ etiqueta: "Reescrita por QA" })
+      .eq("codigo", "saldo_bajo");
+    const { data: catalogoTras } = await a.cliente
+      .from("alerta_condiciones")
+      .select("etiqueta")
+      .eq("codigo", "saldo_bajo")
+      .single();
+    comprobar(
+      catalogoTras?.etiqueta !== "Reescrita por QA",
+      "el catalogo de condiciones no se puede reescribir desde el cliente",
+      catalogoEscrito.error?.message?.slice(0, 60) ?? "sin error, pero no cambio",
+    );
+
+    // Se deja la regla como estaba para no alterar lo que sigue.
+    await a.cliente
+      .from("reglas_alerta")
+      .update({ parametros: { monto: "1000" }, canal: ["in_app"], activa: true })
+      .eq("id", reglaEditable.id);
 
     // ── Idempotencia: evaluar dos veces no duplica ──
     await a.cliente.rpc("fn_evaluar_alertas", { p_espacio_id: a.espacioId });

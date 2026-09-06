@@ -16,6 +16,7 @@ import {
   Lock,
   Scale,
   ArrowRightLeft,
+  BellRing,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -187,6 +188,25 @@ export function ConfiguracionClient({ nombre, email, inicial }: ConfiguracionCli
                 <p className="text-sm font-bold">Categorías y Subcategorías</p>
                 <p className="text-xs text-muted-foreground">
                   Configura tus propios conceptos
+                </p>
+              </div>
+            </div>
+            <span className="text-xs font-semibold text-primary">Gestionar</span>
+          </Link>
+
+          {/* Reglas de alerta y canales de notificación */}
+          <Link
+            href="/configuracion/alertas"
+            className="flex w-full items-center justify-between gap-3 px-4 py-3.5 hover:bg-muted/30 transition-colors"
+          >
+            <div className="flex items-center gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--chart-2)] text-white">
+                <BellRing className="size-4.5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-bold">Alertas y notificaciones</p>
+                <p className="text-xs text-muted-foreground">
+                  Qué vigilar, con qué umbral y por dónde
                 </p>
               </div>
             </div>

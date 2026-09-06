@@ -39,6 +39,9 @@ const RUTAS = [
   { ruta: "/alertas", nombre: "Avisos" },
   { ruta: "/transacciones/programadas", nombre: "Programadas" },
   { ruta: "/configuracion/tasas", nombre: "Tipos de cambio" },
+  // Reglas de alerta: once tarjetas con formulario propio. A 320px es donde el
+  // par etiqueta larga + `<input type="number">` desbordaría primero.
+  { ruta: "/configuracion/alertas", nombre: "Reglas de alerta" },
   // Vistas y reportes añadidos en la fase del 5 sep. Los reportes se auditan
   // por slug y no solo el índice: la tabla de detalle es lo que desborda, y a
   // 320 px con seis columnas es donde se rompería primero.
