@@ -133,6 +133,31 @@ const comprobar = (ok, etiqueta, detalle = "") => {
       "cada regla nace con al menos el canal in_app",
     );
 
+    // Y con push, desde `20260906180000`.
+    //
+    // Antes nacian todas con `{in_app}` a secas, asi que un usuario podia
+    // conceder el permiso del navegador, registrar su dispositivo y no recibir
+    // NUNCA una notificacion: el despachador solo busca dispositivos si el canal
+    // de la regla incluye `push`. Cada pieza reportaba exito y el conjunto no
+    // hacia nada.
+    //
+    // El canal no es la puerta del consentimiento —esa es el permiso del
+    // navegador, que no se puede conceder por codigo—; es lo que decide que pasa
+    // DESPUES de que el usuario diga que si.
+    comprobar(
+      (reglas ?? []).every((r) => Array.isArray(r.canal) && r.canal.includes("push")),
+      "y con el canal push, para que conceder el permiso baste",
+      JSON.stringify((reglas ?? [])[0]?.canal),
+    );
+
+    // El correo NO, y es deliberado: falta el dominio remitente, y
+    // `alertas_generadas.canal` es historico. Encenderlo ahora dejaria filas
+    // afirmando que debieron salir por un canal que no existia.
+    comprobar(
+      (reglas ?? []).every((r) => Array.isArray(r.canal) && !r.canal.includes("correo")),
+      "pero NO con correo: todavia no hay remitente configurado",
+    );
+
     // El canal viaja de la regla a la alerta. Sin esto, el despachador no tiene
     // forma de saber por donde debia salir cada aviso — que es exactamente por
     // lo que los parametros `alertas.canal.*` llevaban una fase sin lector.

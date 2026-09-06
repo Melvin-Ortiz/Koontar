@@ -429,6 +429,54 @@ script. Con `--forzar` se puede, avisando.
 
 Comprobado en vivo: correrlo tal cual **falla**, y Vault queda intacto.
 
+### El push no habría salido nunca, aunque el usuario diera permiso — 6 sep
+
+Preguntado desde producto: *"¿no podemos dejar las notificaciones activadas por
+defecto?"*. La respuesta es **no y sí**, y la parte del "sí" era un fallo.
+
+**El permiso del navegador NO se puede conceder por código, y no se debe
+intentar.** `Notification.requestPermission()` exige un gesto del usuario, y
+pedirlo al entrar es la forma más rápida de que pulse "Bloquear" — un bloqueo
+**permanente**: el navegador no vuelve a preguntar y recuperarlo exige entrar en
+la configuración del sitio. Eso ya estaba decidido y escrito en
+`activar-push.tsx`; no se toca.
+
+**Pero el canal, que sí controlamos, estaba apagado.** `alertas.canal.push`
+tenía `valor_default = false`, así que `fn_sembrar_reglas_alerta` creaba todas
+las reglas con `canal = {in_app}`. Medido antes del arreglo: **22 reglas, 2
+espacios, ninguna con push.** Y el despachador es literal:
+
+```ts
+if (canales.includes("push")) { /* ...buscar dispositivos y enviar... */ }
+```
+
+O sea: un usuario podía instalar la PWA, pulsar el interruptor, conceder el
+permiso, registrar su dispositivo **correctamente**… y no recibir nada nunca.
+Para arreglarlo tendría que entrar en `/configuracion/alertas` y encender
+"Notificación al teléfono" **regla por regla, once veces**. Nadie hace eso, y
+nada se lo decía.
+
+El mismo patrón de siempre con otro traje: **cada pieza reportaba éxito por
+separado** —permiso concedido, suscripción guardada, despacho devolviendo 200— y
+el conjunto no hacía nada.
+
+**Por qué activarlo por defecto es seguro.** El canal no es la puerta del
+consentimiento; la puerta es el permiso del navegador. Con `push` en el canal y
+sin dispositivos suscritos, el despachador consulta `suscripciones_push`, no
+encuentra ninguna y el bucle no se ejecuta: ni error ni envío. Para quien nunca
+conceda el permiso, idéntico a antes. Para quien lo conceda, **funciona sin
+configurar nada**.
+
+**El correo no se activa igual, a propósito.** Falta el dominio remitente, y
+`alertas_generadas.canal` es histórico —se copia al generar el aviso y no se
+recalcula—, así que encenderlo ahora dejaría filas afirmando que debieron salir
+por un canal que no existía.
+
+`qa:alertas` gana dos comprobaciones: que cada regla nace con `push`, y que
+**no** nace con `correo`. La primera falla antes de la migración (`["in_app"]`) y
+pasa después (`["in_app","push"]`). Relleno verificado en la base real: las 22
+reglas de los 2 espacios pasaron a `{in_app,push}`.
+
 ### Verificación de esta fase
 
     npm run build          # limpio, 35 rutas
