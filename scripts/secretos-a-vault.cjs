@@ -46,11 +46,76 @@ async function guardar(pg, nombre, valor, descripcion) {
   return "creado";
 }
 
+
+/**
+ * Impide que este script vuelva a romper el despacho en silencio.
+ *
+ * Pasó el 6 sep y costó una auditoría entera encontrarlo: Vault tenía el
+ * `service_role_key` en formato JWT legacy (`eyJ...`) mientras el runtime de
+ * Edge Functions inyecta la clave NUEVA (`sb_secret_...`). Las dos funciones
+ * comparan la cabecera `Authorization` contra la que les inyecta el runtime, así
+ * que `pg_cron` recibía **401 No autorizado** en cada invocación — y ni el cron
+ * (que reporta `succeeded`) ni `qa:despacho` (que solo miraba si la respuesta
+ * era distinta de 404) lo decían.
+ *
+ * Este script lee de `.env.local`, donde la clave sigue siendo el JWT legacy
+ * porque es la que usan los scripts de QA contra PostgREST. Correrlo tal cual
+ * —que es justo lo que hay que hacer cuando llegue la clave de Resend—
+ * sobrescribiría Vault con el valor equivocado y volvería a dejarlo todo en 401,
+ * con los mismos verdes de siempre.
+ *
+ * La regla: si el valor que hay en Vault y el que vamos a escribir no tienen la
+ * misma forma, esto para. Cambiar la forma de un secreto que funciona es una
+ * decisión, no un efecto secundario de ejecutar un script.
+ */
+function formaDe(valor) {
+  if (!valor) return "vacio";
+  if (valor.startsWith("sb_secret_")) return "clave nueva (sb_secret_)";
+  if (valor.startsWith("eyJ")) return "JWT legacy (eyJ)";
+  if (valor.startsWith("http")) return "URL";
+  return "otra";
+}
+
+async function comprobarQueNoDegrada(pg, nombre, valorNuevo, forzar) {
+  const { rows } = await pg.query(
+    "select decrypted_secret from vault.decrypted_secrets where name = $1",
+    [nombre],
+  );
+  if (rows.length === 0) return;
+
+  const formaVieja = formaDe(rows[0].decrypted_secret);
+  const formaNueva = formaDe(valorNuevo);
+  if (formaVieja === formaNueva || formaNueva === "vacio") return;
+
+  if (forzar) {
+    console.log(`  AVISO: ${nombre} cambia de ${formaVieja} a ${formaNueva} (--forzar).`);
+    return;
+  }
+
+  throw new Error(
+    `\n  ${nombre} ya existe en Vault como ${formaVieja} y estas a punto de` +
+      ` escribirlo como ${formaNueva}.\n` +
+      `\n  No se escribe. Si fuera service_role_key, esto dejaria a pg_cron` +
+      ` recibiendo 401\n  en cada invocacion de las Edge Functions, en silencio:` +
+      ` el cron reporta\n  'succeeded' igualmente.\n` +
+      `\n  La clave que el runtime de Edge Functions inyecta se saca con:\n` +
+      `    npx supabase projects api-keys --reveal\n` +
+      `\n  Si de verdad quieres cambiar la forma del secreto: --forzar\n`,
+  );
+}
+
 (async () => {
+  const forzar = process.argv.includes("--forzar");
   const pg = await conectarPg();
   try {
     console.log("\nSECRETOS DE DESPACHO → VAULT\n");
 
+    await comprobarQueNoDegrada(
+      pg,
+      "service_role_key",
+      process.env.SUPABASE_SERVICE_ROLE_KEY,
+      forzar,
+    );
     console.log(
       "  service_role_key :",
       await guardar(

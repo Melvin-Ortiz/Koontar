@@ -45,7 +45,22 @@ const eslabon = (nombre, hecho, comoSeResuelve) => {
   }
 };
 
-/** Una función desplegada responde 401 sin credenciales; una inexistente, 404. */
+/**
+ * ¿EXISTE la función? Una desplegada responde 401 sin credenciales; una
+ * inexistente, 404.
+ *
+ * Ojo con lo que esto NO dice, porque costó un fallo en producción: responde
+ * "¿existe?", no "¿funciona?". El 6 sep las dos funciones estaban desplegadas y
+ * este script daba 6 de 7, mientras `pg_cron` recibía **401 No autorizado** en
+ * cada invocación — el `service_role_key` de Vault era el JWT legacy y el
+ * runtime de Edge Functions inyecta la clave nueva (`sb_secret_…`), así que la
+ * comparación de la cabecera `Authorization` fallaba siempre.
+ *
+ * Nadie lo vio porque este chequeo trataba el 401 como éxito. Por eso ahora hay
+ * un eslabón aparte —`invocacionDesdePostgres`— que mira el código real que
+ * Postgres recibe. Este se queda porque distingue "no desplegada" de "desplegada
+ * y rota", y esa diferencia cambia lo que hay que arreglar.
+ */
 async function estaDesplegada(nombre) {
   if (!URL_BASE) return false;
   try {
@@ -55,11 +70,46 @@ async function estaDesplegada(nombre) {
       body: "{}",
       signal: AbortSignal.timeout(15000),
     });
-    // 404 = no existe. Cualquier otra cosa (401, 200, 500) significa que sí.
     return r.status !== 404;
   } catch {
     return false;
   }
+}
+
+/**
+ * ¿Llega Postgres a la función, y con qué código?
+ *
+ * Es la única comprobación que prueba la cadena entera: los secretos de Vault,
+ * la cabecera `Authorization` que arma la función SQL, y que la Edge Function
+ * acepte esa credencial. Se invoca por el MISMO camino que usa `pg_cron`, no
+ * por uno inventado para la prueba.
+ *
+ * `net.http_post` es asíncrono: encola y devuelve. La respuesta aparece en
+ * `net._http_response` unos cientos de ms después, así que se anota el último id
+ * antes de invocar y se espera a que aparezca uno nuevo. Sin esa espera, esto
+ * leería la respuesta de la corrida ANTERIOR y volvería a mentir, esta vez al
+ * revés.
+ */
+async function invocacionDesdePostgres(pg, funcionSql) {
+  const { rows: antes } = await pg.query(
+    "select coalesce(max(id), 0)::bigint as ultimo from net._http_response",
+  );
+  const ultimo = BigInt(antes[0].ultimo);
+
+  await pg.query(`select ${funcionSql}()`);
+
+  for (let intento = 0; intento < 20; intento++) {
+    await new Promise((r) => setTimeout(r, 500));
+    const { rows } = await pg.query(
+      "select id, status_code, left(coalesce(content, error_msg, ''), 160) as cuerpo" +
+        " from net._http_response where id > $1 order by id asc limit 1",
+      [ultimo.toString()],
+    );
+    if (rows.length > 0) {
+      return { status: rows[0].status_code, cuerpo: rows[0].cuerpo };
+    }
+  }
+  return { status: null, cuerpo: "sin respuesta en 10s" };
 }
 
 (async () => {
@@ -98,15 +148,49 @@ async function estaDesplegada(nombre) {
     eslabon(
       "3/5  Edge Function `despachar-alertas` desplegada",
       despacho,
-      "supabase login  &&  npx supabase functions deploy despachar-alertas",
+      "npx supabase functions deploy despachar-alertas --use-api",
     );
 
     const purga = await estaDesplegada("purgar-adjuntos");
     eslabon(
       "3b/5 Edge Function `purgar-adjuntos` desplegada",
       purga,
-      "supabase login  &&  npx supabase functions deploy purgar-adjuntos",
+      "npx supabase functions deploy purgar-adjuntos --use-api",
     );
+
+    // ── 3c/3d. Que Postgres LLEGUE, que es otra cosa ────────────────────────
+    //
+    // El 6 sep las dos estaban desplegadas y este script decía 6 de 7 mientras
+    // `pg_cron` recibía 401 en cada invocación: el `service_role_key` de Vault
+    // era el JWT legacy y el runtime de Edge Functions inyecta la clave nueva
+    // (`sb_secret_…`), así que la cabecera `Authorization` nunca coincidía.
+    //
+    // "Desplegada" y "alcanzable" son preguntas distintas, y solo la segunda es
+    // la que le importa al usuario. Se invoca por el mismo camino que el cron.
+    if (despacho) {
+      const r = await invocacionDesdePostgres(pg, "fn_despachar_alertas");
+      eslabon(
+        `3c/5 Postgres invoca \`despachar-alertas\` y recibe 2xx (recibido: ${r.status ?? "nada"})`,
+        r.status !== null && r.status >= 200 && r.status < 300,
+        r.status === 401
+          ? "401: el `service_role_key` de Vault no es el que la Edge Function espera. " +
+            "El runtime inyecta la clave NUEVA (`sb_secret_...`); si Vault tiene el JWT " +
+            "legacy (`eyJ...`), la cabecera Authorization nunca coincide. Sacala con " +
+            "`npx supabase projects api-keys --reveal` y reescribela en Vault."
+          : `respuesta inesperada: ${r.cuerpo}`,
+      );
+    }
+
+    if (purga) {
+      const r = await invocacionDesdePostgres(pg, "fn_purgar_adjuntos");
+      eslabon(
+        `3d/5 Postgres invoca \`purgar-adjuntos\` y recibe 2xx (recibido: ${r.status ?? "nada"})`,
+        r.status !== null && r.status >= 200 && r.status < 300,
+        r.status === 401
+          ? "401: mismo caso que 3c — el `service_role_key` de Vault no coincide."
+          : `respuesta inesperada: ${r.cuerpo}`,
+      );
+    }
 
     // ── 4. Claves VAPID: sin ellas no hay push ──
     //

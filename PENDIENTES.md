@@ -370,6 +370,65 @@ que haya. `ScoreCard` acepta `seriePuntos` y `dashboard/page.tsx` lo llama sin
 ese prop, así que siempre pinta el punto de hoy. Conectarlo al histórico de
 `kpi_valores_snapshot` es un cambio de producto, no de siembra.
 
+### El despliegue estaba en verde y recibía 401 — 6 sep, noche
+
+Las dos Edge Functions se desplegaron y `qa:despacho` pasó de 4 de 7 a 6 de 7.
+**Y la cadena seguía rota.** Cada invocación de `pg_cron` recibía
+**`401 No autorizado`**, con el cron reportando `succeeded` como siempre.
+
+**La causa.** El runtime de Edge Functions inyecta `SUPABASE_SERVICE_ROLE_KEY`
+con la clave **nueva** del proyecto (`sb_secret_…`, 41 caracteres). En Vault
+estaba guardada la **JWT legacy** (`eyJ…`, 219). Las dos funciones comparan
+literalmente:
+
+```ts
+if (autorizacion !== `Bearer ${servicio}`) return new Response("No autorizado", { status: 401 });
+```
+
+Dos formatos distintos de la misma credencial, y ninguna alarma.
+
+**Por qué el QA no lo vio, y es lo más importante de todo esto.** El comentario
+de `verificar-despacho.cjs` lo decía en voz alta sin que nadie lo leyera como un
+problema:
+
+```js
+// 404 = no existe. Cualquier otra cosa (401, 200, 500) significa que sí.
+return r.status !== 404;
+```
+
+La comprobación respondía **"¿existe?"** y el eslabón se presentaba como
+**"¿funciona?"**. Un 401 contaba como éxito. Es exactamente el patrón que este
+documento lleva tres fases persiguiendo, esta vez dentro de la herramienta
+escrita para detectarlo.
+
+**Lo que hay ahora.** Dos eslabones nuevos, `3c` y `3d`, que invocan
+`fn_despachar_alertas()` y `fn_purgar_adjuntos()` **por el mismo camino que el
+cron** y leen el código real en `net._http_response`. `net.http_post` es
+asíncrono, así que se anota el último id antes de invocar y se espera al nuevo —
+sin esa espera se leería la respuesta de la corrida anterior y volvería a mentir,
+esta vez al revés. El script pasa de 7 comprobaciones a 9: **8 listas, 1
+pendiente** (el correo, que espera al dominio).
+
+Verificado: `3c` y `3d` devuelven **200** con cuerpo real
+(`{"alertas":0,"pushEnviados":0,…}`), y en `net._http_response` conviven el
+**401 de las 16:32** y los **200 de las 16:40**.
+
+### La mina que quedaba armada
+
+`scripts/secretos-a-vault.cjs` lee de `.env.local` y escribe en Vault. En
+`.env.local` la clave sigue siendo la JWT legacy —la usan los scripts de QA
+contra PostgREST, y ahí funciona—, así que **volver a correr ese script habría
+reescrito Vault con el valor equivocado y devuelto todo a 401**. Y es justo lo
+que `CLAUDE.md` manda hacer cuando llegue la clave de Resend.
+
+Ahora el script compara la **forma** del secreto que hay con la del que va a
+escribir y **se planta** si no coinciden, nombrando el 401 y el comando que saca
+la clave buena (`npx supabase projects api-keys --reveal`). Cambiar la forma de
+un secreto que funciona es una decisión, no un efecto secundario de ejecutar un
+script. Con `--forzar` se puede, avisando.
+
+Comprobado en vivo: correrlo tal cual **falla**, y Vault queda intacto.
+
 ### Verificación de esta fase
 
     npm run build          # limpio, 35 rutas
