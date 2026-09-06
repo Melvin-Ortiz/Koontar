@@ -477,6 +477,64 @@ por un canal que no existía.
 pasa después (`["in_app","push"]`). Relleno verificado en la base real: las 22
 reglas de los 2 espacios pasaron a `{in_app,push}`.
 
+### Un "0" fantasma en el saldo inicial del onboarding — 6 sep, tarde
+
+Encontrado probando el registro de una cuenta nueva **desde cero, tecleando de
+verdad**, no llamando al RPC directamente como hace el arnés de QA. Es el mismo
+motivo por el que `e2e/onboarding.spec.ts` existe, y aun así no lo veía: usa
+`.fill()`, que escribe el valor final de golpe y nunca pasa por el estado
+intermedio donde vivía el fallo.
+
+**El síntoma, tal cual lo vería un usuario real:** llega a "¿Cuánto dinero
+tienes actualmente?", el campo se ve vacío con el placeholder `0.00`, empieza a
+teclear su saldo y el número que termina guardado no es el que tecleó.
+
+**La causa, confirmada carácter a carácter en producción:**
+`onboarding-wizard.tsx` inicializaba `balanceInitial: "0"` en el estado del
+wizard. Ese string llega a `PantallaSaldo` como `initialBalance`, y el
+componente lo usa como valor **inicial de un `<input>` controlado**. Un `"0"`
+ahí no es un placeholder: es texto real, del mismo color que cualquier valor,
+ya escrito en el campo desde antes de que el usuario toque nada — la captura de
+pantalla lo muestra en negro y en negrita, indistinguible a simple vista de un
+cero que alguien hubiera tecleado.
+
+Y el cursor, tras el clic, queda al **principio** del campo. Cada dígito que el
+usuario teclea se inserta **antes** de ese `"0"` fantasma:
+
+| Usuario teclea | Cree que escribe | Campo termina en |
+|---|---|---|
+| `7`, `9` | `79` | `790` |
+| `5`,`0`,`0`,`0`,`0` | `50000` | `500000` (×10) |
+
+Confirmado con instrumentación a nivel de DOM (no de React): un único evento
+`input` nativo, `isTrusted: true`, con el navegador ya reportando `value: "70"`
+tras teclear una sola vez `"7"`. Descartado como artefacto de la herramienta de
+prueba: un `<input>` HTML puro sin nada de Koontar, y un segundo `<input>`
+inyectado a mano en esa misma página real, **no** reproducen el fallo — solo el
+campo del wizard, porque solo él arranca con `value="0"` en vez de `value=""`.
+
+**El arreglo es una línea:** `balanceInitial: ""` en vez de `"0"`. Es seguro
+porque los otros dos consumidores de ese valor ya contemplaban la cadena vacía
+como equivalente a cero: `VaultPassCard3D` la trata igual que `"0"`
+(`!saldo || saldo === "0"`), y `PantallaSaldo.handleSubmit`/`handleOmitir` ya
+caen a `"0"` cuando el campo está vacío. El default vacío no cambia ningún
+comportamiento de "Guardar" ni de "Omitir" — solo deja de escribir un carácter
+donde el usuario todavía no ha escrito nada.
+
+**Verificado, en este orden:** el fallo reproducido en producción antes del
+arreglo (con capturas); el arreglo aplicado y `npm run build` local en verde;
+la misma prueba de tecleo carácter a carácter contra el build local, ahora en
+`""` → `"79"` (no `"790"`); el flujo completo tecleando `32500.75` de verdad y
+comprobando que `/cuentas` muestra exactamente **RD$ 32,500.75**, no una cifra
+multiplicada; y `e2e/onboarding.spec.ts` completo, **8/8** en los cuatro anchos,
+incluida "salir a mitad del wizard no pierde lo ya escrito" — la prueba de que
+el arreglo no afecta al caso legítimo de recuperar un valor ya tecleado.
+
+**La lección, otra vez la misma de toda esta fase:** una prueba automatizada
+que usa `.fill()` para ir rápido no prueba lo que un usuario hace. Nadie teclea
+un monto de golpe; lo teclea dígito a dígito, y ese fue exactamente el estado
+que la prueba nunca visitó.
+
 ### Verificación de esta fase
 
     npm run build          # limpio, 35 rutas

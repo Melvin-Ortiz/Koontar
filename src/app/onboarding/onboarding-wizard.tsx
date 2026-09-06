@@ -83,7 +83,21 @@ const BASE_INITIAL_STATE: OnboardingState = {
   accountType: "bancaria",
   accountName: "Cuenta Principal",
   bankId: null,
-  balanceInitial: "0",
+  // NO "0". Este string llega directo a PantallaSaldo como `initialBalance`, y
+  // ese componente lo usa como valor INICIAL del `<input>` controlado — un "0"
+  // aquí deja el campo con el carácter "0" ya escrito (no un placeholder: texto
+  // real, del mismo color que cualquier valor). El cursor tras el clic queda al
+  // PRINCIPIO del campo, así que cada dígito que el usuario teclea se inserta
+  // ANTES de ese "0" fantasma: querer escribir "50000" produce "500000", y
+  // "7" luego "9" produce "790", no "79". Reproducido carácter a carácter en
+  // producción, en escritorio y móvil, con dos mecanismos de tecleo distintos.
+  // No lo detectaba `e2e/onboarding.spec.ts` porque usa `.fill()`, que escribe
+  // el valor final de una vez y nunca pasa por el estado intermedio.
+  // `VaultPassCard3D` ya trata `""` igual que `"0"` (`!saldo || saldo === "0"`),
+  // y `handleOmitir`/`handleSubmit` de `PantallaSaldo` ya caen a `"0"` cuando el
+  // campo está vacío — el default vacío no cambia el comportamiento de "Omitir"
+  // ni el envío al backend, solo lo que se ve y se edita en el campo.
+  balanceInitial: "",
   balanceOmitted: false,
   isSaving: false,
   bancosCatalog: DEFAULT_BANCOS_DO,

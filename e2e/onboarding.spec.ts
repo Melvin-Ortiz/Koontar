@@ -174,3 +174,58 @@ test("salir a mitad del wizard no pierde lo ya escrito", async ({ page }, info) 
     timeout: 15_000,
   });
 });
+
+test("el saldo de partida se guarda tal cual se teclea, no multiplicado", async ({ page }, info) => {
+  // Encontrado tecleando de verdad en producción, no llamando al RPC del
+  // arnés: `balanceInitial` arrancaba en "0" en vez de "", y ese string llega
+  // a `PantallaSaldo` como el valor INICIAL de un `<input>` controlado. Un "0"
+  // ahí no es un placeholder — es texto real ya escrito, con el cursor situado
+  // al PRINCIPIO del campo tras el clic. Cada dígito que el usuario tecleaba se
+  // insertaba ANTES de ese "0" fantasma: querer escribir "50000" dejaba
+  // "500000" (×10).
+  //
+  // La razón de que nadie lo viera antes: la otra prueba de este archivo usa
+  // `.fill()`, que escribe el valor final de una sola vez y nunca pasa por el
+  // estado intermedio donde vivía el fallo. Aquí se teclea CARÁCTER A
+  // CARÁCTER con `page.keyboard.insertText`, que es justo lo que `.fill()` no
+  // hace y lo que cualquier persona hace de verdad.
+  const usuario = crearUsuarioNuevo(`saldo-${info.project.name}`);
+  await entrar(page, usuario);
+
+  const botonComenzar = page.getByRole("button", { name: /comenzar/i });
+  if (await botonComenzar.isVisible({ timeout: 4000 }).catch(() => false)) {
+    await botonComenzar.click();
+  }
+
+  await page.getByPlaceholder("Mis finanzas personales").fill("Espacio saldo");
+  await continuar(page);
+  await expect(page.getByRole("heading", { name: /en qué país/i })).toBeVisible({ timeout: 15_000 });
+  await continuar(page);
+  await expect(page.getByRole("heading", { name: /con qué frecuencia/i })).toBeVisible({ timeout: 15_000 });
+  await continuar(page);
+  await expect(page.getByRole("heading", { name: /dónde administras/i })).toBeVisible({ timeout: 15_000 });
+  await page.getByPlaceholder("Ej: Cuenta Nomina Popular").fill("Cuenta saldo");
+  await continuar(page);
+  await expect(page.getByRole("heading", { name: /cuánto dinero tienes/i })).toBeVisible({ timeout: 15_000 });
+
+  const campo = page.getByPlaceholder("0.00");
+
+  // El campo debe estar REALMENTE vacío, no con un "0" escondido del mismo
+  // color que un valor tecleado.
+  await expect(campo).toHaveValue("");
+
+  await campo.click();
+  for (const caracter of "32500.75") {
+    await page.keyboard.insertText(caracter);
+  }
+  await expect(campo).toHaveValue("32500.75");
+
+  await page.getByRole("button", { name: /guardar saldo de partida/i }).click();
+  await page.waitForURL(/\/dashboard/, { timeout: 45_000 });
+
+  // Y el saldo que llega a la cuenta real es el tecleado, no una versión
+  // multiplicada o con dígitos insertados en medio.
+  await page.goto("/cuentas", { waitUntil: "networkidle" });
+  await expect(page.getByText("Cuenta saldo").first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator("main")).toContainText("32,500.75");
+});
