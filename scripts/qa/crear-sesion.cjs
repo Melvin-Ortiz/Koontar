@@ -128,8 +128,10 @@ const etiqueta = `e2e-${etiquetaCruda}`.replace(/[^a-zA-Z0-9-]/g, "-").slice(0, 
       monto_objetivo: "4500000.00",
       fecha_objetivo: "2030-12-31",
       prioridad: 1,
-      icono: "home",
-      color: "#2867e4",
+      // Token del sistema de diseño, no un hex: `meta-card.tsx` pinta
+      // `var(--${meta.color})` y un hex da un nombre de variable inválido.
+      icono: "Home",
+      color: "chart-1",
     });
 
     process.stdout.write(

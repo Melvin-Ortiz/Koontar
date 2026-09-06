@@ -166,7 +166,7 @@ function compararSnapshots(antes, despues) {
  * El cliente usa la clave publicable, no el service_role: así las pruebas
  * atraviesan exactamente la misma RLS que un usuario real.
  */
-async function crearUsuarioQA(etiqueta = "qa") {
+async function crearUsuarioQA(etiqueta = "qa", nombre) {
   const sello = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
   const email = `${etiqueta}+${sello}@${DOMINIO_QA}`;
   const password = `Qa!${sello}aA1`;
@@ -175,7 +175,10 @@ async function crearUsuarioQA(etiqueta = "qa") {
     email,
     password,
     email_confirm: true, // se salta el correo; el flujo de correo se prueba aparte
-    user_metadata: { nombre: `QA ${sello}` },
+    // El nombre por defecto empieza por "QA" a propósito: el dashboard saluda
+    // con él, y ver "¡Buenos días, QA!" en una captura es la señal de que se
+    // tomó con una identidad de prueba. `sembrar-demo.cjs` pasa uno humano.
+    user_metadata: { nombre: nombre ?? `QA ${sello}` },
   });
   if (error) throw new Error(`No se pudo crear el usuario QA: ${error.message}`);
 
@@ -201,13 +204,14 @@ async function crearUsuarioQA(etiqueta = "qa") {
  */
 async function crearUsuarioConEspacioListo({
   etiqueta = "qa",
+  nombre,
   saldoInicial = "50000.00",
   nombreCuenta = "Cuenta principal",
   // Valores válidos del enum `tipo_cuenta`: bancaria, efectivo,
   // billetera_digital, bolsillo_virtual, inversion.
   tipoCuenta = "bancaria",
 } = {}) {
-  const usuario = await crearUsuarioQA(etiqueta);
+  const usuario = await crearUsuarioQA(etiqueta, nombre);
 
   const { data: miembro, error: errorMiembro } = await usuario.cliente
     .from("espacio_miembros")

@@ -323,6 +323,53 @@ Ahora el cierre guarda hasta 11 códigos, con dos decisiones que importan:
   comprueba los 11 contra `kpi_catalogo`, con la contraprueba de que la FK de
   verdad rechaza uno inventado.
 
+### Capturas de tienda rehechas — 6 sep
+
+Las de `public/screenshots/` se tomaron con `crear-sesion.cjs`, y se notaba: el
+dashboard saludaba con **"¡Buenos días, QA!"** —el nombre sale de
+`user_metadata.nombre`— sobre un espacio de tres movimientos de un solo mes.
+Servían para la tarjeta de instalación de Chrome, donde las imágenes son
+pequeñas; no para una ficha a pantalla completa, donde se lee todo.
+
+Ahora las genera `scripts/qa/sembrar-demo.cjs`: una persona ficticia con nombre
+humano, **seis meses** de historial con fechas relativas a hoy (una siembra con
+fechas fijas envejece: dentro de un año el gráfico se queda plano a la derecha),
+presupuesto en marcha, tres metas en tres estados de progreso, una tarjeta al
+26% de su límite y un perfil que da **81/100, "Excelente"** — una ficha de
+tienda no debería enseñar el producto con los semáforos en rojo, porque no es
+representativo de para qué sirve.
+
+**Cuatro cosas que solo se vieron MIRANDO las imágenes**, ninguna detectable
+leyendo código:
+
+| Qué se veía | Causa |
+|---|---|
+| La tarjeta **"PRIMERA MISIÓN — Registra tu primer gasto"** coronando un espacio con seis meses de movimientos | `espacios.first_action_completed` seguía en `false` |
+| El banner **"¿Tienes algún objetivo financiero?"** ocupando un tercio de la pantalla | Las tres metas **no se habían creado**: el progreso no es una columna, sale del saldo de un "bolsillo" enlazado, y `monto_acumulado` no existe. Mi sembrador **se tragaba el error del insert** |
+| Barras de progreso **vacías** con "12%" y "44%" escritos al lado | `meta-card.tsx` pinta `var(--${meta.color})` y se sembró un hex: `var(--#2867e4)` no es un nombre válido. La app guarda **tokens** (`chart-6`), no hex. El mismo error estaba en `crear-sesion.cjs` |
+| El correo `demo+1788676818857445@…` bajo el nombre, en la barra lateral | La etiqueta acaba siendo la parte local del correo, y el correo se ve |
+
+Y una carrera que sí tiene nombre: el script iniciaba sesión **una vez por
+vista**, seis veces seguidas con el mismo usuario. A partir de la quinta, Auth
+devolvía la sesión sin validar y la página rebotaba a `/login`; la corrida moría
+con un `waitForURL: Timeout` que apuntaba a la navegación, no a la causa.
+**Es la misma firma que los 51 fallos transitorios que este documento daba por
+irreproducibles** ("redirige a /login"), y aquí sí se reprodujo: seis intentos
+bastan. Ahora entra una vez y reutiliza el `storageState`, con una guarda que
+falla si la sesión no viaja — seis capturas de un formulario de acceso pasarían
+por buenas hasta que alguien las mirase.
+
+La identidad usa `@koontar.test` y `qa:limpiar` se la lleva: las capturas son
+PNG que viven en el repositorio, y dejar datos financieros inventados para
+siempre en la base de producción no le hace ningún favor a nadie. Verificado
+después: **0 identidades de prueba, 2 espacios reales.**
+
+**Lo que queda, y es de producto, no de las capturas:** el minigráfico de salud
+financiera del dashboard enseña **un solo punto** por muchos meses de historial
+que haya. `ScoreCard` acepta `seriePuntos` y `dashboard/page.tsx` lo llama sin
+ese prop, así que siempre pinta el punto de hoy. Conectarlo al histórico de
+`kpi_valores_snapshot` es un cambio de producto, no de siembra.
+
 ### Verificación de esta fase
 
     npm run build          # limpio, 35 rutas
@@ -350,10 +397,9 @@ Ahora el cierre guarda hasta 11 códigos, con dos decisiones que importan:
    onboarding.
 5. **Tiendas de aplicaciones** — ver `TIENDAS.md`. Con `assetlinks.json`
    arreglado, Android ya solo espera el dominio y la cuenta de Play Console.
-6. **Rehacer las capturas de tienda.** Las de `public/screenshots/` se tomaron
-   con una identidad de prueba y el saludo dice "¡Buenos días, QA!". Hace falta
-   una identidad de demostración con meses de historial antes de correr
-   `node scripts/capturar-screenshots.mjs`.
+6. **El minigráfico de salud financiera del dashboard enseña un solo punto.**
+   `ScoreCard` acepta `seriePuntos` y `dashboard/page.tsx` lo llama sin ese
+   prop. Hay que alimentarlo del histórico de `kpi_valores_snapshot`.
 7. **Los tres KPIs del catálogo que siguen fuera del cierre**:
    `variacion_gasto`, `promedio_movil_ingreso_gasto` y `progreso_metas` tienen
    función pura desde hace fases, pero necesitan insumos que el cierre todavía
