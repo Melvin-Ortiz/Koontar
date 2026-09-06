@@ -385,11 +385,25 @@ ese prop, así que siempre pinta el punto de hoy. Conectarlo al histórico de
    cosas: correo transaccional, Play Store y la ficha de Apple.
 2. **Claves VAPID** (`node scripts/generar-vapid.mjs`) y **secretos de Vault**.
    Implican claves privadas: se hacen a mano, no se delegan a un agente.
-3. **Desplegar las dos Edge Functions**: `supabase login` y luego
-   `npx supabase functions deploy despachar-alertas` y
-   `npx supabase functions deploy purgar-adjuntos`. Sin la segunda, los
-   movimientos con adjunto se quedan en la papelera en vez de purgarse —
-   degradación documentada, nada falla.
+   ✅ **La pública ya está en Vercel** (Production y Preview, 6 sep). Ojo: las
+   variables `NEXT_PUBLIC_*` se incrustan en el bundle **en tiempo de build**,
+   así que no hace efecto hasta el siguiente despliegue.
+3. **Desplegar las dos Edge Functions**: `npx supabase functions deploy
+   despachar-alertas --use-api` y lo mismo con `purgar-adjuntos`. Sin la
+   segunda, los movimientos con adjunto se quedan en la papelera en vez de
+   purgarse — degradación documentada, nada falla.
+
+   **No hace falta `supabase login` ni Docker**, y eso ahorra la tarde que
+   costó averiguarlo: `--use-api` empaqueta en el servidor, y el CLI acepta un
+   **Personal Access Token** por `SUPABASE_ACCESS_TOKEN` en lugar del login por
+   navegador (https://supabase.com/dashboard/account/tokens). El token es **de
+   cuenta, no de proyecto** —no se puede acotar a Koontar—, así que lo sensato
+   es generarlo, desplegar y revocarlo.
+
+   Comprobado el 6 sep: el CLI de esta máquina **no** tiene sesión
+   (`supabase projects list` → `LegacyPlatformAuthRequiredError`), pero el de
+   **Vercel sí** (`vercel whoami` → `melvin-ortiz`). Preguntarle a cada CLI vale
+   más que mirar si hay un token en `.env.local`.
 4. **`pantalla-bienvenida.tsx` es inalcanzable por el fallback `?? "nombre"`**
    de `src/app/onboarding/page.tsx:53`, **no** por el valor por defecto de
    `onboarding_progress` (que es `'welcome'`). Lo que este documento dice más
