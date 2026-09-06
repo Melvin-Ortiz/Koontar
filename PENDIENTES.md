@@ -97,6 +97,113 @@ desaparecen mientras haya un modal abierto (`data-modal-abierto` en el body).
 - **Vista Kakeibo** (§5.2) bajo /presupuesto: los cuatro grupos, las cuatro
   preguntas y el mapeo de categorías editable.
 
+### Pantalla de reglas de alerta y canales (§5.13) — 5 sep, tarde
+
+`reglas_alerta` tenía contrato, catálogo (`alerta_condiciones`, 11 condiciones)
+y datos sembrados por espacio, y **ni una línea de interfaz**: el usuario no
+podía apagar un aviso molesto ni mover un umbral. Ya la tiene, en
+`/configuracion/alertas`, enlazada desde Configuración → Personalización.
+
+El formulario se construye entero desde `parametros_schema`, así que **añadir
+una condición al catálogo la hace aparecer en la pantalla sin tocar la
+interfaz** — que es el punto de que el evaluador esté dirigido por tabla.
+
+Las **preferencias de notificación viven aquí y no en una pantalla aparte**: los
+canales son por regla, no globales. `in_app` no es un interruptor porque la
+campana lee `alertas_generadas` sin mirar el canal — está siempre encendido, y
+ofrecer un control que no apaga nada sería peor que no ofrecerlo.
+
+**Tres fallos que la prueba E2E destapó, los tres del patrón de esta fase —algo
+devuelve verde y no hace nada—:**
+
+| Qué | Por qué no se veía |
+|---|---|
+| El `update` de PostgREST filtrado por RLS a cero filas devuelve `error: null` | La acción respondía `{ok:true}` y la pantalla decía "Guardado" sobre un cambio inexistente. Ahora pide `.select("id")` y falla si no tocó nada |
+| La interfaz era **optimista**: movía el interruptor antes de confirmar | Pulsar y recargar acto seguido aborta el POST en vuelo y la escritura se pierde. Un usuario hace eso constantemente. Ahora el interruptor refleja solo lo confirmado |
+| Los controles se dejaban pulsar **antes de hidratar** | HTML estático sin manejadores: el interruptor se pulsa y no ocurre nada; un `<input>` acepta lo tecleado para que React lo descarte al hidratar. Deshabilitados hasta que monta |
+
+Ninguno se veía leyendo el código. Los tres los encontró la prueba que comprueba
+el efecto observable **después de recargar**, nunca el valor de retorno.
+
+**Y tres más que encontró la revisión adversarial, ya con todo en verde:**
+
+| Qué | Por qué importaba |
+|---|---|
+| La tarjeta se daba por guardada con **su borrador**, no con lo que el servidor escribió | El servidor TRANSFORMA lo que recibe. Vaciar el umbral de una tarjeta puesta al 90% lo dejaba en 50 —el default del catálogo— con el campo en blanco y "Guardado" en verde. Y como `<input type="number">` entrega `""` para cualquier texto ilegible, teclear "abc" hacía lo mismo. Ahora la acción devuelve la fila escrita y la pantalla se pinta con ella; un campo vacío es un **error**, no un respaldo mudo |
+| `getReglasAlerta().catch(() => [])` | Convertía un embed roto, una sesión caducada o una migración sin aplicar en la MISMA pantalla que un espacio nuevo: "todavía no hay reglas, abre la bandeja de avisos". El consejo era imposible de seguir porque esa llamada ya se había hecho y descartado. Ahora llega a `(app)/error.tsx` |
+| El interruptor arrastraba el borrador de parámetros | Un umbral inválido dejaba la regla **imposible de apagar** —el guardado fallaba por el campo— y sin forma de descartarlo. Ahora el interruptor y los canales mandan lo persistido; solo Guardar manda el borrador, y hay un botón de Descartar |
+
+Además: el umbral de dinero de `saldo_bajo` viaja como **string exacto** hasta
+el `numeric` de Postgres (la regla dura del proyecto, que no admite
+excepciones); los parámetros que la pantalla no sabe editar se **preservan** en
+vez de borrarse al guardar; la Server Action lleva `catch` por si la red se cae;
+el error y el "Guardado" van en una región viva para los lectores de pantalla; y
+la pantalla dice qué NO hace cada canal —el push necesita además activar el
+dispositivo, el correo espera al dominio— en vez de prometer entregas que hoy no
+ocurren.
+
+Dos debilidades del propio QA, del mismo patrón:
+`«cada alerta guarda el canal»` pasaba por el **DEFAULT de la columna** y habría
+seguido en verde aunque el evaluador dejara de copiarlo; y el bloque nuevo
+reventaba con un `TypeError` opaco justo en el caso que existe para
+diagnosticar.
+
+**Verificación:** 30 pruebas en Vitest sobre el motor puro (**245** en total),
+8 comprobaciones nuevas en `qa:alertas` contra la base REAL —incluida la
+contraprueba de §9.4: prohibido para el vecino, **permitido para el dueño**— y
+`e2e/reglas-alerta.spec.ts`, **20/20** en los cuatro anchos.
+
+### Dos agujeros de escritura cross-tenant alcanzables por `anon` — 6 sep
+
+Los destapó la revisión adversarial de la pantalla de reglas, buscando otra
+cosa. Los dos comparten forma con todo lo demás de esta fase: **la guarda
+existe, y solo guarda a veces.**
+
+```plpgsql
+if auth.uid() is not null then
+  ... comprobar membresía ...
+end if;
+```
+
+`anon` no tiene `auth.uid()`, así que el bloque entero se salta. Y `anon` es
+justo el rol que nunca ha demostrado ser nadie: la clave publicable va en el
+bundle del navegador.
+
+Medido con esa clave y **sin sesión**:
+
+| Llamada | Antes | Impacto |
+|---|---|---|
+| `fn_evaluar_alertas {"p_espacio_id": "<de cualquiera>"}` | `200`, sin error | Escribe avisos en el espacio de otro |
+| `fn_evaluar_alertas {}` | `200` | Evalúa **todos** los espacios de la base en una petición |
+| `completar_onboarding_inicial {"p_espacio_id": "<de otro>", …}` | `200 {"ok":true,"cuenta_id":"…"}` | **Crea una cuenta con saldo inicial en el espacio de otra persona** |
+| `sembrar_subcategorias_espacio {"p_espacio_id": "<de otro>"}` | `200` | Siembra categorías ajenas |
+
+Arreglado en `20260906120000` y `20260906121000` revocando `anon` — **no** se
+tocó el cuerpo de las funciones del onboarding: el wizard las llama con la
+sesión del usuario, que es `authenticated` y sí pasa por la guarda.
+
+**Dos lecciones que valen más que el arreglo:**
+
+1. **`revoke ... from anon` no quita lo que `PUBLIC` concede.** La primera
+   migración hizo exactamente eso, corrió sin error, y no cerró nada: `PUBLIC`
+   no es un rol al que `anon` pertenezca, es un privilegio implícito que se
+   resta aparte. Como `create function` concede `execute` a `PUBLIC` por
+   defecto, revocarle a `anon` algo que nunca tuvo a su nombre es una operación
+   válida, silenciosa e inútil. Hizo falta una segunda migración con
+   `revoke from public, anon` + `grant to authenticated`. Otra vez: la sentencia
+   devuelve éxito y no cambia nada.
+2. **Por qué la guardia de `20260905006000` no lo cazó.** Inventariaba funciones
+   `SECURITY DEFINER` que **no mencionan** `espacio_miembros` en su cuerpo.
+   Éstas sí lo mencionan — dentro del `if`. El heurístico no distingue
+   "comprueba membresía" de "comprueba membresía a veces".
+
+`qa:rls` gana una regla que no admite matices: **ninguna función `SECURITY
+DEFINER` invocable puede ser ejecutable por `anon`** (las de trigger se excluyen
+porque no son invocables como RPC; `fn_espacios_usuario_actual` está en una
+lista blanca con su motivo escrito: las políticas de RLS la necesitan para todo
+rol y para `anon` devuelve `[]`). Con sus contrapruebas: `anon` no puede, y el
+dueño del espacio **sí**.
+
 ### Verificación de esta fase
 
     npm run build          # limpio, 35 rutas
@@ -124,6 +231,20 @@ desaparecen mientras haya un modal abierto (`data-modal-abierto` en el body).
    onboarding.
 5. **Tiendas de aplicaciones** — ver `TIENDAS.md`. Con `assetlinks.json`
    arreglado, Android ya solo espera el dominio y la cuenta de Play Console.
+6. **Rehacer las capturas de tienda.** Las de `public/screenshots/` se tomaron
+   con una identidad de prueba y el saludo dice "¡Buenos días, QA!". Hace falta
+   una identidad de demostración con meses de historial antes de correr
+   `node scripts/capturar-screenshots.mjs`.
+7. **Checklist Kakeibo en el cierre mensual** (§5.19 paso 2). Se omitía porque
+   la vista Kakeibo no existía; ahora existe en `/presupuesto/kakeibo` y
+   `PREGUNTAS_KAKEIBO` ya está en `src/lib/kakeibo.ts`.
+8. **Reabrir y volver a cerrar un periodo** no genera snapshot nuevo:
+   `patrimonio_snapshots` y `kpi_valores_snapshot` son inmutables por diseño y
+   sus columnas `unique` bloquean la segunda fila. Devuelve un error claro, pero
+   el caso queda sin resolver.
+9. **Los KPIs no-★ del catálogo de 14** (§5.11) no tienen función pura
+   reutilizable, así que no entran en el cierre: `ejecucion_presupuesto`,
+   `utilizacion_credito` y el resto.
 
 ---
 

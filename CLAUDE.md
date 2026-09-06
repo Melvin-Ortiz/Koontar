@@ -67,6 +67,21 @@ Proyecto de producción: **Koontar** (`mecrhqjggybmwmmvrjkl`, Ohio us-east-2), y
 - `npm run qa:migraciones` — corre las migraciones pendientes en una transacción y la **revierte**; valida que compilan contra el esquema real sin cambiar nada. Añadir `--aplicar` para confirmarlas.
 - `npm run qa:limpiar` — barre las identidades de prueba (`@koontar.test`).
 
+### Permisos de Postgres: dos trampas que dejan agujeros en verde
+- **`create function` concede `execute` a `PUBLIC`.** Una función nueva queda
+  publicada como RPC de PostgREST para `anon` y `authenticated` sin que nadie lo
+  escriba. Hay que revocarlo activamente; lo que falta no aparece en el diff.
+- **`revoke ... from anon` NO quita lo que `PUBLIC` concede.** `PUBLIC` no es un
+  rol al que `anon` pertenezca: es un privilegio implícito que se resta aparte.
+  La sentencia corre sin error y no cierra nada. Lo correcto es
+  `revoke ... from public, anon` seguido de `grant ... to authenticated` — sin
+  ese `grant`, revocar `PUBLIC` deja sin permiso al rol que sí lo necesita y
+  rompe la aplicación.
+- **Una guarda dentro de `if auth.uid() is not null` no guarda de `anon`**, que
+  es justo el rol que nunca ha demostrado ser nadie. Ese patrón dejó abiertas
+  tres funciones hasta el 6 sep (ver `PENDIENTES.md`). `npm run qa:rls` lo
+  vigila ahora con una regla sin matices.
+
 ### Dos trampas de entorno que cuestan una tarde
 - **`DATABASE_URL` solo resuelve por IPv6.** El host `db.<ref>.supabase.co` no tiene A record en el plan free: desde una red sin IPv6 todos los scripts de QA mueren con `ETIMEDOUT` sin explicar nada. `conectarPg()` cae solo al pooler (`aws-1-us-east-2.pooler.supabase.com:5432`, modo sesión). Si el proyecto cambia de región, definir `SUPABASE_POOLER_HOST`.
 - **Los E2E reutilizan el servidor que ya escuche en el puerto.** Si otra app ocupa el 3000, la suíte corre entera contra ELLA. `global-setup` lo detecta comprobando el `short_name` del manifest y falla explícitamente; para levantar en otro puerto: `npx next start --port 3100` + `E2E_BASE_URL=http://localhost:3100 npm run test:e2e`. Y matar el servidor viejo antes de reconstruir: un `next start` con el `.next` reescrito debajo sirve chunks que ya no existen ("Loading chunk failed").

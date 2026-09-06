@@ -72,6 +72,53 @@ const SQL_INVENTARIO = `
  */
 const DEUDA_CONOCIDA = {};
 
+/**
+ * Ninguna función `SECURITY DEFINER` de `public` debe ser ejecutable por `anon`.
+ *
+ * Esta regla no admite matices, y por eso existe además del inventario de
+ * arriba: aquél detecta "comprueba membresía" buscando `espacio_miembros` en el
+ * cuerpo, y `fn_evaluar_alertas` lo mencionaba... dentro de un
+ * `if auth.uid() is not null`. Sin sesión, `auth.uid()` es null, la guarda
+ * entera se saltaba y `anon` —con la clave publicable, que va en el bundle del
+ * navegador— podía evaluar las reglas de CUALQUIER espacio, o de todos a la vez.
+ * El heurístico no distingue "comprueba membresía" de "a veces", y ese "a
+ * veces" era el agujero.
+ *
+ * `anon` es un usuario que no ha demostrado ser nadie. Una función que se salta
+ * la RLS ejecutándose como su dueño no tiene nada que hacer a su alcance,
+ * comprueba lo que comprueba.
+ */
+const SQL_DEFINER_ANON = `
+  select p.proname,
+         pg_get_function_identity_arguments(p.oid) as args
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'public'
+     and p.prosecdef
+     and has_function_privilege('anon', p.oid, 'execute')
+     -- Las funciones de trigger y de event trigger NO son invocables como RPC:
+     -- PostgREST no las publica y llamarlas a mano da "trigger functions can
+     -- only be called as triggers". Incluirlas pondria la comprobacion en rojo
+     -- con cuatro nombres que nadie va a tocar, y una comprobacion que siempre
+     -- esta en rojo deja de leerse.
+     and pg_get_function_result(p.oid) not in ('trigger', 'event_trigger')
+   order by 1
+`;
+
+/**
+ * La unica `SECURITY DEFINER` que SI debe seguir al alcance de `anon`.
+ *
+ * `fn_espacios_usuario_actual()` la llaman las politicas de RLS de casi todas
+ * las tablas, y una politica se evalua con el rol que consulta: si `anon` no
+ * pudiera ejecutarla, cualquier tabla con esa politica reventaria para `anon`
+ * en vez de devolver vacio. No recibe parametros y devuelve solo los espacios
+ * de quien llama — para `anon`, un array vacio. No hay nada que cerrar.
+ */
+const PERMITIDAS_ANON = {
+  fn_espacios_usuario_actual:
+    "la usan las politicas de RLS con el rol que consulta; para anon devuelve []",
+};
+
 (async () => {
   const pg = await conectarPg();
   const a = await crearUsuarioConEspacioListo({ etiqueta: "rls-a" });
@@ -102,6 +149,79 @@ const DEUDA_CONOCIDA = {};
       }
       console.log("");
     }
+
+    // ── Inventario 2: nada `SECURITY DEFINER` al alcance de `anon` ──
+    const { rows: expuestasAnon } = await pg.query(SQL_DEFINER_ANON);
+    const anonNuevas = expuestasAnon.filter((f) => !(f.proname in PERMITIDAS_ANON));
+    comprobar(
+      anonNuevas.length === 0,
+      "ninguna funcion SECURITY DEFINER invocable queda al alcance de anon",
+      anonNuevas.length ? anonNuevas.map((f) => f.proname).join(", ") : "",
+    );
+
+    // La contraprueba: si el arreglo hubiera sido revocar a TODO el mundo, la
+    // aserción de arriba también pasaría y la aplicación estaria rota. El
+    // usuario autenticado tiene que poder evaluar SU espacio.
+    const propioEvaluar = await a.cliente.rpc("fn_evaluar_alertas", {
+      p_espacio_id: a.espacioId,
+    });
+    comprobar(
+      !propioEvaluar.error,
+      "...pero un usuario autenticado SI puede evaluar su propio espacio",
+      propioEvaluar.error?.message,
+    );
+
+    const anonEvaluar = await anon.rpc("fn_evaluar_alertas", { p_espacio_id: a.espacioId });
+    comprobar(
+      !!anonEvaluar.error,
+      "anon NO puede evaluar el espacio de nadie",
+      anonEvaluar.error?.message?.slice(0, 60) ?? "sin error: la ejecuto",
+    );
+
+    const anonTodos = await anon.rpc("fn_evaluar_alertas", {});
+    comprobar(
+      !!anonTodos.error,
+      "anon NO puede evaluar TODOS los espacios de una vez",
+      anonTodos.error?.message?.slice(0, 60) ?? "sin error: los evaluo",
+    );
+
+    // ── Las dos del onboarding, contra `anon` y no solo contra otro usuario ──
+    //
+    // Las comprobaciones de mas abajo prueban que el usuario A no puede actuar
+    // sobre el espacio de B, y pasaban. Lo que no probaba nadie es el rol que
+    // no tiene `auth.uid()`, y la guarda de `20260905011000` esta dentro de un
+    // `if auth.uid() is not null`: con `anon`, el bloque entero se saltaba.
+    //
+    // Medido antes del arreglo: esta llamada devolvia
+    // `{"ok":true,"cuenta_id":"..."}`. Una cuenta con saldo inicial creada en
+    // el espacio de otra persona, con la clave que va en el bundle.
+    const anonOnboarding = await anon.rpc("completar_onboarding_inicial", {
+      p_espacio_id: b.espacioId,
+      p_country_code: "DO",
+      p_country_name: "Republica Dominicana",
+      p_locale: "es-DO",
+      p_timezone: "America/Santo_Domingo",
+      p_currency_code: "DOP",
+      p_income_frequency: "biweekly",
+      p_account_type: "bancaria",
+      p_account_name: "Cuenta inyectada por anon",
+      p_bank_id: null,
+      p_initial_balance: 1,
+    });
+    comprobar(
+      !!anonOnboarding.error,
+      "anon NO puede completar el onboarding del espacio de nadie",
+      anonOnboarding.error?.message?.slice(0, 60) ?? "sin error: lo completo",
+    );
+
+    const anonSubcats = await anon.rpc("sembrar_subcategorias_espacio", {
+      p_espacio_id: b.espacioId,
+    });
+    comprobar(
+      !!anonSubcats.error,
+      "anon NO puede sembrar subcategorias en el espacio de nadie",
+      anonSubcats.error?.message?.slice(0, 60) ?? "sin error: las sembro",
+    );
 
     // ── Casos de onboarding: completar_onboarding_inicial y sembrar_subcategorias_espacio ──
     const onboardingAjeno = await a.cliente.rpc("completar_onboarding_inicial", {
