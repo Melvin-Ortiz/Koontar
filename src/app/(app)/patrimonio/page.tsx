@@ -4,6 +4,7 @@ import { IconTile } from "@/components/ui/icon";
 import { Money } from "@/components/ui/money";
 import { getPatrimonioReal } from "@/lib/queries/resumen";
 import { getCierresHistoricos } from "@/lib/queries/cierre";
+import { reflexionParaFormulario } from "@/lib/kakeibo-reflexion";
 import { CerrarMesDialog } from "./cerrar-mes-dialog";
 import { ReabrirPeriodoDialog } from "./reabrir-periodo-dialog";
 
@@ -63,16 +64,43 @@ export default async function PatrimonioPage() {
           <Card className="divide-y divide-border p-0">
             {cierres.map((c) => {
               const etiqueta = etiquetaFechaCorte(c.fechaFin);
+              const reflexion = reflexionParaFormulario(c.kakeiboReflexion).filter(
+                (p) => p.respuesta !== "",
+              );
               return (
-                <div key={c.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
-                  <p className="min-w-0 flex-1 truncate text-sm font-semibold capitalize">{etiqueta}</p>
-                  {c.scoreSalud !== null && (
-                    <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold text-muted-foreground">
-                      {c.scoreSalud} pts
-                    </span>
+                <div key={c.id} className="px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="min-w-0 flex-1 truncate text-sm font-semibold capitalize">{etiqueta}</p>
+                    {c.scoreSalud !== null && (
+                      <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold text-muted-foreground">
+                        {c.scoreSalud} pts
+                      </span>
+                    )}
+                    <Money monto={c.patrimonioNeto} decimales={false} className="shrink-0 text-sm font-bold" />
+                    <ReabrirPeriodoDialog periodoId={c.id} etiqueta={etiqueta} />
+                  </div>
+
+                  {/*
+                    La reflexión Kakeibo de ese mes (§5.19 paso 2).
+                    Se enseña aquí porque el método funciona por comparación con
+                    lo que uno se dijo el mes pasado: un checklist que se rellena
+                    y no se vuelve a ver es un formulario que no sirve de nada.
+                    Solo aparecen las preguntas contestadas.
+                  */}
+                  {reflexion.length > 0 && (
+                    <dl className="mt-2.5 space-y-2 border-l-2 border-border pl-3">
+                      {reflexion.map((p) => (
+                        <div key={p.clave}>
+                          <dt className="text-[11px] font-semibold text-muted-foreground">
+                            {p.texto}
+                          </dt>
+                          <dd className="text-xs leading-relaxed whitespace-pre-line">
+                            {p.respuesta}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
                   )}
-                  <Money monto={c.patrimonioNeto} decimales={false} className="shrink-0 text-sm font-bold" />
-                  <ReabrirPeriodoDialog periodoId={c.id} etiqueta={etiqueta} />
                 </div>
               );
             })}

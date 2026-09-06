@@ -497,6 +497,54 @@ function seccion(t) {
       eTrasReapertura?.message ?? "",
     );
 
+    // ── Checklist Kakeibo del cierre (5.19 paso 2) ──
+    //
+    // `kakeibo_reflexion` es jsonb libre. Lo que hay que comprobar contra la
+    // base REAL es lo que Vitest no puede: que la columna existe, que la RLS
+    // deja escribirla, y que lo escrito vuelve tal cual. `normalizarReflexion`
+    // recorta antes de llegar aqui, pero un jsonb que no se puede releer es
+    // otra forma de guardar en verde y no guardar nada.
+    const { error: eReflexion } = await cliente
+      .from("periodos_cierre")
+      .update({
+        kakeibo_reflexion: {
+          tengo: "45 mil entre las dos cuentas",
+          mejorar: "Cocinar los domingos",
+        },
+      })
+      .eq("id", periodo.id);
+    ok("se guarda la reflexion Kakeibo del periodo", !eReflexion, eReflexion?.message ?? "");
+
+    const { data: conReflexion } = await cliente
+      .from("periodos_cierre")
+      .select("kakeibo_reflexion")
+      .eq("id", periodo.id)
+      .single();
+    ok(
+      "y vuelve a leerse tal cual se escribio",
+      conReflexion?.kakeibo_reflexion?.mejorar === "Cocinar los domingos",
+      JSON.stringify(conReflexion?.kakeibo_reflexion),
+    );
+
+    // Contestar solo algunas preguntas es valido: el cierre es sugerido, no
+    // forzoso, y el checklist tambien.
+    ok(
+      "las preguntas sin contestar no ocupan sitio",
+      conReflexion?.kakeibo_reflexion?.ahorrar === undefined,
+    );
+
+    // El interruptor de 5.19 ("si esta activo") vive en el catalogo, no cableado.
+    const { data: paramChecklist } = await cliente
+      .from("parametros_catalogo")
+      .select("clave,tipo_dato,valor_default")
+      .eq("clave", "cierre.kakeibo.checklist")
+      .maybeSingle();
+    ok(
+      "el checklist Kakeibo es un parametro configurable, no un numero magico",
+      !!paramChecklist && paramChecklist.tipo_dato === "booleano",
+      JSON.stringify(paramChecklist),
+    );
+
     // ─────────────────── ELIMINACIÓN DE CUENTA (destructivo) ───────────
     seccion("Eliminación de la cuenta de usuario");
 

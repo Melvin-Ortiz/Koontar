@@ -59,20 +59,20 @@ export default async function KakeiboPage() {
       <Card className="p-4 sm:p-5">
         <h2 className="text-[15px] font-bold">Las cuatro preguntas</h2>
         <dl className="mt-3 divide-y divide-border">
-          <Pregunta texto={PREGUNTAS_KAKEIBO[0]}>
+          <Pregunta texto={PREGUNTAS_KAKEIBO[0].texto}>
             <Money monto={resumen.disponible} decimales={false} className="text-base font-extrabold" />
           </Pregunta>
-          <Pregunta texto={PREGUNTAS_KAKEIBO[1]}>
+          <Pregunta texto={PREGUNTAS_KAKEIBO[1].texto}>
             <Money
               monto={resumen.ahorro}
               decimales={false}
               className="text-base font-extrabold text-positive"
             />
           </Pregunta>
-          <Pregunta texto={PREGUNTAS_KAKEIBO[2]}>
+          <Pregunta texto={PREGUNTAS_KAKEIBO[2].texto}>
             <Money monto={resumen.totalGasto} decimales={false} className="text-base font-extrabold text-negative" />
           </Pregunta>
-          <Pregunta texto={PREGUNTAS_KAKEIBO[3]}>
+          <Pregunta texto={PREGUNTAS_KAKEIBO[3].texto}>
             {/*
               La cuarta pregunta no tiene respuesta calculable, y fingir una
               sería traicionar el método: Kakeibo funciona porque obliga a

@@ -7,6 +7,8 @@ import { Sheet, SheetContent, SheetTrigger, SheetClose } from "@/components/ui/s
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
+import { Textarea } from "@/components/ui/select";
+import { reflexionParaFormulario, MAX_CARACTERES_RESPUESTA } from "@/lib/kakeibo-reflexion";
 import { previsualizarCierreAction, ejecutarCierreAction, type DatosCierre } from "@/lib/queries/cierre";
 
 const NOMBRE_MES = [
@@ -39,6 +41,18 @@ export function CerrarMesDialog() {
   const [confirmando, startConfirmar] = useTransition();
   const [errorConfirmar, setErrorConfirmar] = useState<string | null>(null);
 
+  /**
+   * El checklist Kakeibo (§5.19, paso 2).
+   *
+   * Vive aquí, dentro del diálogo de cierre, y no en una pantalla propia,
+   * porque el método consiste en pararse a contestarlas EN ese momento: sacarlo
+   * a otro sitio lo convertiría en un formulario que nadie abre.
+   *
+   * Se guarda por clave y no por posición: reordenar `PREGUNTAS_KAKEIBO`
+   * reescribiría lo ya contestado si el índice fuera la clave.
+   */
+  const [reflexion, setReflexion] = useState<Record<string, string>>({});
+
   // Identifica la previsualización que corresponde al estado actual. Cuando
   // cambia (al abrir el diálogo o al elegir otro mes), la previsualización que
   // haya en memoria deja de ser válida.
@@ -53,6 +67,9 @@ export function CerrarMesDialog() {
     setPeticionCargada(null);
     setPreview(null);
     setErrorConfirmar(null);
+    // La reflexión es de UN mes. Arrastrarla al cambiar de periodo guardaría en
+    // marzo lo que alguien escribió pensando en febrero.
+    setReflexion({});
   }
 
   // `cargando` es estado DERIVADO: el diálogo está abierto y su previsualización
@@ -66,6 +83,12 @@ export function CerrarMesDialog() {
       if (cancelado) return;
       setPreview(res);
       setPeticionCargada(peticionActual);
+      // Un periodo reabierto ya puede traer respuestas: se recuperan para que
+      // recerrarlo no obligue a reescribirlas ni las pierda sin avisar.
+      if (res.ok) {
+        const previas = reflexionParaFormulario(res.kakeiboReflexion);
+        setReflexion(Object.fromEntries(previas.map((f) => [f.clave, f.respuesta])));
+      }
     });
     return () => {
       cancelado = true;
@@ -75,7 +98,7 @@ export function CerrarMesDialog() {
   function confirmar() {
     setErrorConfirmar(null);
     startConfirmar(async () => {
-      const res = await ejecutarCierreAction(seleccion.anio, seleccion.mes);
+      const res = await ejecutarCierreAction(seleccion.anio, seleccion.mes, reflexion);
       if (res.ok) {
         setOpen(false);
         router.refresh();
@@ -164,6 +187,37 @@ export function CerrarMesDialog() {
                   ) : null;
                 })()}
               </Card>
+
+              {/*
+                §5.19 paso 2: el checklist Kakeibo, "si está activo".
+                Cuatro campos opcionales — el cierre es sugerido, no forzoso, y
+                el checklist también: se puede confirmar con los cuatro vacíos.
+              */}
+              {preview.kakeiboChecklist && (
+                <Card className="space-y-3 p-4" data-checklist-kakeibo>
+                  <div>
+                    <p className="text-sm font-bold">Las cuatro preguntas</p>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      Kakeibo funciona porque obliga a parar y contestarlas. Ninguna es
+                      obligatoria, y podrás releerlas el mes que viene.
+                    </p>
+                  </div>
+                  {reflexionParaFormulario(preview.kakeiboReflexion).map((p) => (
+                    <label key={p.clave} className="flex flex-col gap-1.5">
+                      <span className="text-xs font-semibold text-foreground">{p.texto}</span>
+                      <Textarea
+                        value={reflexion[p.clave] ?? ""}
+                        maxLength={MAX_CARACTERES_RESPUESTA}
+                        aria-label={p.texto}
+                        placeholder="Tus palabras, no un número"
+                        onChange={(e) =>
+                          setReflexion((r) => ({ ...r, [p.clave]: e.target.value }))
+                        }
+                      />
+                    </label>
+                  ))}
+                </Card>
+              )}
 
               {preview.advertencias.length > 0 && (
                 <div className="space-y-1.5">

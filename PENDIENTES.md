@@ -204,6 +204,55 @@ lista blanca con su motivo escrito: las políticas de RLS la necesitan para todo
 rol y para `anon` devuelve `[]`). Con sus contrapruebas: `anon` no puede, y el
 dueño del espacio **sí**.
 
+### Checklist Kakeibo en el cierre mensual (§5.19 paso 2) — 6 sep
+
+§5.19 define el cierre como cuatro pasos, y el 2 —*"correr el checklist Kakeibo
+si está activo"*— se omitía. El motivo era correcto cuando se escribió y dejó de
+serlo el 5 sep: la previsualización del cierre traía literalmente la advertencia
+*"El checklist Kakeibo se omite: esa vista todavía no existe en el producto"*,
+puesta en julio, cuando `/presupuesto/kakeibo` existe desde septiembre. Una
+advertencia caducada es peor que ninguna: afirma algo falso con toda seguridad.
+
+Las cuatro preguntas aparecen ahora en el diálogo de cerrar mes, como cuatro
+campos de texto libre y **todos opcionales** — el cierre es "sugerido, no
+forzoso" y el checklist también. Se pueden releer después en el histórico de
+`/patrimonio`, que es lo que hace que sirvan: Kakeibo funciona por comparación
+con lo que uno se dijo el mes pasado, y un formulario que se rellena y nunca se
+vuelve a ver no es un método, es un trámite.
+
+**Tres decisiones que parecen detalles y no lo son:**
+
+- **Una columna `jsonb` en `periodos_cierre`, no una tabla de snapshot.**
+  La tentación era imitar a `patrimonio_snapshots`. Sería un error doble: esas
+  son inmutables por diseño porque son la foto de un cálculo, y una reflexión
+  son las palabras del usuario —quien reabre un periodo tiene derecho a
+  matizarlas—; y además arrastran el caso sin resolver de que recerrar no genera
+  fila nueva por sus índices `unique`. Copiar la forma habría sido copiar el
+  defecto.
+- **Claves estables (`tengo`, `ahorrar`, `gastando`, `mejorar`), no índices.**
+  Guardar por posición haría que reordenar `PREGUNTAS_KAKEIBO` reescribiera en
+  silencio lo ya contestado: el mes en que alguien respondió "cómo mejorar"
+  pasaría a leerse como su respuesta a "cuánto tengo".
+- **Recerrar sin tocar el formulario NO borra lo escrito.** Los snapshots se
+  anulan y se reemplazan porque son un cálculo; esto no.
+
+El "si está activo" es el parámetro `cierre.kakeibo.checklist` del catálogo, no
+un booleano cableado. Nace encendido: son cuatro campos opcionales en un diálogo
+que el usuario abrió a propósito, así que el coste de verlo es un vistazo y el
+de esconderlo es que nadie sepa que existe.
+
+**Y una comprobación mía que siempre pasaba.** Tres de los cuatro chequeos
+nuevos de `qa:crud` llevaban los argumentos invertidos —`ok(condicion,
+etiqueta)` en vez de `ok(etiqueta, condicion)`—, así que evaluaban la
+veracidad de una cadena de texto. Verdes pasara lo que pasara. Los delató
+leer la salida en vez del código de retorno; es el patrón de toda esta fase,
+esta vez en el propio arnés.
+
+**Verificación:** 11 pruebas nuevas en Vitest (**256** en total), 4
+comprobaciones en `qa:crud` contra la base REAL —incluida la relectura de la
+fila, porque un jsonb que no se puede releer es otra forma de guardar en verde
+sin guardar nada— y `e2e/cierre-kakeibo.spec.ts`, 4/4 en los cuatro anchos.
+
 ### Verificación de esta fase
 
     npm run build          # limpio, 35 rutas
@@ -235,14 +284,11 @@ dueño del espacio **sí**.
    con una identidad de prueba y el saludo dice "¡Buenos días, QA!". Hace falta
    una identidad de demostración con meses de historial antes de correr
    `node scripts/capturar-screenshots.mjs`.
-7. **Checklist Kakeibo en el cierre mensual** (§5.19 paso 2). Se omitía porque
-   la vista Kakeibo no existía; ahora existe en `/presupuesto/kakeibo` y
-   `PREGUNTAS_KAKEIBO` ya está en `src/lib/kakeibo.ts`.
-8. **Reabrir y volver a cerrar un periodo** no genera snapshot nuevo:
+7. **Reabrir y volver a cerrar un periodo** no genera snapshot nuevo:
    `patrimonio_snapshots` y `kpi_valores_snapshot` son inmutables por diseño y
    sus columnas `unique` bloquean la segunda fila. Devuelve un error claro, pero
    el caso queda sin resolver.
-9. **Los KPIs no-★ del catálogo de 14** (§5.11) no tienen función pura
+8. **Los KPIs no-★ del catálogo de 14** (§5.11) no tienen función pura
    reutilizable, así que no entran en el cierre: `ejecucion_presupuesto`,
    `utilizacion_credito` y el resto.
 

@@ -24,13 +24,21 @@ export const GRUPOS_KAKEIBO: GrupoKakeibo[] = [
  * No es decoración: Kakeibo ES este formulario. El método japonés consiste en
  * pararse a contestarlas antes de gastar, y la vista existe para ponerlas
  * delante con los números al lado.
+ *
+ * Cada una lleva una `clave` estable porque el checklist del cierre mensual
+ * (§5.19 paso 2) guarda las respuestas con ella. Guardarlas por posición haría
+ * que reordenar esta lista reescribiera en silencio el significado de lo que
+ * alguien ya contestó — el mes en que respondió "cómo mejorar" pasaría a leerse
+ * como su respuesta a "cuánto tengo".
  */
 export const PREGUNTAS_KAKEIBO = [
-  "¿Cuánto dinero tengo?",
-  "¿Cuánto me gustaría ahorrar?",
-  "¿Cuánto estoy gastando?",
-  "¿Cómo puedo mejorar?",
+  { clave: "tengo", texto: "¿Cuánto dinero tengo?" },
+  { clave: "ahorrar", texto: "¿Cuánto me gustaría ahorrar?" },
+  { clave: "gastando", texto: "¿Cuánto estoy gastando?" },
+  { clave: "mejorar", texto: "¿Cómo puedo mejorar?" },
 ] as const;
+
+export type ClaveKakeibo = (typeof PREGUNTAS_KAKEIBO)[number]["clave"];
 
 export const ETIQUETAS_GRUPO: Record<GrupoKakeibo, { nombre: string; explicacion: string }> = {
   supervivencia: {

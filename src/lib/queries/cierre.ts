@@ -9,6 +9,7 @@ import { getCuentas } from "./cuentas";
 import { getPromedioAcumulado } from "./kpi";
 import { numericStringToDinero, sumarMontos, restarMontos, dineroToNumericString } from "@/lib/money";
 import type { CodigoMoneda } from "@/lib/format";
+import { normalizarReflexion } from "@/lib/kakeibo-reflexion";
 import {
   periodoMensual,
   validarPeriodoCierre,
@@ -28,6 +29,14 @@ export interface CierreHistorico {
   pasivosTotal: string;
   balanceMes: string | null;
   scoreSalud: number | null;
+  /**
+   * La reflexión Kakeibo de ese mes, si se contestó.
+   *
+   * Se devuelve para que se pueda LEER. Un checklist que se rellena y no se
+   * vuelve a ver es un formulario que no sirve para nada: el método Kakeibo
+   * funciona por comparación con lo que uno se dijo el mes pasado.
+   */
+  kakeiboReflexion: unknown;
 }
 
 /**
@@ -47,7 +56,7 @@ export async function getCierresHistoricos(): Promise<CierreHistorico[]> {
 
   const { data: periodos, error } = await supabase
     .from("periodos_cierre")
-    .select("id,fecha_fin")
+    .select("id,fecha_fin,kakeibo_reflexion")
     .eq("espacio_id", espacioId)
     .eq("estado_cierre", "cerrado")
     .eq("estado", "activo")
@@ -95,6 +104,7 @@ export async function getCierresHistoricos(): Promise<CierreHistorico[]> {
       pasivosTotal: snap?.total_pasivos ?? "0.00",
       balanceMes: balance,
       scoreSalud: score ? Math.round(Number(score)) : null,
+      kakeiboReflexion: (p as { kakeibo_reflexion?: unknown }).kakeibo_reflexion ?? null,
     };
   });
 }
@@ -104,6 +114,52 @@ export async function getCierresHistoricos(): Promise<CierreHistorico[]> {
 interface PeriodoExistenteDB {
   id: string;
   estado_cierre: "abierto" | "cerrado";
+  kakeibo_reflexion: unknown;
+}
+
+/**
+ * ¿Corre el checklist Kakeibo al cerrar? (§5.19, paso 2: "si está activo".)
+ *
+ * Se leen las dos tablas de parámetros y se resuelve la precedencia aquí en vez
+ * de llamar a `fn_parametro_booleano`: esa función es `SECURITY DEFINER` y está
+ * revocada para el cliente desde `20260905006000`, porque leía
+ * `parametros_espacio` de cualquier espacio. Leyendo las tablas directamente, la
+ * RLS hace el trabajo. Es el mismo patrón que `referenciasHormiga` en
+ * `queries/reportes.ts`.
+ *
+ * Ante cualquier duda —parámetro borrado del catálogo, valor corrupto— gana
+ * `true`: el checklist son cuatro campos opcionales, así que el coste de
+ * enseñarlo de más es un vistazo y el de esconderlo es que nadie sepa que
+ * existe.
+ */
+const CLAVE_CHECKLIST_KAKEIBO = "cierre.kakeibo.checklist";
+
+async function checklistKakeiboActivo(espacioId: string): Promise<boolean> {
+  const supabase = await createClient();
+
+  const [catalogoRes, espacioRes] = await Promise.all([
+    supabase
+      .from("parametros_catalogo")
+      .select("valor_default")
+      .eq("clave", CLAVE_CHECKLIST_KAKEIBO)
+      .maybeSingle(),
+    supabase
+      .from("parametros_espacio")
+      .select("valor")
+      .eq("espacio_id", espacioId)
+      .eq("parametro_clave", CLAVE_CHECKLIST_KAKEIBO)
+      .eq("estado", "activo")
+      .maybeSingle(),
+  ]);
+
+  const propio = (espacioRes.data as { valor: unknown } | null)?.valor;
+  const global = (catalogoRes.data as { valor_default: unknown } | null)?.valor_default;
+  const elegido = propio ?? global;
+
+  // El jsonb puede volver como booleano o como la cadena "true"/"false" según
+  // cómo se sembrara. Solo un `false` explícito lo apaga.
+  if (elegido === false || elegido === "false") return false;
+  return true;
 }
 
 export interface DatosCierre {
@@ -115,6 +171,10 @@ export interface DatosCierre {
   patrimonio: { neto: string; activos: string; pasivos: string; detalle: unknown };
   kpis: KpiSnapshotItem[];
   advertencias: string[];
+  /** §5.19 paso 2: si este espacio quiere las cuatro preguntas antes de cerrar. */
+  kakeiboChecklist: boolean;
+  /** Lo ya contestado, si el periodo se está recerrando tras una reapertura. */
+  kakeiboReflexion: unknown;
 }
 
 export interface DatosCierreError {
@@ -184,7 +244,7 @@ async function construirDatosCierre(anio: number, mes: number): Promise<DatosCie
 
   const { data: periodoExistente } = await supabase
     .from("periodos_cierre")
-    .select("id,estado_cierre")
+    .select("id,estado_cierre,kakeibo_reflexion")
     .eq("espacio_id", espacioId)
     .eq("fecha_inicio", fechaInicio)
     .eq("fecha_fin", fechaFin)
@@ -268,14 +328,18 @@ async function construirDatosCierre(anio: number, mes: number): Promise<DatosCie
       `${conciliacionPendiente} movimiento(s) de este periodo aún no están conciliados.`,
     );
   }
-  advertencias.push(
-    "El checklist Kakeibo se omite: esa vista todavía no existe en el producto.",
-  );
+  // La advertencia "el checklist Kakeibo se omite: esa vista todavía no existe"
+  // llevaba aquí desde el 23 jul y dejó de ser cierta el 5 sep, cuando se
+  // construyó `/presupuesto/kakeibo`. Ahora el paso 2 de §5.19 se ejecuta.
+
+  const kakeiboChecklist = await checklistKakeiboActivo(espacioId);
 
   return {
     ok: true,
     fechaInicio,
     fechaFin,
+    kakeiboChecklist,
+    kakeiboReflexion: (periodoExistente as PeriodoExistenteDB | null)?.kakeibo_reflexion ?? null,
     periodoExistenteId: (periodoExistente as PeriodoExistenteDB | null)?.id ?? null,
     resumenMes: { ingresos: snapshot.ingresosMes, gastos: snapshot.gastosMes, flujo: snapshot.flujoNetoMes },
     patrimonio: {
@@ -299,9 +363,19 @@ export async function previsualizarCierreAction(
 
 // ── Ejecución ─────────────────────────────────────────────────────────────
 
+/**
+ * Ejecuta el cierre. `reflexion` es el paso 2 de §5.19: las cuatro preguntas
+ * del método Kakeibo, todas opcionales, tal como salen del formulario.
+ *
+ * Se normalizan aquí y no en el cliente porque `kakeibo_reflexion` es un `jsonb`
+ * libre: sin recorte, lo que mande el navegador entra tal cual en la fila del
+ * periodo. Contestar nada guarda `null`, no `{}` — "no se contestó" y "se
+ * contestó en blanco" no son lo mismo para el histórico.
+ */
 export async function ejecutarCierreAction(
   anio: number,
   mes: number,
+  reflexion?: unknown,
 ): Promise<{ ok: true; cierreId: string; advertencias: string[] } | { ok: false; error: string }> {
   const supabase = await createClient();
   const espacioId = await getEspacioId();
@@ -373,11 +447,25 @@ export async function ejecutarCierreAction(
   );
   if (errKpis) return { ok: false, error: errKpis.message };
 
-  // 4. Marcar el periodo como cerrado -- último paso, solo si 2 y 3 ya están guardados.
-  // 5. Marcar el periodo como cerrado -- último paso, solo si 3 y 4 ya están guardados.
+  // 5. Marcar el periodo como cerrado -- último paso, solo si 3 y 4 ya están
+  // guardados. La reflexión Kakeibo (§5.19 paso 2) viaja en el mismo update: es
+  // parte del cierre, no un añadido posterior, y así no hay una ventana en la
+  // que el periodo esté cerrado sin ella.
+  //
+  // `kakeibo_reflexion` solo se escribe si se contestó algo. Al recerrar un
+  // periodo reabierto sin tocar el formulario, mandar `null` borraría lo que el
+  // usuario escribió la primera vez — y a diferencia de los snapshots, que se
+  // anulan y se reemplazan porque son un cálculo, esto son sus palabras.
+  const cambios: Record<string, unknown> = {
+    estado_cierre: "cerrado",
+    fecha_cierre: new Date().toISOString(),
+  };
+  const reflexionLimpia = normalizarReflexion(reflexion);
+  if (reflexionLimpia !== null) cambios.kakeibo_reflexion = reflexionLimpia;
+
   const { error: errCierre } = await supabase
     .from("periodos_cierre")
-    .update({ estado_cierre: "cerrado", fecha_cierre: new Date().toISOString() })
+    .update(cambios)
     .eq("id", periodoId);
   if (errCierre) return { ok: false, error: errCierre.message };
 
