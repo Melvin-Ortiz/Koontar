@@ -253,6 +253,76 @@ comprobaciones en `qa:crud` contra la base REAL —incluida la relectura de la
 fila, porque un jsonb que no se puede releer es otra forma de guardar en verde
 sin guardar nada— y `e2e/cierre-kakeibo.spec.ts`, 4/4 en los cuatro anchos.
 
+### Corregido: reabrir y volver a cerrar SÍ funciona — 6 sep
+
+Este documento daba el caso por roto: *"`patrimonio_snapshots` y
+`kpi_valores_snapshot` son inmutables por diseño y sus columnas `unique`
+bloquean la segunda fila"*. **Medido contra la base, es falso.** Las dos tablas
+no tienen `unique` de tabla: tienen índices únicos **parciales**
+(`uq_patrimonio_snapshots_activo` y `uq_kpi_valores_snapshot_activo`, los dos
+`where estado = 'activo'`), así que anular el snapshot viejo libera el hueco —
+que es justo lo que `ejecutarCierreAction` ya hacía.
+
+El ciclo completo, recorrido contra la base real: cerrar → reabrir → anular →
+insertar deja un solo snapshot activo con el valor nuevo y el anterior en
+`anulado`, consultable. Funciona, y funcionaba.
+
+Lo que faltaba no era el arreglo: era la prueba. Nadie había recorrido el ciclo
+entero, así que el estado real se documentó de memoria y salió al revés. Ahora
+`qa:crud` lo recorre y se pondrá en rojo si alguien convierte cualquiera de esos
+dos índices parciales en un `unique` de tabla — que es exactamente lo que haría
+alguien reescribiéndolos sin leer esto.
+
+**La lección, que es la misma de toda la fase con el signo cambiado:** un
+documento que afirma que algo está roto sin haberlo medido cuesta lo mismo que
+uno que afirma que funciona. Aquí el coste habría sido rehacer un arreglo que ya
+estaba hecho.
+
+### El cierre guarda el catálogo de §5.11, no seis de catorce — 6 sep
+
+`calcularKpisCierre` guardaba 6 KPIs. El motivo escrito era *"los no-★ no tienen
+función pura reutilizable"*, y era cierto solo a medias: `liquidez`,
+`endeudamiento_patrimonial`, `variacion_gasto`, `promedio_movil`,
+`progreso_metas` e `intereses_pagados_acumulados` **ya tenían** función pura en
+`kpi.ts` desde hacía fases; simplemente nadie las conectó al cierre.
+
+Los dos que de verdad faltaban son los dos **★** que el propio documento marca
+como de MVP:
+
+- **#4★ Utilización de crédito** — no existía.
+- **#7★ Ejecución de presupuesto** — el ratio vivía **cableado dentro de
+  `calcularScoreSalud`**, su único lector. Por eso no había nada reutilizable
+  que llamar: la fórmula existía, pero enterrada en otra función.
+
+Ahora el cierre guarda hasta 11 códigos, con dos decisiones que importan:
+
+- **Un KPI sin insumo NO se guarda**, en vez de guardarse en `0.00`. El gráfico
+  histórico no puede distinguir "cero" de "no se midió", y
+  `kpi_valores_snapshot` es inmutable: esa mentira se quedaría para siempre
+  dibujando una caída a cero donde solo hubo una consulta que no se hizo.
+- **Sin tarjetas no hay `semaforo: verde`, hay `null`.** Un espacio sin crédito
+  no mantiene ejemplarmente baja su utilización: no tiene utilización. Igual con
+  el presupuesto: sin plan no se puede medir disciplina. Un verde ahí sería
+  indistinguible del de quien sí la ejerce.
+
+**De paso, dos cosas que estaban mal y no se veían:**
+
+- El presupuesto del mes que se cierra **no se le pasaba al score**, así que su
+  dimensión de presupuesto se quedaba siempre en el valor neutro (5 de 10): el
+  score guardado en el cierre no era el que el usuario veía en el dashboard.
+  Y se busca el presupuesto **por las fechas del periodo**, no
+  `getPresupuestoActual()`: cerrar agosto en septiembre habría medido la
+  disciplina de agosto contra el plan de septiembre — el mismo error de
+  "instante contra fecha de calendario" que este proyecto ya se comió tres
+  veces, con otro disfraz.
+- **Un código de KPI mal escrito.** Se escribió `gasto_hormiga` y el catálogo
+  dice `gasto_hormiga_mensual`. `kpi_valores_snapshot.kpi_codigo` tiene FK a
+  `kpi_catalogo`, así que eso no degrada: revienta el cierre entero, y solo el
+  mes que alguien intente cerrarlo. Ni el build, ni los tipos, ni Vitest podían
+  verlo — el código es una cadena y el catálogo vive en la base. Ahora `qa:crud`
+  comprueba los 11 contra `kpi_catalogo`, con la contraprueba de que la FK de
+  verdad rechaza uno inventado.
+
 ### Verificación de esta fase
 
     npm run build          # limpio, 35 rutas
@@ -284,13 +354,12 @@ sin guardar nada— y `e2e/cierre-kakeibo.spec.ts`, 4/4 en los cuatro anchos.
    con una identidad de prueba y el saludo dice "¡Buenos días, QA!". Hace falta
    una identidad de demostración con meses de historial antes de correr
    `node scripts/capturar-screenshots.mjs`.
-7. **Reabrir y volver a cerrar un periodo** no genera snapshot nuevo:
-   `patrimonio_snapshots` y `kpi_valores_snapshot` son inmutables por diseño y
-   sus columnas `unique` bloquean la segunda fila. Devuelve un error claro, pero
-   el caso queda sin resolver.
-8. **Los KPIs no-★ del catálogo de 14** (§5.11) no tienen función pura
-   reutilizable, así que no entran en el cierre: `ejecucion_presupuesto`,
-   `utilizacion_credito` y el resto.
+7. **Los tres KPIs del catálogo que siguen fuera del cierre**:
+   `variacion_gasto`, `promedio_movil_ingreso_gasto` y `progreso_metas` tienen
+   función pura desde hace fases, pero necesitan insumos que el cierre todavía
+   no lee (el gasto del mes anterior, la serie histórica y las metas del
+   espacio). `intereses_pagados_acumulados` necesita recorrer los pagos de
+   deuda del periodo.
 
 ---
 

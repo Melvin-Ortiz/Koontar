@@ -5,6 +5,10 @@ import {
   calcularCoberturaFondoEmergencia,
   calcularTasaAhorro,
   calcularScoreSalud,
+  calcularUtilizacionCredito,
+  calcularEjecucionPresupuesto,
+  calcularLiquidez,
+  calcularEndeudamientoPatrimonial,
   type MontoExacto,
   type KpiInputs,
 } from "./kpi";
@@ -147,6 +151,23 @@ export interface KpisCierreInput {
   cuotasMensuales: MontoExacto;
   fondoEmergenciaDisponible: MontoExacto;
   gastoMensualBase: MontoExacto;
+  /**
+   * Insumos de los KPIs que §5.11 declara y que no entraban en el cierre.
+   *
+   * Todos opcionales, y ninguno se inventa: un KPI cuyo insumo no llegó NO se
+   * guarda. Un `0.00` en `kpi_valores_snapshot` no es "no había dato", es "el
+   * valor era cero", y el gráfico histórico no sabe distinguirlos — dibujaría
+   * una caída a cero donde solo hubo una consulta que no se hizo.
+   */
+  activosTotal?: MontoExacto;
+  pasivosTotal?: MontoExacto;
+  saldosTarjetas?: MontoExacto;
+  limitesTarjetas?: MontoExacto;
+  presupuestadoMes?: MontoExacto;
+  gastadoPresupuestoMes?: MontoExacto;
+  hormigaMes?: MontoExacto;
+  saldoTotalCuentas?: MontoExacto;
+  promedioGastosMensual?: MontoExacto;
   scoreInputs: KpiInputs;
 }
 
@@ -169,7 +190,7 @@ export function calcularKpisCierre(input: KpisCierreInput): KpiSnapshotItem[] {
   const flujoNetoStr = dineroToNumericString(input.flujoNetoMes);
   const semaforoBalance: Semaforo = Number(flujoNetoStr) > 0 ? "verde" : "rojo";
 
-  return [
+  const items: KpiSnapshotItem[] = [
     { kpiCodigo: "balance_mes", valor: flujoNetoStr, semaforo: semaforoBalance },
     { kpiCodigo: "patrimonio_neto", valor: dineroToNumericString(input.patrimonioNeto), semaforo: null },
     { kpiCodigo: "tasa_ahorro", valor: tasaPct.toString(), semaforo: semaforoTasa },
@@ -177,6 +198,60 @@ export function calcularKpisCierre(input: KpisCierreInput): KpiSnapshotItem[] {
     { kpiCodigo: "dti", valor: dtiPct.toString(), semaforo: semaforoDti },
     { kpiCodigo: "score_salud", valor: salud.score.toString(), semaforo: semaforoSalud },
   ];
+
+  // ── El resto del catálogo de §5.11 ──────────────────────────────────────
+  //
+  // Cada uno se guarda SOLO si su insumo llegó. La alternativa —emitirlos
+  // siempre con `0.00` cuando falta el dato— es la que hay que evitar: el
+  // gráfico de evolución no puede distinguir "cero" de "no se midió", así que
+  // un mes sin datos dibujaría una caída a cero que nunca ocurrió.
+
+  // #4★ Utilización de crédito.
+  if (input.saldosTarjetas !== undefined && input.limitesTarjetas !== undefined) {
+    const { pct, semaforo } = calcularUtilizacionCredito(input.saldosTarjetas, input.limitesTarjetas);
+    // Sin límite y sin saldo no hay nada que medir, y el semáforo viene `null`:
+    // en ese caso no se guarda fila. Un espacio sin tarjetas no tiene una
+    // utilización del 0%, no tiene utilización.
+    if (semaforo !== null) {
+      items.push({ kpiCodigo: "utilizacion_credito", valor: pct.toString(), semaforo });
+    }
+  }
+
+  // #7★ Ejecución de presupuesto.
+  if (input.presupuestadoMes !== undefined && input.gastadoPresupuestoMes !== undefined) {
+    const { pct, semaforo } = calcularEjecucionPresupuesto(
+      input.gastadoPresupuestoMes,
+      input.presupuestadoMes,
+    );
+    if (semaforo !== null) {
+      items.push({ kpiCodigo: "ejecucion_presupuesto", valor: pct.toString(), semaforo });
+    }
+  }
+
+  // #8 Liquidez: lo que hay en cuentas contra el gasto mensual promedio.
+  if (input.saldoTotalCuentas !== undefined && input.promedioGastosMensual !== undefined) {
+    const { mesesLiquidez, semaforo } = calcularLiquidez(
+      input.saldoTotalCuentas,
+      input.promedioGastosMensual,
+    );
+    items.push({ kpiCodigo: "liquidez", valor: mesesLiquidez.toString(), semaforo });
+  }
+
+  // #9 Endeudamiento patrimonial.
+  if (input.activosTotal !== undefined && input.pasivosTotal !== undefined) {
+    const { pct, semaforo } = calcularEndeudamientoPatrimonial(input.pasivosTotal, input.activosTotal);
+    items.push({ kpiCodigo: "endeudamiento_patrimonial", valor: pct.toString(), semaforo });
+  }
+
+  // #10 Gasto hormiga: informativo, sin umbral en el documento. Se guarda con
+  // `semaforo: null` en vez de inventarle uno — §5.11 lo marca "informativo +
+  // tendencia", y la tendencia sale de tener la serie, que es justo lo que este
+  // snapshot construye.
+  if (input.hormigaMes !== undefined) {
+    items.push({ kpiCodigo: "gasto_hormiga_mensual", valor: input.hormigaMes, semaforo: null });
+  }
+
+  return items;
 }
 
 /**

@@ -6,6 +6,7 @@ import { getEspacioId } from "./espacio";
 import { getResumenMes, getPatrimonioReal, rangoMes } from "./resumen";
 import { getDeudas } from "./deudas";
 import { getCuentas } from "./cuentas";
+import { getPresupuestoLineas } from "./presupuesto";
 import { getPromedioAcumulado } from "./kpi";
 import { numericStringToDinero, sumarMontos, restarMontos, dineroToNumericString } from "@/lib/money";
 import type { CodigoMoneda } from "@/lib/format";
@@ -212,6 +213,91 @@ async function getCuotasMensualesTotal(moneda: CodigoMoneda = "DOP"): Promise<st
   return montos.length ? dineroToNumericString(sumarMontos(montos.map((m) => numericStringToDinero(m, moneda)))) : "0.00";
 }
 
+/**
+ * Saldos y límites de las tarjetas, para el KPI #4★ de §5.11.
+ *
+ * Se leen juntos y de una vez porque la utilización es un ratio entre los dos:
+ * traerlos por separado abriría la puerta a calcularla con un numerador de una
+ * consulta y un denominador de otra.
+ *
+ * Un límite `null` no se cuenta como cero en el denominador y sí se cuenta su
+ * saldo en el numerador. Es deliberado: una tarjeta sin límite declarado es
+ * deuda revolvente cuya presión no se puede medir, y meterla solo en el
+ * numerador hace que la utilización salga alta —que es la verdad— en vez de
+ * repartirse contra un límite que nadie sabe.
+ */
+async function getTarjetasSaldoYLimite(
+  moneda: CodigoMoneda = "DOP",
+): Promise<{ saldos: string; limites: string }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("tarjetas_credito")
+    .select("limite_credito::text,deuda:deudas!tarjetas_credito_deuda_id_fkey(saldo_actual::text,estado)")
+    .eq("estado", "activo");
+
+  if (error || !data) return { saldos: "0.00", limites: "0.00" };
+
+  type Fila = { limite_credito: string | null; deuda: { saldo_actual: string; estado: string } | null };
+  const filas = (data as unknown as Fila[]).filter((f) => f.deuda?.estado === "activo");
+
+  const saldos = filas.map((f) => f.deuda!.saldo_actual);
+  const limites = filas.map((f) => f.limite_credito).filter((l): l is string => !!l);
+
+  return {
+    saldos: saldos.length
+      ? dineroToNumericString(sumarMontos(saldos.map((m) => numericStringToDinero(m, moneda))))
+      : "0.00",
+    limites: limites.length
+      ? dineroToNumericString(sumarMontos(limites.map((m) => numericStringToDinero(m, moneda))))
+      : "0.00",
+  };
+}
+
+/**
+ * Presupuestado y gastado del MES QUE SE CIERRA, para el KPI #7★ de §5.11.
+ *
+ * Se busca el presupuesto por las fechas del periodo y no `getPresupuestoActual()`,
+ * que devuelve el del mes en curso: cerrar agosto en septiembre habría medido la
+ * disciplina de agosto contra el plan de septiembre. Es el mismo error de
+ * "instante contra fecha de calendario" que esta base de código ya se comió tres
+ * veces, con otro disfraz.
+ *
+ * `getPresupuestoLineas` aplica el ajuste de rollover, y así debe ser: el
+ * denominador correcto es lo que la línea tenía disponible de verdad ese mes,
+ * no lo que se le asignó antes de arrastrar el sobrante del mes anterior.
+ */
+async function getPresupuestoDelPeriodo(
+  fechaInicio: string,
+  fechaFin: string,
+  moneda: CodigoMoneda = "DOP",
+): Promise<{ presupuestado: string; gastado: string } | null> {
+  const supabase = await createClient();
+  const { data: presupuesto } = await supabase
+    .from("presupuestos")
+    .select("id")
+    .eq("estado", "activo")
+    .lte("fecha_inicio", fechaFin)
+    .gte("fecha_fin", fechaInicio)
+    .order("fecha_inicio", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (!presupuesto) return null;
+
+  const lineas = await getPresupuestoLineas(presupuesto.id as string).catch(() => []);
+  if (lineas.length === 0) return null;
+
+  const suma = (montos: string[]) =>
+    montos.length
+      ? dineroToNumericString(sumarMontos(montos.map((m) => numericStringToDinero(m, moneda))))
+      : "0.00";
+
+  return {
+    presupuestado: suma(lineas.map((l) => l.monto_presupuestado)),
+    gastado: suma(lineas.map((l) => l.monto_real)),
+  };
+}
+
 async function getConciliacionPendienteCount(anio: number, mes: number): Promise<number> {
   const supabase = await createClient();
   const { desde, hasta } = rangoMes(anio, mes);
@@ -257,7 +343,7 @@ async function construirDatosCierre(anio: number, mes: number): Promise<DatosCie
   );
   if (!decision.puedeEjecutar) return { ok: false, error: decision.motivo! };
 
-  const [resumen, patrimonio, deudas, cuentas, promedios, fondoEmergenciaStr, cuotasMensualesStr, conciliacionPendiente] =
+  const [resumen, patrimonio, deudas, cuentas, promedios, fondoEmergenciaStr, cuotasMensualesStr, conciliacionPendiente, tarjetas, presupuestoPeriodo] =
     await Promise.all([
       getResumenMes(anio, mes),
       getPatrimonioReal(),
@@ -267,6 +353,8 @@ async function construirDatosCierre(anio: number, mes: number): Promise<DatosCie
       getFondoEmergenciaDisponible(),
       getCuotasMensualesTotal(),
       getConciliacionPendienteCount(anio, mes),
+      getTarjetasSaldoYLimite(),
+      getPresupuestoDelPeriodo(fechaInicio, fechaFin),
     ]);
 
   const deudasMontos = deudas.map((d) => numericStringToDinero(d.saldo_actual, "DOP"));
@@ -309,6 +397,15 @@ async function construirDatosCierre(anio: number, mes: number): Promise<DatosCie
     cuotasMensuales: cuotasMensualesStr,
     fondoEmergenciaDisponible: fondoEmergenciaStr,
     gastoMensualBase,
+    activosTotal: snapshot.activosTotal,
+    pasivosTotal: snapshot.pasivosTotal,
+    saldosTarjetas: tarjetas.saldos,
+    limitesTarjetas: tarjetas.limites,
+    presupuestadoMes: presupuestoPeriodo?.presupuestado,
+    gastadoPresupuestoMes: presupuestoPeriodo?.gastado,
+    hormigaMes: resumen.hormiga,
+    saldoTotalCuentas: saldoTotalCuentasStr,
+    promedioGastosMensual: promedios.promedioGastosMensual,
     scoreInputs: {
       ingresosMes: resumen.ingresos,
       gastosMes: resumen.gastos,
@@ -316,6 +413,12 @@ async function construirDatosCierre(anio: number, mes: number): Promise<DatosCie
       hormigaMes: resumen.hormiga,
       totalDeuda: totalDeudaStr,
       saldoTotalCuentas: saldoTotalCuentasStr,
+      // El presupuesto del mes que se cierra, que antes NO se pasaba: la
+      // dimensión de presupuesto del score se quedaba siempre en su valor
+      // neutro (5 de 10) y el score del cierre salía sistemáticamente peor —o
+      // mejor— que el que el usuario veía en el dashboard.
+      presupuestadoMes: presupuestoPeriodo?.presupuestado,
+      gastadoPresupuestoMes: presupuestoPeriodo?.gastado,
       promedioIngresosMensual: promedios.promedioIngresosMensual,
       promedioGastosMensual: promedios.promedioGastosMensual,
       mesesConDatos: promedios.mesesConDatos,

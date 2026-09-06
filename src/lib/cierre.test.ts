@@ -158,3 +158,124 @@ describe("Lógica de Cierre Mensual (§5.19)", () => {
     expect(serie[2].neto).toBe(412500);
   });
 });
+
+/**
+ * Los KPIs del catálogo de §5.11 que no entraban en el cierre.
+ *
+ * El cierre guardaba 6 de los 14. Los demás no entraban porque —según
+ * `PENDIENTES.md`— "no tienen función pura reutilizable", y en el caso de
+ * `ejecucion_presupuesto` era literalmente cierto: el ratio vivía cableado
+ * dentro de `calcularScoreSalud`, su único lector.
+ */
+describe("Catálogo completo de KPIs en el cierre (§5.11)", () => {
+  const base = {
+    flujoNetoMes: numericStringToDinero("5000.00", "DOP"),
+    patrimonioNeto: numericStringToDinero("100000.00", "DOP"),
+    ingresosMes: "50000.00",
+    gastosMes: "45000.00",
+    cuotasMensuales: "10000.00",
+    fondoEmergenciaDisponible: "90000.00",
+    gastoMensualBase: "45000.00",
+    scoreInputs: {
+      ingresosMes: "50000.00",
+      gastosMes: "45000.00",
+      flujoMes: "5000.00",
+      hormigaMes: "2000.00",
+      totalDeuda: "60000.00",
+      saldoTotalCuentas: "120000.00",
+    },
+  };
+
+  const codigos = (items: { kpiCodigo: string }[]) => items.map((i) => i.kpiCodigo);
+
+  it("sin los insumos nuevos sigue guardando los seis de siempre", () => {
+    expect(codigos(calcularKpisCierre(base))).toEqual([
+      "balance_mes",
+      "patrimonio_neto",
+      "tasa_ahorro",
+      "cobertura_fondo_emergencia",
+      "dti",
+      "score_salud",
+    ]);
+  });
+
+  it("con los insumos, entran los KPI ★ que faltaban", () => {
+    const items = calcularKpisCierre({
+      ...base,
+      saldosTarjetas: "20000.00",
+      limitesTarjetas: "100000.00",
+      presupuestadoMes: "40000.00",
+      gastadoPresupuestoMes: "44000.00",
+    });
+    expect(codigos(items)).toContain("utilizacion_credito");
+    expect(codigos(items)).toContain("ejecucion_presupuesto");
+
+    const util = items.find((i) => i.kpiCodigo === "utilizacion_credito");
+    expect(util).toEqual({ kpiCodigo: "utilizacion_credito", valor: "20", semaforo: "verde" });
+
+    // 44000 / 40000 = 110% -> pasado del plan.
+    const ejec = items.find((i) => i.kpiCodigo === "ejecucion_presupuesto");
+    expect(ejec).toEqual({ kpiCodigo: "ejecucion_presupuesto", valor: "110", semaforo: "rojo" });
+  });
+
+  /**
+   * La decisión que evita mentir en el gráfico histórico.
+   *
+   * Emitir `0.00` cuando no hay dato haría que la serie dibujara una caída a
+   * cero donde solo hubo una consulta que no se hizo — y `kpi_valores_snapshot`
+   * es inmutable, así que esa mentira se queda para siempre.
+   */
+  it("un espacio sin tarjetas NO guarda utilizacion_credito en cero", () => {
+    const items = calcularKpisCierre({ ...base, saldosTarjetas: "0.00", limitesTarjetas: "0.00" });
+    expect(codigos(items)).not.toContain("utilizacion_credito");
+  });
+
+  it("un espacio sin presupuesto NO guarda ejecucion_presupuesto en cero", () => {
+    const items = calcularKpisCierre({
+      ...base,
+      presupuestadoMes: "0.00",
+      gastadoPresupuestoMes: "12000.00",
+    });
+    expect(codigos(items)).not.toContain("ejecucion_presupuesto");
+  });
+
+  it("pero una tarjeta con saldo y sin límite declarado SÍ se guarda, y en rojo", () => {
+    const items = calcularKpisCierre({
+      ...base,
+      saldosTarjetas: "30000.00",
+      limitesTarjetas: "0.00",
+    });
+    expect(items.find((i) => i.kpiCodigo === "utilizacion_credito")).toEqual({
+      kpiCodigo: "utilizacion_credito",
+      valor: "100",
+      semaforo: "rojo",
+    });
+  });
+
+  it("liquidez, endeudamiento y gasto hormiga entran cuando hay con qué", () => {
+    const items = calcularKpisCierre({
+      ...base,
+      activosTotal: "150000.00",
+      pasivosTotal: "60000.00",
+      saldoTotalCuentas: "120000.00",
+      promedioGastosMensual: "40000.00",
+      hormigaMes: "2000.00",
+    });
+    expect(items.find((i) => i.kpiCodigo === "liquidez")).toEqual({
+      kpiCodigo: "liquidez",
+      valor: "3",
+      semaforo: "amarillo",
+    });
+    expect(items.find((i) => i.kpiCodigo === "endeudamiento_patrimonial")).toEqual({
+      kpiCodigo: "endeudamiento_patrimonial",
+      valor: "40",
+      semaforo: "amarillo",
+    });
+    // Informativo: §5.11 no le da umbral, así que no se le inventa uno.
+    expect(items.find((i) => i.kpiCodigo === "gasto_hormiga_mensual")).toEqual({
+      kpiCodigo: "gasto_hormiga_mensual",
+      valor: "2000.00",
+      semaforo: null,
+    });
+  });
+});

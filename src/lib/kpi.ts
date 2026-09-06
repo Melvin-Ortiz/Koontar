@@ -451,6 +451,63 @@ export function calcularEndeudamientoPatrimonial(
 }
 
 /**
+ * KPI #4★ — Utilización de crédito: Σ saldos de tarjetas ÷ Σ límites.
+ * Umbrales spec: verde <30%, amarillo 30-50%, rojo >50%.
+ *
+ * `semaforo: null` cuando no hay límite que consumir —ninguna tarjeta, o todas
+ * sin límite declarado—, y no "verde". Un espacio sin tarjetas no está
+ * gestionando bien su crédito: no tiene crédito. Pintarlo en verde felicitaría
+ * por una disciplina que nadie está ejerciendo, y en el histórico del cierre
+ * quedaría un semáforo verde indistinguible del de quien de verdad lo mantiene
+ * bajo.
+ *
+ * Un saldo positivo sin límite conocido sí es rojo: es deuda revolvente cuya
+ * presión no se puede medir, y ese es el caso malo, no el neutro.
+ */
+export function calcularUtilizacionCredito(
+  saldosTarjetasExactos: MontoExacto,
+  limitesTarjetasExactos: MontoExacto,
+): { pct: number; semaforo: Semaforo | null } {
+  const saldos = aRatio(saldosTarjetasExactos);
+  const limites = aRatio(limitesTarjetasExactos);
+
+  if (limites <= 0) {
+    return saldos > 0 ? { pct: 100, semaforo: "rojo" } : { pct: 0, semaforo: null };
+  }
+
+  const pct = Math.round((saldos / limites) * 10000) / 100;
+  const semaforo: Semaforo = pct < 30 ? "verde" : pct <= 50 ? "amarillo" : "rojo";
+  return { pct, semaforo };
+}
+
+/**
+ * KPI #7★ — Ejecución de presupuesto: gasto real ÷ presupuestado.
+ * Umbrales spec: verde <80%, amarillo 80-100%, rojo >100%.
+ *
+ * Mismo criterio que arriba: sin presupuesto no hay plan contra el que medir
+ * disciplina, así que `semaforo: null`. Devolver verde diría "vas perfecto"
+ * a quien no ha planificado nada.
+ *
+ * Esta función no existía y el ratio vivía cableado dentro de
+ * `calcularScoreSalud`, que es donde estaba el único lector. Por eso el KPI
+ * ★ del catálogo no entraba en el cierre: no había nada reutilizable que
+ * llamar.
+ */
+export function calcularEjecucionPresupuesto(
+  gastoRealExacto: MontoExacto,
+  presupuestadoExacto: MontoExacto,
+): { pct: number; semaforo: Semaforo | null } {
+  const gastoReal = aRatio(gastoRealExacto);
+  const presupuestado = aRatio(presupuestadoExacto);
+
+  if (presupuestado <= 0) return { pct: 0, semaforo: null };
+
+  const pct = Math.round((gastoReal / presupuestado) * 10000) / 100;
+  const semaforo: Semaforo = pct < 80 ? "verde" : pct <= 100 ? "amarillo" : "rojo";
+  return { pct, semaforo };
+}
+
+/**
  * KPI #11 — Variación de gasto: (gasto mes ÷ gasto mes anterior) − 1.
  * Umbral spec (único definido en el documento): amarillo si > +10%.
  * Sin mes anterior con gasto (espacio nuevo) no hay base de comparación --

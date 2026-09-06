@@ -11,6 +11,8 @@ import {
   calcularProgresoMetasAgregado,
   calcularInteresesPagadosAcumulados,
   calcularConfianzaScore,
+  calcularUtilizacionCredito,
+  calcularEjecucionPresupuesto,
   MESES_CONFIANZA_MEDIA,
   MESES_CONFIANZA_ALTA,
   type KpiInputs,
@@ -332,5 +334,77 @@ describe("Borde de dinero de los KPIs", () => {
     const conCero = calcularScoreSalud({ ...base, presupuestadoMes: "0.00" });
     expect(sinPresupuesto.dimensiones.presupuesto).not.toEqual(undefined);
     expect(conCero.dimensiones.presupuesto).not.toEqual(undefined);
+  });
+});
+
+/**
+ * Los dos KPI ★ que el catálogo de §5.11 declara y que no entraban en el cierre
+ * porque no existía función pura que llamar: el ratio de ejecución vivía
+ * cableado dentro de `calcularScoreSalud`, su único lector.
+ *
+ * Los umbrales son los de la tabla de §5.11, copiados literalmente. Si el
+ * documento cambia y estas pruebas siguen en verde, es que prueban otra cosa.
+ */
+describe("KPI #4★ — Utilización de crédito", () => {
+  it("verde por debajo del 30%", () => {
+    expect(calcularUtilizacionCredito("2900.00", "10000.00")).toEqual({
+      pct: 29,
+      semaforo: "verde",
+    });
+  });
+
+  it("amarillo entre 30% y 50%", () => {
+    expect(calcularUtilizacionCredito("3000.00", "10000.00").semaforo).toBe("amarillo");
+    expect(calcularUtilizacionCredito("5000.00", "10000.00").semaforo).toBe("amarillo");
+  });
+
+  it("rojo por encima del 50%", () => {
+    expect(calcularUtilizacionCredito("5001.00", "10000.00").semaforo).toBe("rojo");
+  });
+
+  /**
+   * El caso que obliga a que el semáforo pueda ser `null`.
+   *
+   * Sin tarjetas no hay crédito que utilizar, y "verde" diría que el usuario
+   * mantiene ejemplarmente baja una utilización que no existe. En el histórico
+   * del cierre ese verde sería indistinguible del de quien sí la mantiene baja.
+   */
+  it("sin límite y sin saldo no hay semáforo, no hay verde", () => {
+    expect(calcularUtilizacionCredito("0.00", "0.00")).toEqual({ pct: 0, semaforo: null });
+  });
+
+  it("pero saldo sin límite conocido SÍ es rojo: es deuda que no se puede medir", () => {
+    expect(calcularUtilizacionCredito("5000.00", "0.00")).toEqual({ pct: 100, semaforo: "rojo" });
+  });
+
+  it("el importe entra como string exacto, no como number", () => {
+    // La regla dura: el dinero no pasa por `number` de JS antes de llegar aquí.
+    expect(calcularUtilizacionCredito("12345.67", "100000.00").pct).toBe(12.35);
+  });
+});
+
+describe("KPI #7★ — Ejecución de presupuesto", () => {
+  it("verde por debajo del 80%", () => {
+    expect(calcularEjecucionPresupuesto("7900.00", "10000.00")).toEqual({
+      pct: 79,
+      semaforo: "verde",
+    });
+  });
+
+  it("amarillo entre 80% y 100%", () => {
+    expect(calcularEjecucionPresupuesto("8000.00", "10000.00").semaforo).toBe("amarillo");
+    expect(calcularEjecucionPresupuesto("10000.00", "10000.00").semaforo).toBe("amarillo");
+  });
+
+  it("rojo al pasarse del presupuesto", () => {
+    expect(calcularEjecucionPresupuesto("10001.00", "10000.00").semaforo).toBe("rojo");
+  });
+
+  it("sin presupuesto no hay semáforo: no se puede medir disciplina sin plan", () => {
+    expect(calcularEjecucionPresupuesto("5000.00", "0.00")).toEqual({ pct: 0, semaforo: null });
+  });
+
+  it("gastar cero de un presupuesto que existe sí es verde", () => {
+    expect(calcularEjecucionPresupuesto("0.00", "10000.00")).toEqual({ pct: 0, semaforo: "verde" });
   });
 });

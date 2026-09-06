@@ -497,6 +497,125 @@ function seccion(t) {
       eTrasReapertura?.message ?? "",
     );
 
+    // ── Todo codigo de KPI que el cierre emite existe en el catalogo ──
+    //
+    // `kpi_valores_snapshot.kpi_codigo` tiene FK a `kpi_catalogo(codigo)`, asi
+    // que un codigo mal escrito no degrada: revienta el cierre entero, y solo
+    // el mes que alguien intente cerrarlo. Esta comprobacion lo dice antes.
+    //
+    // Existe porque paso: al ampliar el cierre al catalogo de 5.11 se escribio
+    // `gasto_hormiga` cuando la tabla dice `gasto_hormiga_mensual`. Ni el build,
+    // ni los tipos, ni Vitest podian verlo — el codigo es una cadena de texto y
+    // el catalogo vive en la base.
+    const CODIGOS_QUE_EMITE_EL_CIERRE = [
+      "balance_mes",
+      "patrimonio_neto",
+      "tasa_ahorro",
+      "cobertura_fondo_emergencia",
+      "dti",
+      "score_salud",
+      "utilizacion_credito",
+      "ejecucion_presupuesto",
+      "liquidez",
+      "endeudamiento_patrimonial",
+      "gasto_hormiga_mensual",
+    ];
+    const { data: catalogoKpi } = await cliente.from("kpi_catalogo").select("codigo");
+    const codigosCatalogo = new Set((catalogoKpi ?? []).map((k) => k.codigo));
+    const huerfanos = CODIGOS_QUE_EMITE_EL_CIERRE.filter((c) => !codigosCatalogo.has(c));
+    ok(
+      "todo codigo de KPI que el cierre guarda existe en kpi_catalogo",
+      huerfanos.length === 0,
+      huerfanos.length ? "sin catalogo: " + huerfanos.join(", ") : `${CODIGOS_QUE_EMITE_EL_CIERRE.length} codigos`,
+    );
+
+    // Y la contraprueba: que la FK de verdad rechaza uno inventado. Sin esto,
+    // la asercion de arriba tambien pasaria si la FK no existiera.
+    const { error: eKpiInventado } = await cliente.from("kpi_valores_snapshot").insert({
+      espacio_id: espacioId,
+      kpi_codigo: "kpi_que_no_existe",
+      cierre_mensual_id: periodo.id,
+      valor: "1",
+    });
+    ok(
+      "un codigo de KPI fuera del catalogo queda rechazado por la FK",
+      !!eKpiInventado,
+      eKpiInventado ? "rechazado" : "SE ACEPTO, no deberia",
+    );
+
+    // ── Reabrir y volver a cerrar SI genera snapshot nuevo ──
+    //
+    // `PENDIENTES.md` daba este caso por roto: "patrimonio_snapshots y
+    // kpi_valores_snapshot son inmutables por diseno y sus columnas unique
+    // bloquean la segunda fila". Medido contra la base, es FALSO: las dos
+    // tablas tienen indices unicos PARCIALES —`where estado = 'activo'`—, asi
+    // que anular el viejo libera el hueco. Lo que faltaba no era el arreglo,
+    // era la prueba: nadie habia recorrido el ciclo entero.
+    //
+    // Esta comprobacion existe para que convertir cualquiera de esos dos
+    // indices en un `unique` de tabla —que es lo natural si alguien los
+    // reescribe sin leer esto— se ponga en rojo en vez de romper el recierre en
+    // produccion.
+    const { data: snapViejo } = await cliente
+      .from("patrimonio_snapshots")
+      .insert({
+        espacio_id: espacioId,
+        fecha_corte: "2026-08-31",
+        total_activos: "1000.00",
+        total_pasivos: "0.00",
+        detalle: [],
+        cierre_mensual_id: periodo.id,
+      })
+      .select("id")
+      .single();
+    ok("se guarda el snapshot del primer cierre", !!snapViejo?.id);
+
+    const marcaRecierre = new Date().toISOString();
+    const { data: anulados } = await cliente
+      .from("patrimonio_snapshots")
+      .update({ estado: "anulado", fecha_estado: marcaRecierre, motivo_estado: "QA recierre" })
+      .eq("cierre_mensual_id", periodo.id)
+      .eq("estado", "activo")
+      .select("id");
+    ok(
+      "al recerrar, el snapshot anterior se ANULA (no se borra)",
+      (anulados ?? []).length === 1,
+      `${(anulados ?? []).length} anulado(s)`,
+    );
+
+    const { data: snapNuevo, error: eSnapNuevo } = await cliente
+      .from("patrimonio_snapshots")
+      .insert({
+        espacio_id: espacioId,
+        fecha_corte: "2026-08-31",
+        total_activos: "2000.00",
+        total_pasivos: "0.00",
+        detalle: [],
+        cierre_mensual_id: periodo.id,
+      })
+      .select("id")
+      .single();
+    ok(
+      "y entra un snapshot NUEVO con la misma fecha de corte",
+      !eSnapNuevo && !!snapNuevo?.id && snapNuevo.id !== snapViejo?.id,
+      eSnapNuevo?.message ?? "",
+    );
+
+    const { data: ambos } = await cliente
+      .from("patrimonio_snapshots")
+      .select("estado,total_activos::text")
+      .eq("cierre_mensual_id", periodo.id);
+    const activosDelPeriodo = (ambos ?? []).filter((x) => x.estado === "activo");
+    ok(
+      "queda UN solo snapshot activo, y es el nuevo",
+      activosDelPeriodo.length === 1 && activosDelPeriodo[0].total_activos === "2000.00",
+      JSON.stringify(ambos),
+    );
+    ok(
+      "el anulado sigue siendo consultable: el historico no se pierde",
+      (ambos ?? []).some((x) => x.estado === "anulado" && x.total_activos === "1000.00"),
+    );
+
     // ── Checklist Kakeibo del cierre (5.19 paso 2) ──
     //
     // `kakeibo_reflexion` es jsonb libre. Lo que hay que comprobar contra la
