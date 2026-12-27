@@ -13,7 +13,12 @@ export type Preferencias = {
 };
 
 const CLAVE = 'koontar.preferencias.v1';
-const INICIAL: Preferencias = { tema: 'sistema', letraFacil: false, ocultarMontos: false, hapticos: true };
+const INICIAL: Preferencias = {
+  tema: 'sistema',
+  letraFacil: false,
+  ocultarMontos: false,
+  hapticos: true,
+};
 
 function leer(): Preferencias {
   try {
@@ -52,7 +57,10 @@ export function usePreferencias(): Preferencias {
   );
 }
 
-export function resolverEsquema(p: PreferenciaTema, sistema: string | null | undefined): 'claro' | 'oscuro' {
+export function resolverEsquema(
+  p: PreferenciaTema,
+  sistema: string | null | undefined,
+): 'claro' | 'oscuro' {
   if (p === 'claro' || p === 'oscuro') return p;
   return sistema === 'dark' ? 'oscuro' : 'claro';
 }

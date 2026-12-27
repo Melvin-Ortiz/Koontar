@@ -87,16 +87,22 @@ export function validarPaso(paso: Paso, b: Borrador): Errores {
       if (b.dias_cobro.length === 0) e.dias_cobro = 'Elige qué días cobras.';
       if (b.dias_cobro.some((d) => d < 1 || d > 31)) e.dias_cobro = 'Los días van del 1 al 31.';
     }
-    if ((b.frecuencia_cobro === 'semanal' || b.frecuencia_cobro === 'irregular') && b.proximo_cobro && !esFecha(b.proximo_cobro)) {
+    if (
+      (b.frecuencia_cobro === 'semanal' || b.frecuencia_cobro === 'irregular') &&
+      b.proximo_cobro &&
+      !esFecha(b.proximo_cobro)
+    ) {
       e.proximo_cobro = 'La fecha no es válida.';
     }
-    if (b.frecuencia_cobro === 'semanal' && !b.proximo_cobro) e.proximo_cobro = 'Elige tu próximo día de cobro.';
+    if (b.frecuencia_cobro === 'semanal' && !b.proximo_cobro)
+      e.proximo_cobro = 'Elige tu próximo día de cobro.';
   }
   if (paso === 'dinero') {
     if (b.cuentas.length === 0) e.cuentas = 'Agrega al menos dónde tienes tu dinero.';
     b.cuentas.forEach((c) => {
       if (!c.nombre.trim()) e[`nombre_${c.clave}`] = 'Ponle un nombre.';
-      if (c.saldo.trim() !== '' && leerEntrada(c.saldo, 2) === null) e[`saldo_${c.clave}`] = 'Monto no válido.';
+      if (c.saldo.trim() !== '' && leerEntrada(c.saldo, 2) === null)
+        e[`saldo_${c.clave}`] = 'Monto no válido.';
       if (c.tipo === 'tarjeta' && c.dia_corte && !/^([1-9]|[12]\d|3[01])$/.test(c.dia_corte)) {
         e[`corte_${c.clave}`] = 'Día del 1 al 31.';
       }
@@ -119,7 +125,8 @@ export function aPeticion(b: Borrador) {
     usa_dolares: b.usa_dolares,
     tasa_usd: b.usa_dolares ? (leerEntrada(b.tasa_usd, 2) ?? '') : '',
     frecuencia_cobro: b.frecuencia_cobro,
-    dias_cobro: b.frecuencia_cobro === 'quincenal' || b.frecuencia_cobro === 'mensual' ? b.dias_cobro : [],
+    dias_cobro:
+      b.frecuencia_cobro === 'quincenal' || b.frecuencia_cobro === 'mensual' ? b.dias_cobro : [],
     proximo_cobro: b.proximo_cobro || null,
     experiencia: b.experiencia,
     objetivo: b.objetivo,

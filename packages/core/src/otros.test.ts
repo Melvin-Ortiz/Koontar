@@ -6,20 +6,47 @@ import { aMensaje, tipoError } from './errores';
 
 describe('salud', () => {
   it('sin datos no inventa un score alto', () => {
-    const s = calcularSalud({ meses_con_datos: 0, ingreso_promedio: '0', gasto_promedio: '0', liquido: '0',
-      deuda_total: '0', cuotas_mensuales: '0', credito_usado: '0', credito_limite: '0', fondo_emergencia: '0' });
+    const s = calcularSalud({
+      meses_con_datos: 0,
+      ingreso_promedio: '0',
+      gasto_promedio: '0',
+      liquido: '0',
+      deuda_total: '0',
+      cuotas_mensuales: '0',
+      credito_usado: '0',
+      credito_limite: '0',
+      fondo_emergencia: '0',
+    });
     expect(s.score).toBeLessThan(50);
     expect(s.confianza).toBe('baja');
   });
   it('finanzas sanas', () => {
-    const s = calcularSalud({ meses_con_datos: 6, ingreso_promedio: '50000', gasto_promedio: '38000', liquido: '120000',
-      deuda_total: '20000', cuotas_mensuales: '5000', credito_usado: '5000', credito_limite: '50000', fondo_emergencia: '0' });
+    const s = calcularSalud({
+      meses_con_datos: 6,
+      ingreso_promedio: '50000',
+      gasto_promedio: '38000',
+      liquido: '120000',
+      deuda_total: '20000',
+      cuotas_mensuales: '5000',
+      credito_usado: '5000',
+      credito_limite: '50000',
+      fondo_emergencia: '0',
+    });
     expect(s.score).toBeGreaterThanOrEqual(80);
     expect(s.nivel).toBe('fuerte');
   });
   it('señala lo primero que conviene mejorar', () => {
-    const s = calcularSalud({ meses_con_datos: 6, ingreso_promedio: '50000', gasto_promedio: '49000', liquido: '120000',
-      deuda_total: '0', cuotas_mensuales: '0', credito_usado: '0', credito_limite: '0', fondo_emergencia: '0' });
+    const s = calcularSalud({
+      meses_con_datos: 6,
+      ingreso_promedio: '50000',
+      gasto_promedio: '49000',
+      liquido: '120000',
+      deuda_total: '0',
+      cuotas_mensuales: '0',
+      credito_usado: '0',
+      credito_limite: '0',
+      fondo_emergencia: '0',
+    });
     expect(s.siguientePaso?.clave).toBe('ahorro');
   });
 });
@@ -47,11 +74,18 @@ describe('onboarding', () => {
 
 describe('proyección', () => {
   it('detecta cuándo el saldo queda negativo', () => {
-    const r = proyectar('1000', [
-      { fecha: '2027-01-03', tipo: 'recurrente', titulo: 'Luz', monto: '-1500', moneda: 'DOP' },
-      { fecha: '2027-01-05', tipo: 'recurrente', titulo: 'Cobro', monto: '20000', moneda: 'DOP' },
-      { fecha: '2027-01-04', tipo: 'recurrente', titulo: 'Netflix', monto: '-10', moneda: 'USD' },
-    ], '2027-01-01', '2027-01-06', 'DOP', { USD: '60' });
+    const r = proyectar(
+      '1000',
+      [
+        { fecha: '2027-01-03', tipo: 'recurrente', titulo: 'Luz', monto: '-1500', moneda: 'DOP' },
+        { fecha: '2027-01-05', tipo: 'recurrente', titulo: 'Cobro', monto: '20000', moneda: 'DOP' },
+        { fecha: '2027-01-04', tipo: 'recurrente', titulo: 'Netflix', monto: '-10', moneda: 'USD' },
+      ],
+      '2027-01-01',
+      '2027-01-06',
+      'DOP',
+      { USD: '60' },
+    );
     expect(r.quedaNegativo).toBe(true);
     expect(r.fechaMinimo).toBe('2027-01-04');
     expect(r.minimo).toBe('-1100.00');

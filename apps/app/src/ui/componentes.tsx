@@ -2,7 +2,7 @@
 // cada uno lee el tema activo, tiene sus estados (presionado, deshabilitado, cargando, error)
 // y su accesibilidad. Se ven todos juntos en /sistema.
 import { type RolTexto, tactilMinimo } from '@koontar/tokens';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -26,8 +26,17 @@ import { crearEstilos, useTema } from './tema';
 // ------------------------------------------------------------------ texto
 
 export type Tono =
-  | 'normal' | 'suave' | 'tenue' | 'primario' | 'entrada' | 'peligro' | 'aviso' | 'exito'
-  | 'sobrePrimario' | 'sobreTinta' | 'acento';
+  | 'normal'
+  | 'suave'
+  | 'tenue'
+  | 'primario'
+  | 'entrada'
+  | 'peligro'
+  | 'aviso'
+  | 'exito'
+  | 'sobrePrimario'
+  | 'sobreTinta'
+  | 'acento';
 
 export function Texto({
   children,
@@ -103,9 +112,15 @@ export function Tarjeta({
 }) {
   const t = useTema();
   const s = useEstilosBase();
-  const fondo = tono === 'tinta' ? t.c.tinta : tono === 'suave' ? t.c.superficieAlt : t.c.superficie;
+  const fondo =
+    tono === 'tinta' ? t.c.tinta : tono === 'suave' ? t.c.superficieAlt : t.c.superficie;
   const borde = tono === 'superficie' ? t.c.borde : fondo;
-  const base = [s.tarjeta, { backgroundColor: fondo, borderColor: borde }, relleno && s.tarjetaRelleno, estilo];
+  const base = [
+    s.tarjeta,
+    { backgroundColor: fondo, borderColor: borde },
+    relleno && s.tarjetaRelleno,
+    estilo,
+  ];
   if (!alPresionar) return <View style={base}>{children}</View>;
   return (
     <Pressable
@@ -159,7 +174,9 @@ export function Seccion({
       {sinCaja ? (
         children
       ) : (
-        <View style={[s.seccionCaja, { backgroundColor: t.c.superficie, borderColor: t.c.borde }]}>{children}</View>
+        <View style={[s.seccionCaja, { backgroundColor: t.c.superficie, borderColor: t.c.borde }]}>
+          {children}
+        </View>
       )}
       {pie ? (
         <Texto rol="nota" tono="tenue" estilo={s.seccionPie}>
@@ -230,7 +247,9 @@ export function Boton({
         ancho ? s.botonAncho : s.botonAjustado,
         hovered && !off && variante === 'fantasma' && { backgroundColor: t.c.primarioSuave },
         hovered && !off && variante === 'secundario' && { backgroundColor: t.c.superficieAlt },
-        pressed && !off && (variante === 'primario' ? { backgroundColor: t.c.primarioPresionado } : s.presionado),
+        pressed &&
+          !off &&
+          (variante === 'primario' ? { backgroundColor: t.c.primarioPresionado } : s.presionado),
         off && s.deshabilitado,
       ]}
     >
@@ -238,7 +257,9 @@ export function Boton({
         <ActivityIndicator color={texto} />
       ) : (
         <View style={s.fila}>
-          {icono ? <Icono nombre={icono} tamano={tamano === 'sm' ? 18 : 20} color={texto} peso="bold" /> : null}
+          {icono ? (
+            <Icono nombre={icono} tamano={tamano === 'sm' ? 18 : 20} color={texto} peso="bold" />
+          ) : null}
           <Texto rol={tamano === 'sm' ? 'etiqueta' : 'cuerpoFuerte'} color={texto}>
             {etiqueta}
           </Texto>
@@ -287,19 +308,34 @@ export function BotonIcono({
         pressed && { opacity: 0.7 },
       ]}
     >
-      <Icono nombre={icono} tamano={Math.round(tamano * 0.5)} color={activo ? t.c.primario : color} />
+      <Icono
+        nombre={icono}
+        tamano={Math.round(tamano * 0.5)}
+        color={activo ? t.c.primario : color}
+      />
     </Pressable>
   );
 }
 
-export function Enlace({ etiqueta, alPresionar, icono }: { etiqueta: string; alPresionar: () => void; icono?: NombreIcono }) {
+export function Enlace({
+  etiqueta,
+  alPresionar,
+  icono,
+}: {
+  etiqueta: string;
+  alPresionar: () => void;
+  icono?: NombreIcono;
+}) {
   const t = useTema();
   return (
     <Pressable
       accessibilityRole="link"
       onPress={alPresionar}
       hitSlop={10}
-      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 }, pressed && { opacity: 0.6 }]}
+      style={({ pressed }) => [
+        { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 },
+        pressed && { opacity: 0.6 },
+      ]}
     >
       <Texto rol="etiqueta" tono="primario">
         {etiqueta}
@@ -343,7 +379,10 @@ export function Fila({
   const s = useEstilosBase();
   const contenido = (
     <>
-      {inicio ?? (icono ? <Icono nombre={icono} tamano={22} color={destructiva ? t.c.peligro : t.c.textoSuave} /> : null)}
+      {inicio ??
+        (icono ? (
+          <Icono nombre={icono} tamano={22} color={destructiva ? t.c.peligro : t.c.textoSuave} />
+        ) : null)}
       <View style={s.filaTexto}>
         <Texto rol="cuerpo" tono={destructiva ? 'peligro' : 'normal'} lineas={1}>
           {titulo}
@@ -365,11 +404,17 @@ export function Fila({
         </View>
       ) : null}
       {fin}
-      {flecha || (alPresionar && flecha !== false) ? <Icono nombre="caret-right" tamano={18} color={t.c.textoTenue} /> : null}
+      {flecha || (alPresionar && flecha !== false) ? (
+        <Icono nombre="caret-right" tamano={18} color={t.c.textoTenue} />
+      ) : null}
     </>
   );
   if (!alPresionar) {
-    return <View style={[s.filaBase, seleccionada && { backgroundColor: t.c.primarioSuave }]}>{contenido}</View>;
+    return (
+      <View style={[s.filaBase, seleccionada && { backgroundColor: t.c.primarioSuave }]}>
+        {contenido}
+      </View>
+    );
   }
   return (
     <Pressable
@@ -439,7 +484,13 @@ export function Campo({
   icono,
   sufijo,
   ...props
-}: TextInputProps & { etiqueta: string; ayuda?: string; error?: string; icono?: NombreIcono; sufijo?: ReactNode }) {
+}: TextInputProps & {
+  etiqueta: string;
+  ayuda?: string;
+  error?: string;
+  icono?: NombreIcono;
+  sufijo?: ReactNode;
+}) {
   const t = useTema();
   const s = useEstilosBase();
   const [foco, setFoco] = useState(false);
@@ -451,7 +502,10 @@ export function Campo({
       <View
         style={[
           s.campoCaja,
-          { borderColor: error ? t.c.peligro : foco ? t.c.foco : t.c.bordeFuerte, borderWidth: foco ? 2 : 1 },
+          {
+            borderColor: error ? t.c.peligro : foco ? t.c.foco : t.c.bordeFuerte,
+            borderWidth: foco ? 2 : 1,
+          },
         ]}
       >
         {icono ? <Icono nombre={icono} tamano={20} color={t.c.textoTenue} /> : null}
@@ -496,7 +550,14 @@ export function MensajeError({ children }: { children?: ReactNode }) {
     <View
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
-      style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', padding: 12, borderRadius: t.radio.md, backgroundColor: t.c.peligroSuave }}
+      style={{
+        flexDirection: 'row',
+        gap: 8,
+        alignItems: 'flex-start',
+        padding: 12,
+        borderRadius: t.radio.md,
+        backgroundColor: t.c.peligroSuave,
+      }}
     >
       <Icono nombre="warning-circle" tamano={20} color={t.c.peligro} />
       <View style={{ flex: 1 }}>
@@ -528,7 +589,15 @@ export function Aviso({
     peligro: [t.c.peligroSuave, t.c.peligro, 'warning-circle'],
   }[tono] as [string, string, NombreIcono];
   return (
-    <View style={{ flexDirection: 'row', gap: 12, padding: 14, borderRadius: t.radio.lg, backgroundColor: fondo }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        gap: 12,
+        padding: 14,
+        borderRadius: t.radio.lg,
+        backgroundColor: fondo,
+      }}
+    >
       <Icono nombre={icono} tamano={22} color={color} />
       <View style={{ flex: 1, gap: 4 }}>
         {titulo ? (
@@ -568,7 +637,14 @@ export function Segmentado<T extends string>({
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={etiqueta}
-      style={{ flexDirection: 'row', backgroundColor: t.c.superficieAlt, borderRadius: t.radio.md, padding: 3, gap: 2, flexGrow: ancho ? 1 : 0 }}
+      style={{
+        flexDirection: 'row',
+        backgroundColor: t.c.superficieAlt,
+        borderRadius: t.radio.md,
+        padding: 3,
+        gap: 2,
+        flexGrow: ancho ? 1 : 0,
+      }}
     >
       {opciones.map((o) => {
         const activo = o.valor === valor;
@@ -596,7 +672,9 @@ export function Segmentado<T extends string>({
               borderColor: t.c.borde,
             }}
           >
-            {o.icono ? <Icono nombre={o.icono} tamano={18} color={activo ? t.c.texto : t.c.textoSuave} /> : null}
+            {o.icono ? (
+              <Icono nombre={o.icono} tamano={18} color={activo ? t.c.texto : t.c.textoSuave} />
+            ) : null}
             <Texto rol="etiqueta" tono={activo ? 'normal' : 'suave'} lineas={1}>
               {o.etiqueta}
             </Texto>
@@ -607,7 +685,11 @@ export function Segmentado<T extends string>({
   );
   if (ancho) return contenido;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 0 }}>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{ flexGrow: 0 }}
+    >
       {contenido}
     </ScrollView>
   );
@@ -656,7 +738,9 @@ export function Chips<T extends string>({
               gap: 6,
             }}
           >
-            {o.icono ? <Icono nombre={o.icono} tamano={16} color={activo ? t.c.primario : t.c.textoSuave} /> : null}
+            {o.icono ? (
+              <Icono nombre={o.icono} tamano={16} color={activo ? t.c.primario : t.c.textoSuave} />
+            ) : null}
             <Texto rol="etiqueta" tono={activo ? 'primario' : 'normal'}>
               {o.etiqueta}
             </Texto>
@@ -681,16 +765,34 @@ export function Barra({
   alto?: number;
 }) {
   const t = useTema();
-  const color = { primario: t.c.primario, entrada: t.c.entrada, aviso: t.c.aviso, peligro: t.c.peligro, exito: t.c.exito }[tono];
+  const color = {
+    primario: t.c.primario,
+    entrada: t.c.entrada,
+    aviso: t.c.aviso,
+    peligro: t.c.peligro,
+    exito: t.c.exito,
+  }[tono];
   const v = Math.max(0, Math.min(1, valor));
   return (
     <View
       accessibilityRole="progressbar"
       accessibilityLabel={etiqueta}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(v * 100) }}
-      style={{ height: alto, borderRadius: alto / 2, backgroundColor: t.c.superficieAlt, overflow: 'hidden' }}
+      style={{
+        height: alto,
+        borderRadius: alto / 2,
+        backgroundColor: t.c.superficieAlt,
+        overflow: 'hidden',
+      }}
     >
-      <View style={{ width: `${v * 100}%`, height: '100%', borderRadius: alto / 2, backgroundColor: color }} />
+      <View
+        style={{
+          width: `${v * 100}%`,
+          height: '100%',
+          borderRadius: alto / 2,
+          backgroundColor: color,
+        }}
+      />
     </View>
   );
 }
@@ -714,7 +816,11 @@ export function Kpi({
       <Texto rol="etiqueta" tono="suave">
         {etiqueta}
       </Texto>
-      {typeof valor === 'string' ? <Texto rol={grande ? 'cifraGrande' : 'cifra'}>{valor}</Texto> : valor}
+      {typeof valor === 'string' ? (
+        <Texto rol={grande ? 'cifraGrande' : 'cifra'}>{valor}</Texto>
+      ) : (
+        valor
+      )}
       {nota ? (
         <Texto rol="nota" tono={tonoNota ?? 'tenue'}>
           {nota}
@@ -727,15 +833,27 @@ export function Kpi({
 // ------------------------------------------------------------------ estados
 
 /** Esqueleto de carga: anima la opacidad (salvo con "reducir movimiento") y se oculta al lector. */
-export function Esqueleto({ alto = 16, ancho = '100%', radio }: { alto?: number; ancho?: number | `${number}%`; radio?: number }) {
+export function Esqueleto({
+  alto = 16,
+  ancho = '100%',
+  radio,
+}: {
+  alto?: number;
+  ancho?: number | `${number}%`;
+  radio?: number;
+}) {
   const t = useTema();
-  const op = useRef(new Animated.Value(0.6)).current;
+  const [op] = useState(() => new Animated.Value(0.6));
   useEffect(() => {
     if (t.movimientoReducido) return;
     const a = Animated.loop(
       Animated.sequence([
         Animated.timing(op, { toValue: 1, duration: 700, useNativeDriver: Platform.OS !== 'web' }),
-        Animated.timing(op, { toValue: 0.6, duration: 700, useNativeDriver: Platform.OS !== 'web' }),
+        Animated.timing(op, {
+          toValue: 0.6,
+          duration: 700,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
       ]),
     );
     a.start();
@@ -745,7 +863,13 @@ export function Esqueleto({ alto = 16, ancho = '100%', radio }: { alto?: number;
     <Animated.View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ height: alto, width: ancho, borderRadius: radio ?? t.radio.sm, backgroundColor: t.c.superficieAlt, opacity: op }}
+      style={{
+        height: alto,
+        width: ancho,
+        borderRadius: radio ?? t.radio.sm,
+        backgroundColor: t.c.superficieAlt,
+        opacity: op,
+      }}
     />
   );
 }
@@ -753,13 +877,23 @@ export function Esqueleto({ alto = 16, ancho = '100%', radio }: { alto?: number;
 export function Cargando({ etiqueta = 'Cargando' }: { etiqueta?: string }) {
   const t = useTema();
   return (
-    <View accessibilityLabel={etiqueta} accessibilityRole="progressbar" style={{ padding: 32, alignItems: 'center' }}>
+    <View
+      accessibilityLabel={etiqueta}
+      accessibilityRole="progressbar"
+      style={{ padding: 32, alignItems: 'center' }}
+    >
       <ActivityIndicator color={t.c.primario} />
     </View>
   );
 }
 
-export function Insignia({ etiqueta, tono = 'neutro' }: { etiqueta: string; tono?: 'neutro' | 'primario' | 'entrada' | 'aviso' | 'peligro' | 'exito' }) {
+export function Insignia({
+  etiqueta,
+  tono = 'neutro',
+}: {
+  etiqueta: string;
+  tono?: 'neutro' | 'primario' | 'entrada' | 'aviso' | 'peligro' | 'exito';
+}) {
   const t = useTema();
   const [fondo, color] = {
     neutro: [t.c.superficieAlt, t.c.textoSuave],
@@ -770,7 +904,15 @@ export function Insignia({ etiqueta, tono = 'neutro' }: { etiqueta: string; tono
     exito: [t.c.exitoSuave, t.c.exito],
   }[tono];
   return (
-    <View style={{ alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: t.radio.sm, backgroundColor: fondo }}>
+    <View
+      style={{
+        alignSelf: 'flex-start',
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+        borderRadius: t.radio.sm,
+        backgroundColor: fondo,
+      }}
+    >
       <Texto rol="rotulo" color={color}>
         {etiqueta}
       </Texto>
@@ -790,9 +932,23 @@ export function Avatar({ nombre, tamano = 36 }: { nombre: string; tamano?: numbe
   return (
     <View
       accessibilityElementsHidden
-      style={{ width: tamano, height: tamano, borderRadius: tamano / 2, backgroundColor: t.c.tinta, alignItems: 'center', justifyContent: 'center' }}
+      style={{
+        width: tamano,
+        height: tamano,
+        borderRadius: tamano / 2,
+        backgroundColor: t.c.tinta,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
     >
-      <RNText style={[t.texto('etiqueta'), { color: t.c.sobreTinta, fontFamily: t.fuente('seminegrita') }]}>{iniciales}</RNText>
+      <RNText
+        style={[
+          t.texto('etiqueta'),
+          { color: t.c.sobreTinta, fontFamily: t.fuente('seminegrita') },
+        ]}
+      >
+        {iniciales}
+      </RNText>
     </View>
   );
 }
@@ -806,7 +962,13 @@ const useEstilosBase = crearEstilos((t) => ({
   tarjeta: { borderRadius: t.radio.lg, borderWidth: 1 },
   tarjetaRelleno: { padding: t.esp.lg },
   seccion: { gap: t.esp.sm },
-  seccionCabecera: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 32, gap: 8 },
+  seccionCabecera: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 32,
+    gap: 8,
+  },
   seccionCaja: { borderRadius: t.radio.lg, borderWidth: 1, overflow: 'hidden' },
   seccionPie: { paddingHorizontal: 4 },
   boton: {
@@ -837,5 +999,10 @@ const useEstilosBase = crearEstilos((t) => ({
     paddingHorizontal: 12,
     backgroundColor: t.c.superficie,
   },
-  campoInput: { flex: 1, minHeight: 46, paddingVertical: 10, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as object) : null) },
+  campoInput: {
+    flex: 1,
+    minHeight: 46,
+    paddingVertical: 10,
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as object) : null),
+  },
 }));

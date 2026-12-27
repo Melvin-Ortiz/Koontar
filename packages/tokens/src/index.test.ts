@@ -4,11 +4,21 @@ import { claseVentana, claro, contraste, deuteranopia, oscuro, tipo, type Paleta
 // Pares reales que usan los componentes: [texto, fondo, mínimo].
 function pares(p: Paleta): [string, string, string, string, number][] {
   const fondos: [string, string][] = [
-    ['fondo', p.fondo], ['superficie', p.superficie], ['superficieAlt', p.superficieAlt], ['elevada', p.elevada],
+    ['fondo', p.fondo],
+    ['superficie', p.superficie],
+    ['superficieAlt', p.superficieAlt],
+    ['elevada', p.elevada],
   ];
   const textos: [string, string][] = [
-    ['texto', p.texto], ['textoSuave', p.textoSuave], ['textoTenue', p.textoTenue], ['primario', p.primario],
-    ['entrada', p.entrada], ['peligro', p.peligro], ['aviso', p.aviso], ['exito', p.exito], ['acento', p.acento],
+    ['texto', p.texto],
+    ['textoSuave', p.textoSuave],
+    ['textoTenue', p.textoTenue],
+    ['primario', p.primario],
+    ['entrada', p.entrada],
+    ['peligro', p.peligro],
+    ['aviso', p.aviso],
+    ['exito', p.exito],
+    ['acento', p.acento],
   ];
   const out: [string, string, string, string, number][] = [];
   for (const [tn, t] of textos) for (const [fn, f] of fondos) out.push([tn, t, fn, f, 4.5]);
@@ -27,7 +37,10 @@ function pares(p: Paleta): [string, string, string, string, number][] {
   return out;
 }
 
-describe.each([['claro', claro], ['oscuro', oscuro]] as const)('paleta %s', (_n, p) => {
+describe.each([
+  ['claro', claro],
+  ['oscuro', oscuro],
+] as const)('paleta %s', (_n, p) => {
   it.each(pares(p))('%s sobre %s cumple AA', (tn, t, fn, f, minimo) => {
     expect(contraste(t, f), `${tn} sobre ${fn}`).toBeGreaterThanOrEqual(minimo);
   });

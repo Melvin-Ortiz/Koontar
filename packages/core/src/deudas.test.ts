@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { costoDelMinimo, cuotaFija, planDeSalida, redito, repartoPago, tablaAmortizacion } from './deudas';
+import {
+  costoDelMinimo,
+  cuotaFija,
+  planDeSalida,
+  redito,
+  repartoPago,
+  tablaAmortizacion,
+} from './deudas';
 import { sumar } from './monto';
 
 describe('préstamos', () => {
@@ -21,7 +28,11 @@ describe('préstamos', () => {
   });
   it('rédito que no baja el capital', () => {
     expect(redito('20000', 10, '2000').capitalNoBaja).toBe(true);
-    expect(redito('20000', 10, '3000')).toEqual({ redito: '2000.00', abonoCapital: '1000.00', capitalNoBaja: false });
+    expect(redito('20000', 10, '3000')).toEqual({
+      redito: '2000.00',
+      abonoCapital: '1000.00',
+      capitalNoBaja: false,
+    });
   });
   it('pagar solo el mínimo cuesta caro', () => {
     const r = costoDelMinimo('50000', 60, 3, '500');

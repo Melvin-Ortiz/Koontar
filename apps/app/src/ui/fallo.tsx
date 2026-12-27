@@ -9,7 +9,17 @@ import { useTema } from './tema';
 export function PantallaFallo({ retry }: ErrorBoundaryProps) {
   const t = useTema();
   return (
-    <View accessibilityRole="alert" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 32, backgroundColor: t.c.fondo }}>
+    <View
+      accessibilityRole="alert"
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 16,
+        padding: 32,
+        backgroundColor: t.c.fondo,
+      }}
+    >
       <Ilustracion nombre="error" tamano={160} />
       <Texto rol="encabezado" alinear="center">
         Algo se rompió en esta pantalla

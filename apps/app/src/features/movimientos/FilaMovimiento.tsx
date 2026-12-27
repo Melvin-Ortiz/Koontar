@@ -1,0 +1,146 @@
+// Una fila de la lista de movimientos y los catálogos (cuentas, categorías, etiquetas) que
+// necesita para nombrar cada cosa. La usan la lista, la vista de dos columnas y la búsqueda.
+import { useMemo } from 'react';
+import { View } from 'react-native';
+
+import { useCategorias, useCuentas, useEtiquetas } from '@/lib/datos';
+import { useEspacio } from '@/lib/espacio';
+import type { Categoria, CuentaConSaldo, Etiqueta, MovimientoFila } from '@/lib/tipos';
+import { Boton, Fila } from '@/ui/componentes';
+import { Monto, textoMonto } from '@/ui/dinero';
+import type { NombreIcono } from '@/ui/iconos';
+import { usePreferencias } from '@/ui/preferencias';
+
+import { NOMBRE_TIPO, resumir } from './logica';
+
+export type Catalogos = {
+  cuentas: Map<string, CuentaConSaldo>;
+  categorias: Map<string, Categoria>;
+  etiquetas: Map<string, Etiqueta>;
+};
+
+/** Cuentas (también archivadas: un movimiento viejo puede ser de una), categorías y etiquetas por id. */
+export function useCatalogos(): Catalogos & { cargando: boolean } {
+  const cuentas = useCuentas(true);
+  const categorias = useCategorias();
+  const etiquetas = useEtiquetas();
+  return useMemo(
+    () => ({
+      cuentas: new Map((cuentas.data ?? []).map((c) => [c.id, c])),
+      categorias: new Map((categorias.data ?? []).map((c) => [c.id, c])),
+      etiquetas: new Map((etiquetas.data ?? []).map((e) => [e.id, e])),
+      cargando: cuentas.isPending || categorias.isPending,
+    }),
+    [cuentas.data, categorias.data, etiquetas.data, cuentas.isPending, categorias.isPending],
+  );
+}
+
+const ICONO_TIPO: Record<MovimientoFila['tipo'], NombreIcono> = {
+  gasto: 'arrow-up',
+  ingreso: 'arrow-down',
+  transferencia: 'transfer',
+  pago_deuda: 'credit-card',
+  ajuste: 'sliders',
+  apertura: 'flag',
+};
+
+/** Título visible de un movimiento: descripción, comercio, su categoría o su tipo. */
+export function tituloMovimiento(m: MovimientoFila, cat: Catalogos): string {
+  const primera = m.categorias[0] ? cat.categorias.get(m.categorias[0].categoria_id) : undefined;
+  return (
+    m.descripcion ??
+    m.comercio ??
+    (m.categorias.length === 1 ? primera?.nombre : undefined) ??
+    NOMBRE_TIPO[m.tipo]
+  );
+}
+
+export function iconoMovimiento(m: MovimientoFila, cat: Catalogos): NombreIcono | string {
+  if ((m.tipo === 'gasto' || m.tipo === 'ingreso') && m.categorias.length === 1) {
+    return cat.categorias.get(m.categorias[0]!.categoria_id)?.icono ?? ICONO_TIPO[m.tipo];
+  }
+  return ICONO_TIPO[m.tipo];
+}
+
+/** Línea de debajo: estado, categoría (o reparto) y cuentas. */
+export function subtituloMovimiento(m: MovimientoFila, cat: Catalogos): string {
+  const r = resumir(m);
+  const partes: string[] = [];
+  if (m.estado === 'por_confirmar') partes.push('Por confirmar');
+  if (m.tipo === 'gasto' || m.tipo === 'ingreso') {
+    if (m.categorias.length > 1) partes.push(`Dividido en ${m.categorias.length} categorías`);
+    else if (m.descripcion || m.comercio) {
+      const c = m.categorias[0] ? cat.categorias.get(m.categorias[0].categoria_id) : undefined;
+      if (c) partes.push(c.nombre);
+    }
+  } else if (m.descripcion || m.comercio) {
+    partes.push(NOMBRE_TIPO[m.tipo]);
+  }
+  const origen = r.origen ? cat.cuentas.get(r.origen)?.nombre : undefined;
+  const destino = r.destino ? cat.cuentas.get(r.destino)?.nombre : undefined;
+  if (origen && destino) partes.push(`${origen} a ${destino}`);
+  else if (origen) partes.push(origen);
+  return partes.join(' · ');
+}
+
+export function FilaMovimiento({
+  m,
+  cat,
+  alPresionar,
+  seleccionada,
+  accion,
+}: {
+  m: MovimientoFila;
+  cat: Catalogos;
+  alPresionar?: () => void;
+  seleccionada?: boolean;
+  accion?: { etiqueta: string; alPresionar: () => void; cargando?: boolean; icono?: NombreIcono };
+}) {
+  const { moneda: base } = useEspacio();
+  const { ocultarMontos } = usePreferencias();
+  const r = resumir(m);
+  const moneda = (r.origen ? cat.cuentas.get(r.origen)?.moneda : undefined) ?? base;
+  const titulo = tituloMovimiento(m, cat);
+  const subtitulo = subtituloMovimiento(m, cat);
+  const signo =
+    r.sentido === 'entrada' ? 'entrada de ' : r.sentido === 'salida' ? 'salida de ' : '';
+  const etiqueta = [
+    titulo,
+    subtitulo,
+    ocultarMontos ? 'monto oculto' : `${signo}${textoMonto(r.monto, moneda)}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  return (
+    <Fila
+      titulo={titulo}
+      subtitulo={subtitulo || undefined}
+      icono={iconoMovimiento(m, cat)}
+      valor={
+        <Monto
+          valor={r.monto}
+          moneda={moneda}
+          tipo={r.sentido === 'neutro' ? 'neutro' : r.sentido}
+        />
+      }
+      alPresionar={alPresionar}
+      seleccionada={seleccionada}
+      etiquetaAccesible={etiqueta}
+      flecha={accion ? false : undefined}
+      fin={
+        accion ? (
+          <View>
+            <Boton
+              variante="secundario"
+              etiqueta={accion.etiqueta}
+              icono={accion.icono}
+              cargando={accion.cargando}
+              etiquetaAccesible={`${accion.etiqueta}: ${titulo}`}
+              alPresionar={accion.alPresionar}
+            />
+          </View>
+        ) : undefined
+      }
+    />
+  );
+}

@@ -73,7 +73,11 @@ export default function Entrar() {
 
   const verificar = () =>
     ejecutar(async () => {
-      const { error: e } = await supabase.auth.verifyOtp({ email: correo.trim().toLowerCase(), token: codigo.trim(), type: 'email' });
+      const { error: e } = await supabase.auth.verifyOtp({
+        email: correo.trim().toLowerCase(),
+        token: codigo.trim(),
+        type: 'email',
+      });
       if (e) throw e;
       await guardarConsentimiento();
     });
@@ -83,8 +87,12 @@ export default function Entrar() {
       if (!correoValido) throw new Error('Escribe un correo válido.');
       if (nueva) {
         if (clave.length < 10) throw new Error('La contraseña debe tener al menos 10 caracteres.');
-        if (!acepta) throw new Error('Para seguir, acepta los términos y la política de privacidad.');
-        const { data, error: e } = await supabase.auth.signUp({ email: correo.trim().toLowerCase(), password: clave });
+        if (!acepta)
+          throw new Error('Para seguir, acepta los términos y la política de privacidad.');
+        const { data, error: e } = await supabase.auth.signUp({
+          email: correo.trim().toLowerCase(),
+          password: clave,
+        });
         if (e) throw e;
         if (!data.session) {
           setPaso('codigo');
@@ -92,7 +100,10 @@ export default function Entrar() {
         }
         await guardarConsentimiento();
       } else {
-        const { error: e } = await supabase.auth.signInWithPassword({ email: correo.trim().toLowerCase(), password: clave });
+        const { error: e } = await supabase.auth.signInWithPassword({
+          email: correo.trim().toLowerCase(),
+          password: clave,
+        });
         if (e) throw e;
       }
     });
@@ -102,11 +113,17 @@ export default function Entrar() {
       if (!acepta) throw new Error('Para seguir, acepta los términos y la política de privacidad.');
       const redirectTo = Linking.createURL('/');
       if (Platform.OS === 'web') {
-        const { error: e } = await supabase.auth.signInWithOAuth({ provider: proveedor, options: { redirectTo } });
+        const { error: e } = await supabase.auth.signInWithOAuth({
+          provider: proveedor,
+          options: { redirectTo },
+        });
         if (e) throw e;
         return;
       }
-      const { data, error: e } = await supabase.auth.signInWithOAuth({ provider: proveedor, options: { redirectTo, skipBrowserRedirect: true } });
+      const { data, error: e } = await supabase.auth.signInWithOAuth({
+        provider: proveedor,
+        options: { redirectTo, skipBrowserRedirect: true },
+      });
       if (e) throw e;
       const r = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
       if (r.type !== 'success') return;
@@ -127,7 +144,9 @@ export default function Entrar() {
             <Texto rol="titulo" rolAccesible="header">
               Revisa tu correo
             </Texto>
-            <Texto tono="suave">Te enviamos un código de 6 dígitos a {correo.trim()}. Vence en una hora.</Texto>
+            <Texto tono="suave">
+              Te enviamos un código de 6 dígitos a {correo.trim()}. Vence en una hora.
+            </Texto>
           </View>
           <Campo
             etiqueta="Código"
@@ -141,7 +160,14 @@ export default function Entrar() {
             style={{ letterSpacing: 6, fontSize: 22 }}
           />
           <MensajeError>{error}</MensajeError>
-          <Boton etiqueta="Entrar" ancho tamano="lg" cargando={ocupado} deshabilitado={codigo.length !== 6} alPresionar={verificar} />
+          <Boton
+            etiqueta="Entrar"
+            ancho
+            tamano="lg"
+            cargando={ocupado}
+            deshabilitado={codigo.length !== 6}
+            alPresionar={verificar}
+          />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Enlace etiqueta="Cambiar correo" alPresionar={() => setPaso('correo')} />
             <Enlace etiqueta="Enviar otro código" alPresionar={pedirCodigo} />
@@ -174,7 +200,9 @@ export default function Entrar() {
               secureTextEntry
               autoComplete={nueva ? 'new-password' : 'current-password'}
               textContentType={nueva ? 'newPassword' : 'password'}
-              ayuda={nueva ? 'Al menos 10 caracteres. No uses una que ya uses en otro sitio.' : undefined}
+              ayuda={
+                nueva ? 'Al menos 10 caracteres. No uses una que ya uses en otro sitio.' : undefined
+              }
               onSubmitEditing={conClave}
             />
           ) : null}
@@ -186,28 +214,55 @@ export default function Entrar() {
           >
             <View
               style={{
-                width: 22, height: 22, borderRadius: 6, borderWidth: 2, marginTop: 1,
-                borderColor: acepta ? t.c.primario : t.c.bordeFuerte, backgroundColor: acepta ? t.c.primario : 'transparent',
-                alignItems: 'center', justifyContent: 'center',
+                width: 22,
+                height: 22,
+                borderRadius: 6,
+                borderWidth: 2,
+                marginTop: 1,
+                borderColor: acepta ? t.c.primario : t.c.bordeFuerte,
+                backgroundColor: acepta ? t.c.primario : 'transparent',
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
             >
-              {acepta ? <Icono nombre="check" tamano={14} color={t.c.sobrePrimario} peso="bold" /> : null}
+              {acepta ? (
+                <Icono nombre="check" tamano={14} color={t.c.sobrePrimario} peso="bold" />
+              ) : null}
             </View>
             <View style={{ flex: 1 }}>
               <Texto rol="etiqueta" tono="suave">
-                Acepto los términos y la política de privacidad, incluido que mis datos se guarden en servidores fuera de mi país.
+                Acepto los términos y la política de privacidad, incluido que mis datos se guarden
+                en servidores fuera de mi país.
               </Texto>
             </View>
           </Pressable>
           <View style={{ flexDirection: 'row', gap: 16 }}>
-            <Enlace etiqueta="Leer los términos" alPresionar={() => router.push('/legal/terminos')} />
-            <Enlace etiqueta="Leer la privacidad" alPresionar={() => router.push('/legal/privacidad')} />
+            <Enlace
+              etiqueta="Leer los términos"
+              alPresionar={() => router.push('/legal/terminos')}
+            />
+            <Enlace
+              etiqueta="Leer la privacidad"
+              alPresionar={() => router.push('/legal/privacidad')}
+            />
           </View>
           <MensajeError>{error}</MensajeError>
           {paso === 'correo' ? (
-            <Boton etiqueta="Recibir un código" ancho tamano="lg" cargando={ocupado} alPresionar={pedirCodigo} />
+            <Boton
+              etiqueta="Recibir un código"
+              ancho
+              tamano="lg"
+              cargando={ocupado}
+              alPresionar={pedirCodigo}
+            />
           ) : (
-            <Boton etiqueta={nueva ? 'Crear cuenta' : 'Entrar'} ancho tamano="lg" cargando={ocupado} alPresionar={conClave} />
+            <Boton
+              etiqueta={nueva ? 'Crear cuenta' : 'Entrar'}
+              ancho
+              tamano="lg"
+              cargando={ocupado}
+              alPresionar={conClave}
+            />
           )}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1 }}>
@@ -220,15 +275,28 @@ export default function Entrar() {
               <Divisor />
             </View>
           </View>
-          <Boton etiqueta="Seguir con Google" variante="secundario" ancho alPresionar={() => void conProveedor('google')} />
+          <Boton
+            etiqueta="Seguir con Google"
+            variante="secundario"
+            ancho
+            alPresionar={() => void conProveedor('google')}
+          />
           {Platform.OS !== 'android' ? (
-            <Boton etiqueta="Seguir con Apple" variante="secundario" ancho alPresionar={() => void conProveedor('apple')} />
+            <Boton
+              etiqueta="Seguir con Apple"
+              variante="secundario"
+              ancho
+              alPresionar={() => void conProveedor('apple')}
+            />
           ) : null}
           {paso === 'correo' ? (
             <Enlace etiqueta="Usar contraseña" alPresionar={() => setPaso('contrasena')} />
           ) : (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Enlace etiqueta={nueva ? 'Ya tengo cuenta' : 'Crear cuenta con contraseña'} alPresionar={() => setNueva(!nueva)} />
+              <Enlace
+                etiqueta={nueva ? 'Ya tengo cuenta' : 'Crear cuenta con contraseña'}
+                alPresionar={() => setNueva(!nueva)}
+              />
               <Enlace etiqueta="Usar un código" alPresionar={() => setPaso('correo')} />
             </View>
           )}
@@ -239,18 +307,36 @@ export default function Entrar() {
 
   return (
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: t.c.fondo }}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: t.esp.xl }} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={{
+          flexGrow: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: t.esp.xl,
+        }}
+        keyboardShouldPersistTaps="handled"
+      >
         {formulario}
       </ScrollView>
       {v.grande ? (
-        <View style={{ flex: 1, backgroundColor: t.c.tinta, alignItems: 'center', justifyContent: 'center', padding: 48, gap: 24 }}>
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: t.c.tinta,
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 48,
+            gap: 24,
+          }}
+        >
           <Ilustracion nombre="bienvenida" tamano={360} />
           <View style={{ gap: 8, maxWidth: 440 }}>
             <Texto rol="display" tono="sobreTinta">
               Cada decisión cuenta.
             </Texto>
             <Texto tono="sobreTinta" estilo={{ opacity: 0.85 }}>
-              Anota en tres toques, sabe cuánto te queda hasta el próximo cobro y lleva tus metas, tarjetas y SAN en un solo lugar.
+              Anota en tres toques, sabe cuánto te queda hasta el próximo cobro y lleva tus metas,
+              tarjetas y SAN en un solo lugar.
             </Texto>
           </View>
         </View>

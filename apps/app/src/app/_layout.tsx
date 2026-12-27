@@ -44,9 +44,20 @@ function FaltaConfiguracion() {
   const t = useTema();
   void SplashScreen.hideAsync().catch(() => {});
   return (
-    <View style={{ flex: 1, padding: 32, gap: 12, justifyContent: 'center', backgroundColor: t.c.fondo }}>
+    <View
+      style={{
+        flex: 1,
+        padding: 32,
+        gap: 12,
+        justifyContent: 'center',
+        backgroundColor: t.c.fondo,
+      }}
+    >
       <Texto rol="titulo">Falta configurar Koontar</Texto>
-      <Texto tono="suave">Faltan estas variables: {faltaConfiguracion.join(', ')}. Revisa el archivo .env (ver .env.example).</Texto>
+      <Texto tono="suave">
+        Faltan estas variables: {faltaConfiguracion.join(', ')}. Revisa el archivo .env (ver
+        .env.example).
+      </Texto>
     </View>
   );
 }

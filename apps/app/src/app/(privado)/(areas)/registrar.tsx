@@ -1,0 +1,739 @@
+// Registrar en tres toques: monto (teclado numérico primero), categoría sugerida y cuenta
+// por defecto. Gasto, ingreso, transferencia y pago de deuda desde el mismo lugar. La vista
+// completa añade nota, etiquetas, división en categorías y tasa. Sin conexión se guarda y
+// se envía al volver la red, sin duplicar.
+import { aMensaje, comparar, fechas, leerEntrada, repartoPago } from '@koontar/core';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useMemo, useRef, useState } from 'react';
+import { Platform, Pressable, TextInput, View } from 'react-native';
+
+import {
+  aCuerpo,
+  ordenarPorUso,
+  teclear,
+  validar,
+  type Formulario,
+  type TipoRegistro,
+} from '@/features/registrar/logica';
+import { almacen } from '@/lib/almacen';
+import { registrar } from '@/lib/cola';
+import { useCategorias, useCuentas, useEtiquetas, useFavoritos, useMovimiento } from '@/lib/datos';
+import { useEspacio } from '@/lib/espacio';
+import { nuevaSolicitud } from '@/lib/ids';
+import { invalidarDinero } from '@/lib/consultas';
+import { rpc } from '@/lib/supabase';
+import type { CuentaConSaldo, MovimientoFila } from '@/lib/tipos';
+import {
+  Boton,
+  BotonIcono,
+  Campo,
+  Chips,
+  Enlace,
+  Esqueleto,
+  MensajeError,
+  Segmentado,
+  Texto,
+} from '@/ui/componentes';
+import { simbolo, textoMonto } from '@/ui/dinero';
+import { Pantalla, useEmergente } from '@/ui/estructura';
+import { hapticos } from '@/ui/hapticos';
+import { Icono, type NombreIcono } from '@/ui/iconos';
+import { useTema } from '@/ui/tema';
+import { useVentana } from '@/ui/ventana';
+
+const USOS = 'koontar.usos.v1';
+function leerUsos(): Record<string, number> {
+  try {
+    return JSON.parse(almacen.getItem(USOS) ?? '{}') as Record<string, number>;
+  } catch {
+    return {};
+  }
+}
+function contarUso(id: string) {
+  const u = leerUsos();
+  u[id] = (u[id] ?? 0) + 1;
+  try {
+    almacen.setItem(USOS, JSON.stringify(u));
+  } catch {
+    // sin almacenamiento: no pasa nada
+  }
+}
+
+const NOMBRES: Record<TipoRegistro, string> = {
+  gasto: 'Gasto',
+  ingreso: 'Ingreso',
+  transferencia: 'Transferencia',
+  pago_deuda: 'Pago de deuda',
+};
+
+function iconoCuenta(c: CuentaConSaldo): NombreIcono {
+  return (
+    {
+      efectivo: 'money',
+      banco: 'bank',
+      ahorro: 'piggy-bank',
+      tarjeta: 'credit-card',
+      prestamo: 'bank',
+      certificado: 'vault',
+      inversion: 'chart-line-up',
+      bien: 'house',
+      otra_deuda: 'handshake',
+      san: 'users-three',
+    } as const
+  )[c.tipo];
+}
+
+type Params = {
+  id?: string;
+  tipo?: TipoRegistro;
+  favorito?: string;
+  cuenta?: string;
+  destino?: string;
+  monto?: string;
+  categoria?: string;
+  descripcion?: string;
+};
+
+/** El formulario con que abre la pantalla: parámetros, favorito o el movimiento que se edita. */
+function formularioInicial(
+  params: Params,
+  hoy: string,
+  cuentas: CuentaConSaldo[],
+  favoritos: {
+    id: string;
+    tipo: TipoRegistro;
+    categoria_id: string | null;
+    nombre: string;
+    monto: string | null;
+    cuenta_id: string | null;
+  }[],
+  edicion: MovimientoFila | null,
+): Formulario {
+  const operables = cuentas.filter(
+    (c) => !['prestamo', 'bien', 'san', 'certificado'].includes(c.tipo),
+  );
+  const principal = operables.find((c) => c.principal) ?? operables[0];
+  const f: Formulario = {
+    tipo: params.tipo ?? 'gasto',
+    monto: params.monto ? (leerEntrada(params.monto)?.replace('-', '') ?? '') : '',
+    cuentaId: params.cuenta ?? principal?.id ?? null,
+    destinoId: params.destino ?? null,
+    montoDestino: '',
+    categoriaId: params.categoria ?? null,
+    fecha: hoy,
+    descripcion: params.descripcion ?? '',
+    nota: '',
+    interes: '',
+    tasa: '',
+    etiquetas: [],
+    divisiones: [],
+  };
+  const fav = params.favorito ? favoritos.find((x) => x.id === params.favorito) : undefined;
+  if (fav) {
+    Object.assign(f, {
+      tipo: fav.tipo,
+      categoriaId: fav.categoria_id,
+      descripcion: fav.nombre,
+      monto: fav.monto ?? '',
+    });
+    if (fav.cuenta_id) f.cuentaId = fav.cuenta_id;
+  }
+  if (edicion) {
+    const origen = [...edicion.partidas].sort((x, y) => comparar(x.importe, y.importe))[0];
+    const destino = edicion.partidas.find((p) => p !== origen);
+    const tipo = (
+      ['gasto', 'ingreso', 'transferencia', 'pago_deuda'].includes(edicion.tipo)
+        ? edicion.tipo
+        : 'gasto'
+    ) as TipoRegistro;
+    const cuentaOrigen = tipo === 'ingreso' ? edicion.partidas[0] : origen;
+    const abs = (x?: string) => String(x ?? '').replace('-', '');
+    Object.assign(f, {
+      tipo,
+      monto: abs(cuentaOrigen?.importe),
+      cuentaId: cuentaOrigen?.cuenta_id ?? null,
+      destinoId: destino?.cuenta_id ?? null,
+      montoDestino: destino ? abs(destino.importe) : '',
+      categoriaId: edicion.categorias.length === 1 ? edicion.categorias[0]!.categoria_id : null,
+      fecha: edicion.fecha,
+      descripcion: edicion.descripcion ?? '',
+      nota: edicion.nota ?? '',
+      etiquetas: edicion.etiquetas,
+    });
+  }
+  return f;
+}
+
+export default function Registrar() {
+  const { hoy } = useEspacio();
+  const params = useLocalSearchParams<Params>();
+  const cuentas = useCuentas();
+  const favoritos = useFavoritos();
+  const editando = useMovimiento(params.id ?? '');
+  const listo =
+    cuentas.data &&
+    (!params.favorito || favoritos.data) &&
+    (!params.id || editando.data !== undefined);
+  if (!listo) {
+    return (
+      <Pantalla ancho="formulario">
+        <Esqueleto alto={40} />
+        <Esqueleto alto={80} />
+        <Esqueleto alto={200} />
+      </Pantalla>
+    );
+  }
+  const inicial = formularioInicial(
+    params,
+    hoy,
+    cuentas.data ?? [],
+    (favoritos.data ?? []) as never,
+    params.id ? (editando.data ?? null) : null,
+  );
+  return (
+    <FormularioRegistro
+      key={`${params.id ?? ''}|${params.favorito ?? ''}`}
+      inicial={inicial}
+      params={params}
+    />
+  );
+}
+
+function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: Params }) {
+  const t = useTema();
+  const v = useVentana();
+  const emergente = useEmergente();
+  const { espacio, completa, hoy, moneda } = useEspacio();
+  const cuentas = useCuentas();
+  const categorias = useCategorias();
+  const etiquetas = useEtiquetas();
+  const solicitud = useRef(nuevaSolicitud());
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [mostrarErrores, setMostrarErrores] = useState(false);
+  const [mas, setMas] = useState(false);
+  const [f, setF] = useState<Formulario>(inicial);
+  const cambiar = (c: Partial<Formulario>) => setF((x) => ({ ...x, ...c }));
+
+  const cuenta = cuentas.data?.find((c) => c.id === f.cuentaId);
+  const destino = cuentas.data?.find((c) => c.id === f.destinoId);
+  const cats = useMemo(() => {
+    const tipoCat = f.tipo === 'ingreso' ? 'ingreso' : 'gasto';
+    const lista = (categorias.data ?? []).filter(
+      (c) => c.tipo === tipoCat && !c.archivada_en && !c.padre_id && c.sistema !== 'intereses',
+    );
+    return ordenarPorUso(lista, leerUsos());
+  }, [categorias.data, f.tipo]);
+
+  // Pago de préstamo: el interés del mes con la tasa de la cuenta, como sugerencia.
+  const montoLeido = leerEntrada(f.monto);
+  const interesSugerido =
+    f.tipo === 'pago_deuda' && destino?.tipo === 'prestamo' && destino.tasa_anual && montoLeido
+      ? repartoPago(destino.saldo, Number(destino.tasa_anual), montoLeido).interes
+      : null;
+
+  const errores = validar(f, cuenta?.moneda, destino?.moneda);
+  const listo = Object.keys(errores).length === 0;
+
+  async function guardar() {
+    setMostrarErrores(true);
+    if (!listo) {
+      hapticos.aviso();
+      return;
+    }
+    setEnviando(true);
+    setError(null);
+    try {
+      const cuerpo = aCuerpo(f, espacio.id, solicitud.current);
+      if (params.id) {
+        await rpc('editar_movimiento', { p_id: params.id, p: cuerpo });
+        invalidarDinero(espacio.id);
+        emergente(`${NOMBRES[f.tipo]} actualizado`);
+      } else {
+        const r = await registrar(cuerpo as Parameters<typeof registrar>[0]);
+        if (f.categoriaId) contarUso(f.categoriaId);
+        const texto = `${NOMBRES[f.tipo]} de ${textoMonto(leerEntrada(f.monto) ?? '0', cuenta?.moneda ?? moneda)}`;
+        if (r.estado === 'en_cola') {
+          emergente(`${texto} guardado sin conexión. Se enviará al volver la red.`);
+        } else {
+          emergente(`${texto} guardado`, {
+            deshacer: async () => {
+              try {
+                await rpc('borrar_movimiento', { p_id: r.id });
+                invalidarDinero(espacio.id);
+              } catch (e) {
+                emergente(aMensaje(e), { error: true });
+              }
+            },
+          });
+        }
+      }
+      hapticos.exito();
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
+    } catch (e) {
+      setError(aMensaje(e));
+      hapticos.aviso();
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  const origenes = (cuentas.data ?? []).filter(
+    (c) => !['prestamo', 'bien', 'san', 'certificado'].includes(c.tipo),
+  );
+  const destinos =
+    f.tipo === 'pago_deuda'
+      ? (cuentas.data ?? []).filter((c) => ['tarjeta', 'prestamo', 'otra_deuda'].includes(c.tipo))
+      : (cuentas.data ?? []).filter((c) => c.id !== f.cuentaId && !['bien'].includes(c.tipo));
+  const tecladoPropio = Platform.OS !== 'web' || v.clase === 'telefono';
+  const montoMostrado = f.monto === '' ? '0' : f.monto;
+  const err = mostrarErrores ? errores : {};
+
+  return (
+    <Pantalla
+      ancho="formulario"
+      pie={
+        <View style={{ gap: 8 }}>
+          <MensajeError>{error}</MensajeError>
+          <Boton
+            etiqueta={params.id ? 'Guardar cambios' : `Guardar ${NOMBRES[f.tipo].toLowerCase()}`}
+            ancho
+            tamano="lg"
+            cargando={enviando}
+            alPresionar={() => void guardar()}
+          />
+        </View>
+      }
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <BotonIcono
+          icono="x"
+          etiqueta="Cerrar"
+          alPresionar={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        />
+        <Texto rol="encabezado" rolAccesible="header">
+          {params.id ? 'Editar movimiento' : 'Registrar'}
+        </Texto>
+      </View>
+
+      <Segmentado
+        etiqueta="Tipo de movimiento"
+        valor={f.tipo}
+        ancho={v.amplia}
+        alCambiar={(tipo) =>
+          cambiar({ tipo, categoriaId: null, destinoId: null, divisiones: [], interes: '' })
+        }
+        opciones={[
+          { valor: 'gasto', etiqueta: 'Gasto' },
+          { valor: 'ingreso', etiqueta: 'Ingreso' },
+          { valor: 'transferencia', etiqueta: 'Transferir' },
+          { valor: 'pago_deuda', etiqueta: 'Pagar deuda' },
+        ]}
+      />
+
+      {/* Monto */}
+      <View style={{ alignItems: 'center', gap: 4, paddingVertical: 8 }}>
+        {tecladoPropio ? (
+          <Texto
+            rol="cifraHeroe"
+            tono={f.tipo === 'ingreso' ? 'entrada' : 'normal'}
+            rolAccesible="summary"
+          >
+            {simbolo(cuenta?.moneda ?? moneda)} {montoMostrado}
+          </Texto>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Texto rol="cifraGrande" tono="suave">
+              {simbolo(cuenta?.moneda ?? moneda)}
+            </Texto>
+            <TextInput
+              autoFocus
+              value={f.monto}
+              onChangeText={(x) => cambiar({ monto: x.replace(/[^\d.,]/g, '') })}
+              keyboardType="decimal-pad"
+              placeholder="0.00"
+              placeholderTextColor={t.c.textoTenue}
+              accessibilityLabel="Monto"
+              onSubmitEditing={() => void guardar()}
+              style={[
+                t.texto('cifraHeroe'),
+                {
+                  color: f.tipo === 'ingreso' ? t.c.entrada : t.c.texto,
+                  minWidth: 200,
+                  textAlign: 'center',
+                  ...(Platform.OS === 'web'
+                    ? ({ outlineStyle: 'none' } as unknown as object)
+                    : null),
+                },
+              ]}
+            />
+          </View>
+        )}
+        {err.monto ? (
+          <Texto rol="nota" tono="peligro">
+            {err.monto}
+          </Texto>
+        ) : null}
+      </View>
+      {tecladoPropio ? (
+        <TecladoNumerico alTeclear={(k) => cambiar({ monto: teclear(f.monto, k) })} />
+      ) : null}
+
+      {/* Categoría (gasto e ingreso) */}
+      {(f.tipo === 'gasto' || f.tipo === 'ingreso') && f.divisiones.length === 0 ? (
+        <View style={{ gap: 8 }}>
+          <Texto rol="etiqueta" tono="suave">
+            Categoría
+          </Texto>
+          <View
+            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Categoría"
+          >
+            {cats.slice(0, completa ? 24 : 12).map((c) => {
+              const activa = f.categoriaId === c.id;
+              return (
+                <Pressable
+                  key={c.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: activa }}
+                  onPress={() => {
+                    hapticos.toque();
+                    cambiar({ categoriaId: activa ? null : c.id });
+                  }}
+                  style={{
+                    width: v.clase === 'telefono' ? '31%' : 108,
+                    minHeight: 72,
+                    padding: 8,
+                    gap: 4,
+                    borderRadius: t.radio.md,
+                    borderWidth: activa ? 2 : 1,
+                    borderColor: activa ? t.c.primario : t.c.borde,
+                    backgroundColor: activa ? t.c.primarioSuave : t.c.superficie,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Icono
+                    nombre={c.icono}
+                    tamano={22}
+                    color={activa ? t.c.primario : t.c.textoSuave}
+                  />
+                  <Texto
+                    rol="nota"
+                    alinear="center"
+                    lineas={2}
+                    tono={activa ? 'primario' : 'normal'}
+                  >
+                    {c.nombre}
+                  </Texto>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
+
+      {/* Cuenta de origen */}
+      <View style={{ gap: 8 }}>
+        <Texto rol="etiqueta" tono="suave">
+          {f.tipo === 'ingreso' ? 'Entra a' : 'Sale de'}
+        </Texto>
+        <Chips
+          etiqueta={f.tipo === 'ingreso' ? 'Cuenta donde entra' : 'Cuenta de donde sale'}
+          opciones={origenes.map((c) => ({
+            valor: c.id,
+            etiqueta: c.moneda !== moneda ? `${c.nombre} (${c.moneda})` : c.nombre,
+            icono: iconoCuenta(c),
+          }))}
+          activos={f.cuentaId ? [f.cuentaId] : []}
+          alCambiar={(id) => cambiar({ cuentaId: id })}
+        />
+        {err.cuenta ? (
+          <Texto rol="nota" tono="peligro">
+            {err.cuenta}
+          </Texto>
+        ) : null}
+      </View>
+
+      {/* Destino */}
+      {f.tipo === 'transferencia' || f.tipo === 'pago_deuda' ? (
+        <View style={{ gap: 8 }}>
+          <Texto rol="etiqueta" tono="suave">
+            {f.tipo === 'pago_deuda' ? 'Qué pagas' : 'Va a'}
+          </Texto>
+          {destinos.length === 0 ? (
+            <Enlace
+              etiqueta={
+                f.tipo === 'pago_deuda' ? 'Agregar una tarjeta o préstamo' : 'Agregar otra cuenta'
+              }
+              alPresionar={() => router.push('/cuenta/nueva')}
+            />
+          ) : (
+            <Chips
+              etiqueta={f.tipo === 'pago_deuda' ? 'Deuda que pagas' : 'Cuenta destino'}
+              opciones={destinos.map((c) => ({
+                valor: c.id,
+                etiqueta: c.moneda !== moneda ? `${c.nombre} (${c.moneda})` : c.nombre,
+                icono: iconoCuenta(c),
+              }))}
+              activos={f.destinoId ? [f.destinoId] : []}
+              alCambiar={(id) => cambiar({ destinoId: id })}
+            />
+          )}
+          {err.destino ? (
+            <Texto rol="nota" tono="peligro">
+              {err.destino}
+            </Texto>
+          ) : null}
+          {cuenta && destino && cuenta.moneda !== destino.moneda ? (
+            <Campo
+              etiqueta={`Cuánto llega en ${destino.moneda}`}
+              value={f.montoDestino}
+              onChangeText={(x) => cambiar({ montoDestino: x })}
+              keyboardType="decimal-pad"
+              error={err.montoDestino}
+              ayuda="Lo que dice tu banco. Con esto se calcula la tasa del cambio."
+            />
+          ) : null}
+          {f.tipo === 'pago_deuda' ? (
+            <Campo
+              etiqueta="De eso, intereses y cargos (opcional)"
+              value={f.interes}
+              onChangeText={(x) => cambiar({ interes: x })}
+              keyboardType="decimal-pad"
+              error={err.interes}
+              ayuda={
+                interesSugerido && !f.interes
+                  ? `Con la tasa del préstamo serían unos ${textoMonto(interesSugerido, destino?.moneda ?? moneda)}. Los intereses cuentan como gasto; el resto baja lo que debes.`
+                  : 'Los intereses cuentan como gasto; el resto baja lo que debes.'
+              }
+            />
+          ) : null}
+        </View>
+      ) : null}
+
+      {/* Fecha */}
+      <View style={{ gap: 8 }}>
+        <Texto rol="etiqueta" tono="suave">
+          Fecha
+        </Texto>
+        <Chips
+          etiqueta="Fecha"
+          opciones={[
+            { valor: hoy, etiqueta: 'Hoy' },
+            { valor: fechas.sumarDias(hoy, -1), etiqueta: 'Ayer' },
+            { valor: fechas.sumarDias(hoy, -2), etiqueta: fechas.corta(fechas.sumarDias(hoy, -2)) },
+            ...(f.fecha !== hoy &&
+            f.fecha !== fechas.sumarDias(hoy, -1) &&
+            f.fecha !== fechas.sumarDias(hoy, -2)
+              ? [{ valor: f.fecha, etiqueta: fechas.corta(f.fecha, hoy) }]
+              : []),
+          ]}
+          activos={[f.fecha]}
+          alCambiar={(x) => cambiar({ fecha: x })}
+        />
+      </View>
+
+      <Campo
+        etiqueta="Descripción o comercio (opcional)"
+        value={f.descripcion}
+        onChangeText={(x) => cambiar({ descripcion: x })}
+        placeholder={
+          f.tipo === 'gasto' ? 'Colmado Don Pedro' : f.tipo === 'ingreso' ? 'Quincena' : ''
+        }
+        maxLength={80}
+      />
+
+      {completa || mas ? (
+        <View style={{ gap: 16 }}>
+          {f.fecha !== hoy || mas ? (
+            <Campo
+              etiqueta="Otra fecha (AAAA-MM-DD)"
+              value={f.fecha}
+              onChangeText={(x) => cambiar({ fecha: x })}
+              maxLength={10}
+            />
+          ) : null}
+          <Campo
+            etiqueta="Nota"
+            value={f.nota}
+            onChangeText={(x) => cambiar({ nota: x })}
+            multiline
+            maxLength={500}
+          />
+          {(etiquetas.data ?? []).length > 0 ? (
+            <View style={{ gap: 8 }}>
+              <Texto rol="etiqueta" tono="suave">
+                Etiquetas
+              </Texto>
+              <Chips
+                etiqueta="Etiquetas"
+                opciones={(etiquetas.data ?? []).map((e) => ({
+                  valor: e.id,
+                  etiqueta: e.nombre,
+                  icono: 'hash' as const,
+                }))}
+                activos={f.etiquetas}
+                alCambiar={(id) =>
+                  cambiar({
+                    etiquetas: f.etiquetas.includes(id)
+                      ? f.etiquetas.filter((x) => x !== id)
+                      : [...f.etiquetas, id],
+                  })
+                }
+              />
+            </View>
+          ) : null}
+          {cuenta && cuenta.moneda !== moneda && f.tipo !== 'transferencia' ? (
+            <Campo
+              etiqueta={`Tasa de este movimiento (${moneda} por 1 ${cuenta.moneda}, opcional)`}
+              value={f.tasa}
+              onChangeText={(x) => cambiar({ tasa: x })}
+              keyboardType="decimal-pad"
+              ayuda="Si la dejas vacía se usa la tasa guardada en Ajustes."
+            />
+          ) : null}
+          {f.tipo === 'gasto' || f.tipo === 'ingreso' ? (
+            <Division f={f} cambiar={cambiar} error={err.division} />
+          ) : null}
+        </View>
+      ) : (
+        <Enlace
+          etiqueta="Más opciones: fecha, nota, dividir"
+          alPresionar={() => setMas(true)}
+          icono="caret-down"
+        />
+      )}
+    </Pantalla>
+  );
+}
+
+function TecladoNumerico({ alTeclear }: { alTeclear: (k: string) => void }) {
+  const t = useTema();
+  const filas = [
+    ['1', '2', '3'],
+    ['4', '5', '6'],
+    ['7', '8', '9'],
+    ['.', '0', 'borrar'],
+  ];
+  return (
+    <View style={{ gap: 8 }} accessibilityLabel="Teclado numérico">
+      {filas.map((fila) => (
+        <View key={fila.join()} style={{ flexDirection: 'row', gap: 8 }}>
+          {fila.map((k) => (
+            <Pressable
+              key={k}
+              accessibilityRole="button"
+              accessibilityLabel={k === 'borrar' ? 'Borrar' : k === '.' ? 'Punto decimal' : k}
+              onPress={() => {
+                hapticos.toque();
+                alTeclear(k);
+              }}
+              onLongPress={k === 'borrar' ? () => alTeclear('limpiar') : undefined}
+              style={({ pressed }) => ({
+                flex: 1,
+                height: 52,
+                borderRadius: t.radio.md,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: pressed ? t.c.borde : t.c.superficieAlt,
+              })}
+            >
+              {k === 'borrar' ? (
+                <Icono nombre="caret-left" tamano={24} color={t.c.texto} />
+              ) : (
+                <Texto rol="cifraGrande">{k}</Texto>
+              )}
+            </Pressable>
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Division({
+  f,
+  cambiar,
+  error,
+}: {
+  f: Formulario;
+  cambiar: (c: Partial<Formulario>) => void;
+  error?: string;
+}) {
+  const categorias = useCategorias();
+  const opciones = (categorias.data ?? []).filter(
+    (c) =>
+      c.tipo === (f.tipo === 'ingreso' ? 'ingreso' : 'gasto') &&
+      !c.archivada_en &&
+      c.sistema !== 'intereses',
+  );
+  if (f.divisiones.length === 0) {
+    return (
+      <Enlace
+        etiqueta="Dividir en varias categorías"
+        icono="squares"
+        alPresionar={() =>
+          cambiar({
+            divisiones: [
+              {
+                categoriaId: f.categoriaId ?? opciones[0]?.id ?? '',
+                monto: leerEntrada(f.monto) ?? '',
+              },
+              { categoriaId: opciones[1]?.id ?? '', monto: '' },
+            ],
+          })
+        }
+      />
+    );
+  }
+  return (
+    <View style={{ gap: 12 }}>
+      <Texto rol="etiqueta" tono="suave">
+        División
+      </Texto>
+      {f.divisiones.map((d, k) => (
+        <View key={k} style={{ gap: 8 }}>
+          <Chips
+            etiqueta={`Categoría de la parte ${k + 1}`}
+            opciones={opciones.map((c) => ({ valor: c.id, etiqueta: c.nombre }))}
+            activos={[d.categoriaId]}
+            alCambiar={(id) =>
+              cambiar({
+                divisiones: f.divisiones.map((x, j) => (j === k ? { ...x, categoriaId: id } : x)),
+              })
+            }
+          />
+          <Campo
+            etiqueta={`Monto de la parte ${k + 1}`}
+            value={d.monto}
+            keyboardType="decimal-pad"
+            onChangeText={(x) =>
+              cambiar({
+                divisiones: f.divisiones.map((y, j) => (j === k ? { ...y, monto: x } : y)),
+              })
+            }
+          />
+        </View>
+      ))}
+      {error ? (
+        <Texto rol="nota" tono="peligro">
+          {error}
+        </Texto>
+      ) : null}
+      <View style={{ flexDirection: 'row', gap: 16 }}>
+        <Enlace
+          etiqueta="Agregar parte"
+          alPresionar={() =>
+            cambiar({
+              divisiones: [...f.divisiones, { categoriaId: opciones[0]?.id ?? '', monto: '' }],
+            })
+          }
+        />
+        <Enlace etiqueta="Quitar división" alPresionar={() => cambiar({ divisiones: [] })} />
+      </View>
+    </View>
+  );
+}

@@ -1,7 +1,6 @@
-import { Tabs } from 'expo-router';
+import { router, Tabs } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
-import { router } from 'expo-router';
 
 import { Navegacion } from '@/features/navegacion/Navegacion';
 import { BandaSinConexion } from '@/ui/estructura';
@@ -16,11 +15,14 @@ function useAtajos() {
     let g = false;
     const tecla = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable))
+        return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (g) {
         g = false;
-        const destino = { i: '/', m: '/movimientos', p: '/plan', t: '/patrimonio', a: '/analisis' }[e.key.toLowerCase()];
+        const destino = { i: '/', m: '/movimientos', p: '/plan', t: '/patrimonio', a: '/analisis' }[
+          e.key.toLowerCase()
+        ];
         if (destino) router.navigate(destino as never);
         return;
       }

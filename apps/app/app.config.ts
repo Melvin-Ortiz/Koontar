@@ -51,11 +51,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-sqlite',
     'expo-font',
     'expo-web-browser',
-    ['expo-local-authentication', { faceIDPermission: 'Koontar usa Face ID para abrir la app sin escribir tu PIN.' }],
     [
-      'expo-notifications',
-      { icon: './assets/images/icono-notificacion.png', color: '#1A4FD6' },
+      'expo-local-authentication',
+      { faceIDPermission: 'Koontar usa Face ID para abrir la app sin escribir tu PIN.' },
     ],
+    ['expo-notifications', { icon: './assets/images/icono-notificacion.png', color: '#1A4FD6' }],
     [
       'expo-splash-screen',
       {

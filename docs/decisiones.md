@@ -1,0 +1,98 @@
+# Decisiones de arquitectura
+
+Registro corto de las decisiones que dan forma a Koontar 2.0. Cada una dice qué se decidió,
+por qué y qué cuesta. Una decisión nueva se añade al final; una que cambia se marca como
+reemplazada y se enlaza con la que la sustituye.
+
+## 1. Monorepo con npm workspaces
+
+- **Decisión:** un solo repositorio con `apps/app`, `packages/core`, `packages/tokens` y
+  `supabase/`, enlazados con npm workspaces.
+- **Por qué:** la lógica de dinero (`core`) y los tokens de diseño (`tokens`) se prueban solos,
+  sin la app, y la app los importa sin publicar paquetes. Un cambio en la base, la lógica y la
+  pantalla entra en un solo pull request.
+- **Costo:** un `package-lock.json` grande y una sola versión de cada dependencia para todo.
+
+## 2. Expo universal (una app para teléfono, tablet y web)
+
+- **Decisión:** Expo SDK 58 con Expo Router y react-native-web. La web se exporta como una sola
+  página (`web.output: 'single'`).
+- **Por qué:** el mismo código y los mismos componentes en Android, iOS y navegador; las
+  personas usan Koontar en el teléfono y en la computadora.
+- **Costo:** algunas piezas necesitan versión por plataforma (`*.native.ts`), y la web no tiene
+  rutas prerenderizadas: todo se sirve desde `index.html`.
+
+## 3. Supabase con RLS por espacio
+
+- **Decisión:** todo dato del usuario cuelga de un **espacio** (personal o compartido). Las reglas
+  de acceso (RLS) dejan ver solo los espacios de los que la sesión es miembro
+  (`es_miembro`, `mis_espacios`, `exigir_miembro`).
+- **Por qué:** compartir finanzas con la pareja o la familia es un espacio con dos miembros, no
+  un caso especial. Las claves foráneas compuestas `(espacio_id, id)` impiden que una fila apunte
+  a otra de un espacio distinto.
+- **Costo:** cada tabla lleva `espacio_id` y cada referencia, dos columnas.
+
+## 4. Escrituras por RPC idempotentes con `solicitud_id`
+
+- **Decisión:** las tablas de dinero no tienen permiso de escritura para `authenticated`. Solo
+  escriben funciones del servidor (`registrar_movimiento`, `editar_movimiento`,
+  `crear_cuenta`, `mover_meta`, `pagar_cuota_san`, ...), en una transacción. Cada envío lleva un
+  `solicitud_id` único; repetirlo devuelve lo ya creado (`unique (espacio_id, solicitud_id)`).
+- **Por qué:** una regla de negocio vive en un solo lugar, la app no puede dejar el libro a medias
+  y un doble toque o un reintento sin conexión nunca duplican un gasto.
+- **Costo:** cada escritura nueva es una migración con su función y su prueba SQL.
+
+## 5. Libro con partidas
+
+- **Decisión:** cada movimiento tiene una o dos **partidas** (cuenta, importe con signo en la
+  moneda de la cuenta e importe convertido a la moneda base). El saldo de una cuenta es la suma de
+  sus partidas confirmadas; el saldo inicial es un movimiento de tipo `apertura`. La categoría
+  vive aparte, en `movimiento_categorias`, para poder dividir un gasto o separar intereses.
+- **Por qué:** no hay saldo guardado que pueda descuadrar; una transferencia o un pago de deuda
+  son dos partidas del mismo movimiento.
+- **Costo:** los saldos se calculan al leer; las lecturas (`saldos`, `inicio`, `resumen_periodo`)
+  son funciones con índices pensados para eso.
+
+## 6. Dinero exacto, nunca float
+
+- **Decisión:** `numeric` en la base, texto decimal por la red y centavos en `bigint` en la app
+  (`@koontar/core`). Solo se formatea al dibujar.
+- **Por qué:** sumar `0.1 + 0.2` no puede dar un saldo raro.
+- **Costo:** no se puede usar `Number()` sobre un monto; `npm run guardas` lo advierte.
+
+## 7. Multimoneda con tasas del espacio
+
+- **Decisión:** cada cuenta tiene su moneda; el espacio tiene una moneda base. La persona fija la
+  tasa (`fijar_tasa`) y cada partida guarda la tasa con la que se convirtió. `tasa_vigente` usa la
+  última tasa a esa fecha.
+- **Por qué:** en RD se vive en pesos y en dólares, y la tasa que importa es la que la persona
+  usó, no una de un servicio externo.
+- **Costo:** sin tasa para una moneda, el servidor rechaza el movimiento (`tasa_requerida`) y la
+  app tiene que pedirla.
+
+## 8. El SAN es una cuenta
+
+- **Decisión:** cada SAN vive en una cuenta de tipo `san`. Pagar una cuota es una transferencia
+  hacia esa cuenta (ahorro); recibir el turno es una transferencia desde ella por el pozo completo (cuota por número de
+  participantes); lo que queda por pagar deja la cuenta en negativo, como deuda.
+- **Por qué:** el SAN es ahorro antes del turno y deuda después sin reglas especiales en los
+  saldos ni en el patrimonio.
+- **Costo:** los participantes y los pagos de otros se llevan aparte (`san_participantes`,
+  `san_pagos`) y no mueven dinero propio.
+
+## 9. Cierres de mes
+
+- **Decisión:** `cerrar_mes` guarda un resumen y una reflexión del mes terminado en `cierres`.
+  Con el mes cerrado, ninguna escritura acepta fechas de ese mes (`periodo_cerrado`); se puede
+  reabrir con `reabrir_mes`, y queda en la bitácora.
+- **Por qué:** los números de un mes revisado no cambian por accidente.
+- **Costo:** corregir un mes cerrado pide reabrirlo primero.
+
+## 10. Cola sin conexión
+
+- **Decisión:** registrar un movimiento sin red lo guarda en una cola local
+  (`apps/app/src/lib/cola.ts`, en `localStorage`; en el teléfono, respaldado por SQLite) con su
+  `solicitud_id`, y se envía al volver la red. Si el servidor lo rechaza, queda marcado para que
+  la persona lo revise o lo descarte.
+- **Por qué:** registrar un gasto en el colmado no puede depender de la señal.
+- **Costo:** solo los registros van a la cola; editar, borrar y el resto piden conexión.

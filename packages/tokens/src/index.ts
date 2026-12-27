@@ -113,7 +113,17 @@ export const oscuro: Paleta = {
   series: ['#7AA2FF', '#3CC8B4', '#F4B54A', '#4CC3E6', '#97A4B9', '#E58AB7'],
 };
 
-export const espacio = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48, enorme: 64 } as const;
+export const espacio = {
+  xxs: 2,
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  xxl: 32,
+  xxxl: 48,
+  enorme: 64,
+} as const;
 
 export const radio = { sm: 6, md: 10, lg: 14, xl: 20, pildora: 999 } as const;
 
@@ -151,7 +161,10 @@ export const tipo = {
   cifraHeroe: { tamano: 44, linea: 50, peso: 'negrita', espaciado: -1 },
   cifraGrande: { tamano: 28, linea: 34, peso: 'negrita', espaciado: -0.5 },
   cifra: { tamano: 16, linea: 22, peso: 'seminegrita', espaciado: 0 },
-} as const satisfies Record<string, { tamano: number; linea: number; peso: Peso; espaciado: number }>;
+} as const satisfies Record<
+  string,
+  { tamano: number; linea: number; peso: Peso; espaciado: number }
+>;
 
 export type RolTexto = keyof typeof tipo;
 export const ROLES_CIFRA: readonly RolTexto[] = ['cifraHeroe', 'cifraGrande', 'cifra'];
@@ -177,6 +190,18 @@ export function claseVentana(ancho: number): ClaseVentana {
 
 /** Objetivo táctil mínimo (WCAG 2.2: 24; Koontar usa 44 como Apple y Google). */
 export const tactilMinimo = 44;
+
+/** Sombra del botón flotante (la única sombra de la app). */
+export const sombra = {
+  flotanteWeb: '0 6px 16px rgba(13,22,38,0.22)',
+  flotanteNativa: {
+    elevation: 6,
+    shadowColor: '#000000',
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+  },
+} as const;
 
 /** Ancho máximo, solo para texto largo y formularios. Las pantallas de datos van a todo el ancho. */
 export const anchoLectura = 680;
@@ -211,6 +236,9 @@ export function deuteranopia(hex: string): string {
   const R = 0.625 * r + 0.375 * g;
   const G = 0.7 * r + 0.3 * g;
   const B = 0.3 * g + 0.7 * b;
-  const h = (v: number) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0');
+  const h = (v: number) =>
+    Math.round(Math.min(255, Math.max(0, v)))
+      .toString(16)
+      .padStart(2, '0');
   return `#${h(R)}${h(G)}${h(B)}`;
 }

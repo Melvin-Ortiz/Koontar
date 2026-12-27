@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
-  aCentavos, comparar, deCentavos, formatear, formatearCompacto, leerEntrada, multiplicar,
-  proporcion, restar, sumar,
+  aCentavos,
+  comparar,
+  deCentavos,
+  formatear,
+  formatearCompacto,
+  leerEntrada,
+  multiplicar,
+  proporcion,
+  restar,
+  sumar,
 } from './monto';
 
 describe('monto', () => {

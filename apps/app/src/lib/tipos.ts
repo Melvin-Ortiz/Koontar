@@ -33,7 +33,16 @@ export type Espacio = {
 };
 
 export type TipoCuenta =
-  | 'efectivo' | 'banco' | 'ahorro' | 'tarjeta' | 'prestamo' | 'certificado' | 'inversion' | 'bien' | 'otra_deuda' | 'san';
+  | 'efectivo'
+  | 'banco'
+  | 'ahorro'
+  | 'tarjeta'
+  | 'prestamo'
+  | 'certificado'
+  | 'inversion'
+  | 'bien'
+  | 'otra_deuda'
+  | 'san';
 
 export type Cuenta = {
   id: string;
@@ -75,7 +84,11 @@ export type Saldo = {
   tasa: string | null;
 };
 
-export type CuentaConSaldo = Cuenta & { saldo: TextoMonto; valor: TextoMonto; valor_base: TextoMonto | null };
+export type CuentaConSaldo = Cuenta & {
+  saldo: TextoMonto;
+  valor: TextoMonto;
+  valor_base: TextoMonto | null;
+};
 
 export type Categoria = {
   id: string;
@@ -90,7 +103,8 @@ export type Categoria = {
   archivada_en: string | null;
 };
 
-export type TipoMovimiento = 'gasto' | 'ingreso' | 'transferencia' | 'pago_deuda' | 'ajuste' | 'apertura';
+export type TipoMovimiento =
+  'gasto' | 'ingreso' | 'transferencia' | 'pago_deuda' | 'ajuste' | 'apertura';
 
 export type MovimientoFila = {
   id: string;
@@ -123,14 +137,29 @@ export type Resumen = {
   neto: TextoMonto;
   fijos: TextoMonto;
   flexibles: TextoMonto;
-  categorias: { categoria_id: string; padre_id: string | null; tipo: 'gasto' | 'ingreso'; total: TextoMonto; cantidad: number }[];
+  categorias: {
+    categoria_id: string;
+    padre_id: string | null;
+    tipo: 'gasto' | 'ingreso';
+    total: TextoMonto;
+    cantidad: number;
+  }[];
   movimientos: number;
   por_confirmar: number;
 };
 
 export type Evento = {
   fecha: Fecha;
-  tipo: 'cobro' | 'recurrente' | 'corte_tarjeta' | 'pago_tarjeta' | 'cuota_prestamo' | 'cuota_san' | 'turno_san' | 'meta' | 'vence_certificado';
+  tipo:
+    | 'cobro'
+    | 'recurrente'
+    | 'corte_tarjeta'
+    | 'pago_tarjeta'
+    | 'cuota_prestamo'
+    | 'cuota_san'
+    | 'turno_san'
+    | 'meta'
+    | 'vence_certificado';
   titulo: string;
   monto: TextoMonto | null;
   moneda: string;
@@ -149,7 +178,14 @@ export type Inicio = {
   por_dia: TextoMonto | null;
   mes: Resumen;
   proximos: Evento[];
-  metas: { id: string; nombre: string; objetivo: TextoMonto; icono: string; apartado: TextoMonto; fecha_objetivo: Fecha | null }[];
+  metas: {
+    id: string;
+    nombre: string;
+    objetivo: TextoMonto;
+    icono: string;
+    apartado: TextoMonto;
+    fecha_objetivo: Fecha | null;
+  }[];
   por_confirmar: number;
   tiene_movimientos: boolean;
 };

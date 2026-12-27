@@ -46,21 +46,52 @@ export function GraficoBarras({
   const barra = Math.max(4, Math.min(18, (grupo * 0.7) / series.length));
   const lineas = [0, 0.5, 1];
   return (
-    <View accessibilityRole="image" accessibilityLabel={resumen} onLayout={alLayout} style={{ gap: 8 }}>
+    <View
+      accessibilityRole="image"
+      accessibilityLabel={resumen}
+      onLayout={alLayout}
+      style={{ gap: 8 }}
+    >
       <Svg width={ancho} height={alto}>
         {lineas.map((f) => (
-          <Line key={f} x1={izq} x2={ancho} y1={8 + alturaUtil * (1 - f)} y2={8 + alturaUtil * (1 - f)} stroke={t.c.divisor} strokeWidth={1} />
+          <Line
+            key={f}
+            x1={izq}
+            x2={ancho}
+            y1={8 + alturaUtil * (1 - f)}
+            y2={8 + alturaUtil * (1 - f)}
+            stroke={t.c.divisor}
+            strokeWidth={1}
+          />
         ))}
         {lineas.slice(1).map((f) => (
-          <SvgText key={f} x={izq - 6} y={12 + alturaUtil * (1 - f)} fontSize={11} fill={t.c.textoTenue} textAnchor="end" fontFamily={t.fuente('normal')}>
+          <SvgText
+            key={f}
+            x={izq - 6}
+            y={12 + alturaUtil * (1 - f)}
+            fontSize={11}
+            fill={t.c.textoTenue}
+            textAnchor="end"
+            fontFamily={t.fuente('normal')}
+          >
             {formatearCompacto(String(Math.round(max * f)))}
           </SvgText>
         ))}
         {etiquetas.map((et, i) => {
-          const x0 = izq + grupo * i + (grupo - barra * series.length - 2 * (series.length - 1)) / 2;
+          const x0 =
+            izq + grupo * i + (grupo - barra * series.length - 2 * (series.length - 1)) / 2;
           return (
             <G key={et + i}>
-              {seleccion === i ? <Rect x={izq + grupo * i + 2} y={4} width={grupo - 4} height={alturaUtil + 6} rx={6} fill={t.c.superficieAlt} /> : null}
+              {seleccion === i ? (
+                <Rect
+                  x={izq + grupo * i + 2}
+                  y={4}
+                  width={grupo - 4}
+                  height={alturaUtil + 6}
+                  rx={6}
+                  fill={t.c.superficieAlt}
+                />
+              ) : null}
               {series.map((s, j) => {
                 const v = num(valores[j]?.[i] ?? '0');
                 const h = Math.max(v > 0 ? 2 : 0, (v / max) * alturaUtil);
@@ -77,7 +108,14 @@ export function GraficoBarras({
                   />
                 );
               })}
-              <SvgText x={izq + grupo * i + grupo / 2} y={alto - 6} fontSize={11} fill={seleccion === i ? t.c.texto : t.c.textoTenue} textAnchor="middle" fontFamily={t.fuente('media')}>
+              <SvgText
+                x={izq + grupo * i + grupo / 2}
+                y={alto - 6}
+                fontSize={11}
+                fill={seleccion === i ? t.c.texto : t.c.textoTenue}
+                textAnchor="middle"
+                fontFamily={t.fuente('media')}
+              >
                 {et}
               </SvgText>
             </G>
@@ -85,9 +123,24 @@ export function GraficoBarras({
         })}
       </Svg>
       {alElegir ? (
-        <View style={{ position: 'absolute', left: izq, right: 0, top: 0, height: alto, flexDirection: 'row' }}>
+        <View
+          style={{
+            position: 'absolute',
+            left: izq,
+            right: 0,
+            top: 0,
+            height: alto,
+            flexDirection: 'row',
+          }}
+        >
           {etiquetas.map((et, i) => (
-            <Pressable key={et + i} accessibilityRole="button" accessibilityLabel={`Ver ${et}`} onPress={() => alElegir(i)} style={{ flex: 1 }} />
+            <Pressable
+              key={et + i}
+              accessibilityRole="button"
+              accessibilityLabel={`Ver ${et}`}
+              onPress={() => alElegir(i)}
+              style={{ flex: 1 }}
+            />
           ))}
         </View>
       ) : null}
@@ -121,25 +174,63 @@ export function GraficoLinea({
   const max = Math.max(1, ...vals);
   const abajo = etiquetas ? 22 : 6;
   const util = alto - abajo - 10;
-  const x = (i: number) => (vals.length <= 1 ? ancho / 2 : (i / (vals.length - 1)) * (ancho - 8) + 4);
+  const x = (i: number) =>
+    vals.length <= 1 ? ancho / 2 : (i / (vals.length - 1)) * (ancho - 8) + 4;
   const y = (v: number) => 10 + util * (1 - (v - min) / (max - min || 1));
-  const d = vals.map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const d = vals
+    .map((v, i) => `${i === 0 ? 'M' : 'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`)
+    .join(' ');
   const area = vals.length ? `${d} L${x(vals.length - 1)},${y(min)} L${x(0)},${y(min)} Z` : '';
   const trazo = color ?? t.c.primario;
   const cada = etiquetas ? Math.ceil(etiquetas.length / Math.max(2, Math.floor(ancho / 64))) : 1;
   return (
     <View accessibilityRole="image" accessibilityLabel={resumen} onLayout={alLayout}>
       <Svg width={ancho} height={alto}>
-        {cero && min < 0 ? <Line x1={0} x2={ancho} y1={y(0)} y2={y(0)} stroke={t.c.peligro} strokeDasharray="4 4" strokeWidth={1} /> : null}
+        {cero && min < 0 ? (
+          <Line
+            x1={0}
+            x2={ancho}
+            y1={y(0)}
+            y2={y(0)}
+            stroke={t.c.peligro}
+            strokeDasharray="4 4"
+            strokeWidth={1}
+          />
+        ) : null}
         <Path d={area} fill={trazo} opacity={0.1} />
-        <Path d={d} stroke={trazo} strokeWidth={2.5} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-        {vals.length ? <Circle cx={x(vals.length - 1)} cy={y(vals[vals.length - 1] ?? 0)} r={4} fill={trazo} /> : null}
+        <Path
+          d={d}
+          stroke={trazo}
+          strokeWidth={2.5}
+          fill="none"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+        {vals.length ? (
+          <Circle cx={x(vals.length - 1)} cy={y(vals[vals.length - 1] ?? 0)} r={4} fill={trazo} />
+        ) : null}
         {marcas?.map((m) => (
-          <Circle key={m.indice} cx={x(m.indice)} cy={y(vals[m.indice] ?? 0)} r={4} fill={t.c.superficie} stroke={t.c.peligro} strokeWidth={2} />
+          <Circle
+            key={m.indice}
+            cx={x(m.indice)}
+            cy={y(vals[m.indice] ?? 0)}
+            r={4}
+            fill={t.c.superficie}
+            stroke={t.c.peligro}
+            strokeWidth={2}
+          />
         ))}
         {etiquetas?.map((e, i) =>
           i % cada === 0 || i === etiquetas.length - 1 ? (
-            <SvgText key={e + i} x={Math.min(Math.max(x(i), 16), ancho - 16)} y={alto - 4} fontSize={11} fill={t.c.textoTenue} textAnchor="middle" fontFamily={t.fuente('media')}>
+            <SvgText
+              key={e + i}
+              x={Math.min(Math.max(x(i), 16), ancho - 16)}
+              y={alto - 4}
+              fontSize={11}
+              fill={t.c.textoTenue}
+              textAnchor="middle"
+              fontFamily={t.fuente('media')}
+            >
               {e}
             </SvgText>
           ) : null,
@@ -168,7 +259,11 @@ export function BarrasHorizontales({
   return (
     <View style={{ gap: 14 }}>
       {visibles.map((f, i) => (
-        <View key={f.clave} style={{ gap: 6 }} accessibilityLabel={`${f.nombre}: ${formato(f.valor)}`}>
+        <View
+          key={f.clave}
+          style={{ gap: 6 }}
+          accessibilityLabel={`${f.nombre}: ${formato(f.valor)}`}
+        >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {f.icono}
             <View style={{ flex: 1 }}>
@@ -179,7 +274,14 @@ export function BarrasHorizontales({
             <Texto rol="cifra">{formato(f.valor)}</Texto>
           </View>
           <View style={{ height: 6, borderRadius: 3, backgroundColor: t.c.superficieAlt }}>
-            <View style={{ width: `${(num(f.valor) / max) * 100}%`, height: 6, borderRadius: 3, backgroundColor: t.c.series[i % 6] }} />
+            <View
+              style={{
+                width: `${(num(f.valor) / max) * 100}%`,
+                height: 6,
+                borderRadius: 3,
+                backgroundColor: t.c.series[i % 6],
+              }}
+            />
           </View>
           {f.nota ? (
             <Texto rol="nota" tono="tenue">
@@ -197,7 +299,15 @@ export function Leyenda({ series }: { series: Serie[] }) {
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
       {series.map((s) => (
         <View key={s.nombre} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: s.color, opacity: s.patron === 'rayado' ? 0.55 : 1 }} />
+          <View
+            style={{
+              width: 10,
+              height: 10,
+              borderRadius: 2,
+              backgroundColor: s.color,
+              opacity: s.patron === 'rayado' ? 0.55 : 1,
+            }}
+          />
           <Texto rol="nota" tono="suave">
             {s.nombre}
           </Texto>

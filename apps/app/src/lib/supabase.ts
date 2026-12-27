@@ -6,6 +6,7 @@ import { AppState, Platform } from 'react-native';
 import { leerEntorno } from '@/config/entorno';
 
 import { almacen } from './almacen';
+import { conDecimalesEnTexto } from './decimales';
 import { conTiempo } from './tiempo';
 
 const env = leerEntorno();
@@ -24,7 +25,7 @@ export const supabase = createClient(
       detectSessionInUrl: Platform.OS === 'web',
       flowType: 'pkce',
     },
-    global: { fetch: conTiempo(fetch) },
+    global: { fetch: conDecimalesEnTexto(conTiempo(fetch)) },
   },
 );
 

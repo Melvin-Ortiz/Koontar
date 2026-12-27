@@ -22,12 +22,19 @@ export function estadoMeta(args: {
   fechaObjetivo: Fecha | null;
   hoy: Fecha;
   frecuencia?: Frecuencia;
-}): { estado: EstadoMeta; falta: TextoMonto; aportePorPeriodo: TextoMonto | null; periodos: number | null } {
+}): {
+  estado: EstadoMeta;
+  falta: TextoMonto;
+  aportePorPeriodo: TextoMonto | null;
+  periodos: number | null;
+} {
   const objetivo = c(args.objetivo);
   const apartado = c(args.apartado);
   const falta = Math.max(objetivo - apartado, 0);
-  if (falta === 0) return { estado: 'completada', falta: t(0), aportePorPeriodo: null, periodos: 0 };
-  if (!args.fechaObjetivo) return { estado: 'sin_fecha', falta: t(falta), aportePorPeriodo: null, periodos: null };
+  if (falta === 0)
+    return { estado: 'completada', falta: t(0), aportePorPeriodo: null, periodos: 0 };
+  if (!args.fechaObjetivo)
+    return { estado: 'sin_fecha', falta: t(falta), aportePorPeriodo: null, periodos: null };
   const frec = args.frecuencia ?? 'mensual';
   let periodos = 0;
   let d = args.hoy;
@@ -75,7 +82,11 @@ export function repartir(ingreso: TextoMonto, r: Reparto = REPARTO_SUGERIDO) {
 export type RondaSan = { ronda: number; fecha: Fecha; recibe: number };
 
 /** Calendario de un SAN: una ronda por periodo; en la ronda n recibe el turno n. */
-export function calendarioSan(inicio: Fecha, frecuencia: Exclude<Frecuencia, 'anual'>, participantes: number): RondaSan[] {
+export function calendarioSan(
+  inicio: Fecha,
+  frecuencia: Exclude<Frecuencia, 'anual'>,
+  participantes: number,
+): RondaSan[] {
   return Array.from({ length: participantes }, (_, i) => ({
     ronda: i + 1,
     fecha: sumarPeriodo(inicio, frecuencia, i),
@@ -93,7 +104,9 @@ export function quienDebe(
   const vencidas = rondas.filter((r) => r.fecha <= hoy).map((r) => r.ronda);
   const res: { turno: number; rondas: number[] }[] = [];
   for (let turno = 1; turno <= participantes; turno++) {
-    const debe = vencidas.filter((ronda) => !pagos.some((p) => p.ronda === ronda && p.turno === turno));
+    const debe = vencidas.filter(
+      (ronda) => !pagos.some((p) => p.ronda === ronda && p.turno === turno),
+    );
     if (debe.length > 0) res.push({ turno, rondas: debe });
   }
   return res;
@@ -139,5 +152,11 @@ export function sueldoNeto(
     }
   }
   const isr = Math.max(Math.round(isrAnual / 12), 0);
-  return { bruto: t(bruto), afp: t(afp), sfs: t(sfs), isr: t(isr), neto: t(bruto - afp - sfs - isr) };
+  return {
+    bruto: t(bruto),
+    afp: t(afp),
+    sfs: t(sfs),
+    isr: t(isr),
+    neto: t(bruto - afp - sfs - isr),
+  };
 }

@@ -258,9 +258,9 @@ begin
       ev.titulo,
       case when ev.fecha = hoy then 'Es hoy.' when ev.fecha = hoy + 1 then 'Es mañana.'
         else 'Es el ' || to_char(ev.fecha, 'DD/MM') || '.' end,
-      case when ev.tipo in ('corte_tarjeta', 'pago_tarjeta', 'cuota_prestamo') then '/deudas/' || ev.ref_id
-           when ev.tipo = 'cuota_san' then '/plan/san/' || ev.ref_id
-           else '/inicio' end,
+      case when ev.tipo in ('corte_tarjeta', 'pago_tarjeta', 'cuota_prestamo') then '/cuenta/' || ev.ref_id
+           when ev.tipo = 'cuota_san' then '/san/' || ev.ref_id
+           else '/' end,
       ev.tipo || ':' || coalesce(ev.ref_id::text, '') || ':' || ev.fecha,
       ev.fecha
     where ev.tipo in ('recurrente', 'corte_tarjeta', 'pago_tarjeta', 'cuota_prestamo', 'cuota_san', 'vence_certificado')
@@ -304,7 +304,7 @@ begin
     insert into public.avisos (espacio_id, tipo, titulo, cuerpo, ruta, clave, fecha)
     values (p_espacio, 'cargo_duplicado', '¿Cargo repetido?',
       'Hay dos gastos iguales en ' || r.que || ' el mismo día. Revisa si uno sobra.',
-      '/movimientos/' || r.id, 'cargo_duplicado:' || r.id, r.fecha)
+      '/movimiento/' || r.id, 'cargo_duplicado:' || r.id, r.fecha)
     on conflict (espacio_id, clave) do nothing;
     get diagnostics k = row_count;
     n := n + k;
@@ -322,7 +322,7 @@ begin
       insert into public.avisos (espacio_id, tipo, titulo, cuerpo, ruta, clave, fecha)
       values (p_espacio, 'meta_riesgo', r.nombre || ' va atrasada',
         'A este ritmo no llegas a la fecha. Puedes aportar algo más o mover la fecha.',
-        '/plan/metas/' || r.id, 'meta_riesgo:' || r.id || ':' || to_char(hoy, 'IYYY-IW'), hoy)
+        '/meta/' || r.id, 'meta_riesgo:' || r.id || ':' || to_char(hoy, 'IYYY-IW'), hoy)
       on conflict (espacio_id, clave) do nothing;
       get diagnostics k = row_count;
       n := n + k;
@@ -346,7 +346,7 @@ begin
   if extract(month from hoy) = 11 and extract(day from hoy) = 1 and e.salario_mensual is not null then
     insert into public.avisos (espacio_id, tipo, titulo, cuerpo, ruta, clave, fecha)
     values (p_espacio, 'regalia', 'Llega la regalía', 'Antes del 20 de diciembre. Planifica cómo la vas a repartir.',
-      '/plan/regalia', 'regalia:' || extract(year from hoy), hoy)
+      '/herramientas/regalia', 'regalia:' || extract(year from hoy), hoy)
     on conflict (espacio_id, clave) do nothing;
     get diagnostics k = row_count;
     n := n + k;

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { corta, diaDelMes, diasEntre, hoyEn, plazo, relativa, sumarMeses, sumarPeriodo } from './fechas';
+import {
+  corta,
+  diaDelMes,
+  diasEntre,
+  hoyEn,
+  plazo,
+  relativa,
+  sumarMeses,
+  sumarPeriodo,
+} from './fechas';
 
 describe('fechas', () => {
   it('quincenal igual que en SQL', () => {

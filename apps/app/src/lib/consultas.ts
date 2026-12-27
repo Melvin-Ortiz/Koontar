@@ -53,7 +53,22 @@ export const claves = {
 
 /** Tras escribir dinero, todo lo que lo muestra se vuelve a leer. */
 export function invalidarDinero(espacio: string) {
-  for (const k of ['inicio', 'saldos', 'movimientos', 'resumen', 'serie', 'presupuesto', 'metas', 'eventos', 'patrimonio', 'indicadores', 'tarjeta', 'sanes', 'san', 'movimiento']) {
+  for (const k of [
+    'inicio',
+    'saldos',
+    'movimientos',
+    'resumen',
+    'serie',
+    'presupuesto',
+    'metas',
+    'eventos',
+    'patrimonio',
+    'indicadores',
+    'tarjeta',
+    'sanes',
+    'san',
+    'movimiento',
+  ]) {
     void clienteConsultas.invalidateQueries({ queryKey: [k] });
   }
   void espacio;

@@ -29,7 +29,13 @@ type Par = { claro: number; oscuro: number };
 // Se llena al incorporar las piezas a assets/ilustraciones/ (require estático).
 const MAPA: Partial<Record<NombreIlustracion, Par>> = {};
 
-export function Ilustracion({ nombre, tamano = 180 }: { nombre: NombreIlustracion; tamano?: number }) {
+export function Ilustracion({
+  nombre,
+  tamano = 180,
+}: {
+  nombre: NombreIlustracion;
+  tamano?: number;
+}) {
   const t = useTema();
   const par = MAPA[nombre];
   if (!par) return <View style={{ width: tamano, height: tamano * 0.5 }} />;

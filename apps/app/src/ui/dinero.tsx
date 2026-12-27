@@ -8,8 +8,20 @@ import { usePreferencias } from './preferencias';
 import { useTema } from './tema';
 
 const SIMBOLOS: Record<string, string> = {
-  DOP: 'RD$', USD: 'US$', EUR: '€', MXN: 'MX$', COP: 'COL$', PEN: 'S/', CLP: 'CLP$', ARS: 'AR$',
-  GTQ: 'Q', HNL: 'L', CRC: '₡', PAB: 'B/.', CAD: 'CA$', GBP: '£',
+  DOP: 'RD$',
+  USD: 'US$',
+  EUR: '€',
+  MXN: 'MX$',
+  COP: 'COL$',
+  PEN: 'S/',
+  CLP: 'CLP$',
+  ARS: 'AR$',
+  GTQ: 'Q',
+  HNL: 'L',
+  CRC: '₡',
+  PAB: 'B/.',
+  CAD: 'CA$',
+  GBP: '£',
 };
 
 export function simbolo(moneda: string): string {
@@ -17,7 +29,11 @@ export function simbolo(moneda: string): string {
 }
 
 /** Texto de un monto, para lugares que no son componentes (etiquetas accesibles, avisos). */
-export function textoMonto(monto: TextoMonto | null | undefined, moneda: string, opciones?: { signo?: boolean; decimales?: boolean }) {
+export function textoMonto(
+  monto: TextoMonto | null | undefined,
+  moneda: string,
+  opciones?: { signo?: boolean; decimales?: boolean },
+) {
   return formatear(monto ?? '0', { simbolo: simbolo(moneda), ...opciones });
 }
 
@@ -43,7 +59,7 @@ export function Monto({
 }) {
   const t = useTema();
   const { ocultarMontos } = usePreferencias();
-  const v = valor ?? '0';
+  const v = String(valor ?? '0');
   const negativo = v.trim().startsWith('-');
   const abs = negativo ? v.trim().slice(1) : v;
   const mostrado =
@@ -53,11 +69,19 @@ export function Monto({
         ? `-${formatear(abs, { simbolo: simbolo(moneda), decimales })}`
         : formatear(v, { simbolo: simbolo(moneda), decimales, signo });
   const color =
-    tipo === 'entrada' ? t.c.entrada : tipo === 'peligro' ? t.c.peligro : tipo === 'suave' ? t.c.textoSuave : t.c.texto;
+    tipo === 'entrada'
+      ? t.c.entrada
+      : tipo === 'peligro'
+        ? t.c.peligro
+        : tipo === 'suave'
+          ? t.c.textoSuave
+          : t.c.texto;
   const oculto = ocultable && ocultarMontos;
   return (
     <Text
-      accessibilityLabel={oculto ? 'Monto oculto' : mostrado.replace('-', 'menos ').replace('+', 'más ')}
+      accessibilityLabel={
+        oculto ? 'Monto oculto' : mostrado.replace('-', 'menos ').replace('+', 'más ')
+      }
       style={[t.texto(rol), { color }, estilo]}
     >
       {oculto ? `${simbolo(moneda)} ••••` : mostrado}

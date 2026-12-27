@@ -3,7 +3,12 @@ import { calendarioSan, estadoMeta, quienDebe, regalia, repartir, sueldoNeto } f
 
 describe('metas', () => {
   it('en riesgo, a tiempo y completada', () => {
-    const base = { objetivo: '12000', creada: '2027-01-01', fechaObjetivo: '2027-12-31', hoy: '2027-07-01' };
+    const base = {
+      objetivo: '12000',
+      creada: '2027-01-01',
+      fechaObjetivo: '2027-12-31',
+      hoy: '2027-07-01',
+    };
     expect(estadoMeta({ ...base, apartado: '1000' }).estado).toBe('en_riesgo');
     expect(estadoMeta({ ...base, apartado: '6000' }).estado).toBe('a_tiempo');
     expect(estadoMeta({ ...base, apartado: '9000' }).estado).toBe('adelantada');
@@ -22,9 +27,29 @@ describe('reparto', () => {
 describe('SAN', () => {
   it('calendario y quién debe', () => {
     const rondas = calendarioSan('2027-01-15', 'quincenal', 4);
-    expect(rondas.map((r) => r.fecha)).toEqual(['2027-01-15', '2027-01-30', '2027-02-15', '2027-02-28']);
-    const debe = quienDebe(rondas, 4, [{ ronda: 1, turno: 1 }, { ronda: 1, turno: 2 }, { ronda: 1, turno: 3 }, { ronda: 1, turno: 4 }, { ronda: 2, turno: 1 }], '2027-02-01');
-    expect(debe).toEqual([{ turno: 2, rondas: [2] }, { turno: 3, rondas: [2] }, { turno: 4, rondas: [2] }]);
+    expect(rondas.map((r) => r.fecha)).toEqual([
+      '2027-01-15',
+      '2027-01-30',
+      '2027-02-15',
+      '2027-02-28',
+    ]);
+    const debe = quienDebe(
+      rondas,
+      4,
+      [
+        { ronda: 1, turno: 1 },
+        { ronda: 1, turno: 2 },
+        { ronda: 1, turno: 3 },
+        { ronda: 1, turno: 4 },
+        { ronda: 2, turno: 1 },
+      ],
+      '2027-02-01',
+    );
+    expect(debe).toEqual([
+      { turno: 2, rondas: [2] },
+      { turno: 3, rondas: [2] },
+      { turno: 4, rondas: [2] },
+    ]);
   });
 });
 
@@ -41,7 +66,13 @@ describe('RD', () => {
   });
   it('sueldo exento de ISR', () => {
     const r = sueldoNeto('30000', escala, 2.87, 3.04);
-    expect(r).toEqual({ bruto: '30000.00', afp: '861.00', sfs: '912.00', isr: '0.00', neto: '28227.00' });
+    expect(r).toEqual({
+      bruto: '30000.00',
+      afp: '861.00',
+      sfs: '912.00',
+      isr: '0.00',
+      neto: '28227.00',
+    });
   });
   it('sueldo con ISR del 15 %', () => {
     const r = sueldoNeto('50000', escala, 2.87, 3.04);

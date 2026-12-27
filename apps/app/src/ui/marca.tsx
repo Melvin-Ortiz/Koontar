@@ -22,7 +22,11 @@ export function Simbolo({ tamano = 32, monocromo }: { tamano?: number; monocromo
 
 export function Marca({ tamano = 28 }: { tamano?: number }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }} accessibilityRole="header" accessibilityLabel="Koontar">
+    <View
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}
+      accessibilityRole="header"
+      accessibilityLabel="Koontar"
+    >
       <Simbolo tamano={tamano} />
       <Texto rol="encabezado" estilo={{ fontSize: tamano * 0.72, lineHeight: tamano }}>
         Koontar

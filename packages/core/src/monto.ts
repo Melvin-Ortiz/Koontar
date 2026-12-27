@@ -17,7 +17,8 @@ const PATRON = /^(-?)(\d+)(?:\.(\d+))?$/;
 
 /** Texto decimal → centavos (o la unidad menor de la moneda). Estricto. */
 export function aCentavos(texto: TextoMonto, decimales = 2): bigint {
-  const limpio = texto.trim();
+  // El servidor a veces manda numeric como número JSON: se acepta y se pasa a texto.
+  const limpio = String(texto).trim();
   const m = PATRON.exec(limpio);
   if (!m) throw new Error(`Monto inválido: "${texto}"`);
   const [, signo, entero = '0', fraccion = ''] = m;
@@ -109,7 +110,7 @@ export function multiplicar(a: TextoMonto, factor: string, decimales = 2): Texto
  */
 export function leerEntrada(entrada: string, decimales = 2): TextoMonto | null {
   let s = entrada.replace(/[^\d.,-]/g, '');
-  if (s === '' || s === '-' ) return null;
+  if (s === '' || s === '-') return null;
   const negativo = s.startsWith('-');
   s = s.replace(/-/g, '');
   const ultimaComa = s.lastIndexOf(',');

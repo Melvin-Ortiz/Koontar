@@ -1,6 +1,15 @@
 import {
-  claro, espacio, familia, familiaLecturaFacil, movimiento, oscuro, radio, tipo,
-  type Paleta, type Peso, type RolTexto,
+  claro,
+  espacio,
+  familia,
+  familiaLecturaFacil,
+  movimiento,
+  oscuro,
+  radio,
+  tipo,
+  type Paleta,
+  type Peso,
+  type RolTexto,
 } from '@koontar/tokens';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, useColorScheme, type TextStyle } from 'react-native';
@@ -20,7 +29,11 @@ export type Tema = {
   fuente: (peso: Peso) => string;
 };
 
-function crearTema(esquema: 'claro' | 'oscuro', letraFacil: boolean, movimientoReducido: boolean): Tema {
+function crearTema(
+  esquema: 'claro' | 'oscuro',
+  letraFacil: boolean,
+  movimientoReducido: boolean,
+): Tema {
   const fam = letraFacil ? familiaLecturaFacil : familia;
   const cache = new Map<RolTexto, TextStyle>();
   return {
@@ -61,7 +74,10 @@ export function ProveedorTema({ children }: { children: ReactNode }) {
     return () => sub.remove();
   }, []);
   const esquema = resolverEsquema(prefs.tema, sistema);
-  const tema = useMemo(() => crearTema(esquema, prefs.letraFacil, reducido), [esquema, prefs.letraFacil, reducido]);
+  const tema = useMemo(
+    () => crearTema(esquema, prefs.letraFacil, reducido),
+    [esquema, prefs.letraFacil, reducido],
+  );
   return <ContextoTema.Provider value={tema}>{children}</ContextoTema.Provider>;
 }
 

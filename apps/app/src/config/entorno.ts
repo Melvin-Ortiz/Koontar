@@ -1,9 +1,10 @@
 export type EntornoPublico = { supabaseUrl: string; supabaseKey: string };
 
 /** Valida el entorno público. Pura, para probarla; `leerEntorno` usa process.env literal para que Expo lo incruste. */
-export function validarEntorno(raw: { supabaseUrl?: string; supabaseKey?: string }):
-  | { ok: true; entorno: EntornoPublico }
-  | { ok: false; faltan: string[] } {
+export function validarEntorno(raw: {
+  supabaseUrl?: string;
+  supabaseKey?: string;
+}): { ok: true; entorno: EntornoPublico } | { ok: false; faltan: string[] } {
   const faltan: string[] = [];
   const supabaseUrl = raw.supabaseUrl?.trim() ?? '';
   const supabaseKey = raw.supabaseKey?.trim() ?? '';
@@ -19,4 +20,3 @@ export function leerEntorno() {
     supabaseKey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   });
 }
-

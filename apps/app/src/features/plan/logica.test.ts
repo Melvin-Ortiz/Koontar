@@ -1,0 +1,150 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  aporteMensual,
+  cuerpoSan,
+  fechaLimite,
+  finPeriodo,
+  gastoMensualTipico,
+  inicioPeriodo,
+  mesesTrabajados,
+  misRondas,
+  montoTurno,
+  moverPeriodo,
+  nombrePeriodo,
+  porAsignar,
+  promedio,
+  rondaPorPagar,
+  tipoMeta,
+  totalLinea,
+  validarMeta,
+  validarSan,
+  type FormularioSan,
+} from './logica';
+
+describe('periodos', () => {
+  it('se mueven entre meses y años', () => {
+    expect(moverPeriodo('2027-01', -1)).toBe('2026-12');
+    expect(moverPeriodo('2026-12', 1)).toBe('2027-01');
+    expect(inicioPeriodo('2027-02')).toBe('2027-02-01');
+    expect(finPeriodo('2028-02')).toBe('2028-02-29');
+    expect(nombrePeriodo('2027-03')).toBe('Marzo 2027');
+  });
+});
+
+describe('presupuesto', () => {
+  it('por asignar usa el ingreso esperado si existe', () => {
+    expect(porAsignar('50000.00', '42000.50', '-100.00')).toBe('7999.50');
+    expect(porAsignar(null, '42000.50', '-100.00')).toBe('-100.00');
+    expect(porAsignar('1000', '1500', '0')).toBe('-500.00');
+  });
+  it('suma asignado y arrastre sin floats', () => {
+    expect(totalLinea('0.10', '0.20')).toBe('0.30');
+    expect(totalLinea('500.00', '-650.25')).toBe('-150.25');
+  });
+  it('promedia en centavos', () => {
+    expect(promedio(['100.00', '200.00', '300.01'])).toBe('200.00');
+    expect(promedio([])).toBe('0.00');
+  });
+  it('el gasto típico ignora el mes en curso y los meses sin gastos', () => {
+    const serie = [
+      { mes: '2026-10-01', gastos: '0' },
+      { mes: '2026-11-01', gastos: '30000.00' },
+      { mes: '2026-12-01', gastos: '40000.00' },
+      { mes: '2027-01-01', gastos: '999999.00' },
+    ];
+    expect(gastoMensualTipico(serie, '2027-01-10')).toBe('35000.00');
+    expect(gastoMensualTipico([{ mes: '2027-01-01', gastos: '10' }], '2027-01-10')).toBeNull();
+  });
+});
+
+describe('metas', () => {
+  it('interpreta el tipo recibido por la ruta', () => {
+    expect(tipoMeta('viaje')).toBe('viaje');
+    expect(tipoMeta('raro')).toBe('otro');
+    expect(tipoMeta(undefined)).toBe('otro');
+  });
+  it('calcula la fecha límite de los atajos', () => {
+    expect(fechaLimite('ninguna', '', '2027-01-15')).toBeNull();
+    expect(fechaLimite('6', '', '2027-01-31')).toBe('2027-07-31');
+    expect(fechaLimite('otra', '2027-05-01', '2027-01-15')).toBe('2027-05-01');
+    expect(fechaLimite('otra', '05/01/2027', '2027-01-15')).toBeNull();
+  });
+  it('valida el formulario', () => {
+    const hoy = '2027-01-15';
+    expect(validarMeta({ nombre: '', objetivo: '', fecha: null }, hoy)).toEqual({
+      nombre: 'Ponle un nombre a tu meta.',
+      objetivo: 'Escribe cuánto quieres juntar.',
+    });
+    expect(
+      validarMeta({ nombre: 'Viaje', objetivo: '50,000', fecha: '2027-01-10' }, hoy).fecha,
+    ).toBeDefined();
+    expect(
+      validarMeta(
+        { nombre: 'Viaje', objetivo: '50000', fecha: '2027-06-01', inicial: '60000' },
+        hoy,
+      ).inicial,
+    ).toBeDefined();
+    expect(
+      validarMeta(
+        { nombre: 'Viaje', objetivo: '50000', fecha: '2027-06-01', inicial: '5000' },
+        hoy,
+      ),
+    ).toEqual({});
+  });
+  it('sugiere el aporte mensual', () => {
+    expect(aporteMensual('60000', '0', '2027-07-15', '2027-01-15', '2027-01-15')).toBe('10000.00');
+    expect(aporteMensual('60000', '0', null, '2027-01-15', '2027-01-15')).toBeNull();
+  });
+});
+
+describe('SAN', () => {
+  const f: FormularioSan = {
+    nombre: 'SAN de la oficina',
+    cuota: '5,000',
+    frecuencia: 'quincenal',
+    fechaInicio: '2027-01-15',
+    participantes: 4,
+    miTurno: 2,
+    organizo: false,
+    nombres: ['Ana', '', ' Luis '],
+  };
+  it('valida y arma el cuerpo de crear_san', () => {
+    expect(validarSan(f)).toEqual({});
+    expect(validarSan({ ...f, miTurno: null }).miTurno).toBeDefined();
+    expect(validarSan({ ...f, miTurno: null, organizo: true })).toEqual({});
+    expect(validarSan({ ...f, participantes: 1 }).participantes).toBeDefined();
+    const c = cuerpoSan(f, 'e1');
+    expect(c.cuota).toBe('5000.00');
+    expect(c.nombres).toEqual(['Ana', '', 'Luis', '']);
+  });
+  it('lo que se recibe es la cuota por los participantes', () => {
+    expect(montoTurno('5000.00', 4)).toBe('20000.00');
+  });
+  it('marca mis rondas pagadas, vencidas y pendientes', () => {
+    const r = misRondas(
+      '2027-01-15',
+      'quincenal',
+      4,
+      2,
+      [
+        { ronda: 1, turno: 2 },
+        { ronda: 1, turno: 1 },
+      ],
+      '2027-02-01',
+    );
+    expect(r.map((x) => x.estado)).toEqual(['pagada', 'vencida', 'pendiente', 'pendiente']);
+    expect(r[0]!.pagadosRonda).toBe(2);
+    expect(rondaPorPagar(r)).toBe(2);
+  });
+});
+
+describe('regalía', () => {
+  it('cuenta los meses trabajados en el año', () => {
+    expect(mesesTrabajados('2020-05-01', '2027-12-31')).toBe(12);
+    expect(mesesTrabajados('2027-03-16', '2027-12-31')).toBe(9.52);
+    expect(mesesTrabajados('2027-12-01', '2027-12-31')).toBe(1);
+    expect(mesesTrabajados('2027-07-01', '2027-09-30')).toBe(3);
+    expect(mesesTrabajados('2028-01-01', '2027-12-31')).toBe(0);
+  });
+});

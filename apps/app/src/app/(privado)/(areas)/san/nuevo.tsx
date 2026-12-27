@@ -1,0 +1,351 @@
+// Anotar un SAN: nombre, cuota, cada cuánto, cuántos participantes y tu turno. Muestra el
+// calendario de rondas (calendarioSan) antes de guardarlo.
+import { aMensaje, calendarioSan, fechas, leerEntrada, multiplicar } from '@koontar/core';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { useAccion } from '@/lib/datos';
+import { useEspacio } from '@/lib/espacio';
+import { rpc } from '@/lib/supabase';
+import {
+  Aviso,
+  Boton,
+  Campo,
+  Chips,
+  Divisor,
+  Enlace,
+  Fila,
+  FilaInterruptor,
+  MensajeError,
+  Seccion,
+  Segmentado,
+  Texto,
+} from '@/ui/componentes';
+import { Monto, textoMonto } from '@/ui/dinero';
+import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
+import { hapticos } from '@/ui/hapticos';
+import { useTema } from '@/ui/tema';
+import { useVentana } from '@/ui/ventana';
+
+import {
+  cuerpoSan,
+  montoTurno,
+  validarSan,
+  type FormularioSan,
+  type FrecuenciaSan,
+} from '@/features/plan/logica';
+import { fechaLarga } from '@/features/plan/ui';
+
+export default function NuevoSan() {
+  const t = useTema();
+  const v = useVentana();
+  const emergente = useEmergente();
+  const { espacio, completa, hoy, moneda } = useEspacio();
+  const [f, setF] = useState<FormularioSan>({
+    nombre: '',
+    cuota: '',
+    frecuencia: 'quincenal',
+    fechaInicio: hoy,
+    participantes: 10,
+    miTurno: null,
+    organizo: false,
+    nombres: [],
+  });
+  const [otraFecha, setOtraFecha] = useState(false);
+  const [conNombres, setConNombres] = useState(completa);
+  const [todas, setTodas] = useState(false);
+  const [intento, setIntento] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const cambiar = (c: Partial<FormularioSan>) => setF((x) => ({ ...x, ...c }));
+
+  const errores = validarSan(f);
+  const err = intento ? errores : {};
+  const cuota = leerEntrada(f.cuota);
+  const fechaOk = fechas.esFecha(f.fechaInicio.trim());
+  const rondas =
+    fechaOk && f.participantes >= 2 && f.participantes <= 60
+      ? calendarioSan(f.fechaInicio.trim(), f.frecuencia, f.participantes)
+      : [];
+  const recibe = cuota ? montoTurno(cuota, f.participantes) : null;
+  const miRonda = f.miTurno ? rondas[f.miTurno - 1] : undefined;
+  const nombreTurno = (n: number) =>
+    n === f.miTurno ? 'Tú' : (f.nombres[n - 1] ?? '').trim() || `Turno ${n}`;
+
+  const crear = useAccion(() => rpc<string>('crear_san', { p: cuerpoSan(f, espacio.id) }));
+
+  async function guardar() {
+    setIntento(true);
+    if (Object.keys(errores).length > 0) {
+      hapticos.aviso();
+      return;
+    }
+    setError(null);
+    try {
+      const id = await crear.mutateAsync(undefined);
+      hapticos.exito();
+      emergente(`SAN "${f.nombre.trim()}" anotado`);
+      router.replace(`/san/${id}`);
+    } catch (e) {
+      setError(aMensaje(e));
+      hapticos.aviso();
+    }
+  }
+
+  function cambiarParticipantes(n: number) {
+    const p = Math.max(2, Math.min(60, n));
+    cambiar({ participantes: p, miTurno: f.miTurno && f.miTurno > p ? null : f.miTurno });
+  }
+
+  const formulario = (
+    <View style={{ gap: t.esp.xl }}>
+      <Campo
+        etiqueta="Nombre del SAN"
+        value={f.nombre}
+        onChangeText={(x) => cambiar({ nombre: x })}
+        maxLength={40}
+        placeholder="SAN de la oficina"
+        error={err.nombre}
+      />
+      <Campo
+        etiqueta={`Cuánto es cada cuota (${moneda})`}
+        value={f.cuota}
+        onChangeText={(x) => cambiar({ cuota: x })}
+        keyboardType="decimal-pad"
+        placeholder="0.00"
+        error={err.cuota}
+        ayuda="Lo que paga cada participante en cada ronda."
+      />
+      <View style={{ gap: 8 }}>
+        <Texto rol="etiqueta" tono="suave">
+          ¿Cada cuánto se paga?
+        </Texto>
+        <Segmentado<FrecuenciaSan>
+          etiqueta="Frecuencia del SAN"
+          ancho
+          valor={f.frecuencia}
+          alCambiar={(x) => cambiar({ frecuencia: x })}
+          opciones={[
+            { valor: 'semanal', etiqueta: 'Semanal' },
+            { valor: 'quincenal', etiqueta: 'Quincenal' },
+            { valor: 'mensual', etiqueta: 'Mensual' },
+          ]}
+        />
+      </View>
+      <View style={{ gap: 8 }}>
+        <Texto rol="etiqueta" tono="suave">
+          Fecha de la primera ronda
+        </Texto>
+        <Chips
+          etiqueta="Fecha de la primera ronda"
+          opciones={[
+            { valor: 'hoy', etiqueta: 'Hoy' },
+            {
+              valor: 'otra',
+              etiqueta: otraFecha && fechaOk ? fechas.corta(f.fechaInicio, hoy) : 'Otra fecha',
+              icono: 'calendar',
+            },
+          ]}
+          activos={[otraFecha ? 'otra' : 'hoy']}
+          alCambiar={(x) => {
+            setOtraFecha(x === 'otra');
+            if (x === 'hoy') cambiar({ fechaInicio: hoy });
+          }}
+        />
+        {otraFecha ? (
+          <Campo
+            etiqueta="Fecha (AAAA-MM-DD)"
+            value={f.fechaInicio}
+            onChangeText={(x) => cambiar({ fechaInicio: x })}
+            maxLength={10}
+            error={err.fechaInicio}
+            ayuda="Si el SAN ya empezó, pon la fecha de la primera ronda aunque haya pasado."
+          />
+        ) : null}
+      </View>
+
+      <View style={{ gap: 8 }}>
+        <Texto rol="etiqueta" tono="suave">
+          ¿Cuántos participantes?
+        </Texto>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
+          <Boton
+            variante="secundario"
+            etiqueta="−"
+            etiquetaAccesible="Un participante menos"
+            deshabilitado={f.participantes <= 2}
+            alPresionar={() => cambiarParticipantes(f.participantes - 1)}
+          />
+          <View
+            style={{ minWidth: 64, alignItems: 'center' }}
+            accessibilityLiveRegion="polite"
+            accessibilityLabel={`${f.participantes} participantes`}
+          >
+            <Texto rol="cifraGrande">{f.participantes}</Texto>
+          </View>
+          <Boton
+            variante="secundario"
+            etiqueta="+"
+            etiquetaAccesible="Un participante más"
+            deshabilitado={f.participantes >= 60}
+            alPresionar={() => cambiarParticipantes(f.participantes + 1)}
+          />
+        </View>
+        {err.participantes ? (
+          <Texto rol="nota" tono="peligro">
+            {err.participantes}
+          </Texto>
+        ) : (
+          <Texto rol="nota" tono="tenue">
+            Una ronda por participante: el SAN dura {f.participantes}{' '}
+            {f.frecuencia === 'semanal'
+              ? 'semanas'
+              : f.frecuencia === 'quincenal'
+                ? 'quincenas'
+                : 'meses'}
+            .
+          </Texto>
+        )}
+      </View>
+
+      <FilaInterruptor
+        icono="handshake"
+        titulo="Yo lo organizo"
+        subtitulo="Podrás marcar los pagos de los demás. Si no participas, deja tu turno sin elegir."
+        valor={f.organizo}
+        alCambiar={(x) => cambiar({ organizo: x })}
+      />
+
+      <View style={{ gap: 8 }}>
+        <Texto rol="etiqueta" tono="suave">
+          ¿Cuál es tu turno?
+        </Texto>
+        <Chips
+          etiqueta="Tu turno"
+          opciones={[
+            ...(f.organizo ? [{ valor: '0', etiqueta: 'No tengo turno' }] : []),
+            ...rondas.map((r) => ({
+              valor: String(r.recibe),
+              etiqueta: `${r.recibe} · ${fechas.corta(r.fecha, hoy)}`,
+            })),
+          ]}
+          activos={[f.miTurno ? String(f.miTurno) : f.organizo ? '0' : '']}
+          alCambiar={(x) => cambiar({ miTurno: x === '0' ? null : Number(x) })}
+        />
+        {err.miTurno ? (
+          <Texto rol="nota" tono="peligro">
+            {err.miTurno}
+          </Texto>
+        ) : (
+          <Texto rol="nota" tono="tenue">
+            El turno dice en qué ronda recibes el SAN completo.
+          </Texto>
+        )}
+      </View>
+
+      {conNombres ? (
+        <View style={{ gap: t.esp.md }}>
+          <Texto rol="etiqueta" tono="suave">
+            Nombres de los participantes (opcional)
+          </Texto>
+          {Array.from({ length: f.participantes }, (_, i) => i + 1).map((n) =>
+            n === f.miTurno ? null : (
+              <Campo
+                key={n}
+                etiqueta={`Turno ${n}`}
+                value={f.nombres[n - 1] ?? ''}
+                maxLength={40}
+                onChangeText={(x) => {
+                  const nombres = [...f.nombres];
+                  while (nombres.length < n) nombres.push('');
+                  nombres[n - 1] = x;
+                  cambiar({ nombres });
+                }}
+              />
+            ),
+          )}
+        </View>
+      ) : (
+        <Enlace
+          etiqueta="Anotar los nombres de los participantes"
+          icono="caret-down"
+          alPresionar={() => setConNombres(true)}
+        />
+      )}
+    </View>
+  );
+
+  const visibles = todas || completa ? rondas : rondas.slice(0, 6);
+  const calendario = (
+    <View style={{ gap: t.esp.lg }}>
+      {cuota && recibe ? (
+        <Aviso titulo="Así queda tu SAN">
+          {f.miTurno && miRonda
+            ? `Pagas ${f.participantes} cuotas de ${textoMonto(cuota, moneda)}. Recibes ${textoMonto(recibe, moneda)} el ${fechaLarga(miRonda.fecha)}.`
+            : `Cada turno recibe ${textoMonto(recibe, moneda)}. En total se mueven ${textoMonto(multiplicar(recibe, String(f.participantes)), moneda)}.`}
+        </Aviso>
+      ) : null}
+      {rondas.length > 0 ? (
+        <Seccion titulo="Calendario de turnos">
+          {visibles.map((r, i) => (
+            <View key={r.ronda}>
+              {i > 0 ? <Divisor sangria={52} /> : null}
+              <Fila
+                icono={r.recibe === f.miTurno ? 'hand-coins' : 'calendar'}
+                titulo={`Ronda ${r.ronda} · ${fechaLarga(r.fecha)}`}
+                subtitulo={`Recibe ${nombreTurno(r.recibe)}`}
+                valor={
+                  recibe ? <Monto valor={recibe} moneda={moneda} decimales={false} /> : undefined
+                }
+                seleccionada={r.recibe === f.miTurno}
+              />
+            </View>
+          ))}
+          {!todas && !completa && rondas.length > 6 ? (
+            <View style={{ paddingHorizontal: t.esp.lg, paddingVertical: t.esp.sm }}>
+              <Enlace
+                etiqueta={`Ver las ${rondas.length} rondas`}
+                alPresionar={() => setTodas(true)}
+              />
+            </View>
+          ) : null}
+        </Seccion>
+      ) : null}
+    </View>
+  );
+
+  return (
+    <Pantalla
+      ancho={v.grande ? 'completo' : 'formulario'}
+      pie={
+        <View style={{ gap: 8 }}>
+          <MensajeError>{error}</MensajeError>
+          <Boton
+            etiqueta="Guardar SAN"
+            ancho
+            tamano="lg"
+            cargando={crear.isPending}
+            alPresionar={() => void guardar()}
+          />
+        </View>
+      }
+    >
+      <Cabecera
+        titulo="Nuevo SAN"
+        subtitulo="Antes de tu turno es ahorro; después, lo que falta pagar es deuda"
+        volver
+      />
+      {v.grande ? (
+        <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
+          <View style={{ flex: 1, minWidth: 0 }}>{formulario}</View>
+          <View style={{ flex: 1, minWidth: 0 }}>{calendario}</View>
+        </View>
+      ) : (
+        <>
+          {formulario}
+          {calendario}
+        </>
+      )}
+    </Pantalla>
+  );
+}

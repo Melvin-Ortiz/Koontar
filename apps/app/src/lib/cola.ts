@@ -9,7 +9,13 @@ import { almacen } from './almacen';
 import { invalidarDinero } from './consultas';
 import { rpc } from './supabase';
 
-export type Pendiente = { solicitud_id: string; espacio_id: string; cuerpo: Record<string, unknown>; creado: string; error?: string };
+export type Pendiente = {
+  solicitud_id: string;
+  espacio_id: string;
+  cuerpo: Record<string, unknown>;
+  creado: string;
+  error?: string;
+};
 
 const CLAVE = 'koontar.cola.v1';
 let cola: Pendiente[] = leer();
@@ -46,16 +52,26 @@ export function usePendientes(): Pendiente[] {
  * Registra un movimiento. Devuelve 'enviado' si el servidor lo guardó, 'en_cola' si no hay
  * red (se enviará solo), o lanza si el servidor lo rechazó (monto inválido, etc.).
  */
-export async function registrar(cuerpo: Record<string, unknown> & { solicitud_id: string; espacio_id: string }): Promise<'enviado' | 'en_cola'> {
+export async function registrar(
+  cuerpo: Record<string, unknown> & { solicitud_id: string; espacio_id: string },
+): Promise<{ estado: 'enviado'; id: string } | { estado: 'en_cola' }> {
   try {
-    await rpc('registrar_movimiento', { p: cuerpo });
+    const id = await rpc<string>('registrar_movimiento', { p: cuerpo });
     invalidarDinero(cuerpo.espacio_id);
-    return 'enviado';
+    return { estado: 'enviado', id };
   } catch (e) {
     if (tipoError(e) === 'sin_conexion') {
-      cola = [...cola.filter((p) => p.solicitud_id !== cuerpo.solicitud_id), { solicitud_id: cuerpo.solicitud_id, espacio_id: cuerpo.espacio_id, cuerpo, creado: new Date().toISOString() }];
+      cola = [
+        ...cola.filter((p) => p.solicitud_id !== cuerpo.solicitud_id),
+        {
+          solicitud_id: cuerpo.solicitud_id,
+          espacio_id: cuerpo.espacio_id,
+          cuerpo,
+          creado: new Date().toISOString(),
+        },
+      ];
       guardar();
-      return 'en_cola';
+      return { estado: 'en_cola' };
     }
     throw e;
   }
@@ -75,7 +91,11 @@ export async function vaciarCola() {
       } catch (e) {
         if (tipoError(e) === 'sin_conexion') break;
         // Rechazo del servidor: queda marcado para que la persona lo revise o lo descarte.
-        cola = cola.map((x) => (x.solicitud_id === p.solicitud_id ? { ...x, error: String((e as Error).message ?? e) } : x));
+        cola = cola.map((x) =>
+          x.solicitud_id === p.solicitud_id
+            ? { ...x, error: String((e as Error).message ?? e) }
+            : x,
+        );
         guardar();
       }
     }

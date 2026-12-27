@@ -55,17 +55,29 @@ export function aMensaje(error: unknown): string {
   if (frase) return frase;
   const m = raw.toLowerCase();
   if (m.includes('duplicate key') && m.includes('nombre')) return 'Ya existe uno con ese nombre.';
-  if (m.includes('row-level security') || m.includes('permission denied')) return 'No tienes permiso para hacer esto.';
-  if (m.includes('jwt expired') || m.includes('invalid jwt')) return 'Tu sesión terminó. Vuelve a entrar.';
+  if (m.includes('row-level security') || m.includes('permission denied'))
+    return 'No tienes permiso para hacer esto.';
+  if (m.includes('jwt expired') || m.includes('invalid jwt'))
+    return 'Tu sesión terminó. Vuelve a entrar.';
   if (m.includes('invalid login credentials')) return 'Correo o contraseña incorrectos.';
   if (m.includes('email not confirmed')) return 'Confirma tu correo para entrar.';
-  if (m.includes('user already registered') || m.includes('already been registered')) return 'Ya existe una cuenta con ese correo.';
-  if (m.includes('pwned') || m.includes('leaked')) return 'Esa contraseña apareció en una filtración. Elige otra.';
-  if (m.includes('password should be') || m.includes('weak password')) return 'La contraseña es demasiado débil.';
-  if (m.includes('token has expired') || m.includes('otp')) return 'El código no es válido o venció. Pide otro.';
-  if (m.includes('rate limit') || m.includes('too many requests')) return 'Demasiados intentos. Espera un momento.';
-  if (m.includes('timeout') || m.includes('timed out')) return 'La conexión tardó demasiado. Vuelve a intentarlo.';
-  if (m.includes('network request failed') || m.includes('failed to fetch') || m.includes('load failed'))
+  if (m.includes('user already registered') || m.includes('already been registered'))
+    return 'Ya existe una cuenta con ese correo.';
+  if (m.includes('pwned') || m.includes('leaked'))
+    return 'Esa contraseña apareció en una filtración. Elige otra.';
+  if (m.includes('password should be') || m.includes('weak password'))
+    return 'La contraseña es demasiado débil.';
+  if (m.includes('token has expired') || m.includes('otp'))
+    return 'El código no es válido o venció. Pide otro.';
+  if (m.includes('rate limit') || m.includes('too many requests'))
+    return 'Demasiados intentos. Espera un momento.';
+  if (m.includes('timeout') || m.includes('timed out'))
+    return 'La conexión tardó demasiado. Vuelve a intentarlo.';
+  if (
+    m.includes('network request failed') ||
+    m.includes('failed to fetch') ||
+    m.includes('load failed')
+  )
     return 'Sin conexión. Revisa tu internet.';
   return 'Algo salió mal. Vuelve a intentarlo.';
 }
@@ -77,10 +89,16 @@ export function tipoError(error: unknown): TipoError {
   const e = error as { message?: unknown; status?: unknown; code?: unknown };
   const m = String(e.message ?? '').toLowerCase();
   const status = Number(e.status);
-  if (m.includes('network request failed') || m.includes('failed to fetch') || m.includes('timeout') || m.includes('load failed'))
+  if (
+    m.includes('network request failed') ||
+    m.includes('failed to fetch') ||
+    m.includes('timeout') ||
+    m.includes('load failed')
+  )
     return 'sin_conexion';
   if (m.includes('jwt') || m.startsWith('sesion_requerida') || status === 401) return 'sesion';
-  if (m.startsWith('sin_acceso') || m.includes('permission denied') || status === 403) return 'permiso';
+  if (m.startsWith('sin_acceso') || m.includes('permission denied') || status === 403)
+    return 'permiso';
   if (status >= 500 || status === 429) return 'servidor';
   return 'otro';
 }

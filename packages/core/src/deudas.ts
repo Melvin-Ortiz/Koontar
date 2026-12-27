@@ -149,7 +149,9 @@ export function planDeSalida(
     .filter((d) => d.s > 0);
   const orden = [...vivas]
     .sort((a, b) =>
-      estrategia === 'avalancha' ? b.tasaAnual - a.tasaAnual || a.s - b.s : a.s - b.s || b.tasaAnual - a.tasaAnual,
+      estrategia === 'avalancha'
+        ? b.tasaAnual - a.tasaAnual || a.s - b.s
+        : a.s - b.s || b.tasaAnual - a.tasaAnual,
     )
     .map((d) => d.id);
   const presupuesto = vivas.reduce((acc, d) => acc + d.m, 0) + c(extraMensual);
@@ -179,7 +181,8 @@ export function planDeSalida(
       disponible -= p;
     }
     for (const d of vivas) {
-      if (d.s <= 0 && !saldadas.some((x) => x.id === d.id)) saldadas.push({ id: d.id, mesSaldada: mes });
+      if (d.s <= 0 && !saldadas.some((x) => x.id === d.id))
+        saldadas.push({ id: d.id, mesSaldada: mes });
     }
     if (presupuesto <= 0) break;
   }

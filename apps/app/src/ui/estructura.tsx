@@ -4,7 +4,15 @@ import { anchoFormulario, anchoLectura, claro, oscuro } from '@koontar/tokens';
 import { aMensaje, tipoError } from '@koontar/core';
 import NetInfo from '@react-native-community/netinfo';
 import { router } from 'expo-router';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   Animated,
   KeyboardAvoidingView,
@@ -52,7 +60,8 @@ export function Pantalla({
   const v = useVentana();
   const ins = useSafeAreaInsets();
   const relleno = v.clase === 'telefono' ? t.esp.lg : v.clase === 'tablet' ? t.esp.xl : t.esp.xxl;
-  const maximo = ancho === 'lectura' ? anchoLectura : ancho === 'formulario' ? anchoFormulario : undefined;
+  const maximo =
+    ancho === 'lectura' ? anchoLectura : ancho === 'formulario' ? anchoFormulario : undefined;
   const interior: StyleProp<ViewStyle> = [
     {
       paddingHorizontal: relleno,
@@ -67,13 +76,22 @@ export function Pantalla({
   ];
   return (
     <View style={{ flex: 1, backgroundColor: t.c.fondo }}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         {desplazar ? (
           <ScrollView
             contentContainerStyle={interior}
             keyboardShouldPersistTaps="handled"
             refreshControl={
-              alRefrescar ? <RefreshControl refreshing={!!refrescando} onRefresh={alRefrescar} tintColor={t.c.primario} /> : undefined
+              alRefrescar ? (
+                <RefreshControl
+                  refreshing={!!refrescando}
+                  onRefresh={alRefrescar}
+                  tintColor={t.c.primario}
+                />
+              ) : undefined
             }
           >
             {children}
@@ -118,18 +136,26 @@ export function Cabecera({
   const ins = useSafeAreaInsets();
   const v = useVentana();
   return (
-    <View style={{ gap: t.esp.xs, paddingTop: v.clase === 'telefono' ? ins.top > 0 ? 0 : 0 : 0 }}>
+    <View style={{ gap: t.esp.xs, paddingTop: v.clase === 'telefono' ? (ins.top > 0 ? 0 : 0) : 0 }}>
       {encima}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm, minHeight: 48 }}>
         {volver ? (
           <BotonIcono
             icono="caret-left"
             etiqueta="Volver"
-            alPresionar={typeof volver === 'function' ? volver : () => (router.canGoBack() ? router.back() : router.replace('/'))}
+            alPresionar={
+              typeof volver === 'function'
+                ? volver
+                : () => (router.canGoBack() ? router.back() : router.replace('/'))
+            }
           />
         ) : null}
         <View style={{ flex: 1, gap: 2 }}>
-          <Texto rol={v.clase === 'telefono' ? 'titulo' : 'display'} rolAccesible="header" lineas={2}>
+          <Texto
+            rol={v.clase === 'telefono' ? 'titulo' : 'display'}
+            rolAccesible="header"
+            lineas={2}
+          >
             {titulo}
           </Texto>
           {subtitulo ? (
@@ -138,7 +164,11 @@ export function Cabecera({
             </Texto>
           ) : null}
         </View>
-        {acciones ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.xs }}>{acciones}</View> : null}
+        {acciones ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.xs }}>
+            {acciones}
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -165,7 +195,14 @@ export function EstadoVacio({
 }) {
   const t = useTema();
   return (
-    <View style={{ alignItems: 'center', gap: t.esp.md, paddingVertical: compacto ? t.esp.xl : t.esp.xxxl, paddingHorizontal: t.esp.lg }}>
+    <View
+      style={{
+        alignItems: 'center',
+        gap: t.esp.md,
+        paddingVertical: compacto ? t.esp.xl : t.esp.xxxl,
+        paddingHorizontal: t.esp.lg,
+      }}
+    >
       {ilustracion ? (
         <Ilustracion nombre={ilustracion} tamano={compacto ? 120 : 180} />
       ) : icono ? (
@@ -179,13 +216,24 @@ export function EstadoVacio({
           {texto}
         </Texto>
       ) : null}
-      {accion ? <Boton etiqueta={accion.etiqueta} icono={accion.icono} alPresionar={accion.alPresionar} /> : null}
-      {secundaria ? <Boton variante="fantasma" etiqueta={secundaria.etiqueta} alPresionar={secundaria.alPresionar} /> : null}
+      {accion ? (
+        <Boton etiqueta={accion.etiqueta} icono={accion.icono} alPresionar={accion.alPresionar} />
+      ) : null}
+      {secundaria ? (
+        <Boton
+          variante="fantasma"
+          etiqueta={secundaria.etiqueta}
+          alPresionar={secundaria.alPresionar}
+        />
+      ) : null}
     </View>
   );
 }
 
-const TEXTO_ERROR: Record<ReturnType<typeof tipoError>, { titulo: string; ilustracion: NombreIlustracion }> = {
+const TEXTO_ERROR: Record<
+  ReturnType<typeof tipoError>,
+  { titulo: string; ilustracion: NombreIlustracion }
+> = {
   sin_conexion: { titulo: 'Sin conexión', ilustracion: 'sin-conexion' },
   sesion: { titulo: 'Tu sesión terminó', ilustracion: 'error' },
   permiso: { titulo: 'No tienes acceso a esto', ilustracion: 'error' },
@@ -197,7 +245,15 @@ const TEXTO_ERROR: Record<ReturnType<typeof tipoError>, { titulo: string; ilustr
  * Error de una pantalla. Nunca un vacío que miente: si no se pudo leer, se dice, con la
  * causa y Reintentar. Con datos viejos en pantalla, basta `enLinea`.
  */
-export function EstadoError({ error, alReintentar, enLinea }: { error: unknown; alReintentar?: () => void; enLinea?: boolean }) {
+export function EstadoError({
+  error,
+  alReintentar,
+  enLinea,
+}: {
+  error: unknown;
+  alReintentar?: () => void;
+  enLinea?: boolean;
+}) {
   const t = useTema();
   const [reintentando, setReintentando] = useState(false);
   const tipo = tipoError(error);
@@ -216,13 +272,32 @@ export function EstadoError({ error, alReintentar, enLinea }: { error: unknown; 
     return (
       <View
         accessibilityRole="alert"
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: t.radio.md, backgroundColor: t.c.avisoSuave }}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          padding: 12,
+          borderRadius: t.radio.md,
+          backgroundColor: t.c.avisoSuave,
+        }}
       >
-        <Icono nombre={tipo === 'sin_conexion' ? 'wifi-slash' : 'warning'} tamano={20} color={t.c.aviso} />
+        <Icono
+          nombre={tipo === 'sin_conexion' ? 'wifi-slash' : 'warning'}
+          tamano={20}
+          color={t.c.aviso}
+        />
         <View style={{ flex: 1 }}>
           <Texto rol="etiqueta">{aMensaje(error)}</Texto>
         </View>
-        {reintentar ? <Boton tamano="sm" variante="secundario" etiqueta="Reintentar" cargando={reintentando} alPresionar={reintentar} /> : null}
+        {reintentar ? (
+          <Boton
+            tamano="sm"
+            variante="secundario"
+            etiqueta="Reintentar"
+            cargando={reintentando}
+            alPresionar={reintentar}
+          />
+        ) : null}
       </View>
     );
   }
@@ -232,8 +307,20 @@ export function EstadoError({ error, alReintentar, enLinea }: { error: unknown; 
         ilustracion={info.ilustracion}
         titulo={info.titulo}
         texto={aMensaje(error)}
-        accion={reintentar ? { etiqueta: reintentando ? 'Reintentando' : 'Reintentar', alPresionar: reintentar, icono: 'undo' } : undefined}
-        secundaria={tipo === 'sesion' ? { etiqueta: 'Entrar de nuevo', alPresionar: () => router.replace('/entrar') } : undefined}
+        accion={
+          reintentar
+            ? {
+                etiqueta: reintentando ? 'Reintentando' : 'Reintentar',
+                alPresionar: reintentar,
+                icono: 'undo',
+              }
+            : undefined
+        }
+        secundaria={
+          tipo === 'sesion'
+            ? { etiqueta: 'Entrar de nuevo', alPresionar: () => router.replace('/entrar') }
+            : undefined
+        }
       />
     </View>
   );
@@ -249,7 +336,14 @@ export function BandaSinConexion() {
     <View
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: t.c.tinta }}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        backgroundColor: t.c.tinta,
+      }}
     >
       <Icono nombre="wifi-slash" tamano={18} color={t.c.sobreTinta} />
       <Texto rol="nota" tono="sobreTinta">
@@ -289,18 +383,51 @@ export function Hoja({
   }, [visible, alCerrar]);
   const lateral = v.amplia;
   return (
-    <Modal visible={visible} transparent animationType={lateral ? 'fade' : 'slide'} onRequestClose={alCerrar} statusBarTranslucent>
-      <View style={{ flex: 1, flexDirection: lateral ? 'row' : 'column', justifyContent: 'flex-end' }}>
-        <Pressable accessibilityLabel="Cerrar" onPress={alCerrar} style={{ position: 'absolute', inset: 0, backgroundColor: t.c.velo }} />
+    <Modal
+      visible={visible}
+      transparent
+      animationType={lateral ? 'fade' : 'slide'}
+      onRequestClose={alCerrar}
+      statusBarTranslucent
+    >
+      <View
+        style={{ flex: 1, flexDirection: lateral ? 'row' : 'column', justifyContent: 'flex-end' }}
+      >
+        <Pressable
+          accessibilityLabel="Cerrar"
+          onPress={alCerrar}
+          style={{ position: 'absolute', inset: 0, backgroundColor: t.c.velo }}
+        />
         <View
           accessibilityViewIsModal
           style={
             lateral
-              ? { width: Math.min(520, v.ancho * 0.9), height: '100%', backgroundColor: t.c.fondo, marginLeft: 'auto', borderLeftWidth: 1, borderLeftColor: t.c.borde }
-              : { maxHeight: '92%', backgroundColor: t.c.fondo, borderTopLeftRadius: t.radio.xl, borderTopRightRadius: t.radio.xl }
+              ? {
+                  width: Math.min(520, v.ancho * 0.9),
+                  height: '100%',
+                  backgroundColor: t.c.fondo,
+                  marginLeft: 'auto',
+                  borderLeftWidth: 1,
+                  borderLeftColor: t.c.borde,
+                }
+              : {
+                  maxHeight: '92%',
+                  backgroundColor: t.c.fondo,
+                  borderTopLeftRadius: t.radio.xl,
+                  borderTopRightRadius: t.radio.xl,
+                }
           }
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: t.esp.lg, paddingTop: lateral ? t.esp.xl + ins.top : t.esp.md, paddingBottom: t.esp.sm, gap: 8 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingHorizontal: t.esp.lg,
+              paddingTop: lateral ? t.esp.xl + ins.top : t.esp.md,
+              paddingBottom: t.esp.sm,
+              gap: 8,
+            }}
+          >
             <View style={{ flex: 1 }}>
               <Texto rol="encabezado" rolAccesible="header">
                 {titulo}
@@ -308,11 +435,27 @@ export function Hoja({
             </View>
             <BotonIcono icono="x" etiqueta="Cerrar" alPresionar={alCerrar} />
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: t.esp.lg, gap: t.esp.lg, paddingBottom: pie ? t.esp.lg : t.esp.xl + ins.bottom }}>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{
+              padding: t.esp.lg,
+              gap: t.esp.lg,
+              paddingBottom: pie ? t.esp.lg : t.esp.xl + ins.bottom,
+            }}
+          >
             {children}
           </ScrollView>
           {pie ? (
-            <View style={{ padding: t.esp.lg, paddingBottom: t.esp.lg + ins.bottom, borderTopWidth: 1, borderTopColor: t.c.divisor }}>{pie}</View>
+            <View
+              style={{
+                padding: t.esp.lg,
+                paddingBottom: t.esp.lg + ins.bottom,
+                borderTopWidth: 1,
+                borderTopColor: t.c.divisor,
+              }}
+            >
+              {pie}
+            </View>
           ) : null}
         </View>
       </View>
@@ -322,8 +465,15 @@ export function Hoja({
 
 // ------------------------------------------------------------------ aviso emergente
 
-type Emergente = { id: number; texto: string; deshacer?: () => void | Promise<void>; tono: 'normal' | 'error' };
-const ContextoEmergente = createContext<(texto: string, opciones?: { deshacer?: () => void | Promise<void>; error?: boolean }) => void>(() => {});
+type Emergente = {
+  id: number;
+  texto: string;
+  deshacer?: () => void | Promise<void>;
+  tono: 'normal' | 'error';
+};
+const ContextoEmergente = createContext<
+  (texto: string, opciones?: { deshacer?: () => void | Promise<void>; error?: boolean }) => void
+>(() => {});
 
 /** Aviso breve abajo ("Gasto guardado" · Deshacer). Las acciones que borran ofrecen Deshacer en vez de pedir confirmación. */
 export function ProveedorEmergente({ children }: { children: ReactNode }) {
@@ -331,16 +481,32 @@ export function ProveedorEmergente({ children }: { children: ReactNode }) {
   const ins = useSafeAreaInsets();
   const v = useVentana();
   const [actual, setActual] = useState<Emergente | null>(null);
-  const op = useRef(new Animated.Value(0)).current;
+  const [op] = useState(() => new Animated.Value(0));
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mostrar = useCallback(
     (texto: string, o?: { deshacer?: () => void | Promise<void>; error?: boolean }) => {
       if (temporizador.current) clearTimeout(temporizador.current);
-      setActual({ id: Date.now(), texto, deshacer: o?.deshacer, tono: o?.error ? 'error' : 'normal' });
-      Animated.timing(op, { toValue: 1, duration: t.movimientoReducido ? 0 : t.mov.medio, useNativeDriver: Platform.OS !== 'web' }).start();
-      temporizador.current = setTimeout(() => {
-        Animated.timing(op, { toValue: 0, duration: t.movimientoReducido ? 0 : t.mov.medio, useNativeDriver: Platform.OS !== 'web' }).start(() => setActual(null));
-      }, o?.deshacer ? 6000 : 3500);
+      setActual({
+        id: Date.now(),
+        texto,
+        deshacer: o?.deshacer,
+        tono: o?.error ? 'error' : 'normal',
+      });
+      Animated.timing(op, {
+        toValue: 1,
+        duration: t.movimientoReducido ? 0 : t.mov.medio,
+        useNativeDriver: Platform.OS !== 'web',
+      }).start();
+      temporizador.current = setTimeout(
+        () => {
+          Animated.timing(op, {
+            toValue: 0,
+            duration: t.movimientoReducido ? 0 : t.mov.medio,
+            useNativeDriver: Platform.OS !== 'web',
+          }).start(() => setActual(null));
+        },
+        o?.deshacer ? 6000 : 3500,
+      );
     },
     [op, t.mov.medio, t.movimientoReducido],
   );
@@ -368,7 +534,10 @@ export function ProveedorEmergente({ children }: { children: ReactNode }) {
           }}
         >
           <View style={{ flex: 1 }}>
-            <Texto rol="etiqueta" color={actual.tono === 'error' ? t.c.sobrePeligro : t.c.sobreTinta}>
+            <Texto
+              rol="etiqueta"
+              color={actual.tono === 'error' ? t.c.sobrePeligro : t.c.sobreTinta}
+            >
               {actual.texto}
             </Texto>
           </View>
@@ -382,7 +551,10 @@ export function ProveedorEmergente({ children }: { children: ReactNode }) {
               }}
               hitSlop={10}
             >
-              <Texto rol="cuerpoFuerte" color={t.esquema === 'oscuro' ? claro.primario : oscuro.primario}>
+              <Texto
+                rol="cuerpoFuerte"
+                color={t.esquema === 'oscuro' ? claro.primario : oscuro.primario}
+              >
                 Deshacer
               </Texto>
             </Pressable>

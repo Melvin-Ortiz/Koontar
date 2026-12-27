@@ -117,13 +117,15 @@ export function calcularSalud(i: Indicadores): Salud {
   const dimensiones = [ahorro, deuda, emergencia, credito, constancia];
   const score = dimensiones.reduce((a, d) => a + d.puntos, 0);
   const siguientePaso =
-    [...dimensiones].filter((d) => d.clave !== 'constancia').sort((a, b) => b.maximo - b.puntos - (a.maximo - a.puntos))[0] ??
-    null;
+    [...dimensiones]
+      .filter((d) => d.clave !== 'constancia')
+      .sort((a, b) => b.maximo - b.puntos - (a.maximo - a.puntos))[0] ?? null;
   return {
     score,
     nivel: score >= 80 ? 'fuerte' : score >= 60 ? 'sana' : score >= 40 ? 'en camino' : 'débil',
     confianza: i.meses_con_datos >= 3 ? 'alta' : i.meses_con_datos >= 1 ? 'media' : 'baja',
     dimensiones,
-    siguientePaso: siguientePaso && siguientePaso.puntos < siguientePaso.maximo ? siguientePaso : null,
+    siguientePaso:
+      siguientePaso && siguientePaso.puntos < siguientePaso.maximo ? siguientePaso : null,
   };
 }
