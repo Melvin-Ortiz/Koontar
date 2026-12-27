@@ -64,7 +64,9 @@ export function Onboarding() {
   const t = useTema();
   const v = useVentana();
   const { sesion } = useSesion();
-  const [b, setB] = useState<Borrador>(() => borradorInicial(ZONA));
+  const [b, setB] = useState<Borrador>(() =>
+    borradorInicial(ZONA === 'UTC' || ZONA.startsWith('Etc/') ? 'America/Santo_Domingo' : ZONA),
+  );
   const [paso, setPaso] = useState<Paso>('donde');
   const [errores, setErrores] = useState<Record<string, string | undefined>>({});
   const [error, setError] = useState<string | null>(null);
@@ -176,8 +178,9 @@ function PasoDonde({ b, cambiar, errores }: PropsPaso) {
     },
   ];
   const principales = ['DO', 'US', 'PR', 'ES', 'MX', 'CO'];
+  const rango = (c: string) => (principales.includes(c) ? principales.indexOf(c) : 99);
   const opciones = [...lista].sort(
-    (a, c) => principales.indexOf(c.codigo) - principales.indexOf(a.codigo) || 0,
+    (a, c) => rango(a.codigo) - rango(c.codigo) || a.nombre.localeCompare(c.nombre, 'es'),
   );
   return (
     <View style={{ gap: 20 }}>

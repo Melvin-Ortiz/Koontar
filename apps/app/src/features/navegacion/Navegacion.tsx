@@ -1,8 +1,7 @@
 import { sombra } from '@koontar/tokens';
 // Navegación por tamaño de ventana: barra inferior en teléfono, riel de iconos en tablet y
 // barra lateral completa con buscador en escritorio.
-import { router, type Tabs } from 'expo-router';
-import type { ComponentProps } from 'react';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,16 +17,14 @@ import { useVentana } from '@/ui/ventana';
 
 import { AREAS, areaDeRuta, ES_AREA } from './areas';
 
-type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
-
 function useSinLeer(): number {
   const q = useAvisos();
   return (q.data ?? []).filter((a) => !a.leido_en).length;
 }
 
-export function Navegacion({ state }: BottomTabBarProps) {
+/** `actual` es la ruta sin grupos: 'index', 'movimientos', 'movimiento/[id]'… */
+export function Navegacion({ actual }: { actual: string }) {
   const v = useVentana();
-  const actual = state.routes[state.index]?.name ?? 'index';
   const area = areaDeRuta(actual);
   if (v.grande) return <BarraLateral area={area} actual={actual} />;
   if (v.clase === 'tablet') return <Riel area={area} actual={actual} />;

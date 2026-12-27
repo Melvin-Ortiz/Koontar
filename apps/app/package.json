@@ -8,7 +8,7 @@
     "web": "expo start --web",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "export:web": "expo export --platform web --output-dir dist-web",
+    "export:web": "expo export --platform web --output-dir dist-web --clear",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint"
   },

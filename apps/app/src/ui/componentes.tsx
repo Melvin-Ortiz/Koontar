@@ -643,7 +643,8 @@ export function Segmentado<T extends string>({
         borderRadius: t.radio.md,
         padding: 3,
         gap: 2,
-        flexGrow: ancho ? 1 : 0,
+        // En una columna, crecer sería estirarse hacia abajo: se ensancha con alignSelf.
+        alignSelf: ancho ? 'stretch' : 'auto',
       }}
     >
       {opciones.map((o) => {
@@ -661,7 +662,7 @@ export function Segmentado<T extends string>({
             style={{
               flexGrow: ancho ? 1 : 0,
               minHeight: 38,
-              paddingHorizontal: 14,
+              paddingHorizontal: ancho ? 6 : 14,
               borderRadius: t.radio.md - 2,
               alignItems: 'center',
               justifyContent: 'center',

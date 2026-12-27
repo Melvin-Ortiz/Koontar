@@ -35,7 +35,6 @@ function Navegador() {
         <Stack.Screen name="(privado)" />
       </Stack.Protected>
       <Stack.Screen name="legal/[doc]" />
-      <Stack.Screen name="sistema" />
     </Stack>
   );
 }

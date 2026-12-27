@@ -320,7 +320,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
       <Segmentado
         etiqueta="Tipo de movimiento"
         valor={f.tipo}
-        ancho={v.amplia}
+        ancho
         alCambiar={(tipo) =>
           cambiar({ tipo, categoriaId: null, destinoId: null, divisiones: [], interes: '' })
         }
@@ -405,7 +405,8 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                   style={{
                     width: v.clase === 'telefono' ? '31%' : 108,
                     minHeight: 72,
-                    padding: 8,
+                    paddingVertical: 8,
+                    paddingHorizontal: 4,
                     gap: 4,
                     borderRadius: t.radio.md,
                     borderWidth: activa ? 2 : 1,

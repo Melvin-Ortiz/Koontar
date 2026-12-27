@@ -1,4 +1,4 @@
-import { router, Tabs } from 'expo-router';
+import { router, Stack, useSegments } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 
@@ -40,26 +40,27 @@ function useAtajos() {
 export default function Areas() {
   const t = useTema();
   const v = useVentana();
+  const segmentos = useSegments() as string[];
+  const actual = segmentos.filter((x) => !x.startsWith('(')).join('/') || 'index';
   useAtajos();
+  // Una pila para todo (áreas y detalle) y la navegación fuera de ella: barra lateral o riel
+  // en pantallas anchas, barra inferior en teléfono (solo en las cinco áreas).
   return (
     <View style={{ flex: 1, backgroundColor: t.c.fondo }}>
       <BandaSinConexion />
-      <Tabs
-        backBehavior="history"
-        tabBar={(props) => <Navegacion {...props} />}
-        screenOptions={{
-          headerShown: false,
-          tabBarPosition: v.amplia ? 'left' : 'bottom',
-          sceneStyle: { backgroundColor: t.c.fondo },
-          animation: 'none',
-        }}
-      >
-        <Tabs.Screen name="index" options={{ title: 'Inicio' }} />
-        <Tabs.Screen name="movimientos" options={{ title: 'Movimientos' }} />
-        <Tabs.Screen name="plan" options={{ title: 'Plan' }} />
-        <Tabs.Screen name="patrimonio" options={{ title: 'Patrimonio' }} />
-        <Tabs.Screen name="analisis" options={{ title: 'Análisis' }} />
-      </Tabs>
+      <View style={{ flex: 1, flexDirection: v.amplia ? 'row' : 'column' }}>
+        {v.amplia ? <Navegacion actual={actual} /> : null}
+        <View style={{ flex: 1 }}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: t.c.fondo },
+              animation: Platform.OS === 'web' ? 'none' : 'default',
+            }}
+          />
+        </View>
+        {v.amplia ? null : <Navegacion actual={actual} />}
+      </View>
     </View>
   );
 }
