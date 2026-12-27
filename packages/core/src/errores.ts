@@ -1,0 +1,86 @@
+/**
+ * Errores del servidor → frases cortas en español. Nunca se muestra un error crudo.
+ * Los códigos salen de las funciones de supabase/migrations (raise exception '<codigo>').
+ */
+const FRASES: Record<string, string> = {
+  sesion_requerida: 'Tu sesión terminó. Vuelve a entrar.',
+  sin_acceso: 'No tienes acceso a esto.',
+  monto_requerido: 'Escribe un monto.',
+  monto_invalido: 'Ese monto no es válido.',
+  tasa_requerida: 'Falta la tasa de esa moneda. Agrégala en Ajustes › Monedas.',
+  tasa_invalida: 'La tasa no es válida.',
+  cuenta_invalida: 'Elige una cuenta.',
+  cuenta_destino_invalida: 'Elige a qué cuenta va.',
+  cuenta_archivada: 'Esa cuenta está archivada.',
+  misma_cuenta: 'El origen y el destino no pueden ser la misma cuenta.',
+  destino_no_es_deuda: 'Elige una tarjeta o un préstamo para pagar.',
+  interes_invalido: 'El interés debe ser menor que el pago.',
+  interes_entre_monedas: 'Para pagar en otra moneda, registra el interés aparte.',
+  categoria_invalida: 'Esa categoría no sirve para este tipo de movimiento.',
+  division_no_cuadra: 'Las partes deben sumar el total.',
+  tipo_invalido: 'Ese tipo de movimiento no es válido.',
+  fecha_requerida: 'Elige una fecha.',
+  fecha_fuera_de_rango: 'Esa fecha está demasiado lejos.',
+  periodo_cerrado: 'Ese mes está cerrado. Reábrelo para cambiarlo.',
+  movimiento_no_encontrado: 'Ese movimiento ya no existe.',
+  movimiento_borrado: 'Ese movimiento está en la papelera.',
+  apertura_no_se_borra: 'El saldo inicial no se borra; puedes editarlo.',
+  cuenta_con_saldo: 'Esta cuenta tiene saldo. Elige a dónde pasa antes de archivarla.',
+  mes_no_terminado: 'Solo se cierran meses que ya terminaron.',
+  meta_invalida: 'Esa meta ya no existe.',
+  retiro_mayor_que_apartado: 'No puedes retirar más de lo que apartaste.',
+  san_invalido: 'Ese SAN ya no existe.',
+  san_sin_turno: 'Indica cuál es tu turno en este SAN.',
+  ronda_invalida: 'Esa ronda no existe.',
+  cuota_ya_pagada: 'Esa cuota ya está pagada.',
+  san_ya_recibido: 'Ya recibiste este SAN.',
+  usa_pagar_cuota: 'Tu cuota se paga desde "Pagar cuota".',
+  pais_invalido: 'Elige tu país.',
+  moneda_invalida: 'Elige una moneda.',
+  categoria_sistema: 'Esta categoría es del sistema y no se cambia.',
+  frecuencia_invalida: 'Elige cada cuánto se repite.',
+};
+
+function texto(error: unknown): string {
+  if (typeof error === 'object' && error !== null && 'message' in error) {
+    return String((error as { message: unknown }).message);
+  }
+  return String(error ?? '');
+}
+
+export function aMensaje(error: unknown): string {
+  const raw = texto(error);
+  const codigo = raw.split(':')[0]?.trim() ?? '';
+  const frase = FRASES[codigo];
+  if (frase) return frase;
+  const m = raw.toLowerCase();
+  if (m.includes('duplicate key') && m.includes('nombre')) return 'Ya existe uno con ese nombre.';
+  if (m.includes('row-level security') || m.includes('permission denied')) return 'No tienes permiso para hacer esto.';
+  if (m.includes('jwt expired') || m.includes('invalid jwt')) return 'Tu sesión terminó. Vuelve a entrar.';
+  if (m.includes('invalid login credentials')) return 'Correo o contraseña incorrectos.';
+  if (m.includes('email not confirmed')) return 'Confirma tu correo para entrar.';
+  if (m.includes('user already registered') || m.includes('already been registered')) return 'Ya existe una cuenta con ese correo.';
+  if (m.includes('pwned') || m.includes('leaked')) return 'Esa contraseña apareció en una filtración. Elige otra.';
+  if (m.includes('password should be') || m.includes('weak password')) return 'La contraseña es demasiado débil.';
+  if (m.includes('token has expired') || m.includes('otp')) return 'El código no es válido o venció. Pide otro.';
+  if (m.includes('rate limit') || m.includes('too many requests')) return 'Demasiados intentos. Espera un momento.';
+  if (m.includes('timeout') || m.includes('timed out')) return 'La conexión tardó demasiado. Vuelve a intentarlo.';
+  if (m.includes('network request failed') || m.includes('failed to fetch') || m.includes('load failed'))
+    return 'Sin conexión. Revisa tu internet.';
+  return 'Algo salió mal. Vuelve a intentarlo.';
+}
+
+export type TipoError = 'sin_conexion' | 'sesion' | 'permiso' | 'servidor' | 'otro';
+
+export function tipoError(error: unknown): TipoError {
+  if (typeof error !== 'object' || error === null) return 'otro';
+  const e = error as { message?: unknown; status?: unknown; code?: unknown };
+  const m = String(e.message ?? '').toLowerCase();
+  const status = Number(e.status);
+  if (m.includes('network request failed') || m.includes('failed to fetch') || m.includes('timeout') || m.includes('load failed'))
+    return 'sin_conexion';
+  if (m.includes('jwt') || m.startsWith('sesion_requerida') || status === 401) return 'sesion';
+  if (m.startsWith('sin_acceso') || m.includes('permission denied') || status === 403) return 'permiso';
+  if (status >= 500 || status === 429) return 'servidor';
+  return 'otro';
+}

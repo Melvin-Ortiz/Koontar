@@ -1,0 +1,31 @@
+{
+  "name": "koontar-monorepo",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Koontar, finanzas personales. Un producto de Quisoft One.",
+  "author": "Quisoft One",
+  "license": "UNLICENSED",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "app": "npm run start --workspace apps/app",
+    "web": "npm run web --workspace apps/app",
+    "test": "vitest run",
+    "test:sql": "bash supabase/tests/run.sh",
+    "typecheck": "tsc -p packages/core && tsc -p packages/tokens && npm run typecheck --workspace apps/app",
+    "lint": "npm run lint --workspace apps/app",
+    "guardas": "node scripts/guardas.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

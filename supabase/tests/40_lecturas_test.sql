@@ -153,6 +153,9 @@ select prueba.ok(jsonb_array_length((select r -> 'filas' from p1)) + jsonb_array
   'las páginas juntas traen todos los movimientos');
 select prueba.ok(jsonb_array_length((public.buscar_movimientos((select e from cc), '{"texto": "Internet"}') -> 'filas')) = 1,
   'buscar por texto');
+select prueba.ok((public.buscar_movimientos((select e from cc), jsonb_build_object('id',
+  (select r -> 'filas' -> 0 ->> 'id' from p1))) -> 'filas' -> 0 ->> 'id') = (select r -> 'filas' -> 0 ->> 'id' from p1),
+  'leer un movimiento por id');
 select prueba.ok(jsonb_array_length((public.buscar_movimientos((select e from cc), jsonb_build_object('cuenta_id', (select tarjeta from cc))) -> 'filas')) = 3,
   'filtrar por cuenta');
 

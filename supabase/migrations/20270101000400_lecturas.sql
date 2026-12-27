@@ -535,7 +535,7 @@ grant execute on function public.inicio(uuid) to authenticated, service_role;
 -- ------------------------------------------------------------------ movimientos
 
 -- Lista paginada con filtros en el servidor. Cursor por (fecha, creado_en, id).
--- p: texto, tipos [..], cuenta_id, categoria_id, etiqueta_id, desde, hasta,
+-- p: id (uno solo, también en papelera), texto, tipos [..], cuenta_id, categoria_id, etiqueta_id, desde, hasta,
 --    por_confirmar (bool), papelera (bool), cursor {fecha, creado_en, id}, limite
 create or replace function public.buscar_movimientos(p_espacio uuid, p jsonb default '{}')
 returns jsonb
@@ -554,7 +554,9 @@ begin
     from public.movimientos m
     where m.espacio_id = p_espacio
       and m.tipo <> 'apertura'
-      and (case when v_papelera then m.borrado_en is not null else m.borrado_en is null end)
+      and (nullif(p ->> 'id', '') is not null
+        or (case when v_papelera then m.borrado_en is not null else m.borrado_en is null end))
+      and (nullif(p ->> 'id', '') is null or m.id = (p ->> 'id')::uuid)
       and (not coalesce((p ->> 'por_confirmar')::boolean, false) or m.estado = 'por_confirmar')
       and (p -> 'tipos' is null or m.tipo in (select jsonb_array_elements_text(p -> 'tipos')))
       and (nullif(p ->> 'desde', '') is null or m.fecha >= (p ->> 'desde')::date)

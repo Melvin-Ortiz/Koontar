@@ -1,0 +1,43 @@
+import 'react-native-url-polyfill/auto';
+
+import { createClient } from '@supabase/supabase-js';
+import { AppState, Platform } from 'react-native';
+
+import { leerEntorno } from '@/config/entorno';
+
+import { almacen } from './almacen';
+import { conTiempo } from './tiempo';
+
+const env = leerEntorno();
+
+/** Variables que faltan; el layout raíz las muestra en vez de una pantalla rota. */
+export const faltaConfiguracion: string[] = env.ok ? [] : env.faltan;
+
+export const supabase = createClient(
+  env.ok ? env.entorno.supabaseUrl : 'http://localhost.invalid',
+  env.ok ? env.entorno.supabaseKey : 'falta',
+  {
+    auth: {
+      storage: almacen,
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: Platform.OS === 'web',
+      flowType: 'pkce',
+    },
+    global: { fetch: conTiempo(fetch) },
+  },
+);
+
+if (Platform.OS !== 'web') {
+  AppState.addEventListener('change', (estado) => {
+    if (estado === 'active') supabase.auth.startAutoRefresh();
+    else supabase.auth.stopAutoRefresh();
+  });
+}
+
+/** Llama una función del servidor y devuelve su resultado o lanza su error. */
+export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) throw error;
+  return data as T;
+}

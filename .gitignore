@@ -1,33 +1,21 @@
-# Dependencies
 node_modules/
-
-# Next.js
-.next/
-out/
+dist/
+dist-web/
+.expo/
 *.tsbuildinfo
+apps/app/android/
+apps/app/ios/
+expo-env.d.ts
 
-# Environment
 .env
 .env.local
 .env.*.local
 
-# Supabase local
 supabase/.branches
 supabase/.temp
 
-# Editor / OS
 .DS_Store
 *.log
-
 .vercel
-
-# Service worker generado por Serwist en cada build
-public/sw.js
-public/sw.js.map
-
-# Artefactos de Playwright
-/playwright-report
 /test-results
-
-# Sesión de prueba de Playwright (credenciales efímeras)
-e2e/.auth
+/playwright-report
