@@ -1,6 +1,6 @@
 -- Koontar 2.0 · Base: catálogos, perfiles, espacios y membresía.
 --
--- Reglas que gobiernan todo el esquema (docs/03-modelo-de-datos.md):
+-- Reglas que gobiernan todo el esquema (docs/modelo-de-datos.md):
 --   1. Todo dato del usuario cuelga de un espacio y se protege con RLS por espacio.
 --   2. Las referencias entre tablas del usuario llevan el espacio en la clave
 --      (claves compuestas): una fila nunca puede apuntar a una fila de otro espacio.

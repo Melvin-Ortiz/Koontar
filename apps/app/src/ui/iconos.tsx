@@ -1,6 +1,6 @@
 // Iconos de Phosphor, importados uno a uno (el paquete entero pesa demasiado).
 // El nombre se guarda en la base (categorías) y se resuelve aquí. Regla: un icono no se
-// repite en la misma pantalla para cosas distintas (docs/04-sistema-de-diseno.md).
+// repite en la misma pantalla para cosas distintas (docs/sistema-de-diseno.md).
 import type { IconProps, Icon as PhosphorIcon } from 'phosphor-react-native';
 
 import { BasketIcon } from 'phosphor-react-native/src/icons/Basket';

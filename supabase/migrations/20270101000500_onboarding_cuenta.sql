@@ -405,12 +405,27 @@ declare
   hora int;
 begin
   insert into public.ejecuciones (trabajo) values ('avisos') returning id into v_id;
-  for r in select e.id, e.zona_horaria from public.espacios e loop
+  -- La hora, el silencio y el recordatorio diario salen del perfil de quien es dueño del espacio.
+  for r in
+    select e.id, e.zona_horaria,
+           coalesce(p.hora_avisos, 8) as hora_avisos,
+           coalesce(p.recordatorio_diario, true) as recordatorio,
+           p.silencio_desde, p.silencio_hasta
+    from public.espacios e
+    left join public.espacio_miembros m on m.espacio_id = e.id and m.rol = 'dueno'
+    left join public.perfiles p on p.usuario_id = m.usuario_id
+  loop
     begin
       hora := extract(hour from now() at time zone r.zona_horaria);
-      if hora = 8 then
+      if r.silencio_desde is not null and r.silencio_hasta is not null and (
+           (r.silencio_desde <= r.silencio_hasta and hora >= r.silencio_desde and hora < r.silencio_hasta)
+        or (r.silencio_desde > r.silencio_hasta and (hora >= r.silencio_desde or hora < r.silencio_hasta))) then
+        continue;
+      end if;
+      if hora = r.hora_avisos then
         n := n + public.evaluar_avisos_espacio(r.id);
-      elsif hora = 20 then
+      end if;
+      if hora = 20 and r.recordatorio then
         n := n + public.recordatorio_espacio(r.id);
       end if;
     exception when others then
@@ -586,3 +601,22 @@ begin
   end if;
 end;
 $$;
+
+
+-- Un tipo de aviso apagado en las preferencias del dueño no se crea.
+create or replace function public.tg_aviso_permitido() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if exists (
+    select 1 from public.preferencias_avisos pa
+    join public.espacio_miembros m on m.usuario_id = pa.usuario_id
+    where m.espacio_id = new.espacio_id and m.rol = 'dueno' and pa.tipo = new.tipo and not pa.activo
+  ) then
+    return null;
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public.tg_aviso_permitido() from public, anon, authenticated;
+create trigger aviso_permitido before insert on public.avisos
+  for each row execute function public.tg_aviso_permitido();

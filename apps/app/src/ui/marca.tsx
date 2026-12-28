@@ -1,4 +1,4 @@
-// La marca de Koontar redibujada en vectorial (docs/04-sistema-de-diseno.md, "Marca"):
+// La marca de Koontar redibujada en vectorial (docs/sistema-de-diseno.md, "Marca"):
 // la K con su flecha que sube. Colores de la paleta, sin brillos ni degradados.
 import Svg, { Path, Rect } from 'react-native-svg';
 import { View } from 'react-native';

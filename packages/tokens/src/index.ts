@@ -2,7 +2,7 @@
  * Sistema de diseño de Koontar: la única fuente de colores, tipografía, espacios,
  * radios, sombras, movimiento y tamaños de ventana. Ninguna pantalla escribe un color.
  *
- * Paleta en tres capas (docs/04-sistema-de-diseno.md):
+ * Paleta en tres capas (docs/sistema-de-diseno.md):
  *   - base: la tinta de la marca (azul marino del logo) y un azul de acción;
  *   - semántica: fondo, superficie, texto, borde, primario, éxito, aviso, peligro;
  *   - dinero: entrada (verde azulado), salida (neutra, con signo), proyectado.

@@ -287,7 +287,7 @@ begin
          with check (espacio_id in (select public.mis_espacios()))', t);
     execute format('grant insert, update on public.%I to authenticated', t);
   end loop;
-  foreach t in array array['etiquetas', 'favoritos'] loop
+  foreach t in array array['etiquetas', 'favoritos', 'recurrentes'] loop
     execute format(
       'create policy miembros_borran on public.%I for delete to authenticated
          using (espacio_id in (select public.mis_espacios()))', t);

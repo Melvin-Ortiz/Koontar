@@ -48,6 +48,27 @@ select prueba.falla(format($$select public.mover_meta('%s', '-9000')$$, (select 
   'retiro_mayor_que_apartado', 'no se retira más de lo apartado');
 select prueba.ok(jsonb_array_length(public.inicio((select e from cc)) -> 'metas') = 1, 'Inicio muestra la meta destacada');
 
+-- Mover entre metas: las dos partes o ninguna, y reintentar no duplica.
+insert into public.metas (espacio_id, nombre, objetivo, tipo)
+values ((select e from cc), 'Viaje', 30000, 'general');
+select public.mover_entre_metas(
+  (select id from public.metas where espacio_id = (select e from cc) and nombre = 'Fondo de emergencia'),
+  (select id from public.metas where espacio_id = (select e from cc) and nombre = 'Viaje'),
+  '2000', '00000000-0000-4000-8000-000000000042');
+select public.mover_entre_metas(
+  (select id from public.metas where espacio_id = (select e from cc) and nombre = 'Fondo de emergencia'),
+  (select id from public.metas where espacio_id = (select e from cc) and nombre = 'Viaje'),
+  '2000', '00000000-0000-4000-8000-000000000042');
+select prueba.ok(public.apartado_meta((select id from public.metas where espacio_id = (select e from cc) and nombre = 'Viaje')) = 2000
+  and public.apartado_meta((select id from public.metas where espacio_id = (select e from cc) and nombre = 'Fondo de emergencia')) = 3000,
+  'mover entre metas pasa el dinero una sola vez');
+select prueba.falla(format($$select public.mover_entre_metas('%s', '%s', '99999', gen_random_uuid())$$,
+  (select id from public.metas where espacio_id = (select e from cc) and nombre = 'Viaje'),
+  (select id from public.metas where espacio_id = (select e from cc) and nombre = 'Fondo de emergencia')),
+  'retiro_mayor_que_apartado', 'no se mueve más de lo apartado');
+select prueba.ok(public.apartado_meta((select id from public.metas where espacio_id = (select e from cc) and nombre = 'Fondo de emergencia')) = 3000,
+  'y si falla, la otra meta no recibe nada');
+
 -- Tarjeta: compra después del corte no entra en el pago sin intereses.
 select public.registrar_movimiento(jsonb_build_object('espacio_id', (select e from cc), 'tipo', 'gasto',
   'fecha', current_date - 10, 'cuenta_id', (select tarjeta from cc), 'monto', '4000', 'categoria_id', (select super from cc)));
@@ -138,6 +159,13 @@ select prueba.ok((select count(*) from public.avisos where espacio_id = (select 
   'evaluar dos veces no duplica avisos');
 select prueba.ok(exists (select 1 from public.avisos where espacio_id = (select e from cc) and tipo = 'pago_tarjeta'),
   'avisa el pago de la tarjeta');
+-- Un tipo de aviso apagado por el dueño no se crea.
+insert into public.preferencias_avisos (usuario_id, tipo, activo) values (:'carla', 'pago_tarjeta', false);
+delete from public.avisos where espacio_id = (select e from cc) and tipo = 'pago_tarjeta';
+select public.evaluar_avisos_espacio((select e from cc));
+select prueba.ok(not exists (select 1 from public.avisos where espacio_id = (select e from cc) and tipo = 'pago_tarjeta'),
+  'los avisos apagados no se crean');
+delete from public.preferencias_avisos where usuario_id = :'carla';
 select public.trabajo_avisos();
 select prueba.ok((select errores from public.ejecuciones where trabajo = 'avisos' order by id desc limit 1) = 0,
   'el trabajo de avisos corre sin errores');

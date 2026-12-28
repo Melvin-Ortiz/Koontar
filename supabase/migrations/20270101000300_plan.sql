@@ -104,6 +104,35 @@ $$;
 revoke execute on function public.mover_meta(uuid, text, uuid, date, text) from public, anon;
 grant execute on function public.mover_meta(uuid, text, uuid, date, text) to authenticated;
 
+-- Pasa dinero apartado de una meta a otra en una sola transacción: o se mueven las dos
+-- partes o ninguna. Idempotente por solicitud (la salida usa la solicitud y la entrada
+-- una derivada de ella).
+create or replace function public.mover_entre_metas(p_desde uuid, p_hacia uuid, p_monto text,
+  p_solicitud uuid, p_fecha date default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  a public.metas;
+  b public.metas;
+  v numeric;
+begin
+  select * into a from public.metas where id = p_desde;
+  select * into b from public.metas where id = p_hacia;
+  if a.id is null or b.id is null or a.espacio_id <> b.espacio_id or a.id = b.id then
+    raise exception 'meta_invalida' using errcode = '22023';
+  end if;
+  perform public.exigir_miembro(a.espacio_id);
+  v := public._monto(p_monto, 'monto');
+  if v <= 0 then
+    raise exception 'monto_invalido' using errcode = '22023';
+  end if;
+  perform public.mover_meta(p_desde, (-v)::text, p_solicitud, p_fecha, 'A ' || b.nombre);
+  perform public.mover_meta(p_hacia, v::text,
+    md5(p_solicitud::text || ':entrada')::uuid, p_fecha, 'De ' || a.nombre);
+end;
+$$;
+revoke execute on function public.mover_entre_metas(uuid, uuid, text, uuid, date) from public, anon;
+grant execute on function public.mover_entre_metas(uuid, uuid, text, uuid, date) to authenticated;
+
 -- ------------------------------------------------------------------ SAN
 
 -- Un SAN vive en una cuenta propia de tipo "san": cada cuota pagada la sube (ahorro) y

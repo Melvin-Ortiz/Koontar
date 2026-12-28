@@ -1,4 +1,4 @@
-// Ilustraciones propias (docs/05-ilustracion.md). Los elementos se generan con Nano Banana y
+// Ilustraciones propias (docs/ilustracion.md). Los elementos se generan con Nano Banana y
 // se componen aparte; los textos nunca van dentro de la imagen. Cada una tiene versión para
 // tema claro y oscuro.
 import { Image } from 'expo-image';

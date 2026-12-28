@@ -538,7 +538,7 @@ function HojaMover({
   );
 }
 
-/** Mover lo apartado de esta meta a otra: retira aquí y aparta allá, sin duplicar si se reintenta. */
+/** Mover lo apartado de esta meta a otra en una sola operación, sin duplicar si se reintenta. */
 function HojaEntreMetas({
   meta,
   apartado,
@@ -556,13 +556,13 @@ function HojaEntreMetas({
   const [monto, setMonto] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [intento, setIntento] = useState(false);
-  const pasos = useRef({ retiro: nuevaSolicitud(), aporte: nuevaSolicitud(), retiroHecho: false });
-  const mover = useAccion((x: { meta: string; monto: string; solicitud: string; nota: string }) =>
-    rpc('mover_meta', {
-      p_meta: x.meta,
+  const solicitud = useRef(nuevaSolicitud());
+  const mover = useAccion((x: { hacia: string; monto: string }) =>
+    rpc('mover_entre_metas', {
+      p_desde: meta.id,
+      p_hacia: x.hacia,
       p_monto: x.monto,
-      p_solicitud: x.solicitud,
-      p_nota: x.nota,
+      p_solicitud: solicitud.current,
     }),
   );
   const otras = (metas.data ?? []).filter((x) => x.id !== meta.id);
@@ -584,33 +584,13 @@ function HojaEntreMetas({
     if (errMonto || !m) return;
     setError(null);
     try {
-      if (!pasos.current.retiroHecho) {
-        await mover.mutateAsync({
-          meta: meta.id,
-          monto: negar(m),
-          solicitud: pasos.current.retiro,
-          nota: `Movido a ${dest.nombre}`,
-        });
-        pasos.current.retiroHecho = true;
-      }
-    } catch (err) {
-      setError(aMensaje(err));
-      return;
-    }
-    try {
-      await mover.mutateAsync({
-        meta: dest.id,
-        monto: m,
-        solicitud: pasos.current.aporte,
-        nota: `Viene de ${meta.nombre}`,
-      });
+      // Una sola operación en el servidor: o se mueve todo o nada.
+      await mover.mutateAsync({ hacia: dest.id, monto: m });
       hapticos.exito();
       emergente(`Moviste ${textoMonto(m, moneda)} a ${dest.nombre}`);
       alCerrar();
     } catch (err) {
-      setError(
-        `Se retiró de esta meta, pero no entró a ${dest.nombre}: ${aMensaje(err)} Toca Mover otra vez para terminar.`,
-      );
+      setError(aMensaje(err));
     }
   }
 
@@ -662,7 +642,8 @@ function HojaEntreMetas({
             }))}
             activos={destino ? [destino] : []}
             alCambiar={(id) => {
-              if (!pasos.current.retiroHecho) setDestino(id);
+              setDestino(id);
+              solicitud.current = nuevaSolicitud();
             }}
           />
         </View>
@@ -671,13 +652,8 @@ function HojaEntreMetas({
         etiqueta={`Monto (${moneda})`}
         value={monto}
         onChangeText={(x) => {
-          if (pasos.current.retiroHecho) return;
           setMonto(x);
-          pasos.current = {
-            retiro: nuevaSolicitud(),
-            aporte: nuevaSolicitud(),
-            retiroHecho: false,
-          };
+          solicitud.current = nuevaSolicitud();
         }}
         keyboardType="decimal-pad"
         placeholder="0.00"
@@ -686,7 +662,10 @@ function HojaEntreMetas({
       />
       <Enlace
         etiqueta="Mover todo lo apartado"
-        alPresionar={() => !pasos.current.retiroHecho && setMonto(apartado)}
+        alPresionar={() => {
+          setMonto(apartado);
+          solicitud.current = nuevaSolicitud();
+        }}
       />
     </Hoja>
   );
