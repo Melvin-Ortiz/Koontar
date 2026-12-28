@@ -46,11 +46,11 @@ const ZONA = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Santo_
 
 // Una escena por paso (docs/ilustracion.md): en teléfono y tableta va arriba a todo el ancho;
 // en escritorio ocupa el panel izquierdo con su mensaje en un bloque de color sólido.
-// El paso "vista" aún no tiene escena propia: va sin imagen antes que repetir otra.
 const ESCENAS: Partial<Record<Paso, number>> = {
   donde: require('../../../assets/escenas/onboarding-donde.webp'),
   cobro: require('../../../assets/escenas/onboarding-cobro.webp'),
   dinero: require('../../../assets/escenas/onboarding-dinero.webp'),
+  vista: require('../../../assets/escenas/onboarding-vista.webp'),
 };
 
 const PANEL: Record<Paso, { titulo: string; texto: string }> = {
