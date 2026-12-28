@@ -603,6 +603,22 @@ function SaludResumen() {
   }
   const s = calcularSalud(ind.data);
   const nivel = TEXTO_NIVEL[s.nivel];
+  if (s.confianza === 'baja') {
+    return (
+      <Seccion
+        titulo={titulo}
+        sinCaja
+        accion={{ etiqueta: 'Cómo se calcula', alPresionar: () => router.push('/salud') }}
+      >
+        <Tarjeta estilo={{ gap: t.esp.xs }}>
+          <Texto rol="subtitulo">Aún sin puntaje</Texto>
+          <Texto rol="etiqueta" tono="suave">
+            Anota tus ingresos y gastos de este mes y te damos tu primer puntaje.
+          </Texto>
+        </Tarjeta>
+      </Seccion>
+    );
+  }
   return (
     <Seccion
       titulo={titulo}

@@ -190,7 +190,8 @@ function Heroe({ ind }: { ind: ReturnType<typeof useIndicadores> }) {
   const pasivos = monto(ind.data.pasivos);
   const neto = patrimonioNeto(activos, pasivos);
   const negativo = neto.startsWith('-');
-  const cambio = hist.data ? variacion(hist.data) : null;
+  const conDatos = hist.data ? conHistoria(hist.data) : [];
+  const cambio = conDatos.length >= 2 ? variacion(conDatos) : null;
   return (
     <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}>
       <Texto rol="etiqueta" tono="sobreTinta" estilo={{ opacity: 0.8 }}>
@@ -252,6 +253,15 @@ function Desglose({
   );
 }
 
+/**
+ * Quita los meses iniciales en cero: son de antes de que el espacio tuviera cuentas, no un
+ * patrimonio de cero. Sin esto, una cuenta abierta hoy salía como "subió todo su saldo".
+ */
+function conHistoria<T extends { patrimonio: string }>(serie: readonly T[]): T[] {
+  const i = serie.findIndex((x) => !esCero(monto(x.patrimonio)));
+  return i < 0 ? [] : serie.slice(i);
+}
+
 function Evolucion() {
   const t = useTema();
   const { moneda, completa } = useEspacio();
@@ -260,8 +270,17 @@ function Evolucion() {
   if (q.isPending) return <Esqueleto alto={220} radio={t.radio.lg} />;
   if (q.isError)
     return <EstadoError error={q.error} alReintentar={() => void q.refetch()} enLinea />;
-  const serie = q.data;
-  if (serie.length < 2) return null;
+  const serie = conHistoria(q.data);
+  if (serie.length < 2)
+    return (
+      <Seccion titulo="Evolución" sinCaja>
+        <Tarjeta>
+          <Texto rol="etiqueta" tono="suave">
+            Al cerrar tu primer mes verás aquí cómo cambia tu patrimonio de un mes a otro.
+          </Texto>
+        </Tarjeta>
+      </Seccion>
+    );
   const puntos = serie.map((x) => monto(x.patrimonio));
   const primero = puntos[0]!;
   const ultimo = puntos[puntos.length - 1]!;

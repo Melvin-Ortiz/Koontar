@@ -487,16 +487,18 @@ function PresupuestoCompleto({
         </Tarjeta>
       ) : null}
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
-        <Boton icono="plus" etiqueta="Asignar a una categoría" alPresionar={alAgregar} />
-        <Boton
-          variante="secundario"
-          icono="copy"
-          etiqueta="Copiar del mes anterior"
-          cargando={copiando}
-          alPresionar={alCopiar}
-        />
-      </View>
+      {d.lineas.length > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
+          <Boton icono="plus" etiqueta="Asignar a una categoría" alPresionar={alAgregar} />
+          <Boton
+            variante="secundario"
+            icono="copy"
+            etiqueta="Copiar del mes anterior"
+            cargando={copiando}
+            alPresionar={alCopiar}
+          />
+        </View>
+      ) : null}
 
       {d.lineas.length === 0 ? (
         <Tarjeta>
@@ -507,6 +509,10 @@ function PresupuestoCompleto({
             titulo={sinPlan ? 'Este mes no tiene presupuesto' : 'Nada que mostrar'}
             texto="Decide cuánto quieres gastar en cada categoría. Así ves a tiempo si te estás pasando."
             accion={{ etiqueta: 'Asignar a una categoría', icono: 'plus', alPresionar: alAgregar }}
+            secundaria={{
+              etiqueta: copiando ? 'Copiando…' : 'Copiar del mes anterior',
+              alPresionar: alCopiar,
+            }}
           />
         </Tarjeta>
       ) : (
@@ -551,8 +557,10 @@ function LineaFila({
     : 'Categoría';
   const total = totalLinea(linea.planificado, linea.arrastre);
   const sinAsignar = esCero(total);
-  const pasado = comparar(linea.disponible, '0') < 0;
-  const p = sinAsignar ? (esCero(linea.gastado) ? 0 : 1) : proporcion(linea.gastado, total);
+  // Gastar en una categoría sin presupuesto no es "pasarse": es un gasto sin asignar, y se
+  // muestra neutro con su invitación a asignarle algo.
+  const pasado = !sinAsignar && comparar(linea.disponible, '0') < 0;
+  const p = sinAsignar ? 0 : proporcion(linea.gastado, total);
   const detalle = [
     `Asignado ${textoMonto(linea.planificado, moneda, { decimales: false })}`,
     `gastado ${textoMonto(linea.gastado, moneda, { decimales: false })}`,
@@ -562,9 +570,11 @@ function LineaFila({
   ]
     .filter(Boolean)
     .join(' · ');
-  const estado = pasado
-    ? `Te pasaste por ${textoMonto(negar(linea.disponible), moneda, { decimales: false })}`
-    : `Disponible ${textoMonto(linea.disponible, moneda, { decimales: false })}`;
+  const estado = sinAsignar
+    ? `Sin presupuesto, gastaste ${textoMonto(linea.gastado, moneda, { decimales: false })}`
+    : pasado
+      ? `Te pasaste por ${textoMonto(negar(linea.disponible), moneda, { decimales: false })}`
+      : `Disponible ${textoMonto(linea.disponible, moneda, { decimales: false })}`;
   return (
     <Pressable
       accessibilityRole="button"
@@ -590,22 +600,24 @@ function LineaFila({
         </View>
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
           <Monto
-            valor={pasado ? negar(linea.disponible) : linea.disponible}
+            valor={sinAsignar ? linea.gastado : pasado ? negar(linea.disponible) : linea.disponible}
             moneda={moneda}
             decimales={false}
             tipo={pasado ? 'peligro' : 'neutro'}
           />
-          <Texto rol="nota" tono={pasado ? 'peligro' : 'tenue'}>
-            {pasado ? 'Te pasaste' : 'Disponible'}
+          <Texto rol="nota" tono={pasado ? 'peligro' : sinAsignar ? 'primario' : 'tenue'}>
+            {sinAsignar ? 'Asignar' : pasado ? 'Te pasaste' : 'Disponible'}
           </Texto>
         </View>
       </View>
-      <Barra
-        valor={p}
-        tono={pasado ? 'peligro' : p >= 0.9 ? 'aviso' : 'primario'}
-        etiqueta={`${nombre}: gastaste el ${Math.round(p * 100)} % de lo disponible`}
-        alto={6}
-      />
+      {sinAsignar ? null : (
+        <Barra
+          valor={p}
+          tono={pasado ? 'peligro' : p >= 0.9 ? 'aviso' : 'primario'}
+          etiqueta={`${nombre}: gastaste el ${Math.round(p * 100)} % de lo disponible`}
+          alto={6}
+        />
+      )}
     </Pressable>
   );
 }
