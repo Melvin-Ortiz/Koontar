@@ -6,9 +6,7 @@ import { useAccion } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { claves, clienteConsultas } from '@/lib/consultas';
 import { rpc, supabase } from '@/lib/supabase';
-import type { PaginaMovimientos, Recurrente } from '@/lib/tipos';
-
-import { montoEnCuenta } from './logica';
+import type { Recurrente } from '@/lib/tipos';
 
 /** Partidas con su tasa (buscar_movimientos no la trae). Importes y tasa como texto. */
 export function usePartidas(id: string) {
