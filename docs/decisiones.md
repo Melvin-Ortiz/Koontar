@@ -96,3 +96,24 @@ reemplazada y se enlaza con la que la sustituye.
   la persona lo revise o lo descarte.
 - **Por qué:** registrar un gasto en el colmado no puede depender de la señal.
 - **Costo:** solo los registros van a la cola; editar, borrar y el resto piden conexión.
+
+## 11. Los estados de cuenta se leen en el equipo de la persona
+
+- **Decisión:** el PDF, el Excel o la foto se abre en el navegador (pdf.js y tesseract.js,
+  servidos por la propia app) y al servidor solo llegan los movimientos elegidos. Un solo lector
+  sirve para todos los bancos: ubica las columnas por sus títulos y se comprueba con la
+  aritmética del estado (cada balance sale del anterior, el final sale del inicial).
+- **Por qué:** un estado de cuenta trae dirección, número de cuenta y toda la vida de una persona;
+  no hace falta que salga de su equipo. Y un lector por banco se rompe cada vez que un banco
+  cambia su papel: el que se apoya en la aritmética avisa cuando algo no cuadra.
+- **Costo:** los PDF y las fotos solo se leen en la web; en la app instalada, por ahora, solo
+  Excel, CSV, OFX y texto. Ver [importar-estados.md](importar-estados.md).
+
+## 12. Traer historia no cambia el saldo de hoy
+
+- **Decisión:** `importar_movimientos` corre hacia atrás el saldo inicial de la cuenta cuando los
+  movimientos son de esa fecha o antes. Un pase entre cuentas propias que ya está en la otra
+  cuenta se une en vez de crearse otra vez. Todo se deshace con `deshacer_importacion`.
+- **Por qué:** quien abre su cuenta con el saldo de hoy ya contó todo lo anterior; sumarlo otra
+  vez daría un saldo falso. Y pasar dinero de la nómina al ahorro no es ganar ni gastar.
+- **Costo:** dos importaciones que comparten un pase se deshacen en orden, primero la más nueva.

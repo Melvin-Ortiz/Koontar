@@ -16,7 +16,9 @@ const PARECIDAS: Record<string, string> = { O: '0', o: '0', l: '1', I: '1', S: '
 /** "1.250.00", "1,25O.00" y "RDS" son lecturas normales de "1,250.00" y "RD$". */
 export function repararPalabra(texto: string): string {
   let t = texto.trim().replace(/^[|[\]{}_~'"`]+|[|[\]{}_~'"`]+$/g, '');
-  t = t.replace(/^RD[S5§](?=$|[\d-])/i, 'RD$').replace(/^US[S5§](?=$|[\d-])/i, 'US$');
+  t = t
+    .replace(/^([-+]?)R[DO0][S5§$]{1,2}(?=$|[-\d])/i, '$1RD$')
+    .replace(/^([-+]?)U[S5§]{1,2}[S5§$](?=$|[-\d])/i, '$1US$');
   const g = /^([-+(]?(?:RD\$|US\$|\$)?[-+]?)([\dOolISB.,]+)([)+-]?)$/.exec(t);
   if (!g) return t;
   const cuerpo = g[2]!;

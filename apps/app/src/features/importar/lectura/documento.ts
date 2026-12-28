@@ -886,5 +886,14 @@ function juntar(partes: readonly string[]): string {
     if (a.includes(b)) continue;
     salida = b.includes(a) ? p : `${salida} ${p}`;
   }
-  return salida.slice(0, 200);
+  return limpiar(salida).slice(0, 200);
+}
+
+/** Quita lo que el banco le pega a la descripción y arregla acentos mal guardados. */
+function limpiar(texto: string): string {
+  return texto
+    .replace(/[-\s]*\bFEC\.? ?ORIG\.?:? ?\d{0,8}$/i, '')
+    .replace(/Ã[¿\u0091‘]/g, 'Ñ')
+    .replace(/[\s-]+$/, '')
+    .trim();
 }

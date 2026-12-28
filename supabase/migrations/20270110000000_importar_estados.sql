@@ -1,14 +1,15 @@
 -- Koontar 2.0 · Importar estados de cuenta.
 --
 -- El archivo se lee en el teléfono o la computadora de la persona: aquí llegan solo los
--- movimientos que ella eligió. No se guarda el archivo, su nombre, su clave ni el número de
--- la cuenta.
+-- movimientos que ella eligió. No se guarda el archivo, su nombre ni su clave. Del número de
+-- la cuenta, solo los últimos cuatro, para reconocerla la próxima vez.
 
 create table public.importaciones (
   id uuid primary key default gen_random_uuid(),
   espacio_id uuid not null references public.espacios on delete cascade,
   cuenta_id uuid not null,
   institucion_id text references public.instituciones on delete set null,
+  ultimos4 text check (ultimos4 ~ '^\d{4}$'),
   formato text not null check (formato in ('pdf', 'imagen', 'hoja', 'texto', 'ofx')),
   desde date,
   hasta date,
@@ -17,6 +18,9 @@ create table public.importaciones (
   creados integer not null default 0 check (creados >= 0),
   -- Lo que se movió en los saldos iniciales, para poder deshacer: [{cuenta_id, fecha, creada}].
   aperturas jsonb not null default '[]',
+  -- Movimientos de otra cuenta que se unieron con una línea de este estado (un pase entre
+  -- cuentas propias se ve en los dos bancos): cómo eran antes, para poder deshacer.
+  unidos jsonb not null default '[]',
   creado_por uuid references auth.users on delete set null,
   creado_en timestamptz not null default now(),
   deshecha_en timestamptz,
@@ -79,6 +83,49 @@ $$;
 revoke execute on function public._poner_apertura(public.cuentas, numeric, date, uuid)
   from public, anon, authenticated;
 
+-- ------------------------------------------------------------------ pases entre cuentas
+
+-- Convierte un gasto o ingreso ya registrado en otra cuenta en un pase hacia o desde la cuenta
+-- del estado. Devuelve cómo era. Sin esto, pasar dinero de la nómina al ahorro contaría como
+-- gasto en una y como ingreso en la otra.
+create or replace function public._unir_movimiento(p_espacio uuid, p_cuenta uuid, p_fila jsonb)
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  m public.movimientos;
+  pa public.partidas;
+  v_otra uuid;
+  v_sale boolean := p_fila ->> 'cuenta_id' = p_cuenta::text;
+  v_antes jsonb;
+begin
+  v_otra := (case when v_sale then p_fila ->> 'cuenta_destino_id' else p_fila ->> 'cuenta_id' end)::uuid;
+  select * into m from public.movimientos
+  where espacio_id = p_espacio and id = (p_fila ->> 'unir_a')::uuid for update;
+  if m.id is null or m.borrado_en is not null or m.estado <> 'confirmado'
+     or m.tipo <> (case when v_sale then 'ingreso' else 'gasto' end)
+     or p_fila ->> 'tipo' not in ('transferencia', 'pago_deuda') then
+    raise exception 'no_se_puede_unir' using errcode = '22023';
+  end if;
+  select * into pa from public.partidas where movimiento_id = m.id;
+  if pa.cuenta_id is distinct from v_otra or abs(pa.importe) <> public._monto(p_fila ->> 'monto') then
+    raise exception 'no_se_puede_unir' using errcode = '22023';
+  end if;
+  perform public._validar_fecha(p_espacio, m.fecha);
+
+  v_antes := jsonb_build_object('id', m.id, 'tipo', m.tipo, 'cuenta_id', pa.cuenta_id,
+    'monto', abs(pa.importe)::text, 'tasa', pa.tasa::text,
+    'categorias', (select coalesce(jsonb_agg(jsonb_build_object('categoria_id', x.categoria_id,
+        'importe_base', x.importe_base)), '[]')
+      from public.movimiento_categorias x where x.movimiento_id = m.id));
+  update public.movimientos set tipo = p_fila ->> 'tipo' where id = m.id;
+  delete from public.partidas where movimiento_id = m.id;
+  delete from public.movimiento_categorias where movimiento_id = m.id;
+  perform public._escribir_libro(p_espacio, m.id, (p_fila - 'interes') || jsonb_build_object('fecha', m.fecha));
+  return v_antes;
+end;
+$$;
+revoke execute on function public._unir_movimiento(uuid, uuid, jsonb) from public, anon, authenticated;
+
 -- ------------------------------------------------------------------ importar
 
 -- Registra de una vez los movimientos de un estado. Cada fila va con su solicitud_id, que la
@@ -113,6 +160,8 @@ declare
   r record;
   c public.cuentas;
   v_libro numeric;
+  v_unidos jsonb := '[]';
+  v_ids uuid[];
 begin
   select * into v_cuenta from public.cuentas
   where espacio_id = v_espacio and id = (p ->> 'cuenta_id')::uuid;
@@ -137,11 +186,11 @@ begin
     where pa.espacio_id = v_espacio and pa.cuenta_id = v_cuenta.id and m.borrado_en is null
   ) into v_vacia;
 
-  insert into public.importaciones (espacio_id, cuenta_id, institucion_id, formato, desde, hasta,
+  insert into public.importaciones (espacio_id, cuenta_id, institucion_id, ultimos4, formato, desde, hasta,
     saldo_inicial, saldo_final, creado_por)
   values (v_espacio, v_cuenta.id,
     (select i.id from public.instituciones i where i.id = p ->> 'institucion_id'),
-    coalesce(p ->> 'formato', 'texto'), nullif(p ->> 'desde', '')::date, v_hasta,
+    nullif(p ->> 'ultimos4', ''), coalesce(p ->> 'formato', 'texto'), nullif(p ->> 'desde', '')::date, v_hasta,
     v_inicial, v_final, v_uid)
   returning id into v_imp;
 
@@ -168,6 +217,10 @@ begin
          and v_cuenta.id::text is distinct from v_fila ->> 'cuenta_destino_id' then
         raise exception 'cuenta_invalida' using errcode = '22023';
       end if;
+      if nullif(v_fila ->> 'unir_a', '') is not null then
+        v_unidos := v_unidos || public._unir_movimiento(v_espacio, v_cuenta.id, v_fila);
+        continue;
+      end if;
       v_id := public.registrar_movimiento(
         (v_fila - 'espacio_id') || jsonb_build_object('espacio_id', v_espacio));
       update public.movimientos set importacion_id = v_imp where id = v_id;
@@ -178,12 +231,14 @@ begin
     end;
   end loop;
 
-  if v_creados = 0 then
+  select coalesce(array_agg((u ->> 'id')::uuid), '{}') into v_ids from jsonb_array_elements(v_unidos) u;
+
+  if v_creados = 0 and v_unidos = '[]' then
     delete from public.importaciones where id = v_imp;
     v_imp := null;
   else
     select min(fecha) into v_primera from public.movimientos
-    where espacio_id = v_espacio and importacion_id = v_imp;
+    where espacio_id = v_espacio and (importacion_id = v_imp or id = any (v_ids));
 
     if v_vacia and v_inicial is not null then
       -- Cuenta sin nada todavía: empieza con el saldo que dice el banco.
@@ -203,8 +258,9 @@ begin
           and pb.cuenta_id = pa.cuenta_id
         order by ma.fecha limit 1
       ) ap on true
-      where m.espacio_id = v_espacio and m.importacion_id = v_imp and m.tipo <> 'apertura'
-        and m.fecha <= ap.fecha
+      where m.espacio_id = v_espacio and m.tipo <> 'apertura' and m.fecha <= ap.fecha
+        -- De un pase unido, la otra cuenta ya lo tenía contado.
+        and (m.importacion_id = v_imp or (m.id = any (v_ids) and pa.cuenta_id = v_cuenta.id))
       group by pa.cuenta_id, ap.fecha, ap.importe
     loop
       select * into c from public.cuentas where id = r.cuenta_id;
@@ -212,12 +268,19 @@ begin
       v_aperturas := v_aperturas || jsonb_build_object('cuenta_id', r.cuenta_id, 'fecha', r.fecha);
     end loop;
 
-    update public.importaciones set creados = v_creados, aperturas = v_aperturas where id = v_imp;
+    update public.importaciones set creados = v_creados, aperturas = v_aperturas,
+      unidos = v_unidos where id = v_imp;
     perform public._anotar(v_espacio, 'importar', 'importacion', v_imp,
-      jsonb_build_object('creados', v_creados));
+      jsonb_build_object('creados', v_creados, 'unidos', jsonb_array_length(v_unidos)));
   end if;
 
-  if v_hasta is not null then
+  -- Se compara con el banco solo si este es el estado más nuevo de la cuenta: con uno viejo,
+  -- la diferencia puede ser de un mes que todavía no se importa.
+  if v_hasta is not null and not exists (
+    select 1 from public.importaciones x
+    where x.espacio_id = v_espacio and x.cuenta_id = v_cuenta.id and x.deshecha_en is null
+      and x.hasta > v_hasta
+  ) then
     select coalesce(sum(pa.importe), 0) into v_libro
     from public.partidas pa join public.movimientos m on m.id = pa.movimiento_id
     where pa.espacio_id = v_espacio and pa.cuenta_id = v_cuenta.id
@@ -227,6 +290,7 @@ begin
   return jsonb_build_object(
     'importacion_id', v_imp,
     'creados', v_creados,
+    'unidos', jsonb_array_length(v_unidos),
     'ya_estaban', v_ya,
     'errores', v_errores,
     'saldo_koontar', v_libro::text,
@@ -252,6 +316,8 @@ declare
   v_monto numeric;
   v_fecha date;
   v_n integer;
+  v_ids uuid[];
+  u jsonb;
 begin
   select * into i from public.importaciones where id = p_id for update;
   if i.id is null then
@@ -261,12 +327,28 @@ begin
   if i.deshecha_en is not null then
     return 0;
   end if;
+  -- Los pases unidos que siguen siendo pases (la persona pudo cambiarlos después).
+  select coalesce(array_agg(m.id), '{}') into v_ids
+  from jsonb_array_elements(i.unidos) x
+  join public.movimientos m on m.id = (x ->> 'id')::uuid
+  where m.espacio_id = i.espacio_id and m.borrado_en is null and m.tipo in ('transferencia', 'pago_deuda');
+
   if exists (
     select 1 from public.movimientos m
-    where m.espacio_id = i.espacio_id and m.importacion_id = p_id and m.borrado_en is null
+    where m.espacio_id = i.espacio_id and (m.importacion_id = p_id or m.id = any (v_ids))
+      and m.borrado_en is null
       and m.tipo <> 'apertura' and public.periodo_cerrado(i.espacio_id, m.fecha)
   ) then
     raise exception 'periodo_cerrado' using errcode = '22023';
+  end if;
+  -- Un pase que trajo esta importación y que otra unió a su cuenta es de las dos.
+  if exists (
+    select 1 from public.importaciones o, jsonb_array_elements(o.unidos) x
+    join public.movimientos m on m.id = (x ->> 'id')::uuid
+    where o.espacio_id = i.espacio_id and o.id <> p_id and o.deshecha_en is null
+      and m.importacion_id = p_id and m.borrado_en is null and m.tipo in ('transferencia', 'pago_deuda')
+  ) then
+    raise exception 'comparte_pases' using errcode = '22023';
   end if;
   perform pg_advisory_xact_lock(hashtextextended(i.cuenta_id::text, 7));
 
@@ -276,7 +358,8 @@ begin
     -- Solo lo que sigue vivo: si la persona borró una fila a mano, esa ya se descontó.
     select coalesce(sum(pa.importe), 0) into v_corrido
     from public.movimientos m join public.partidas pa on pa.movimiento_id = m.id
-    where m.espacio_id = i.espacio_id and m.importacion_id = p_id and m.borrado_en is null
+    where m.espacio_id = i.espacio_id and m.borrado_en is null
+      and (m.importacion_id = p_id or (m.id = any (v_ids) and c.id = i.cuenta_id))
       and m.tipo <> 'apertura' and pa.cuenta_id = c.id and m.fecha <= (a ->> 'fecha')::date;
     select pa.importe, m.fecha into v_monto, v_fecha
     from public.movimientos m join public.partidas pa on pa.movimiento_id = m.id
@@ -287,9 +370,25 @@ begin
     select least((a ->> 'fecha')::date, min(m.fecha) - 1) into v_fecha
     from public.movimientos m join public.partidas pa on pa.movimiento_id = m.id
     where m.espacio_id = i.espacio_id and m.borrado_en is null and m.tipo <> 'apertura'
-      and pa.cuenta_id = c.id and m.importacion_id is distinct from p_id;
+      and pa.cuenta_id = c.id and m.importacion_id is distinct from p_id
+      and not (m.id = any (v_ids) and c.id = i.cuenta_id);
     perform public._poner_apertura(c, coalesce(v_monto, 0) + v_corrido,
       coalesce(v_fecha, (a ->> 'fecha')::date));
+  end loop;
+
+  -- Cada pase unido vuelve a ser el gasto o ingreso que era en la otra cuenta.
+  for u in select * from jsonb_array_elements(i.unidos) loop
+    continue when not ((u ->> 'id')::uuid = any (v_ids));
+    update public.movimientos set tipo = u ->> 'tipo' where id = (u ->> 'id')::uuid;
+    delete from public.partidas where movimiento_id = (u ->> 'id')::uuid;
+    perform public._escribir_libro(i.espacio_id, (u ->> 'id')::uuid,
+      (u - 'categorias' - 'tasa') || case when (u ->> 'tasa')::numeric = 1 then '{}'::jsonb
+        else jsonb_build_object('tasa', trim_scale((u ->> 'tasa')::numeric)::text) end
+      || jsonb_build_object('fecha', (select fecha from public.movimientos where id = (u ->> 'id')::uuid)));
+    delete from public.movimiento_categorias where movimiento_id = (u ->> 'id')::uuid;
+    insert into public.movimiento_categorias (espacio_id, movimiento_id, categoria_id, importe_base)
+    select i.espacio_id, (u ->> 'id')::uuid, (k ->> 'categoria_id')::uuid, (k ->> 'importe_base')::numeric
+    from jsonb_array_elements(u -> 'categorias') k;
   end loop;
 
   update public.movimientos set borrado_en = now()

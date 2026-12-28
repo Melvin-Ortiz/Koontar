@@ -89,6 +89,7 @@ export type MotivoFallo =
   | 'pide_clave'
   | 'clave_incorrecta'
   | 'imagen_ilegible'
+  | 'foto_heic'
   | 'solo_en_la_web'
   | 'lector_no_cargo';
 

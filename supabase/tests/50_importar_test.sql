@@ -111,6 +111,45 @@ create temp table r7 as select public.importar_movimientos(jsonb_build_object(
   'filas', jsonb_build_array(prueba.fila(31, 1, 'gasto', '5')))) as r;
 select prueba.ok((select r -> 'errores' -> 0 ->> 'error' from r7) = 'cuenta_invalida', 'cada fila tiene que ser de la cuenta del estado');
 select prueba.ok(jsonb_array_length(public.exportar_datos() -> 'espacios' -> 0 -> 'importaciones') >= 1, 'exportar trae las importaciones');
+
+-- Un pase entre cuentas propias se ve en los dos bancos: al importar el segundo, se une.
+select public.registrar_movimiento(jsonb_build_object('espacio_id', (select e from ki), 'tipo', 'gasto',
+  'cuenta_id', (select popular from ki), 'monto', '800', 'fecha', current_date - 20, 'descripcion', 'Debito por transferencia',
+  'categoria_id', (select super from ki), 'solicitud_id', '00000000-0000-4000-8000-000000000900')) as mov \gset pase_
+create temp table antes2 as select prueba.saldo((select popular from ki)) as popular;
+create temp table r8 as select public.importar_movimientos(jsonb_build_object(
+  'espacio_id', (select e from ki), 'cuenta_id', (select id from nueva), 'formato', 'pdf', 'ultimos4', '0021',
+  'desde', current_date - 30, 'hasta', current_date - 1, 'saldo_inicial', '50', 'saldo_final', '840',
+  'filas', jsonb_build_array(
+    prueba.fila(41, 20, 'transferencia', '800', jsonb_build_object('cuenta_destino_id', (select id from nueva), 'unir_a', :'pase_mov')),
+    prueba.fila(42, 10, 'gasto', '10') || jsonb_build_object('cuenta_id', (select id from nueva)),
+    prueba.fila(43, 10, 'transferencia', '9', jsonb_build_object('cuenta_destino_id', (select id from nueva), 'unir_a', :'pase_mov'))))) as r;
+select prueba.ok((select r ->> 'unidos' from r8) = '1' and (select r ->> 'creados' from r8) = '1', 'une el pase y crea lo demás');
+select prueba.ok((select r -> 'errores' -> 0 ->> 'error' from r8) = 'no_se_puede_unir', 'no une montos distintos ni dos veces');
+select prueba.ok(prueba.saldo((select popular from ki)) = (select popular from antes2), 'la otra cuenta no cambia');
+select prueba.ok((select (r ->> 'saldo_koontar')::numeric from r8) = 840, 'la cuenta del estado cuadra con el pase');
+select prueba.ok((select tipo from public.movimientos where id = :'pase_mov') = 'transferencia'
+  and not exists (select 1 from public.movimiento_categorias where movimiento_id = :'pase_mov'), 'ya no cuenta como gasto');
+select public.deshacer_importacion((select (r ->> 'importacion_id')::uuid from r8));
+select prueba.ok((select tipo from public.movimientos where id = :'pase_mov') = 'gasto'
+  and (select categoria_id from public.movimiento_categorias where movimiento_id = :'pase_mov') = (select super from ki),
+  'al deshacer vuelve a ser el gasto que era, con su categoría');
+select prueba.ok(prueba.saldo((select popular from ki)) = (select popular from antes2)
+  and prueba.saldo((select id from nueva)) = 0, 'y los saldos quedan como antes');
+
+-- No se deshace a medias lo que comparten dos importaciones.
+create temp table r9 as select public.importar_movimientos(jsonb_build_object(
+  'espacio_id', (select e from ki), 'cuenta_id', (select popular from ki), 'formato', 'pdf',
+  'filas', jsonb_build_array(prueba.fila(51, 5, 'gasto', '77')))) as r;
+create temp table r10 as select public.importar_movimientos(jsonb_build_object(
+  'espacio_id', (select e from ki), 'cuenta_id', (select id from nueva), 'formato', 'pdf',
+  'filas', jsonb_build_array(prueba.fila(52, 5, 'transferencia', '77', jsonb_build_object(
+    'cuenta_destino_id', (select id from nueva),
+    'unir_a', (select id from public.movimientos where solicitud_id = '00000000-0000-4000-8000-000000000051')))))) as r;
+select prueba.falla(format($$select public.deshacer_importacion('%s')$$, (select r ->> 'importacion_id' from r9)),
+  'comparte_pases', 'primero se deshace la que unió el pase');
+select public.deshacer_importacion((select (r ->> 'importacion_id')::uuid from r10));
+select prueba.ok(public.deshacer_importacion((select (r ->> 'importacion_id')::uuid from r9)) = 1, 'y después la otra');
 reset role;
 
 select prueba.como(:'beto');

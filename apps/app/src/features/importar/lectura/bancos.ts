@@ -35,14 +35,14 @@ export const BANCOS = [
     'do-bhd',
     'Banco BHD',
     'comprobado',
-    /bhd\.com\.do|banco multiple bhd|bhd leon|\bdo\d\dbcbh/,
+    /bhd\.com\.do|banco multiple bhd|bhd leon|\bdo[\do]{2}bcbh/,
     /\bbhd\b/,
   ),
   b(
     'do-popular',
     'Banco Popular',
     'conocido',
-    /popularenlinea|banco popular dominicano|telebanco popular|\bdo\d\dbpdo|\bbpd\.com\.do/,
+    /popularenlinea|banco popular dominicano|telebanco popular|\bdo[\do]{2}bpdo|\bbpd\.com\.do/,
     /\bbanco popular\b/,
   ),
   b(
