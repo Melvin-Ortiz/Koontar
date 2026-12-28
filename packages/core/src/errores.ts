@@ -3,6 +3,12 @@
  * Los códigos salen de las funciones de supabase/migrations (raise exception '<codigo>').
  */
 const FRASES: Record<string, string> = {
+  sin_filas: 'No hay movimientos para guardar.',
+  demasiadas_filas: 'Son demasiados movimientos de una vez. Importa un periodo más corto.',
+  importacion_no_encontrada: 'Esa importación ya no existe.',
+  no_se_puede_unir: 'El movimiento de la otra cuenta cambió. Revísalo y vuelve a intentarlo.',
+  comparte_pases: 'Comparte pases con otra importación más nueva. Deshaz primero esa y luego esta.',
+  no_se_pudo: 'No se pudo guardar.',
   sesion_requerida: 'Tu sesión terminó. Vuelve a entrar.',
   sin_acceso: 'No tienes acceso a esto.',
   monto_requerido: 'Escribe un monto.',

@@ -370,7 +370,7 @@ export default function Movimientos() {
     <EstadoVacio
       ilustracion="vacio-movimientos"
       titulo="Aún no tienes movimientos"
-      texto="Registra tu primer gasto o ingreso, o trae los de tu banco con un archivo CSV."
+      texto="Registra tu primer gasto o ingreso, o trae los de tu banco con tu estado de cuenta."
       accion={{
         etiqueta: 'Registrar un movimiento',
         icono: 'plus',

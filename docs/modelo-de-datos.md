@@ -24,6 +24,7 @@ auth.users ─┬─ perfiles (1:1)
             └─ dispositivos                  ├─ movimientos ─┬─ partidas ── cuentas
                                              │               ├─ movimiento_categorias ── categorias
                                              │               └─ movimiento_etiquetas ── etiquetas
+                                             ├─ importaciones ── movimientos (los que trajo)
                                              ├─ recurrentes ── movimientos (los que genera)
                                              ├─ favoritos
                                              ├─ cierres
@@ -63,6 +64,7 @@ Lectura pública, sin espacio.
 | `categorias`                        | De gasto o ingreso, con subcategorías (`padre_id`), grupo de la vista sencilla (fijo, flexible, ahorro), icono; las de sistema (`intereses`, `ajuste`, `sin_categoria`) no se borran                                                                                                                                                         |
 | `cuentas`                           | Tipo (`efectivo`, `banco`, `ahorro`, `tarjeta`, `prestamo`, `certificado`, `inversion`, `bien`, `otra_deuda`, `san`), moneda, institución y los datos de cada tipo: límite, corte y pago de la tarjeta; tasa, plazo y cuota del préstamo; rédito del préstamo informal; vencimiento y retención del certificado; préstamo asociado a un bien |
 | `movimientos`                       | Tipo (`gasto`, `ingreso`, `transferencia`, `pago_deuda`, `ajuste`, `apertura`), fecha, descripción, comercio, nota, estado (`confirmado`, `por_confirmar`), `solicitud_id` único por espacio, borrado lógico (`borrado_en`)                                                                                                                  |
+| `importaciones`                     | Cada estado de cuenta importado: cuenta, institución, últimos cuatro, periodo, saldos que dice el banco, y lo necesario para deshacerlo (`aperturas`, `unidos`). No guarda el archivo ni su clave                                                                                                                                            |
 | `partidas`                          | El libro: una o dos por movimiento, con cuenta, importe con signo en la moneda de la cuenta, importe en moneda base y la tasa usada                                                                                                                                                                                                          |
 | `movimiento_categorias`             | La clasificación en moneda base: una fila por categoría (varias si el gasto se divide; los intereses de un pago de deuda van a `Intereses`)                                                                                                                                                                                                  |
 | `etiquetas`, `movimiento_etiquetas` | Etiquetas libres por espacio y su relación con movimientos                                                                                                                                                                                                                                                                                   |
@@ -110,6 +112,9 @@ Los trabajos `trabajo_recurrentes`, `trabajo_avisos` y `trabajo_limpieza` se pro
 `mover_meta`, `crear_san`, `pagar_cuota_san`, `recibir_san`, `marcar_pago_san`,
 `copiar_presupuesto`, `cerrar_mes`, `reabrir_mes`, `completar_onboarding`,
 `registrar_dispositivo`, `pedir_borrado`, `cancelar_borrado`.
+
+**Importar:** `importar_movimientos` (en lote, sin duplicar, hasta 1500 filas) y
+`deshacer_importacion`.
 
 **Lecturas** (los importes salen como texto decimal): `inicio`, `saldos`, `saldo_cuenta`,
 `resumen_periodo`, `serie_mensual`, `estado_tarjeta`, `eventos`, `buscar_movimientos`,

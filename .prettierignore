@@ -8,3 +8,4 @@ docs/archivo
 supabase/.temp
 package-lock.json
 *.sql
+apps/app/public/lector

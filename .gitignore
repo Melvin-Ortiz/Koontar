@@ -19,3 +19,6 @@ supabase/.temp
 .vercel
 /test-results
 /playwright-report
+
+# Lector de PDF y fotos: se copia de node_modules con scripts/lector.mjs
+apps/app/public/lector/

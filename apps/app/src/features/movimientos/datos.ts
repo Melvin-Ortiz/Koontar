@@ -6,10 +6,7 @@ import { useAccion } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { claves, clienteConsultas } from '@/lib/consultas';
 import { rpc, supabase } from '@/lib/supabase';
-import type { PaginaMovimientos, Recurrente } from '@/lib/tipos';
-
-import type { Existente } from './csv';
-import { montoEnCuenta } from './logica';
+import type { Recurrente } from '@/lib/tipos';
 
 /** Partidas con su tasa (buscar_movimientos no la trae). Importes y tasa como texto. */
 export function usePartidas(id: string) {
@@ -50,37 +47,6 @@ export function useHistorial(id: string, activo: boolean) {
         .limit(20);
       if (error) throw error;
       return (data ?? []) as EntradaHistorial[];
-    },
-  });
-}
-
-/**
- * Movimientos de una cuenta entre dos fechas, con su monto en esa cuenta, para marcar
- * duplicados al importar. Lee hasta 2,000.
- */
-export function useExistentes(cuentaId: string | null, desde: string | null, hasta: string | null) {
-  const { espacio } = useEspacio();
-  return useQuery({
-    queryKey: ['movimientos', espacio.id, 'existentes', cuentaId, desde, hasta],
-    enabled: !!cuentaId && !!desde && !!hasta,
-    queryFn: async (): Promise<Existente[]> => {
-      const salida: Existente[] = [];
-      let cursor: { fecha: string; creado_en: string; id: string } | undefined;
-      for (let i = 0; i < 10; i++) {
-        const r = await rpc<PaginaMovimientos>('buscar_movimientos', {
-          p_espacio: espacio.id,
-          p: { cuenta_id: cuentaId, desde, hasta, limite: 200, cursor },
-        });
-        for (const f of r.filas) {
-          const m = montoEnCuenta(f, cuentaId!);
-          if (m)
-            salida.push({ fecha: f.fecha, monto: m, descripcion: f.descripcion ?? f.comercio });
-        }
-        const ultima = r.filas[r.filas.length - 1];
-        if (!r.hay_mas || !ultima) break;
-        cursor = { fecha: ultima.fecha, creado_en: ultima.creado_en, id: ultima.id };
-      }
-      return salida;
     },
   });
 }
