@@ -30,8 +30,10 @@ No todas las piezas tienen que verse iguales; cada tipo de pantalla busca algo d
 | Avisos, sin conexión y errores            | Calmar                       | Objetos tranquilos, paleta apagada, nada que parezca alarma              |
 | Análisis y patrimonio                     | Claridad                     | Formas geométricas limpias, cercanas a un diagrama, sin decoración       |
 
-Las piezas previstas están en `NombreIlustracion` (`bienvenida`, `onboarding-*`, `vacio-*`,
-`meta-lograda`, `sin-conexion`, `error`).
+Las piezas sueltas están en `NombreIlustracion` (`vacio-*`, `meta-lograda`, `sin-conexion`,
+`error`) y se piden sobre fondo magenta puro (#FF00FF), sin magenta ni rosado en el objeto, para
+recortarlas con alfa limpio: así no quedan bordes blancos en el tema oscuro. Las escenas de entrada
+y bienvenida son imágenes completas a todo el ancho en `assets/escenas/`.
 
 ## Color
 

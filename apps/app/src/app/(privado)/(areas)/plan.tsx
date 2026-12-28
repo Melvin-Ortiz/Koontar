@@ -334,10 +334,13 @@ function PresupuestoSencillo({
   return (
     <Tarjeta>
       <View style={{ gap: t.esp.md }}>
-        <Kpi
-          etiqueta="Gastaste este mes"
-          valor={<Monto valor={d.gastos} moneda={moneda} rol="cifraGrande" decimales={false} />}
-        />
+        {/* Kpi crece a lo ancho (flexBasis 0): dentro de una columna va en su propia fila. */}
+        <View style={{ flexDirection: 'row' }}>
+          <Kpi
+            etiqueta="Gastaste este mes"
+            valor={<Monto valor={d.gastos} moneda={moneda} rol="cifraGrande" decimales={false} />}
+          />
+        </View>
         {sinPlan ? (
           <>
             <Texto rol="etiqueta" tono="suave">
