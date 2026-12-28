@@ -127,6 +127,7 @@ export function FilaMovimiento({
       seleccionada={seleccionada}
       etiquetaAccesible={etiqueta}
       flecha={accion ? false : undefined}
+      finTocable={!!accion}
       fin={
         accion ? (
           <View>

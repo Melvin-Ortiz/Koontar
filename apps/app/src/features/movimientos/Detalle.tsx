@@ -204,7 +204,7 @@ export function DetalleMovimiento({
         ) : null}
         {enPapelera && m.borrado_en ? (
           <Texto rol="nota" tono="suave">
-            {`Está en la papelera desde el ${fechaHora(m.borrado_en, espacio.zona_horaria)}. Se borra para siempre a los 30 días.`}
+            {`Se borra para siempre a los 30 días. Está en la papelera desde el ${fechaHora(m.borrado_en, espacio.zona_horaria)}`}
           </Texto>
         ) : null}
       </View>
@@ -265,11 +265,7 @@ export function DetalleMovimiento({
 
       {/* Datos */}
       <Seccion titulo="Detalle">
-        <Fila
-          icono="calendar"
-          titulo="Fecha"
-          subtitulo={`${fechas.relativa(m.fecha, hoy)} · ${fechas.larga(m.fecha)}`}
-        />
+        <Fila icono="calendar" titulo="Fecha" subtitulo={textoFecha(m.fecha, hoy)} />
         {origen ? (
           <Fila
             icono={r.sentido === 'entrada' ? 'arrow-down' : 'arrow-up'}
@@ -410,4 +406,14 @@ export function DetalleMovimiento({
       ) : null}
     </View>
   );
+}
+
+/** "Hoy · lunes 28 de diciembre" o "jueves 17 de diciembre" (con el año si no es el de hoy). */
+function textoFecha(f: string, hoy: string): string {
+  const rel = fechas.relativa(f, hoy);
+  const larga = fechas.larga(f);
+  if (rel === 'Hoy' || rel === 'Ayer' || rel === 'Mañana') return `${rel} · ${larga}`;
+  const anio = fechas.partes(f).anio;
+  const conAnio = anio !== fechas.partes(hoy).anio ? `${larga} de ${anio}` : larga;
+  return conAnio.charAt(0).toUpperCase() + conAnio.slice(1);
 }

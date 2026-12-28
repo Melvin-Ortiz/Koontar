@@ -225,15 +225,28 @@ export function EstadoVacio({
           {texto}
         </Texto>
       ) : null}
-      {accion ? (
-        <Boton etiqueta={accion.etiqueta} icono={accion.icono} alPresionar={accion.alPresionar} />
-      ) : null}
-      {secundaria ? (
-        <Boton
-          variante="fantasma"
-          etiqueta={secundaria.etiqueta}
-          alPresionar={secundaria.alPresionar}
-        />
+      {accion || secundaria ? (
+        // Centrados: un botón solo se ajusta a su texto y quedaba pegado a la izquierda.
+        <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: t.esp.xs }}>
+          {accion ? (
+            <View>
+              <Boton
+                etiqueta={accion.etiqueta}
+                icono={accion.icono}
+                alPresionar={accion.alPresionar}
+              />
+            </View>
+          ) : null}
+          {secundaria ? (
+            <View>
+              <Boton
+                variante="fantasma"
+                etiqueta={secundaria.etiqueta}
+                alPresionar={secundaria.alPresionar}
+              />
+            </View>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );

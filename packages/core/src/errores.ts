@@ -59,6 +59,8 @@ export function aMensaje(error: unknown): string {
   if (frase) return frase;
   const m = raw.toLowerCase();
   if (m.includes('duplicate key') && m.includes('nombre')) return 'Ya existe uno con ese nombre.';
+  if (m.includes('invalid input syntax for type uuid'))
+    return 'Ese enlace no es válido o lo que buscas ya no existe.';
   if (m.includes('violates check constraint')) {
     if (m.includes('_nombre_check')) return 'El nombre es demasiado largo. Usa uno más corto.';
     if (m.includes('_descripcion_check') || m.includes('_comercio_check'))

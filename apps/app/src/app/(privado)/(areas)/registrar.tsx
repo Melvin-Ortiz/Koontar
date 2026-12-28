@@ -228,8 +228,13 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   const [error, setError] = useState<string | null>(null);
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const [mas, setMas] = useState(false);
+  const [verFecha, setVerFecha] = useState(false);
   const [f, setF] = useState<Formulario>(inicial);
   const cambiar = (c: Partial<Formulario>) => setF((x) => ({ ...x, ...c }));
+  // Una fecha que no es hoy, ayer ni anteayer se muestra en su propio campo.
+  const fechaPropia = ![hoy, fechas.sumarDias(hoy, -1), fechas.sumarDias(hoy, -2)].includes(
+    f.fecha,
+  );
 
   const cuenta = cuentas.data?.find((c) => c.id === f.cuentaId);
   const destino = cuentas.data?.find((c) => c.id === f.destinoId);
@@ -449,7 +454,13 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                     cambiar({ categoriaId: activa ? null : c.id });
                   }}
                   style={{
-                    width: v.clase === 'telefono' ? '31%' : 108,
+                    // Tres por fila que llenan el ancho exacto (en la web, con calc).
+                    width:
+                      v.clase === 'telefono'
+                        ? Platform.OS === 'web'
+                          ? ('calc((100% - 16px) / 3)' as unknown as number)
+                          : '31%'
+                        : 108,
                     minHeight: 72,
                     paddingVertical: 8,
                     paddingHorizontal: 4,
@@ -586,15 +597,28 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             { valor: hoy, etiqueta: 'Hoy' },
             { valor: fechas.sumarDias(hoy, -1), etiqueta: 'Ayer' },
             { valor: fechas.sumarDias(hoy, -2), etiqueta: fechas.corta(fechas.sumarDias(hoy, -2)) },
-            ...(f.fecha !== hoy &&
-            f.fecha !== fechas.sumarDias(hoy, -1) &&
-            f.fecha !== fechas.sumarDias(hoy, -2)
-              ? [{ valor: f.fecha, etiqueta: fechas.corta(f.fecha, hoy) }]
-              : []),
+            {
+              valor: OTRA_FECHA,
+              etiqueta: fechaPropia ? fechas.corta(f.fecha, hoy) : 'Otra fecha',
+              icono: 'calendar' as NombreIcono,
+            },
           ]}
-          activos={[f.fecha]}
-          alCambiar={(x) => cambiar({ fecha: x })}
+          activos={[fechaPropia || verFecha ? OTRA_FECHA : f.fecha]}
+          alCambiar={(x) => {
+            if (x === OTRA_FECHA) setVerFecha(true);
+            else {
+              setVerFecha(false);
+              cambiar({ fecha: x });
+            }
+          }}
         />
+        {verFecha || fechaPropia ? (
+          <CampoFecha
+            etiqueta="¿Qué día fue?"
+            value={f.fecha}
+            onChangeText={(x) => cambiar({ fecha: x })}
+          />
+        ) : null}
       </View>
 
       <Campo
@@ -609,13 +633,6 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
 
       {completa || mas ? (
         <View style={{ gap: 16 }}>
-          {f.fecha !== hoy || mas ? (
-            <CampoFecha
-              etiqueta="Otra fecha"
-              value={f.fecha}
-              onChangeText={(x) => cambiar({ fecha: x })}
-            />
-          ) : null}
           <Campo
             etiqueta="Nota"
             value={f.nota}
@@ -661,7 +678,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         </View>
       ) : (
         <Enlace
-          etiqueta="Más opciones: fecha, nota, dividir"
+          etiqueta="Más opciones: nota, etiquetas, dividir"
           alPresionar={() => setMas(true)}
           icono="caret-down"
         />
@@ -797,6 +814,8 @@ function Division({
     </View>
   );
 }
+
+const OTRA_FECHA = 'otra';
 
 /** "6050" -> "6,050" y "1234.5" -> "1,234.5", mientras se escribe con el teclado propio. */
 function conMiles(x: string): string {

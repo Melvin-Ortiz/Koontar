@@ -934,7 +934,7 @@ function BloqueMetas({ columnas }: { columnas: number }) {
             titulo="Todavía no tienes metas"
             texto={`Una meta te ayuda a apartar dinero para algo que quieres. Empieza por tu fondo de emergencia. ${textoFondo}`}
             accion={{
-              etiqueta: 'Crear mi fondo de emergencia',
+              etiqueta: 'Crear fondo de emergencia',
               icono: 'shield-check',
               alPresionar: crearFondo,
             }}

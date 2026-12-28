@@ -7,6 +7,7 @@ import {
   costoDelMinimo,
   esCero,
   fechas,
+  formatear,
   leerEntrada,
   proporcion,
   redito,
@@ -71,7 +72,7 @@ import {
   Texto,
   CampoFecha,
 } from '@/ui/componentes';
-import { Monto, textoMonto } from '@/ui/dinero';
+import { Monto, simbolo, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
 import { useTema } from '@/ui/tema';
@@ -533,7 +534,14 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
         {v.amplia ? (
           <View>
             <FilaTabla
-              celdas={['Cuota', 'Fecha', 'Pago', 'Interés', 'Capital', 'Queda']}
+              celdas={[
+                'Cuota',
+                'Fecha',
+                `Pago (${simbolo(c.moneda)})`,
+                'Interés',
+                'Capital',
+                'Queda',
+              ]}
               cabecera
             />
             {visibles.map((f) => (
@@ -544,10 +552,11 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
                   celdas={[
                     f.numero <= pagadas ? `${f.numero} · pagada` : String(f.numero),
                     fechas.corta(f.fecha, hoy),
-                    textoMonto(f.cuota, c.moneda),
-                    textoMonto(f.interes, c.moneda),
-                    textoMonto(f.capital, c.moneda),
-                    textoMonto(f.saldo, c.moneda),
+                    // La moneda va en la cabecera para que las cifras quepan enteras.
+                    formatear(f.cuota),
+                    formatear(f.interes),
+                    formatear(f.capital),
+                    formatear(f.saldo, { decimales: false }),
                   ]}
                 />
               </View>
@@ -596,7 +605,10 @@ function FilaTabla({
       {celdas.map((x, i) => (
         <View
           key={i}
-          style={{ flex: i === 0 ? 1.2 : 1, alignItems: i >= 2 ? 'flex-end' : 'flex-start' }}
+          style={{
+            flex: i === 0 ? 1 : i === 1 ? 1.1 : 1.15,
+            alignItems: i >= 2 ? 'flex-end' : 'flex-start',
+          }}
         >
           <Texto
             rol={cabecera ? 'rotulo' : i >= 2 ? 'cifra' : 'etiqueta'}

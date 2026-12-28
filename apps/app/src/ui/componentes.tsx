@@ -362,6 +362,7 @@ export function Fila({
   destructiva,
   seleccionada,
   fin,
+  finTocable,
 }: {
   titulo: string;
   subtitulo?: string;
@@ -375,9 +376,14 @@ export function Fila({
   destructiva?: boolean;
   seleccionada?: boolean;
   fin?: ReactNode;
+  /** El final es un botón o un interruptor: va al lado de la fila, no dentro. */
+  finTocable?: boolean;
 }) {
   const t = useTema();
   const s = useEstilosBase();
+  // Un botón dentro de una fila que también se toca serían dos botones anidados: inválido en
+  // la web y confuso para un lector de pantalla. Entonces el final queda al lado, no dentro.
+  const finFuera = !!alPresionar && !!fin && !!finTocable;
   const contenido = (
     <>
       {inicio ??
@@ -404,7 +410,7 @@ export function Fila({
           ) : null}
         </View>
       ) : null}
-      {fin}
+      {finFuera ? null : fin}
       {flecha || (alPresionar && flecha !== false) ? (
         <Icono nombre="caret-right" tamano={18} color={t.c.textoTenue} />
       ) : null}
@@ -417,7 +423,7 @@ export function Fila({
       </View>
     );
   }
-  return (
+  const tocable = (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={etiquetaAccesible ?? [titulo, subtitulo].filter(Boolean).join(', ')}
@@ -428,13 +434,26 @@ export function Fila({
       }}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         s.filaBase,
-        seleccionada && { backgroundColor: t.c.primarioSuave },
+        finFuera && { flex: 1, paddingRight: 0 },
+        !finFuera && seleccionada && { backgroundColor: t.c.primarioSuave },
         hovered && !seleccionada && { backgroundColor: t.c.superficieAlt },
         pressed && { backgroundColor: t.c.superficieAlt },
       ]}
     >
       {contenido}
     </Pressable>
+  );
+  if (!finFuera) return tocable;
+  return (
+    <View
+      style={[
+        { flexDirection: 'row', alignItems: 'center', paddingRight: t.esp.lg, gap: t.esp.sm },
+        seleccionada && { backgroundColor: t.c.primarioSuave },
+      ]}
+    >
+      {tocable}
+      {fin}
+    </View>
   );
 }
 
@@ -460,6 +479,7 @@ export function FilaInterruptor({
       subtitulo={subtitulo}
       icono={icono}
       flecha={false}
+      finTocable
       alPresionar={
         deshabilitado
           ? undefined

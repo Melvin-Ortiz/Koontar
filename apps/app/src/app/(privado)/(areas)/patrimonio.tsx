@@ -201,7 +201,7 @@ function Heroe({ ind }: { ind: ReturnType<typeof useIndicadores> }) {
         moneda={moneda}
         rol="cifraHeroe"
         decimales={false}
-        estilo={{ color: negativo ? t.c.peligroSuave : t.c.sobreTinta }}
+        estilo={{ color: negativo ? t.c.peligroSobreTinta : t.c.sobreTinta }}
       />
       {negativo ? (
         <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>

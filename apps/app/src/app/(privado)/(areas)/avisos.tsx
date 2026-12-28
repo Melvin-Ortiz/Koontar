@@ -202,6 +202,7 @@ export default function Avisos() {
                   etiquetaAccesible={`${a.leido_en ? '' : 'Sin leer. '}${a.titulo}. ${a.cuerpo}. ${fechas.relativa(a.fecha, hoy)}`}
                   alPresionar={() => abrir(a)}
                   flecha={false}
+                  finTocable
                   fin={
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                       {!a.leido_en ? <Insignia etiqueta="Nuevo" tono="primario" /> : null}

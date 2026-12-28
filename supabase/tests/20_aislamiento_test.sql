@@ -87,6 +87,15 @@ select prueba.falla(format($$select public.hoy_espacio('%s')$$, (select e_ana fr
   'Beto no lee la fecha local de Ana');
 select prueba.falla(format($$select public.tasa_vigente('%s', 'USD', current_date)$$, (select e_ana from ids)),
   'permission denied', 'Beto no lee la tasa del dólar de Ana');
+reset role;
+create temp table meta_ana as
+  with m as (insert into public.metas (espacio_id, nombre, objetivo)
+             values ((select e_ana from ids), 'Viaje de Ana', 1000) returning id)
+  select id from m;
+grant select on meta_ana to authenticated;
+select prueba.como(:'beto');
+select prueba.falla(format($$select public.apartado_meta('%s')$$, (select id from meta_ana)),
+  'sin_acceso', 'Beto no lee lo apartado en una meta de Ana');
 select prueba.ok((select count(*) from public.cuentas where espacio_id = (select e_ana from ids)) = 0,
   'con espacio activo ajeno Beto sigue sin ver nada de Ana');
 select prueba.falla(format($$select public.inicio('%s')$$, (select e_ana from ids)), 'sin_acceso',
