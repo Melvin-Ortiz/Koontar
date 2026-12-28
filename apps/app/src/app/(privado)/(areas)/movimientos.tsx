@@ -48,6 +48,7 @@ import {
   Segmentado,
   Tarjeta,
   Texto,
+  CampoFecha,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
@@ -238,7 +239,7 @@ export default function Movimientos() {
 
   const cabecera = (
     <Cabecera
-      titulo="Movimientos"
+      titulo={vista === 'papelera' && !v.amplia ? 'Papelera' : 'Movimientos'}
       acciones={
         v.amplia ? (
           <>
@@ -255,11 +256,21 @@ export default function Movimientos() {
             />
           </>
         ) : (
-          <BotonIcono
-            icono="upload"
-            etiqueta="Importar movimientos del banco"
-            alPresionar={() => router.push('/importar' as never)}
-          />
+          <>
+            <BotonIcono
+              icono="trash"
+              etiqueta="Papelera"
+              alPresionar={() => {
+                setVista('papelera');
+                setSel(null);
+              }}
+            />
+            <BotonIcono
+              icono="upload"
+              etiqueta="Importar movimientos del banco"
+              alPresionar={() => router.push('/importar' as never)}
+            />
+          </>
         )
       }
     />
@@ -268,13 +279,14 @@ export default function Movimientos() {
   const pestanas = (
     <Segmentado
       etiqueta="Qué movimientos ver"
-      opciones={VISTAS}
+      // En el teléfono la papelera va arriba, como icono, para que las pestañas quepan.
+      opciones={v.amplia ? VISTAS : VISTAS.filter((x) => x.valor !== 'papelera')}
       valor={vista}
       alCambiar={(x) => {
         setVista(x);
         setSel(null);
       }}
-      ancho={v.amplia}
+      ancho
     />
   );
 
@@ -692,13 +704,9 @@ function PanelFiltros({
       : []),
   ];
   const errDesde =
-    filtros.desde && !fechas.esFecha(filtros.desde)
-      ? 'Escribe la fecha como AAAA-MM-DD.'
-      : undefined;
+    filtros.desde && !fechas.esFecha(filtros.desde) ? 'Elige una fecha válida.' : undefined;
   const errHasta =
-    filtros.hasta && !fechas.esFecha(filtros.hasta)
-      ? 'Escribe la fecha como AAAA-MM-DD.'
-      : undefined;
+    filtros.hasta && !fechas.esFecha(filtros.hasta) ? 'Elige una fecha válida.' : undefined;
   return (
     <Hoja
       visible={visible}
@@ -765,21 +773,19 @@ function PanelFiltros({
         {filtros.rango === 'otro' ? (
           <View style={{ flexDirection: 'row', gap: t.esp.sm }}>
             <View style={{ flex: 1 }}>
-              <Campo
-                etiqueta="Desde (AAAA-MM-DD)"
+              <CampoFecha
+                etiqueta="Desde"
                 value={filtros.desde}
-                onChangeText={(x) => cambiar({ desde: x.trim() })}
-                maxLength={10}
+                onChangeText={(x) => cambiar({ desde: x })}
                 placeholder="2027-01-01"
                 error={errDesde}
               />
             </View>
             <View style={{ flex: 1 }}>
-              <Campo
-                etiqueta="Hasta (AAAA-MM-DD)"
+              <CampoFecha
+                etiqueta="Hasta"
                 value={filtros.hasta}
-                onChangeText={(x) => cambiar({ hasta: x.trim() })}
-                maxLength={10}
+                onChangeText={(x) => cambiar({ hasta: x })}
                 placeholder="2027-01-31"
                 error={errHasta}
               />

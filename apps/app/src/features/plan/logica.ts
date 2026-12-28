@@ -222,7 +222,7 @@ export function validarSan(
   else if (nombre.length > 40) e.nombre = 'El nombre puede tener hasta 40 caracteres.';
   const cuota = leerEntrada(f.cuota);
   if (!cuota || comparar(cuota, '0') <= 0) e.cuota = 'Escribe cuánto es cada cuota.';
-  if (!fechas.esFecha(f.fechaInicio.trim())) e.fechaInicio = 'Escribe la fecha así: AAAA-MM-DD.';
+  if (!fechas.esFecha(f.fechaInicio.trim())) e.fechaInicio = 'Elige la fecha de la primera ronda.';
   if (!Number.isInteger(f.participantes) || f.participantes < 2 || f.participantes > 60)
     e.participantes = 'Un SAN tiene entre 2 y 60 participantes.';
   if (f.miTurno === null && !f.organizo)
@@ -237,6 +237,12 @@ export function montoTurno(cuota: TextoMonto, participantes: number): TextoMonto
   return multiplicar(cuota, String(participantes));
 }
 
+/** La fecha real de la primera ronda: un SAN quincenal se paga el 15 y el 30. */
+export function inicioSan(f: Pick<FormularioSan, 'fechaInicio' | 'frecuencia'>): string {
+  const d = f.fechaInicio.trim();
+  return f.frecuencia === 'quincenal' && fechas.esFecha(d) ? fechas.alinearQuincena(d) : d;
+}
+
 /** Cuerpo para crear_san. */
 export function cuerpoSan(f: FormularioSan, espacioId: string) {
   const nombres = Array.from({ length: f.participantes }, (_, i) => (f.nombres[i] ?? '').trim());
@@ -245,7 +251,7 @@ export function cuerpoSan(f: FormularioSan, espacioId: string) {
     nombre: f.nombre.trim(),
     cuota: leerEntrada(f.cuota),
     frecuencia: f.frecuencia,
-    fecha_inicio: f.fechaInicio.trim(),
+    fecha_inicio: inicioSan(f),
     participantes: f.participantes,
     mi_turno: f.miTurno,
     organizo: f.organizo,

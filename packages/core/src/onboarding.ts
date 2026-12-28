@@ -86,6 +86,8 @@ export function validarPaso(paso: Paso, b: Borrador): Errores {
     if (b.frecuencia_cobro === 'quincenal' || b.frecuencia_cobro === 'mensual') {
       if (b.dias_cobro.length === 0) e.dias_cobro = 'Elige qué días cobras.';
       if (b.dias_cobro.some((d) => d < 1 || d > 31)) e.dias_cobro = 'Los días van del 1 al 31.';
+      else if (b.dias_cobro.length === 2 && b.dias_cobro[0] === b.dias_cobro[1])
+        e.dias_cobro = 'Los dos cobros deben caer en días distintos.';
     }
     if (
       (b.frecuencia_cobro === 'semanal' || b.frecuencia_cobro === 'irregular') &&
@@ -101,6 +103,8 @@ export function validarPaso(paso: Paso, b: Borrador): Errores {
     if (b.cuentas.length === 0) e.cuentas = 'Agrega al menos dónde tienes tu dinero.';
     b.cuentas.forEach((c) => {
       if (!c.nombre.trim()) e[`nombre_${c.clave}`] = 'Ponle un nombre.';
+      else if (c.nombre.trim().length > 40)
+        e[`nombre_${c.clave}`] = 'Usa un nombre más corto (hasta 40 letras).';
       if (c.saldo.trim() !== '' && leerEntrada(c.saldo, 2) === null)
         e[`saldo_${c.clave}`] = 'Monto no válido.';
       if (c.tipo === 'tarjeta' && c.dia_corte && !/^([1-9]|[12]\d|3[01])$/.test(c.dia_corte)) {

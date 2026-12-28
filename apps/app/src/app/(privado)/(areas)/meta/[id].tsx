@@ -39,6 +39,7 @@ import {
   Segmentado,
   Tarjeta,
   Texto,
+  CampoFecha,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
@@ -785,11 +786,10 @@ function HojaEditar({
           ]}
         />
         {atajo === 'otra' ? (
-          <Campo
-            etiqueta="Fecha (AAAA-MM-DD)"
+          <CampoFecha
+            etiqueta="Fecha"
             value={fechaEscrita}
             onChangeText={setFechaEscrita}
-            maxLength={10}
             placeholder={fechas.sumarMeses(hoy, 6)}
             error={err.fecha}
           />

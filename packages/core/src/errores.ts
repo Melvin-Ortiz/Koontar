@@ -29,6 +29,9 @@ const FRASES: Record<string, string> = {
   mes_no_terminado: 'Solo se cierran meses que ya terminaron.',
   meta_invalida: 'Esa meta ya no existe.',
   retiro_mayor_que_apartado: 'No puedes retirar más de lo que apartaste.',
+  apartado_mayor_que_disponible:
+    'No tienes tanto disponible para apartar. Revisa cuánto te queda para gastar en Inicio.',
+  apartado_mayor_que_saldo: 'Esa cuenta no tiene tanto dinero para apartar.',
   san_invalido: 'Ese SAN ya no existe.',
   san_sin_turno: 'Indica cuál es tu turno en este SAN.',
   ronda_invalida: 'Esa ronda no existe.',
@@ -56,6 +59,12 @@ export function aMensaje(error: unknown): string {
   if (frase) return frase;
   const m = raw.toLowerCase();
   if (m.includes('duplicate key') && m.includes('nombre')) return 'Ya existe uno con ese nombre.';
+  if (m.includes('violates check constraint')) {
+    if (m.includes('_nombre_check')) return 'El nombre es demasiado largo. Usa uno más corto.';
+    if (m.includes('_descripcion_check') || m.includes('_comercio_check'))
+      return 'La descripción es demasiado larga. Acórtala un poco.';
+    if (m.includes('_nota_check')) return 'La nota es demasiado larga. Acórtala un poco.';
+  }
   if (m.includes('row-level security') || m.includes('permission denied'))
     return 'No tienes permiso para hacer esto.';
   if (m.includes('jwt expired') || m.includes('invalid jwt'))

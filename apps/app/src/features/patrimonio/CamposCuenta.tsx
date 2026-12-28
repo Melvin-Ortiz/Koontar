@@ -4,7 +4,16 @@ import { View } from 'react-native';
 
 import { useInstituciones } from '@/lib/datos';
 import type { TipoCuenta } from '@/lib/tipos';
-import { Aviso, Campo, Chips, FilaInterruptor, Segmentado, Seccion, Texto } from '@/ui/componentes';
+import {
+  Aviso,
+  Campo,
+  Chips,
+  FilaInterruptor,
+  Segmentado,
+  Seccion,
+  Texto,
+  CampoFecha,
+} from '@/ui/componentes';
 import { textoMonto } from '@/ui/dinero';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
@@ -259,11 +268,10 @@ export function CamposCuenta({
                 Si tu banco te cobra otra cuota, escribe la suya: incluye seguros y cargos.
               </Aviso>
             ) : null}
-            <Campo
-              etiqueta="Fecha de la primera cuota (AAAA-MM-DD, opcional)"
+            <CampoFecha
+              etiqueta="Fecha de la primera cuota (opcional)"
               value={f.fechaInicio}
               onChangeText={(x) => cambiar({ fechaInicio: x })}
-              maxLength={10}
               error={errores.fechaInicio}
             />
             {completa || f.informal ? (
@@ -337,11 +345,10 @@ export function CamposCuenta({
                 keyboardType="decimal-pad"
                 error={errores.tasa}
               />,
-              <Campo
-                etiqueta="Fecha de vencimiento (AAAA-MM-DD)"
+              <CampoFecha
+                etiqueta="Fecha de vencimiento"
                 value={f.vencimiento}
                 onChangeText={(x) => cambiar({ vencimiento: x })}
-                maxLength={10}
                 error={errores.vencimiento}
               />,
             )}

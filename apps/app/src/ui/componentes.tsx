@@ -2,7 +2,7 @@
 // cada uno lee el tema activo, tiene sus estados (presionado, deshabilitado, cargando, error)
 // y su accesibilidad. Se ven todos juntos en /sistema.
 import { type RolTexto, tactilMinimo } from '@koontar/tokens';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -385,7 +385,7 @@ export function Fila({
           <Icono nombre={icono} tamano={22} color={destructiva ? t.c.peligro : t.c.textoSuave} />
         ) : null)}
       <View style={s.filaTexto}>
-        <Texto rol="cuerpo" tono={destructiva ? 'peligro' : 'normal'} lineas={1}>
+        <Texto rol="cuerpo" tono={destructiva ? 'peligro' : 'normal'} lineas={2}>
           {titulo}
         </Texto>
         {subtitulo ? (
@@ -459,6 +459,15 @@ export function FilaInterruptor({
       titulo={titulo}
       subtitulo={subtitulo}
       icono={icono}
+      flecha={false}
+      alPresionar={
+        deshabilitado
+          ? undefined
+          : () => {
+              hapticos.toque();
+              alCambiar(!valor);
+            }
+      }
       fin={
         <Switch
           value={valor}
@@ -527,6 +536,134 @@ export function Campo({
         />
         {sufijo}
       </View>
+      {error ? (
+        <View style={s.fila} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          <Icono nombre="warning-circle" tamano={16} color={t.c.peligro} />
+          <Texto rol="nota" tono="peligro">
+            {error}
+          </Texto>
+        </View>
+      ) : ayuda ? (
+        <Texto rol="nota" tono="tenue">
+          {ayuda}
+        </Texto>
+      ) : null}
+    </View>
+  );
+}
+
+let estiloFechaListo = false;
+/** Quita el icono propio del navegador: el campo ya muestra el suyo y abre el calendario. */
+function estiloFechaWeb() {
+  if (estiloFechaListo || typeof document === 'undefined') return;
+  estiloFechaListo = true;
+  const st = document.createElement('style');
+  st.textContent =
+    '.kt-fecha::-webkit-calendar-picker-indicator{display:none}' +
+    '.kt-fecha::-webkit-date-and-time-value{text-align:left}';
+  document.head.appendChild(st);
+}
+
+/**
+ * Campo de fecha. En la web abre el calendario del navegador (en el teléfono, la rueda o el
+ * calendario del sistema), así nadie tiene que escribir la fecha en un formato técnico. El
+ * valor entra y sale siempre como AAAA-MM-DD.
+ */
+export function CampoFecha({
+  etiqueta,
+  value,
+  onChangeText,
+  error,
+  ayuda,
+  min,
+  max,
+  placeholder,
+}: {
+  etiqueta: string;
+  value: string;
+  onChangeText: (iso: string) => void;
+  error?: string;
+  ayuda?: string;
+  min?: string;
+  max?: string;
+  placeholder?: string;
+}) {
+  const t = useTema();
+  const s = useEstilosBase();
+  const [foco, setFoco] = useState(false);
+  const refFecha = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    estiloFechaWeb();
+  }, []);
+  if (Platform.OS !== 'web') {
+    return (
+      <Campo
+        etiqueta={etiqueta}
+        value={value}
+        onChangeText={(x) => onChangeText(x.trim())}
+        maxLength={10}
+        placeholder={placeholder ?? 'AAAA-MM-DD'}
+        error={error}
+        ayuda={ayuda}
+      />
+    );
+  }
+  const letra = t.texto('cuerpo');
+  const input = (
+    <input
+      type="date"
+      className="kt-fecha"
+      ref={refFecha}
+      value={value}
+      min={min}
+      max={max}
+      aria-label={etiqueta}
+      aria-invalid={error ? true : undefined}
+      onChange={(e) => onChangeText(e.target.value)}
+      onFocus={() => setFoco(true)}
+      onBlur={() => setFoco(false)}
+      style={{
+        flex: 1,
+        minHeight: 46,
+        padding: '10px 0',
+        border: 'none',
+        outline: 'none',
+        background: 'transparent',
+        color: value ? t.c.texto : t.c.textoTenue,
+        fontFamily: letra.fontFamily,
+        fontSize: letra.fontSize,
+        lineHeight: letra.lineHeight ? `${letra.lineHeight}px` : undefined,
+        colorScheme: t.esquema === 'oscuro' ? 'dark' : 'light',
+        width: '100%',
+        minWidth: 0,
+      }}
+    />
+  );
+  return (
+    <View style={s.campo}>
+      <Texto rol="etiqueta" tono="suave">
+        {etiqueta}
+      </Texto>
+      <Pressable
+        accessible={false}
+        onPress={() => {
+          try {
+            refFecha.current?.showPicker?.();
+          } catch {
+            refFecha.current?.focus();
+          }
+        }}
+        style={[
+          s.campoCaja,
+          {
+            borderColor: error ? t.c.peligro : foco ? t.c.foco : t.c.bordeFuerte,
+            borderWidth: foco ? 2 : 1,
+          },
+        ]}
+      >
+        <Icono nombre="calendar" tamano={20} color={t.c.textoTenue} />
+        {input}
+      </Pressable>
       {error ? (
         <View style={s.fila} accessibilityRole="alert" accessibilityLiveRegion="polite">
           <Icono nombre="warning-circle" tamano={16} color={t.c.peligro} />
@@ -717,11 +854,25 @@ export function Chips<T extends string>({
 }) {
   const t = useTema();
   const v = useVentana();
+  const desplazador = useRef<ComponentRef<typeof ScrollView>>(null);
+  const yaCentrado = useRef(false);
   const chips = opciones.map((o) => {
     const activo = activos.includes(o.valor);
     return (
       <Pressable
         key={o.valor}
+        onLayout={
+          activo
+            ? (e) => {
+                // La opción elegida se deja a la vista aunque esté al final de la fila.
+                if (yaCentrado.current) return;
+                yaCentrado.current = true;
+                const x = e.nativeEvent.layout.x;
+                if (x > 0)
+                  desplazador.current?.scrollTo({ x: Math.max(0, x - 16), animated: false });
+              }
+            : undefined
+        }
         accessibilityRole="checkbox"
         accessibilityState={{ checked: activo }}
         onPress={() => {
@@ -761,6 +912,7 @@ export function Chips<T extends string>({
   }
   return (
     <ScrollView
+      ref={desplazador}
       horizontal
       showsHorizontalScrollIndicator={false}
       accessibilityLabel={etiqueta}

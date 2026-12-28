@@ -33,6 +33,7 @@ import {
   Seccion,
   Segmentado,
   Texto,
+  CampoFecha,
 } from '@/ui/componentes';
 import { Monto, simbolo } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
@@ -547,11 +548,10 @@ function Editor({
           activos={[f.proxima]}
           alCambiar={(x) => cambiar({ proxima: x })}
         />
-        <Campo
-          etiqueta="Otra fecha (AAAA-MM-DD)"
+        <CampoFecha
+          etiqueta="Otra fecha"
           value={f.proxima}
-          onChangeText={(x) => cambiar({ proxima: x.trim() })}
-          maxLength={10}
+          onChangeText={(x) => cambiar({ proxima: x })}
           ayuda={
             fechas.esFecha(f.proxima) && f.proxima < hoy
               ? 'Esa fecha ya pasó: se crearán por confirmar los que faltan desde ella hasta hoy.'
@@ -559,11 +559,10 @@ function Editor({
           }
         />
       </Bloque>
-      <Campo
-        etiqueta="Hasta (opcional, AAAA-MM-DD)"
+      <CampoFecha
+        etiqueta="Hasta (opcional)"
         value={f.hasta}
-        onChangeText={(x) => cambiar({ hasta: x.trim() })}
-        maxLength={10}
+        onChangeText={(x) => cambiar({ hasta: x })}
         placeholder="Sin fecha final"
         error={err.hasta}
         ayuda="Útil para cuotas con fin, como un préstamo o un seguro anual."

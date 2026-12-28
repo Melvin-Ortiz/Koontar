@@ -68,7 +68,7 @@ export function Pantalla({
   const interior: StyleProp<ViewStyle> = [
     {
       paddingHorizontal: relleno,
-      paddingTop: v.clase === 'telefono' ? t.esp.sm : t.esp.xl,
+      paddingTop: (v.clase === 'telefono' ? t.esp.lg : t.esp.xl) + (cabecera ? 0 : ins.top),
       paddingBottom: (v.clase === 'telefono' ? 112 : t.esp.xxxl) + ins.bottom,
       gap: t.esp.xl,
       width: '100%',
@@ -143,10 +143,9 @@ export function Cabecera({
   encima?: ReactNode;
 }) {
   const t = useTema();
-  const ins = useSafeAreaInsets();
   const v = useVentana();
   return (
-    <View style={{ gap: t.esp.xs, paddingTop: v.clase === 'telefono' ? (ins.top > 0 ? 0 : 0) : 0 }}>
+    <View style={{ gap: t.esp.xs }}>
       {encima}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm, minHeight: 48 }}>
         {volver ? (

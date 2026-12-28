@@ -27,3 +27,17 @@ select public.pagar_cuota_san((select id from sn), 1::smallint, (select efectivo
 select prueba.ok(prueba.saldo((select efectivo from ks)) = (select s from antes) - 1000,
   'después de anular se puede volver a pagar');
 reset role;
+
+-- Un nombre de 40 letras y uno que ya empieza con "SAN".
+select prueba.como(:'ana');
+create temp table sn2 as select public.crear_san(jsonb_build_object(
+  'espacio_id', (select e from ks), 'nombre', repeat('x', 40), 'cuota', '500', 'frecuencia', 'mensual',
+  'fecha_inicio', current_date, 'participantes', 4, 'mi_turno', 1)) as id;
+create temp table sn3 as select public.crear_san(jsonb_build_object(
+  'espacio_id', (select e from ks), 'nombre', 'SAN de la oficina', 'cuota', '500', 'frecuencia', 'mensual',
+  'fecha_inicio', current_date, 'participantes', 4, 'mi_turno', 1)) as id;
+reset role;
+select prueba.ok((select id from sn2) is not null, 'un SAN con nombre de 40 letras se crea');
+select prueba.ok(exists (select 1 from public.cuentas where espacio_id = (select e from ks) and nombre = 'SAN de la oficina'),
+  'el nombre no repite SAN');
+
