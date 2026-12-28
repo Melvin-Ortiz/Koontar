@@ -68,7 +68,7 @@ export function Pantalla({
   const interior: StyleProp<ViewStyle> = [
     {
       paddingHorizontal: relleno,
-      paddingTop: v.clase === 'telefono' ? t.esp.sm : t.esp.xl,
+      paddingTop: (v.clase === 'telefono' ? t.esp.lg : t.esp.xl) + (cabecera ? 0 : ins.top),
       paddingBottom: (v.clase === 'telefono' ? 112 : t.esp.xxxl) + ins.bottom,
       gap: t.esp.xl,
       width: '100%',
@@ -143,10 +143,9 @@ export function Cabecera({
   encima?: ReactNode;
 }) {
   const t = useTema();
-  const ins = useSafeAreaInsets();
   const v = useVentana();
   return (
-    <View style={{ gap: t.esp.xs, paddingTop: v.clase === 'telefono' ? (ins.top > 0 ? 0 : 0) : 0 }}>
+    <View style={{ gap: t.esp.xs }}>
       {encima}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm, minHeight: 48 }}>
         {volver ? (
@@ -226,15 +225,28 @@ export function EstadoVacio({
           {texto}
         </Texto>
       ) : null}
-      {accion ? (
-        <Boton etiqueta={accion.etiqueta} icono={accion.icono} alPresionar={accion.alPresionar} />
-      ) : null}
-      {secundaria ? (
-        <Boton
-          variante="fantasma"
-          etiqueta={secundaria.etiqueta}
-          alPresionar={secundaria.alPresionar}
-        />
+      {accion || secundaria ? (
+        // Centrados: un botón solo se ajusta a su texto y quedaba pegado a la izquierda.
+        <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: t.esp.xs }}>
+          {accion ? (
+            <View>
+              <Boton
+                etiqueta={accion.etiqueta}
+                icono={accion.icono}
+                alPresionar={accion.alPresionar}
+              />
+            </View>
+          ) : null}
+          {secundaria ? (
+            <View>
+              <Boton
+                variante="fantasma"
+                etiqueta={secundaria.etiqueta}
+                alPresionar={secundaria.alPresionar}
+              />
+            </View>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );

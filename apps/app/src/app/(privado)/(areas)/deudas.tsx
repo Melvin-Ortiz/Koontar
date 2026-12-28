@@ -425,8 +425,14 @@ function ResultadoEstrategia({
           />
           <Kpi
             etiqueta="Intereses"
-            valor={<Monto valor={r.intereses} moneda={moneda} decimales={false} />}
-            nota="En total"
+            valor={
+              r.libreEn ? (
+                <Monto valor={r.intereses} moneda={moneda} decimales={false} />
+              ) : (
+                'Sin fin'
+              )
+            }
+            nota={r.libreEn ? 'En total' : 'Crecen cada mes'}
           />
         </View>
       </Tarjeta>

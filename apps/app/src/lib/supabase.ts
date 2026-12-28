@@ -25,6 +25,9 @@ export const supabase = createClient(
       detectSessionInUrl: Platform.OS === 'web',
       flowType: 'pkce',
     },
+    // Los reintentos los decide TanStack Query (lib/red.ts). Con los del cliente encima,
+    // sin conexión la app se quedaba cargando casi un minuto antes de decir qué pasaba.
+    db: { retry: false },
     global: { fetch: conDecimalesEnTexto(conTiempo(fetch)) },
   },
 );

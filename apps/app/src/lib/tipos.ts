@@ -243,6 +243,8 @@ export type EstadoTarjeta = {
   pago_sin_intereses?: TextoMonto;
   pago_minimo?: TextoMonto;
   tasa_anual?: string | null;
+  /** Se agregó después del último corte: aún no se sabe cuánto quedó al corte. */
+  sin_corte?: boolean;
 };
 
 export type San = {

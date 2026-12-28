@@ -132,6 +132,14 @@ export function sumarPeriodo(f: Fecha, frecuencia: Frecuencia, n = 1): Fecha {
   }
 }
 
+/**
+ * La quincena que toca en esa fecha o la siguiente: el 15 o el último día del mes (o el 30).
+ * Un pago quincenal que empieza el 28 cae el 30, no dos días después de la primera ronda.
+ */
+export function alinearQuincena(f: Fecha): Fecha {
+  return sumarPeriodo(sumarDias(f, -1), 'quincenal', 1);
+}
+
 /** "12 ene", o "12 ene 2027" si no es el año de `hoy`. */
 export function corta(f: Fecha, hoy?: Fecha): string {
   const { anio, mes, dia } = partes(f);

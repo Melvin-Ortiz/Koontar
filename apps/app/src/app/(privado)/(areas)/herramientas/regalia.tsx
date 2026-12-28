@@ -6,7 +6,16 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useEspacio } from '@/lib/espacio';
-import { Aviso, Boton, Campo, Chips, Segmentado, Tarjeta, Texto } from '@/ui/componentes';
+import {
+  Aviso,
+  Boton,
+  Campo,
+  Chips,
+  Segmentado,
+  Tarjeta,
+  Texto,
+  CampoFecha,
+} from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, Pantalla } from '@/ui/estructura';
 import { useTema } from '@/ui/tema';
@@ -38,9 +47,9 @@ export default function Regalia() {
     modo !== 'parcial'
       ? undefined
       : !ingresoOk
-        ? 'Escribe la fecha de entrada así: AAAA-MM-DD.'
+        ? 'Elige la fecha en que entraste.'
         : !salidaOk
-          ? 'Escribe la fecha de salida así: AAAA-MM-DD.'
+          ? 'Elige la fecha en que saliste.'
           : ingreso.trim() > corte
             ? 'La fecha de entrada tiene que ser antes de la de salida.'
             : fechas.partes(corte).anio !== anio
@@ -107,11 +116,10 @@ export default function Regalia() {
 
       {modo === 'parcial' ? (
         <View style={{ gap: t.esp.md }}>
-          <Campo
-            etiqueta="Fecha en que entraste (AAAA-MM-DD)"
+          <CampoFecha
+            etiqueta="Fecha en que entraste"
             value={ingreso}
             onChangeText={setIngreso}
-            maxLength={10}
             ayuda={`Si entraste antes de ${anio}, deja el 1 de enero.`}
           />
           <View style={{ gap: 8 }}>
@@ -129,11 +137,10 @@ export default function Regalia() {
             />
           </View>
           {!sigo ? (
-            <Campo
-              etiqueta="Fecha en que saliste (AAAA-MM-DD)"
+            <CampoFecha
+              etiqueta="Fecha en que saliste"
               value={salida}
               onChangeText={setSalida}
-              maxLength={10}
               ayuda="Aunque hayas renunciado o te hayan despedido, te toca la parte proporcional."
             />
           ) : null}

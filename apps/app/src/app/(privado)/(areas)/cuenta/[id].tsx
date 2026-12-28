@@ -7,6 +7,7 @@ import {
   costoDelMinimo,
   esCero,
   fechas,
+  formatear,
   leerEntrada,
   proporcion,
   redito,
@@ -69,8 +70,9 @@ import {
   Seccion,
   Tarjeta,
   Texto,
+  CampoFecha,
 } from '@/ui/componentes';
-import { Monto, textoMonto } from '@/ui/dinero';
+import { Monto, simbolo, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
 import { useTema } from '@/ui/tema';
@@ -338,29 +340,40 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
   return (
     <Seccion titulo="Tu tarjeta este mes" sinCaja>
       <Tarjeta estilo={{ gap: t.esp.lg }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
-          <Kpi
-            etiqueta="Para no pagar intereses"
-            valor={<Monto valor={sinIntereses} moneda={c.moneda} rol="cifraGrande" />}
-            nota={
-              e.fecha_limite
-                ? esCero(sinIntereses)
-                  ? 'Ya pagaste lo del último corte.'
-                  : `Paga a más tardar el ${fechas.corta(e.fecha_limite, hoy)} (${fechas.plazo(e.fecha_limite, hoy)}).`
-                : 'Agrega el día de pago para saber hasta cuándo.'
-            }
-            tonoNota={
-              e.fecha_limite && !esCero(sinIntereses) && fechas.diasEntre(hoy, e.fecha_limite) <= 3
-                ? 'aviso'
-                : undefined
-            }
-          />
-          <Kpi
-            etiqueta="Pago mínimo"
-            valor={<Monto valor={monto(e.pago_minimo)} moneda={c.moneda} rol="cifraGrande" />}
-            nota="Pagar solo esto genera intereses."
-          />
-        </View>
+        {e.sin_corte ? (
+          <View style={{ gap: t.esp.xs }}>
+            <Texto rol="subtitulo">Tu primer corte aquí llega pronto</Texto>
+            <Texto rol="cuerpo" tono="suave">
+              {`Koontar empieza a contar desde hoy. Para el pago de este mes, mira en tu estado de cuenta cuánto pagar${e.fecha_limite ? ` antes del ${fechas.corta(e.fecha_limite, hoy)}` : ''}. Desde el corte del ${e.proximo_corte ? fechas.corta(e.proximo_corte, hoy) : 'próximo mes'} te lo decimos nosotros.`}
+            </Texto>
+          </View>
+        ) : (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
+            <Kpi
+              etiqueta="Para no pagar intereses"
+              valor={<Monto valor={sinIntereses} moneda={c.moneda} rol="cifraGrande" />}
+              nota={
+                e.fecha_limite
+                  ? esCero(sinIntereses)
+                    ? 'Ya pagaste lo del último corte.'
+                    : `Paga a más tardar el ${fechas.corta(e.fecha_limite, hoy)} (${fechas.plazo(e.fecha_limite, hoy)}).`
+                  : 'Agrega el día de pago para saber hasta cuándo.'
+              }
+              tonoNota={
+                e.fecha_limite &&
+                !esCero(sinIntereses) &&
+                fechas.diasEntre(hoy, e.fecha_limite) <= 3
+                  ? 'aviso'
+                  : undefined
+              }
+            />
+            <Kpi
+              etiqueta="Pago mínimo"
+              valor={<Monto valor={monto(e.pago_minimo)} moneda={c.moneda} rol="cifraGrande" />}
+              nota="Pagar solo esto genera intereses."
+            />
+          </View>
+        )}
         {limite ? (
           <View style={{ gap: t.esp.sm }}>
             <View
@@ -394,7 +407,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
             ) : null}
           </View>
         ) : null}
-        {completa ? (
+        {completa && !e.sin_corte ? (
           <>
             <Divisor />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
@@ -449,7 +462,7 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
   const v = useVentana();
   const { hoy, completa } = useEspacio();
   const [todas, setTodas] = useState(false);
-  const r = useMemo(() => amortizacion(c, hoy), [c, hoy]);
+  const r = useMemo(() => amortizacion(c, hoy, esCero(c.saldo) ? null : abs(c.saldo)), [c, hoy]);
   const informal = c.informal ? <BloqueRedito c={c} /> : null;
   if ('falta' in r) {
     return (
@@ -465,7 +478,7 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
       </View>
     );
   }
-  const { filas, pagadas } = r;
+  const { filas, pagadas, estimado } = r;
   const ultima = filas[filas.length - 1];
   const intereses = sumar(filas.map((f) => f.interes));
   const desde = todas ? 0 : Math.max(0, pagadas - 1);
@@ -501,8 +514,9 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
             etiqueta={`Pagaste ${Math.min(pagadas, filas.length)} de ${filas.length} cuotas`}
           />
           <Texto rol="nota" tono="tenue">
-            Las cuotas pagadas se cuentan por fecha, según el plan. Tu saldo real sale de los pagos
-            que registras.
+            {estimado
+              ? 'Las cuotas pagadas salen de lo que debes hoy. Agrega la fecha de la primera cuota para que el calendario sea exacto.'
+              : 'Las cuotas pagadas se cuentan por fecha, según el plan. Tu saldo real sale de los pagos que registras.'}
           </Texto>
         </Tarjeta>
       </Seccion>
@@ -520,7 +534,14 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
         {v.amplia ? (
           <View>
             <FilaTabla
-              celdas={['Cuota', 'Fecha', 'Pago', 'Interés', 'Capital', 'Queda']}
+              celdas={[
+                'Cuota',
+                'Fecha',
+                `Pago (${simbolo(c.moneda)})`,
+                'Interés',
+                'Capital',
+                'Queda',
+              ]}
               cabecera
             />
             {visibles.map((f) => (
@@ -531,10 +552,11 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
                   celdas={[
                     f.numero <= pagadas ? `${f.numero} · pagada` : String(f.numero),
                     fechas.corta(f.fecha, hoy),
-                    textoMonto(f.cuota, c.moneda),
-                    textoMonto(f.interes, c.moneda),
-                    textoMonto(f.capital, c.moneda),
-                    textoMonto(f.saldo, c.moneda),
+                    // La moneda va en la cabecera para que las cifras quepan enteras.
+                    formatear(f.cuota),
+                    formatear(f.interes),
+                    formatear(f.capital),
+                    formatear(f.saldo, { decimales: false }),
                   ]}
                 />
               </View>
@@ -583,7 +605,10 @@ function FilaTabla({
       {celdas.map((x, i) => (
         <View
           key={i}
-          style={{ flex: i === 0 ? 1.2 : 1, alignItems: i >= 2 ? 'flex-end' : 'flex-start' }}
+          style={{
+            flex: i === 0 ? 1 : i === 1 ? 1.1 : 1.15,
+            alignItems: i >= 2 ? 'flex-end' : 'flex-start',
+          }}
         >
           <Texto
             rol={cabecera ? 'rotulo' : i >= 2 ? 'cifra' : 'etiqueta'}
@@ -795,11 +820,10 @@ function BloqueValoraciones({ c }: { c: CuentaConSaldo }) {
           placeholder="0.00"
           error={mostrarErrores ? errores.valor : undefined}
         />
-        <Campo
-          etiqueta="Fecha (AAAA-MM-DD)"
+        <CampoFecha
+          etiqueta="Fecha"
           value={fecha}
           onChangeText={setFecha}
-          maxLength={10}
           error={mostrarErrores ? errores.fecha : undefined}
         />
         <MensajeError>{error}</MensajeError>

@@ -2,7 +2,15 @@
 // por defecto. Gasto, ingreso, transferencia y pago de deuda desde el mismo lugar. La vista
 // completa añade nota, etiquetas, división en categorías y tasa. Sin conexión se guarda y
 // se envía al volver la red, sin duplicar.
-import { aMensaje, comparar, fechas, leerEntrada, repartoPago } from '@koontar/core';
+import {
+  aMensaje,
+  comparar,
+  fechas,
+  leerEntrada,
+  multiplicar,
+  repartoPago,
+  restar,
+} from '@koontar/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, TextInput, View } from 'react-native';
@@ -17,7 +25,14 @@ import {
 } from '@/features/registrar/logica';
 import { almacen } from '@/lib/almacen';
 import { registrar } from '@/lib/cola';
-import { useCategorias, useCuentas, useEtiquetas, useFavoritos, useMovimiento } from '@/lib/datos';
+import {
+  useCategorias,
+  useCuentas,
+  useEtiquetas,
+  useFavoritos,
+  useMovimiento,
+  useTasas,
+} from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { nuevaSolicitud } from '@/lib/ids';
 import { invalidarDinero } from '@/lib/consultas';
@@ -33,6 +48,7 @@ import {
   MensajeError,
   Segmentado,
   Texto,
+  CampoFecha,
 } from '@/ui/componentes';
 import { simbolo, textoMonto } from '@/ui/dinero';
 import { Pantalla, useEmergente } from '@/ui/estructura';
@@ -212,8 +228,13 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   const [error, setError] = useState<string | null>(null);
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const [mas, setMas] = useState(false);
+  const [verFecha, setVerFecha] = useState(false);
   const [f, setF] = useState<Formulario>(inicial);
   const cambiar = (c: Partial<Formulario>) => setF((x) => ({ ...x, ...c }));
+  // Una fecha que no es hoy, ayer ni anteayer se muestra en su propio campo.
+  const fechaPropia = ![hoy, fechas.sumarDias(hoy, -1), fechas.sumarDias(hoy, -2)].includes(
+    f.fecha,
+  );
 
   const cuenta = cuentas.data?.find((c) => c.id === f.cuentaId);
   const destino = cuentas.data?.find((c) => c.id === f.destinoId);
@@ -232,7 +253,37 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
       ? repartoPago(destino.saldo, Number(destino.tasa_anual), montoLeido).interes
       : null;
 
-  const errores = validar(f, cuenta?.moneda, destino?.moneda);
+  // Aviso, sin bloquear, cuando el efectivo o una cuenta quedaría en negativo.
+  const quedaria =
+    !params.id &&
+    f.tipo !== 'ingreso' &&
+    cuenta &&
+    ['efectivo', 'banco', 'ahorro'].includes(cuenta.tipo) &&
+    montoLeido &&
+    comparar(restar(cuenta.saldo, montoLeido), '0') < 0
+      ? restar(cuenta.saldo, montoLeido)
+      : null;
+
+  // Entre monedas, lo que llega se estima con las tasas guardadas; la persona puede corregirlo.
+  const tasas = useTasas();
+  const tasaDe = (m: string) =>
+    m === moneda ? '1' : (tasas.data?.find((x) => x.moneda === m)?.tasa ?? null);
+  const estimadoDestino = (() => {
+    if (!cuenta || !destino || cuenta.moneda === destino.moneda || !montoLeido) return null;
+    const a = tasaDe(cuenta.moneda);
+    const b = tasaDe(destino.moneda);
+    if (!a || !b || Number(b) <= 0) return null;
+    return multiplicar(montoLeido, (Number(a) / Number(b)).toFixed(10));
+  })();
+  const fEnvio: Formulario =
+    estimadoDestino && !f.montoDestino.trim() ? { ...f, montoDestino: estimadoDestino } : f;
+
+  const interesMes =
+    f.tipo === 'pago_deuda' && destino?.tipo === 'prestamo' && destino.tasa_anual
+      ? repartoPago(destino.saldo, Number(destino.tasa_anual), '999999999999').interes
+      : null;
+
+  const errores = validar(fEnvio, cuenta?.moneda, destino?.moneda);
   const listo = Object.keys(errores).length === 0;
 
   async function guardar() {
@@ -244,7 +295,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     setEnviando(true);
     setError(null);
     try {
-      const cuerpo = aCuerpo(f, espacio.id, solicitud.current);
+      const cuerpo = aCuerpo(fEnvio, espacio.id, solicitud.current);
       if (params.id) {
         await rpc('editar_movimiento', { p_id: params.id, p: cuerpo });
         invalidarDinero(espacio.id);
@@ -287,7 +338,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
       ? (cuentas.data ?? []).filter((c) => ['tarjeta', 'prestamo', 'otra_deuda'].includes(c.tipo))
       : (cuentas.data ?? []).filter((c) => c.id !== f.cuentaId && !['bien'].includes(c.tipo));
   const tecladoPropio = Platform.OS !== 'web' || v.clase === 'telefono';
-  const montoMostrado = f.monto === '' ? '0' : f.monto;
+  const montoMostrado = conMiles(f.monto);
   const err = mostrarErrores ? errores : {};
 
   return (
@@ -403,7 +454,13 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                     cambiar({ categoriaId: activa ? null : c.id });
                   }}
                   style={{
-                    width: v.clase === 'telefono' ? '31%' : 108,
+                    // Tres por fila que llenan el ancho exacto (en la web, con calc).
+                    width:
+                      v.clase === 'telefono'
+                        ? Platform.OS === 'web'
+                          ? ('calc((100% - 16px) / 3)' as unknown as number)
+                          : '31%'
+                        : 108,
                     minHeight: 72,
                     paddingVertical: 8,
                     paddingHorizontal: 4,
@@ -455,6 +512,13 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
           <Texto rol="nota" tono="peligro">
             {err.cuenta}
           </Texto>
+        ) : quedaria ? (
+          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
+            <Icono nombre="warning" tamano={16} color={t.c.aviso} />
+            <Texto rol="nota" tono="aviso">
+              {`Con esto, ${cuenta?.nombre} quedaría en ${textoMonto(quedaria, cuenta?.moneda ?? moneda)}. Revisa el monto o la cuenta.`}
+            </Texto>
+          </View>
         ) : null}
       </View>
 
@@ -494,8 +558,13 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
               value={f.montoDestino}
               onChangeText={(x) => cambiar({ montoDestino: x })}
               keyboardType="decimal-pad"
+              placeholder={estimadoDestino ?? '0.00'}
               error={err.montoDestino}
-              ayuda="Lo que dice tu banco. Con esto se calcula la tasa del cambio."
+              ayuda={
+                estimadoDestino
+                  ? `Con la tasa que tienes guardada llegan ${textoMonto(estimadoDestino, destino.moneda)}. Si tu banco dice otra cifra, escríbela.`
+                  : 'Lo que dice tu banco. Con esto se calcula la tasa del cambio.'
+              }
             />
           ) : null}
           {f.tipo === 'pago_deuda' ? (
@@ -507,7 +576,9 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
               error={err.interes}
               ayuda={
                 interesSugerido && !f.interes
-                  ? `Con la tasa del préstamo serían unos ${textoMonto(interesSugerido, destino?.moneda ?? moneda)}. Los intereses cuentan como gasto; el resto baja lo que debes.`
+                  ? interesMes && montoLeido && comparar(montoLeido, interesMes) <= 0
+                    ? `Este pago no cubre los intereses del mes, que son unos ${textoMonto(interesMes, destino?.moneda ?? moneda)}: todo sería interés y lo que debes no baja.`
+                    : `Con la tasa del préstamo serían unos ${textoMonto(interesSugerido, destino?.moneda ?? moneda)}. Los intereses cuentan como gasto; el resto baja lo que debes.`
                   : 'Los intereses cuentan como gasto; el resto baja lo que debes.'
               }
             />
@@ -526,15 +597,28 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             { valor: hoy, etiqueta: 'Hoy' },
             { valor: fechas.sumarDias(hoy, -1), etiqueta: 'Ayer' },
             { valor: fechas.sumarDias(hoy, -2), etiqueta: fechas.corta(fechas.sumarDias(hoy, -2)) },
-            ...(f.fecha !== hoy &&
-            f.fecha !== fechas.sumarDias(hoy, -1) &&
-            f.fecha !== fechas.sumarDias(hoy, -2)
-              ? [{ valor: f.fecha, etiqueta: fechas.corta(f.fecha, hoy) }]
-              : []),
+            {
+              valor: OTRA_FECHA,
+              etiqueta: fechaPropia ? fechas.corta(f.fecha, hoy) : 'Otra fecha',
+              icono: 'calendar' as NombreIcono,
+            },
           ]}
-          activos={[f.fecha]}
-          alCambiar={(x) => cambiar({ fecha: x })}
+          activos={[fechaPropia || verFecha ? OTRA_FECHA : f.fecha]}
+          alCambiar={(x) => {
+            if (x === OTRA_FECHA) setVerFecha(true);
+            else {
+              setVerFecha(false);
+              cambiar({ fecha: x });
+            }
+          }}
         />
+        {verFecha || fechaPropia ? (
+          <CampoFecha
+            etiqueta="¿Qué día fue?"
+            value={f.fecha}
+            onChangeText={(x) => cambiar({ fecha: x })}
+          />
+        ) : null}
       </View>
 
       <Campo
@@ -549,14 +633,6 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
 
       {completa || mas ? (
         <View style={{ gap: 16 }}>
-          {f.fecha !== hoy || mas ? (
-            <Campo
-              etiqueta="Otra fecha (AAAA-MM-DD)"
-              value={f.fecha}
-              onChangeText={(x) => cambiar({ fecha: x })}
-              maxLength={10}
-            />
-          ) : null}
           <Campo
             etiqueta="Nota"
             value={f.nota}
@@ -602,7 +678,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         </View>
       ) : (
         <Enlace
-          etiqueta="Más opciones: fecha, nota, dividir"
+          etiqueta="Más opciones: nota, etiquetas, dividir"
           alPresionar={() => setMas(true)}
           icono="caret-down"
         />
@@ -737,4 +813,14 @@ function Division({
       </View>
     </View>
   );
+}
+
+const OTRA_FECHA = 'otra';
+
+/** "6050" -> "6,050" y "1234.5" -> "1,234.5", mientras se escribe con el teclado propio. */
+function conMiles(x: string): string {
+  if (x === '') return '0';
+  const [entero = '', ...resto] = x.split('.');
+  const conComas = entero.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return resto.length ? `${conComas || '0'}.${resto.join('')}` : conComas;
 }

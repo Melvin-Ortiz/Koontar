@@ -1,7 +1,7 @@
 // Patrimonio: lo que tienes menos lo que debes, en moneda base. Su evolución, las cuentas
 // agrupadas (disponible, deudas, ahorro e inversión, bienes) y un resumen del plan para
 // salir de deudas. En escritorio, dos columnas.
-import { esCero, fechas, leerEntrada } from '@koontar/core';
+import { esCero, fechas, leerEntrada, negar } from '@koontar/core';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -201,7 +201,7 @@ function Heroe({ ind }: { ind: ReturnType<typeof useIndicadores> }) {
         moneda={moneda}
         rol="cifraHeroe"
         decimales={false}
-        estilo={{ color: negativo ? t.c.peligroSuave : t.c.sobreTinta }}
+        estilo={{ color: negativo ? t.c.peligroSobreTinta : t.c.sobreTinta }}
       />
       {negativo ? (
         <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
@@ -245,8 +245,7 @@ function Desglose({
         {etiqueta}
       </Texto>
       <Texto rol="cifra" tono="sobreTinta">
-        {menos && !esCero(valor) ? '− ' : ''}
-        {textoMonto(valor, moneda, { decimales: false })}
+        {textoMonto(menos && !esCero(valor) ? negar(valor) : valor, moneda, { decimales: false })}
       </Texto>
     </View>
   );

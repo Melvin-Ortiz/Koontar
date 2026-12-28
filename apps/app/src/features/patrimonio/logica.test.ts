@@ -65,6 +65,14 @@ describe('deudas', () => {
     expect(minimoEstimado('prestamo', '-50000.00', null, '2500')).toBe('2500.00');
     expect(minimoEstimado('prestamo', '-1000.00', null, '2500')).toBe('1000.00');
     expect(minimoEstimado('otra_deuda', '-1000.00', null, null)).toBe('0.00');
+    // Préstamo sin cuota escrita: la cuota fija de su monto, tasa y plazo.
+    expect(
+      minimoEstimado('prestamo', '-650000.00', null, null, {
+        monto_original: '900000',
+        tasa_anual: '13.5',
+        plazo_meses: 60,
+      }),
+    ).toBe('20708.86');
   });
 
   it('prepara las deudas en moneda base y omite las sin tasa de cambio', () => {
@@ -169,6 +177,37 @@ describe('cálculos por tipo', () => {
     );
     expect('filas' in r && r.filas.length).toBe(12);
     expect('filas' in r && r.pagadas).toBe(3);
+    // Sin fecha y sin deuda conocida: ninguna cuota se da por pagada.
+    const sinFecha = amortizacion(
+      {
+        monto_original: '900000',
+        tasa_anual: '13.5',
+        plazo_meses: 60,
+        cuota: null,
+        fecha_inicio: null,
+      },
+      '2026-12-28',
+    );
+    expect('filas' in sinFecha && sinFecha.pagadas).toBe(0);
+    expect('filas' in sinFecha && sinFecha.filas[0]?.fecha).toBe('2027-01-28');
+    // Sin fecha y con la deuda de hoy: se estiman las pagadas.
+    const conDeuda = amortizacion(
+      {
+        monto_original: '900000',
+        tasa_anual: '13.5',
+        plazo_meses: 60,
+        cuota: null,
+        fecha_inicio: null,
+      },
+      '2026-12-28',
+      '650000.00',
+    );
+    expect('filas' in conDeuda && conDeuda.pagadas).toBeGreaterThan(15);
+    if ('filas' in conDeuda) {
+      const proxima = conDeuda.filas[conDeuda.pagadas]!;
+      expect(proxima.fecha > '2026-12-28').toBe(true);
+      expect(Number(conDeuda.filas[conDeuda.pagadas - 1]!.saldo)).toBeGreaterThanOrEqual(650000);
+    }
     expect(
       amortizacion(
         {

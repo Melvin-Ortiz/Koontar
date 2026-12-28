@@ -46,6 +46,8 @@ select prueba.ok((public.inicio((select e from cc)) ->> 'apartado_metas')::numer
 select prueba.ok((public.inicio((select e from cc)) ->> 'disponible')::numeric = 15000, 'y sale del disponible');
 select prueba.falla(format($$select public.mover_meta('%s', '-9000')$$, (select id from public.metas where espacio_id = (select e from cc))),
   'retiro_mayor_que_apartado', 'no se retira más de lo apartado');
+select prueba.falla(format($$select public.mover_meta('%s', '999999999')$$, (select id from public.metas where espacio_id = (select e from cc))),
+  'apartado_mayor_que_disponible', 'no se aparta más dinero del que hay');
 select prueba.ok(jsonb_array_length(public.inicio((select e from cc)) -> 'metas') = 1, 'Inicio muestra la meta destacada');
 
 -- Mover entre metas: las dos partes o ninguna, y reintentar no duplica.

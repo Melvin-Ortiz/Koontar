@@ -1,6 +1,6 @@
 // Inicio: un número protagonista (lo disponible para gastar hasta el próximo cobro), lo que
 // viene en 7 días, avisos, metas y el mes. La vista completa añade tendencia y cuentas.
-import { comparar, esCero, fechas, proporcion } from '@koontar/core';
+import { comparar, esCero, fechas, negar, proporcion } from '@koontar/core';
 import { rutaAviso } from '@/features/ajustes/logica';
 import { router } from 'expo-router';
 import { View } from 'react-native';
@@ -123,7 +123,7 @@ export default function Inicio() {
         valor={d.disponible}
         moneda={moneda}
         rol="cifraHeroe"
-        estilo={{ color: negativo ? t.c.peligroSuave : t.c.sobreTinta }}
+        estilo={{ color: negativo ? t.c.peligroSobreTinta : t.c.sobreTinta }}
         decimales={false}
       />
       {d.por_dia && d.dias_hasta_cobro && d.proximo_cobro ? (
@@ -371,8 +371,7 @@ function Desglose({
         {etiqueta}
       </Texto>
       <Texto rol="cifra" tono="sobreTinta">
-        {menos ? '− ' : ''}
-        {textoMonto(valor, moneda, { decimales: false })}
+        {textoMonto(menos && !esCero(valor) ? negar(valor) : valor, moneda, { decimales: false })}
       </Texto>
     </View>
   );

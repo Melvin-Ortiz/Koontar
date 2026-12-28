@@ -70,6 +70,15 @@ describe('onboarding', () => {
     expect(p.cuentas[0]?.saldo).toBe('2500.00');
     expect(p.vista).toBe('sencilla');
   });
+  it('rechaza días de cobro repetidos o fuera de rango y nombres largos', () => {
+    const b = borradorInicial('America/Santo_Domingo');
+    b.dias_cobro = [15, 15];
+    expect(validarPaso('cobro', b).dias_cobro).toMatch(/distintos/);
+    b.dias_cobro = [15, 45];
+    expect(validarPaso('cobro', b).dias_cobro).toMatch(/1 al 31/);
+    b.cuentas[0]!.nombre = 'x'.repeat(41);
+    expect(validarPaso('dinero', b)['nombre_efectivo']).toMatch(/corto/);
+  });
 });
 
 describe('proyección', () => {
@@ -98,7 +107,24 @@ describe('errores', () => {
     expect(aMensaje({ message: 'periodo_cerrado' })).toMatch(/cerrado/);
     expect(aMensaje({ message: 'monto_invalido:monto' })).toBe('Ese monto no es válido.');
     expect(aMensaje(new Error('Failed to fetch'))).toMatch(/conexión/);
+    expect(
+      aMensaje({
+        message: 'new row for relation "cuentas" violates check constraint "cuentas_nombre_check"',
+      }),
+    ).toMatch(/nombre es demasiado largo/);
     expect(aMensaje('lo que sea')).toBe('Algo salió mal. Vuelve a intentarlo.');
     expect(tipoError(new Error('Network request failed'))).toBe('sin_conexion');
+  });
+});
+
+describe('quincenas', () => {
+  it('alinea una fecha a la quincena que toca', async () => {
+    const { fechas } = await import('./index');
+    expect(fechas.alinearQuincena('2026-12-28')).toBe('2026-12-30');
+    expect(fechas.alinearQuincena('2026-12-30')).toBe('2026-12-30');
+    expect(fechas.alinearQuincena('2026-12-31')).toBe('2027-01-15');
+    expect(fechas.alinearQuincena('2027-01-15')).toBe('2027-01-15');
+    expect(fechas.alinearQuincena('2027-01-01')).toBe('2027-01-15');
+    expect(fechas.alinearQuincena('2027-02-20')).toBe('2027-02-28');
   });
 });

@@ -21,6 +21,7 @@ import {
   Seccion,
   Segmentado,
   Texto,
+  CampoFecha,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
@@ -34,6 +35,7 @@ import {
   validarSan,
   type FormularioSan,
   type FrecuenciaSan,
+  inicioSan,
 } from '@/features/plan/logica';
 import { fechaLarga } from '@/features/plan/ui';
 
@@ -65,7 +67,7 @@ export default function NuevoSan() {
   const fechaOk = fechas.esFecha(f.fechaInicio.trim());
   const rondas =
     fechaOk && f.participantes >= 2 && f.participantes <= 60
-      ? calendarioSan(f.fechaInicio.trim(), f.frecuencia, f.participantes)
+      ? calendarioSan(inicioSan(f), f.frecuencia, f.participantes)
       : [];
   const recibe = cuota ? montoTurno(cuota, f.participantes) : null;
   const miRonda = f.miTurno ? rondas[f.miTurno - 1] : undefined;
@@ -153,14 +155,18 @@ export default function NuevoSan() {
           }}
         />
         {otraFecha ? (
-          <Campo
-            etiqueta="Fecha (AAAA-MM-DD)"
+          <CampoFecha
+            etiqueta="Fecha"
             value={f.fechaInicio}
             onChangeText={(x) => cambiar({ fechaInicio: x })}
-            maxLength={10}
             error={err.fechaInicio}
             ayuda="Si el SAN ya empezó, pon la fecha de la primera ronda aunque haya pasado."
           />
+        ) : null}
+        {fechaOk && inicioSan(f) !== f.fechaInicio.trim() ? (
+          <Texto rol="nota" tono="tenue">
+            {`Un SAN quincenal se paga el 15 y el 30: la primera ronda queda el ${fechas.larga(inicioSan(f))}.`}
+          </Texto>
         ) : null}
       </View>
 

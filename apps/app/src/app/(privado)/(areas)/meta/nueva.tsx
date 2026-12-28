@@ -9,7 +9,7 @@ import { escribir, useAccion, useCuentas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { nuevaSolicitud } from '@/lib/ids';
 import { rpc, supabase } from '@/lib/supabase';
-import { Aviso, Boton, Campo, Chips, MensajeError, Texto } from '@/ui/componentes';
+import { Aviso, Boton, Campo, Chips, MensajeError, Texto, CampoFecha } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
@@ -200,7 +200,7 @@ export default function NuevaMeta() {
           ¿Para cuándo?
         </Texto>
         <Chips
-          etiqueta="Fecha límite"
+          etiqueta="¿Para cuándo?"
           opciones={[
             { valor: 'ninguna', etiqueta: 'Sin fecha' },
             { valor: '3', etiqueta: 'En 3 meses' },
@@ -212,11 +212,10 @@ export default function NuevaMeta() {
           alCambiar={(a) => setAtajo(a as Atajo)}
         />
         {atajo === 'otra' ? (
-          <Campo
-            etiqueta="Fecha límite (AAAA-MM-DD)"
+          <CampoFecha
+            etiqueta="Fecha límite"
             value={fechaEscrita}
             onChangeText={setFechaEscrita}
-            maxLength={10}
             placeholder={fechas.sumarMeses(hoy, 8)}
             error={err.fecha}
           />

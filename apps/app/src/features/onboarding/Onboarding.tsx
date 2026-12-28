@@ -34,6 +34,7 @@ import {
   Segmentado,
   Seccion,
   Texto,
+  CampoFecha,
 } from '@/ui/componentes';
 import { Pantalla } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
@@ -245,6 +246,7 @@ function PasoDonde({ b, cambiar, errores }: PropsPaso) {
         etiqueta="¿Cómo te llamamos? (opcional)"
         value={b.nombre}
         onChangeText={(x) => cambiar({ nombre: x })}
+        maxLength={60}
         autoComplete="given-name"
         placeholder="Tu nombre"
       />
@@ -267,7 +269,7 @@ function PasoDonde({ b, cambiar, errores }: PropsPaso) {
           }}
         />
         <Texto rol="nota" tono="tenue">
-          Moneda: {b.moneda}. Zona horaria: {b.zona_horaria.replace(/_/g, ' ')}.
+          {resumenLugar(b.moneda, b.zona_horaria)}
         </Texto>
       </View>
       {b.moneda !== 'USD' ? (
@@ -337,14 +339,18 @@ function PasoCobro({ b, cambiar, errores }: PropsPaso) {
                   dias[k] = n;
                   cambiar({ dias_cobro: dias });
                 }}
-                error={k === 0 ? errores.dias_cobro : undefined}
+                error={
+                  errores.dias_cobro && (d < 1 || d > 31 || (k === 1 && d === b.dias_cobro[0]))
+                    ? errores.dias_cobro
+                    : undefined
+                }
               />
             </View>
           ))}
         </View>
       ) : (
         <View style={{ gap: 8 }}>
-          <Campo
+          <CampoFecha
             etiqueta={
               b.frecuencia_cobro === 'semanal'
                 ? 'Tu próximo cobro'
@@ -352,7 +358,6 @@ function PasoCobro({ b, cambiar, errores }: PropsPaso) {
             }
             value={b.proximo_cobro}
             onChangeText={(x) => cambiar({ proximo_cobro: x as Borrador['proximo_cobro'] })}
-            placeholder="AAAA-MM-DD"
             error={errores.proximo_cobro}
           />
           <Chips
@@ -420,26 +425,32 @@ function PasoDinero({ b, cambiar, errores }: PropsPaso) {
               ) : null}
             </View>
             {c.tipo === 'banco' || c.tipo === 'tarjeta' || c.tipo === 'ahorro' ? (
-              <Chips
-                etiqueta="Banco"
-                opciones={(inst.data ?? [])
-                  .slice(0, 12)
-                  .map((x) => ({ valor: x.id, etiqueta: x.nombre }))}
-                activos={c.institucion_id ? [c.institucion_id] : []}
-                alCambiar={(id) => {
-                  const n = inst.data?.find((x) => x.id === id)?.nombre ?? c.nombre;
-                  actualizar(c.clave, {
-                    institucion_id: id,
-                    nombre: c.tipo === 'tarjeta' ? `Tarjeta ${n}` : n,
-                  });
-                }}
-              />
+              <View style={{ gap: 6 }}>
+                <Texto rol="etiqueta" tono="suave">
+                  Banco (opcional)
+                </Texto>
+                <Chips
+                  etiqueta="Banco"
+                  opciones={(inst.data ?? [])
+                    .slice(0, 12)
+                    .map((x) => ({ valor: x.id, etiqueta: x.nombre }))}
+                  activos={c.institucion_id ? [c.institucion_id] : []}
+                  alCambiar={(id) => {
+                    const n = inst.data?.find((x) => x.id === id)?.nombre ?? c.nombre;
+                    actualizar(c.clave, {
+                      institucion_id: id,
+                      nombre: c.tipo === 'tarjeta' ? `Tarjeta ${n}` : n,
+                    });
+                  }}
+                />
+              </View>
             ) : null}
             <View style={{ flexDirection: 'row', gap: 12 }}>
               <View style={{ flex: 1 }}>
                 <Campo
                   etiqueta="Nombre"
                   value={c.nombre}
+                  maxLength={40}
                   onChangeText={(x) => actualizar(c.clave, { nombre: x })}
                   error={errores[`nombre_${c.clave}`]}
                 />
@@ -748,4 +759,23 @@ function PasoVista({ b, cambiar, errores }: PropsPaso) {
       ) : null}
     </View>
   );
+}
+
+/** "Montos en pesos dominicanos y fechas con la hora de Santo Domingo." */
+function resumenLugar(moneda: string, zona: string): string {
+  let nombre = moneda;
+  try {
+    const n = new Intl.NumberFormat('es', {
+      style: 'currency',
+      currency: moneda,
+      currencyDisplay: 'name',
+    })
+      .formatToParts(2)
+      .find((x) => x.type === 'currency')?.value;
+    if (n) nombre = n.toLowerCase();
+  } catch {
+    // Sin nombres de moneda se queda el código.
+  }
+  const ciudad = (zona.split('/').pop() ?? zona).replace(/_/g, ' ');
+  return `Montos en ${nombre} y fechas con la hora de ${ciudad}.`;
 }

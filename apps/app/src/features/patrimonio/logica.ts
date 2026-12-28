@@ -231,6 +231,8 @@ export type CuentaDeuda = {
   tasa_anual: unknown;
   pago_minimo_pct: unknown;
   cuota: unknown;
+  monto_original?: unknown;
+  plazo_meses?: unknown;
 };
 
 /**
@@ -242,6 +244,7 @@ export function minimoEstimado(
   deuda: TextoMonto,
   pct: unknown,
   cuota: unknown,
+  prestamo?: { monto_original?: unknown; tasa_anual?: unknown; plazo_meses?: unknown },
 ): TextoMonto {
   const d = abs(monto(deuda));
   if (tipo === 'tarjeta') {
@@ -250,7 +253,15 @@ export function minimoEstimado(
     const piso = Math.min(50_000, Number(aCentavos(d)));
     return deCentavos(BigInt(Math.max(c, piso)));
   }
-  const q = montoONulo(cuota);
+  let q = montoONulo(cuota);
+  // Un préstamo sin cuota escrita paga la cuota fija que sale de su monto, tasa y plazo.
+  if (!q && prestamo) {
+    const capital = montoONulo(prestamo.monto_original);
+    const tasa = numero(prestamo.tasa_anual);
+    const plazo = numero(prestamo.plazo_meses);
+    if (capital && !esCero(capital) && tasa !== null && plazo && plazo > 0)
+      q = cuotaFija(capital, tasa, plazo);
+  }
   if (!q) return '0.00';
   return comparar(q, d) > 0 ? d : q;
 }
@@ -282,7 +293,7 @@ export function deudasDelPlan(
       sinCambio.push(c.id);
       continue;
     }
-    const minimoMoneda = minimoEstimado(c.tipo, saldo, c.pago_minimo_pct, c.cuota);
+    const minimoMoneda = minimoEstimado(c.tipo, saldo, c.pago_minimo_pct, c.cuota, c);
     const tasaAnual = numero(c.tasa_anual);
     deudas.push({
       id: c.id,
@@ -337,21 +348,42 @@ export function textoMeses(n: number): string {
 
 // ------------------------------------------------------------------ cálculos por tipo
 
-/** Tabla de amortización de un préstamo, o el motivo por el que no se puede hacer. */
+/**
+ * Tabla de amortización de un préstamo, o el motivo por el que no se puede hacer.
+ * Con la fecha de la primera cuota, las pagadas se cuentan por fecha. Sin ella, se estiman
+ * con lo que se debe hoy (`deuda`, en positivo): nunca se da por pagada una cuota que no lo está.
+ */
 export function amortizacion(
   c: Pick<Cuenta, 'monto_original' | 'tasa_anual' | 'plazo_meses' | 'cuota' | 'fecha_inicio'>,
   hoy: Fecha,
-): { filas: Cuota[]; pagadas: number; inicio: Fecha } | { falta: string } {
+  deuda?: TextoMonto | null,
+): { filas: Cuota[]; pagadas: number; inicio: Fecha; estimado: boolean } | { falta: string } {
   const capital = montoONulo(c.monto_original);
   const plazo = numero(c.plazo_meses);
   const tasa = numero(c.tasa_anual);
   if (!capital || esCero(capital)) return { falta: 'el monto que te prestaron' };
   if (!plazo || plazo <= 0) return { falta: 'el plazo en meses' };
   if (tasa === null) return { falta: 'la tasa anual' };
-  const inicio = c.fecha_inicio && fechas.esFecha(c.fecha_inicio) ? c.fecha_inicio : hoy;
+  const cuota = montoONulo(c.cuota) ?? undefined;
   try {
-    const filas = tablaAmortizacion(capital, tasa, plazo, inicio, montoONulo(c.cuota) ?? undefined);
-    return { filas, pagadas: filas.filter((f) => f.fecha <= hoy).length, inicio };
+    if (c.fecha_inicio && fechas.esFecha(c.fecha_inicio)) {
+      const filas = tablaAmortizacion(capital, tasa, plazo, c.fecha_inicio, cuota);
+      return {
+        filas,
+        pagadas: filas.filter((f) => f.fecha <= hoy).length,
+        inicio: c.fecha_inicio,
+        estimado: false,
+      };
+    }
+    // Sin fecha: las pagadas son las cuotas que ya bajaron el saldo hasta lo que se debe hoy.
+    const base = tablaAmortizacion(capital, tasa, plazo, hoy, cuota);
+    let pagadas = 0;
+    if (deuda && !esCero(deuda)) {
+      while (pagadas < base.length && comparar(base[pagadas]!.saldo, deuda) >= 0) pagadas++;
+    }
+    const inicio = fechas.sumarMeses(hoy, 1 - pagadas);
+    const filas = tablaAmortizacion(capital, tasa, plazo, inicio, cuota);
+    return { filas, pagadas, inicio, estimado: true };
   } catch {
     return { falta: 'una cuota que cubra los intereses del mes' };
   }
@@ -609,7 +641,13 @@ export function aCambiosCuenta(f: FormCuenta): Record<string, unknown> {
     tasa_anual: tasa,
     monto_original: k.prestamo ? montoONada(f.montoOriginal) : null,
     plazo_meses: k.prestamo ? enteroONada(f.plazo, 1, 600) : null,
-    cuota: k.prestamo || k.otraDeuda ? montoONada(f.cuota) : null,
+    // Sin cuota escrita, un préstamo guarda la fija de su monto, tasa y plazo: así los avisos,
+    // el plan de deudas y la salud financiera cuentan su pago mensual.
+    cuota: k.prestamo
+      ? (montoONada(f.cuota) ?? cuotaSugerida(f))
+      : k.otraDeuda
+        ? montoONada(f.cuota)
+        : null,
     fecha_inicio: k.prestamo ? fechaONada(f.fechaInicio) : null,
     informal: k.prestamo || k.otraDeuda ? f.informal : false,
     redito_pct: (k.prestamo || k.otraDeuda) && f.informal ? pctONada(f.reditoPct) : null,

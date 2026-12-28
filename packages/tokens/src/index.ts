@@ -27,6 +27,8 @@ export type Paleta = {
   sobrePrimario: string;
   tinta: string;
   sobreTinta: string;
+  /** Una cifra negativa sobre la tinta (la tarjeta oscura de Inicio y Patrimonio). */
+  peligroSobreTinta: string;
   acento: string;
   entrada: string;
   entradaSuave: string;
@@ -62,6 +64,7 @@ export const claro: Paleta = {
   sobrePrimario: '#FFFFFF',
   tinta: '#0B1B3A',
   sobreTinta: '#FFFFFF',
+  peligroSobreTinta: '#FFB4AB',
   acento: '#076B8A',
   entrada: '#0B7066',
   entradaSuave: '#E2F3F0',
@@ -96,6 +99,7 @@ export const oscuro: Paleta = {
   sobrePrimario: '#09101E',
   tinta: '#1A2C55',
   sobreTinta: '#FFFFFF',
+  peligroSobreTinta: '#FFB4AB',
   acento: '#4CC3E6',
   entrada: '#3CC8B4',
   entradaSuave: '#0E2C2B',

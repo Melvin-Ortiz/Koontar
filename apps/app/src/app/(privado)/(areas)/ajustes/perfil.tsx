@@ -23,6 +23,7 @@ import {
   Seccion,
   Segmentado,
   Texto,
+  CampoFecha,
 } from '@/ui/componentes';
 import { simbolo } from '@/ui/dinero';
 import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
@@ -208,13 +209,12 @@ export default function Perfil() {
             </View>
           ) : (
             <View style={{ gap: t.esp.sm }}>
-              <Campo
+              <CampoFecha
                 etiqueta={
                   frecuencia === 'semanal' ? 'Tu próximo cobro' : 'Tu próximo cobro (si lo sabes)'
                 }
                 value={proximo}
                 onChangeText={setProximo}
-                placeholder="AAAA-MM-DD"
                 ayuda={proximo && fechas.esFecha(proximo) ? fechas.larga(proximo) : undefined}
               />
               <Chips

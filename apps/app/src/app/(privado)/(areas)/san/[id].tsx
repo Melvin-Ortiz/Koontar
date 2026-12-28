@@ -1,6 +1,6 @@
 // Detalle de un SAN: calendario de turnos, quién debe, pagar mi cuota, recibir mi turno y
 // marcar los pagos de los demás participantes.
-import { aMensaje, calendarioSan, multiplicar, quienDebe, restar } from '@koontar/core';
+import { aMensaje, calendarioSan, fechas, multiplicar, quienDebe, restar } from '@koontar/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -255,7 +255,7 @@ export default function DetalleSan() {
               icono={
                 r.recibe === san.mi_turno ? 'hand-coins' : r.fecha <= hoy ? 'check' : 'calendar'
               }
-              titulo={`Ronda ${r.ronda} · ${fechaLarga(r.fecha)}`}
+              titulo={`Ronda ${r.ronda} · ${fechas.corta(r.fecha, hoy)}`}
               subtitulo={`Recibe ${nombre(r.recibe)} · pagaron ${r.pagadosRonda} de ${san.participantes}`}
               seleccionada={r.recibe === san.mi_turno}
               fin={est.texto ? <Insignia etiqueta={est.texto} tono={est.tono} /> : undefined}

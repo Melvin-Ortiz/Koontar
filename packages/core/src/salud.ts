@@ -57,7 +57,9 @@ export function calcularSalud(i: Indicadores): Salud {
     puntos: Math.round(lim(tasaAhorro / 0.2, 0, 1) * 30),
     frase:
       ingreso <= 0
-        ? 'Anota tus ingresos para medir cuánto ahorras.'
+        ? i.meses_con_datos <= 1
+          ? 'Cuando termine tu primer mes con ingresos anotados, medimos cuánto ahorras.'
+          : 'Anota tus ingresos para medir cuánto ahorras.'
         : tasaAhorro >= 0.2
           ? `Ahorras el ${Math.round(tasaAhorro * 100)} % de lo que entra. Muy bien.`
           : tasaAhorro > 0
