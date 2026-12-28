@@ -5,7 +5,7 @@ cuentas, tarjetas con fecha de corte, préstamos, SAN, metas, presupuesto del me
 en pesos y en dólares. Funciona en teléfono (Android e iOS), tablet y computadora (web) con el
 mismo código, y deja registrar un gasto también sin conexión.
 
-Un producto de Quisoft One.
+Un producto de Quisoft One. La versión web está en https://koontar.vercel.app.
 
 ## Estructura del monorepo
 
