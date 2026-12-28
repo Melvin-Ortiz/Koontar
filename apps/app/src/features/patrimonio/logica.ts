@@ -1,0 +1,662 @@
+// Lógica pura del área Patrimonio: grupos de cuentas, patrimonio neto, plan de deudas,
+// formulario de cuenta y cálculos por tipo. Nada de dinero pasa por floats: todo es texto
+// decimal o centavos enteros (@koontar/core).
+import {
+  aCentavos,
+  comparar,
+  cuotaFija,
+  deCentavos,
+  esCero,
+  fechas,
+  leerEntrada,
+  multiplicar,
+  normalizar,
+  planDeSalida,
+  redito,
+  restar,
+  sumar,
+  tablaAmortizacion,
+  type Cuota,
+  type DeudaPlan,
+  type Fecha,
+  type ResultadoPlan,
+  type TextoMonto,
+} from '@koontar/core';
+
+import type { Cuenta, TipoCuenta } from '@/lib/tipos';
+
+// ------------------------------------------------------------------ lectura segura
+
+/**
+ * El servidor devuelve algunos `numeric` como número JSON (tablas y funciones que devuelven
+ * filas) y otros como texto. Aquí todo se vuelve texto decimal antes de tocarlo.
+ */
+export function aTexto(x: unknown): string | null {
+  if (x === null || x === undefined || x === '') return null;
+  if (typeof x === 'number') return Number.isFinite(x) ? String(x) : null;
+  if (typeof x === 'string') return x.trim();
+  return null;
+}
+
+/** Texto decimal de dos decimales; '0' si no es un monto. */
+export function monto(x: unknown): TextoMonto {
+  const s = aTexto(x);
+  if (s === null) return '0.00';
+  try {
+    return normalizar(s);
+  } catch {
+    try {
+      // Más de dos decimales (tasas de cambio aplicadas): se redondea a centavos.
+      const m = aCentavos(s.replace(/(\.\d{0,8}).*$/, '$1'), 8);
+      const neg = m < 0n;
+      const a = neg ? -m : m;
+      const r = (a + 500_000n) / 1_000_000n;
+      return deCentavos(neg ? -r : r);
+    } catch {
+      return '0.00';
+    }
+  }
+}
+
+/** Monto o null (para columnas opcionales). */
+export function montoONulo(x: unknown): TextoMonto | null {
+  return aTexto(x) === null ? null : monto(x);
+}
+
+/** Porcentaje o tasa como número (solo para cálculos con tasas, nunca para sumar dinero). */
+export function numero(x: unknown): number | null {
+  const s = aTexto(x);
+  if (s === null) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+
+const abs = (m: TextoMonto): TextoMonto => (m.startsWith('-') ? m.slice(1) : m);
+
+// ------------------------------------------------------------------ tipos de cuenta
+
+export const PASIVOS: readonly TipoCuenta[] = ['tarjeta', 'prestamo', 'otra_deuda'];
+export const esPasivo = (tipo: TipoCuenta) => PASIVOS.includes(tipo);
+
+export type InfoTipo = { tipo: TipoCuenta; nombre: string; icono: string; explicacion: string };
+
+/** Tipos que se crean desde "Nueva cuenta" (el SAN se crea desde Plan, con sus turnos). */
+export const TIPOS: readonly InfoTipo[] = [
+  {
+    tipo: 'efectivo',
+    nombre: 'Efectivo',
+    icono: 'money',
+    explicacion: 'El dinero que llevas encima o guardas en casa.',
+  },
+  {
+    tipo: 'banco',
+    nombre: 'Cuenta corriente',
+    icono: 'bank',
+    explicacion: 'Tu cuenta del banco para el día a día o la nómina.',
+  },
+  {
+    tipo: 'ahorro',
+    nombre: 'Cuenta de ahorro',
+    icono: 'piggy-bank',
+    explicacion: 'Dinero guardado en el banco o la cooperativa.',
+  },
+  {
+    tipo: 'tarjeta',
+    nombre: 'Tarjeta de crédito',
+    icono: 'credit-card',
+    explicacion: 'Compras a crédito que pagas cada mes después del corte.',
+  },
+  {
+    tipo: 'prestamo',
+    nombre: 'Préstamo',
+    icono: 'bank',
+    explicacion: 'Un préstamo con cuotas: personal, de vehículo o hipotecario.',
+  },
+  {
+    tipo: 'otra_deuda',
+    nombre: 'Otra deuda',
+    icono: 'handshake',
+    explicacion: 'Lo que le debes a una persona, a una tienda o a un prestamista.',
+  },
+  {
+    tipo: 'certificado',
+    nombre: 'Certificado financiero',
+    icono: 'vault',
+    explicacion: 'Dinero a plazo fijo que te paga intereses.',
+  },
+  {
+    tipo: 'inversion',
+    nombre: 'Inversión',
+    icono: 'chart-line-up',
+    explicacion: 'Fondos, acciones o bonos cuyo valor sube y baja.',
+  },
+  {
+    tipo: 'bien',
+    nombre: 'Bien',
+    icono: 'house',
+    explicacion: 'Lo que tienes y vale dinero: casa, vehículo, solar.',
+  },
+];
+
+export const NOMBRE_TIPO: Record<TipoCuenta, string> = {
+  ...(Object.fromEntries(TIPOS.map((x) => [x.tipo, x.nombre])) as Record<TipoCuenta, string>),
+  san: 'SAN',
+};
+
+export const ICONO_TIPO: Record<TipoCuenta, string> = {
+  ...(Object.fromEntries(TIPOS.map((x) => [x.tipo, x.icono])) as Record<TipoCuenta, string>),
+  san: 'users-three',
+};
+
+// ------------------------------------------------------------------ grupos
+
+export type ClaveGrupo = 'disponible' | 'deudas' | 'ahorro' | 'bienes';
+
+export const GRUPOS: readonly {
+  clave: ClaveGrupo;
+  titulo: string;
+  tipos: readonly TipoCuenta[];
+  nota: string;
+}[] = [
+  {
+    clave: 'disponible',
+    titulo: 'Disponible',
+    tipos: ['efectivo', 'banco', 'ahorro'],
+    nota: 'Efectivo y cuentas de banco.',
+  },
+  {
+    clave: 'deudas',
+    titulo: 'Deudas',
+    tipos: ['tarjeta', 'prestamo', 'otra_deuda'],
+    nota: 'Tarjetas, préstamos y otras deudas.',
+  },
+  {
+    clave: 'ahorro',
+    titulo: 'Ahorro e inversión',
+    tipos: ['certificado', 'inversion', 'san'],
+    nota: 'Certificados, inversiones y SAN.',
+  },
+  { clave: 'bienes', titulo: 'Bienes', tipos: ['bien'], nota: 'Casa, vehículo y otros bienes.' },
+];
+
+export type Grupo<T> = {
+  clave: ClaveGrupo;
+  titulo: string;
+  cuentas: T[];
+  total: TextoMonto;
+  faltaTasa: boolean;
+};
+
+/** Agrupa las cuentas y suma su valor en moneda base (las que no tienen tasa no suman). */
+export function agrupar<T extends { tipo: TipoCuenta; valor_base: unknown }>(
+  cuentas: readonly T[],
+): Grupo<T>[] {
+  return GRUPOS.map((g) => {
+    const lista = cuentas.filter((c) => g.tipos.includes(c.tipo));
+    const conTasa = lista.filter((c) => aTexto(c.valor_base) !== null);
+    return {
+      clave: g.clave,
+      titulo: g.titulo,
+      cuentas: lista,
+      total: sumar(conTasa.map((c) => monto(c.valor_base))),
+      faltaTasa: conTasa.length < lista.length,
+    };
+  }).filter((g) => g.cuentas.length > 0);
+}
+
+/** Patrimonio neto: lo que tienes menos lo que debes. */
+export function patrimonioNeto(activos: unknown, pasivos: unknown): TextoMonto {
+  return restar(monto(activos), monto(pasivos));
+}
+
+/** Cambio del patrimonio frente al mes anterior de la serie. */
+export function variacion(
+  serie: readonly { mes: string; patrimonio: unknown }[],
+): { cambio: TextoMonto; desde: Fecha } | null {
+  if (serie.length < 2) return null;
+  const ultimo = serie[serie.length - 1]!;
+  const previo = serie[serie.length - 2]!;
+  return { cambio: restar(monto(ultimo.patrimonio), monto(previo.patrimonio)), desde: previo.mes };
+}
+
+// ------------------------------------------------------------------ deudas
+
+export type CuentaDeuda = {
+  id: string;
+  nombre: string;
+  tipo: TipoCuenta;
+  moneda: string;
+  saldo: unknown;
+  valor_base: unknown;
+  tasa_anual: unknown;
+  pago_minimo_pct: unknown;
+  cuota: unknown;
+};
+
+/**
+ * Pago mínimo estimado de una deuda en su moneda. Tarjeta: el porcentaje de la cuenta (5 %
+ * si no hay) con un piso de RD$ 500 o lo que se deba. Préstamo y otras: la cuota.
+ */
+export function minimoEstimado(
+  tipo: TipoCuenta,
+  deuda: TextoMonto,
+  pct: unknown,
+  cuota: unknown,
+): TextoMonto {
+  const d = abs(monto(deuda));
+  if (tipo === 'tarjeta') {
+    const p = numero(pct) ?? 5;
+    const c = Math.round((Number(aCentavos(d)) * p) / 100);
+    const piso = Math.min(50_000, Number(aCentavos(d)));
+    return deCentavos(BigInt(Math.max(c, piso)));
+  }
+  const q = montoONulo(cuota);
+  if (!q) return '0.00';
+  return comparar(q, d) > 0 ? d : q;
+}
+
+export type DeudaConPlan = DeudaPlan & {
+  tipo: TipoCuenta;
+  moneda: string;
+  tieneTasa: boolean;
+  tieneMinimo: boolean;
+};
+
+/**
+ * Deudas listas para planDeSalida, en moneda base. `cambio` da la tasa de cada cuenta
+ * (1 para la moneda base). Solo cuentan las que deben algo; sin tasa de cambio se omiten.
+ */
+export function deudasDelPlan(
+  cuentas: readonly CuentaDeuda[],
+  cambio: (id: string) => string | null,
+): { deudas: DeudaConPlan[]; sinCambio: string[] } {
+  const deudas: DeudaConPlan[] = [];
+  const sinCambio: string[] = [];
+  for (const c of cuentas) {
+    if (!esPasivo(c.tipo)) continue;
+    const saldo = monto(c.saldo);
+    if (!saldo.startsWith('-') || esCero(saldo)) continue;
+    const base = aTexto(c.valor_base);
+    const tasa = cambio(c.id);
+    if (base === null || tasa === null) {
+      sinCambio.push(c.id);
+      continue;
+    }
+    const minimoMoneda = minimoEstimado(c.tipo, saldo, c.pago_minimo_pct, c.cuota);
+    const tasaAnual = numero(c.tasa_anual);
+    deudas.push({
+      id: c.id,
+      nombre: c.nombre,
+      tipo: c.tipo,
+      moneda: c.moneda,
+      saldo: abs(monto(base)),
+      tasaAnual: tasaAnual ?? 0,
+      minimo: multiplicar(minimoMoneda, tasa),
+      tieneTasa: tasaAnual !== null,
+      tieneMinimo: !esCero(minimoMoneda),
+    });
+  }
+  return { deudas, sinCambio };
+}
+
+export type Comparacion = {
+  avalancha: ResultadoPlan;
+  bola: ResultadoPlan;
+  /** Cuánto interés ahorra la avalancha frente a la bola de nieve (0 o más). */
+  ahorroAvalancha: TextoMonto;
+  minimoTotal: TextoMonto;
+};
+
+export function compararEstrategias(
+  deudas: readonly DeudaPlan[],
+  extra: TextoMonto,
+  hoy: Fecha,
+): Comparacion {
+  const avalancha = planDeSalida(deudas, 'avalancha', extra, hoy);
+  const bola = planDeSalida(deudas, 'bola_de_nieve', extra, hoy);
+  const dif = restar(bola.intereses, avalancha.intereses);
+  return {
+    avalancha,
+    bola,
+    ahorroAvalancha: dif.startsWith('-') ? '0.00' : dif,
+    minimoTotal: sumar(deudas.map((d) => d.minimo)),
+  };
+}
+
+/** "8 meses", "1 año", "2 años y 3 meses". */
+export function textoMeses(n: number): string {
+  if (n <= 0) return 'este mes';
+  const a = Math.floor(n / 12);
+  const m = n % 12;
+  const ta = a === 1 ? '1 año' : `${a} años`;
+  const tm = m === 1 ? '1 mes' : `${m} meses`;
+  if (a === 0) return tm;
+  if (m === 0) return ta;
+  return `${ta} y ${tm}`;
+}
+
+// ------------------------------------------------------------------ cálculos por tipo
+
+/** Tabla de amortización de un préstamo, o el motivo por el que no se puede hacer. */
+export function amortizacion(
+  c: Pick<Cuenta, 'monto_original' | 'tasa_anual' | 'plazo_meses' | 'cuota' | 'fecha_inicio'>,
+  hoy: Fecha,
+): { filas: Cuota[]; pagadas: number; inicio: Fecha } | { falta: string } {
+  const capital = montoONulo(c.monto_original);
+  const plazo = numero(c.plazo_meses);
+  const tasa = numero(c.tasa_anual);
+  if (!capital || esCero(capital)) return { falta: 'el monto que te prestaron' };
+  if (!plazo || plazo <= 0) return { falta: 'el plazo en meses' };
+  if (tasa === null) return { falta: 'la tasa anual' };
+  const inicio = c.fecha_inicio && fechas.esFecha(c.fecha_inicio) ? c.fecha_inicio : hoy;
+  try {
+    const filas = tablaAmortizacion(capital, tasa, plazo, inicio, montoONulo(c.cuota) ?? undefined);
+    return { filas, pagadas: filas.filter((f) => f.fecha <= hoy).length, inicio };
+  } catch {
+    return { falta: 'una cuota que cubra los intereses del mes' };
+  }
+}
+
+/**
+ * Rendimiento mensual de un certificado: interés del mes (con redito, a la tasa anual / 12),
+ * la retención y lo que queda, y cuánto acumula hasta el vencimiento.
+ */
+export function rendimientoCertificado(
+  capital: unknown,
+  tasaAnual: unknown,
+  retencionPct: unknown,
+  hoy: Fecha,
+  vencimiento: Fecha | null,
+) {
+  const cap = abs(monto(capital));
+  const tasa = numero(tasaAnual);
+  if (tasa === null || esCero(cap)) return null;
+  const bruto = redito(cap, tasa / 12, '0').redito;
+  const ret = numero(retencionPct) ?? 10;
+  const retencion = deCentavos(BigInt(Math.round((Number(aCentavos(bruto)) * ret) / 100)));
+  const neto = restar(bruto, retencion);
+  let meses: number | null = null;
+  if (vencimiento && fechas.esFecha(vencimiento) && vencimiento > hoy) {
+    const h = fechas.partes(hoy);
+    const v = fechas.partes(vencimiento);
+    meses = Math.max(0, (v.anio - h.anio) * 12 + (v.mes - h.mes) - (v.dia < h.dia ? 1 : 0));
+  }
+  return {
+    bruto,
+    retencion,
+    retencionPct: ret,
+    neto,
+    meses,
+    totalNeto: meses === null ? null : deCentavos(aCentavos(neto) * BigInt(meses)),
+    vencido: !!vencimiento && vencimiento <= hoy,
+  };
+}
+
+// ------------------------------------------------------------------ formulario de cuenta
+
+export type FormCuenta = {
+  tipo: TipoCuenta;
+  nombre: string;
+  institucionId: string | null;
+  moneda: string;
+  saldo: string;
+  tasaCambio: string;
+  principal: boolean;
+  disponible: boolean;
+  limite: string;
+  diaCorte: string;
+  diaPago: string;
+  minimoPct: string;
+  tasa: string;
+  montoOriginal: string;
+  plazo: string;
+  cuota: string;
+  fechaInicio: string;
+  informal: boolean;
+  reditoPct: string;
+  vencimiento: string;
+  retencionPct: string;
+  nota: string;
+};
+
+export function formVacio(tipo: TipoCuenta, moneda: string): FormCuenta {
+  return {
+    tipo,
+    nombre: '',
+    institucionId: null,
+    moneda,
+    saldo: '',
+    tasaCambio: '',
+    principal: false,
+    disponible: tipo === 'efectivo' || tipo === 'banco',
+    limite: '',
+    diaCorte: '',
+    diaPago: '',
+    minimoPct: '',
+    tasa: '',
+    montoOriginal: '',
+    plazo: '',
+    cuota: '',
+    fechaInicio: '',
+    informal: false,
+    reditoPct: '',
+    vencimiento: '',
+    retencionPct: '',
+    nota: '',
+  };
+}
+
+const txt = (x: unknown) => aTexto(x) ?? '';
+
+/** El formulario lleno con una cuenta existente (para editarla). */
+export function formDeCuenta(c: Cuenta): FormCuenta {
+  return {
+    tipo: c.tipo,
+    nombre: c.nombre,
+    institucionId: c.institucion_id,
+    moneda: c.moneda,
+    saldo: '',
+    tasaCambio: '',
+    principal: c.principal,
+    disponible: c.disponible,
+    limite: txt(c.limite_credito),
+    diaCorte: txt(c.dia_corte),
+    diaPago: txt(c.dia_pago),
+    minimoPct: txt(c.pago_minimo_pct),
+    tasa: txt(c.tasa_anual),
+    montoOriginal: txt(c.monto_original),
+    plazo: txt(c.plazo_meses),
+    cuota: txt(c.cuota),
+    fechaInicio: c.fecha_inicio ?? '',
+    informal: c.informal,
+    reditoPct: txt(c.redito_pct),
+    vencimiento: c.fecha_vencimiento ?? '',
+    retencionPct: txt(c.retencion_pct),
+    nota: c.nota ?? '',
+  };
+}
+
+/** Qué bloques de campos lleva cada tipo. */
+export function camposDe(tipo: TipoCuenta) {
+  return {
+    institucion: ['banco', 'ahorro', 'tarjeta', 'prestamo', 'certificado', 'inversion'].includes(
+      tipo,
+    ),
+    tarjeta: tipo === 'tarjeta',
+    prestamo: tipo === 'prestamo',
+    certificado: tipo === 'certificado',
+    otraDeuda: tipo === 'otra_deuda',
+    bien: tipo === 'bien',
+    principal: ['efectivo', 'banco', 'ahorro', 'tarjeta'].includes(tipo),
+  };
+}
+
+/** Porcentaje escrito ("24", "24,5", "18.75 %") → texto decimal, o null. */
+export function leerPorcentaje(s: string): string | null {
+  const limpio = s.replace('%', '').replace(',', '.').trim();
+  if (!/^\d{1,3}(\.\d{1,4})?$/.test(limpio)) return null;
+  const n = Number(limpio);
+  if (n < 0 || n > 999) return null;
+  return String(n);
+}
+
+export function leerEntero(s: string, min: number, max: number): number | null {
+  const limpio = s.trim();
+  if (!/^\d{1,4}$/.test(limpio)) return null;
+  const n = Number(limpio);
+  return n >= min && n <= max ? n : null;
+}
+
+/** La cuota fija que saldría con monto, tasa y plazo del formulario. */
+export function cuotaSugerida(
+  f: Pick<FormCuenta, 'montoOriginal' | 'tasa' | 'plazo'>,
+): TextoMonto | null {
+  const capital = leerEntrada(f.montoOriginal);
+  const tasa = leerPorcentaje(f.tasa);
+  const plazo = leerEntero(f.plazo, 1, 600);
+  if (!capital || capital.startsWith('-') || esCero(capital) || tasa === null || plazo === null)
+    return null;
+  return cuotaFija(capital, Number(tasa), plazo);
+}
+
+export type ErroresCuenta = Partial<Record<keyof FormCuenta, string>>;
+
+export function validarCuenta(
+  f: FormCuenta,
+  opciones: { creando: boolean; monedaBase: string },
+): ErroresCuenta {
+  const e: ErroresCuenta = {};
+  const k = camposDe(f.tipo);
+  const nombre = f.nombre.trim();
+  if (!nombre) e.nombre = 'Ponle un nombre a la cuenta.';
+  else if (nombre.length > 40) e.nombre = 'Usa 40 letras o menos.';
+  const montoOpcional = (campo: keyof FormCuenta, valor: string, texto: string, cero = false) => {
+    if (valor.trim() === '') return;
+    const m = leerEntrada(valor);
+    if (m === null || m.startsWith('-') || (!cero && esCero(m))) e[campo] = texto;
+  };
+  const pctOpcional = (campo: keyof FormCuenta, valor: string, max = 999) => {
+    if (valor.trim() === '') return;
+    const p = leerPorcentaje(valor);
+    if (p === null || Number(p) > max) e[campo] = 'Escribe un porcentaje, por ejemplo 24.';
+  };
+  const diaOpcional = (campo: keyof FormCuenta, valor: string) => {
+    if (valor.trim() !== '' && leerEntero(valor, 1, 31) === null)
+      e[campo] = 'Escribe un día del 1 al 31.';
+  };
+  const fechaOpcional = (campo: keyof FormCuenta, valor: string) => {
+    if (valor.trim() !== '' && !fechas.esFecha(valor.trim()))
+      e[campo] = 'Escribe la fecha como AAAA-MM-DD.';
+  };
+  if (opciones.creando) {
+    if (f.tipo === 'bien') {
+      if (leerEntrada(f.saldo) === null || f.saldo.trim() === '')
+        e.saldo = 'Escribe cuánto vale hoy.';
+      else montoOpcional('saldo', f.saldo, 'Escribe cuánto vale, sin signo.');
+    } else if (f.saldo.trim() !== '') {
+      const m = leerEntrada(f.saldo);
+      if (m === null) e.saldo = 'Ese monto no es válido.';
+      else if (esPasivo(f.tipo) && m.startsWith('-'))
+        e.saldo = 'Escribe lo que debes sin signo menos.';
+    }
+    if (f.moneda !== opciones.monedaBase && f.tasaCambio.trim() !== '') {
+      const t = leerEntrada(f.tasaCambio.replace(',', '.'), 6);
+      if (t === null || t.startsWith('-') || esCero(t))
+        e.tasaCambio = 'Escribe la tasa, por ejemplo 60.50.';
+    }
+  }
+  if (k.tarjeta) {
+    montoOpcional('limite', f.limite, 'Escribe el límite sin signo.', true);
+    diaOpcional('diaCorte', f.diaCorte);
+    diaOpcional('diaPago', f.diaPago);
+    pctOpcional('minimoPct', f.minimoPct, 100);
+  }
+  if (k.tarjeta || k.prestamo || k.certificado || k.otraDeuda) pctOpcional('tasa', f.tasa);
+  if (k.prestamo) {
+    montoOpcional('montoOriginal', f.montoOriginal, 'Escribe el monto que te prestaron.');
+    if (f.plazo.trim() !== '' && leerEntero(f.plazo, 1, 600) === null)
+      e.plazo = 'Escribe el plazo en meses, por ejemplo 36.';
+    fechaOpcional('fechaInicio', f.fechaInicio);
+  }
+  if ((k.prestamo || k.otraDeuda) && f.informal) pctOpcional('reditoPct', f.reditoPct);
+  if (k.prestamo || k.otraDeuda) montoOpcional('cuota', f.cuota, 'Escribe la cuota sin signo.');
+  if (k.certificado) {
+    fechaOpcional('vencimiento', f.vencimiento);
+    pctOpcional('retencionPct', f.retencionPct, 100);
+  }
+  if (f.nota.length > 500) e.nota = 'Usa 500 letras o menos.';
+  return e;
+}
+
+const montoONada = (s: string) => (s.trim() === '' ? null : leerEntrada(s));
+const pctONada = (s: string) => (s.trim() === '' ? null : leerPorcentaje(s));
+const enteroONada = (s: string, min: number, max: number) =>
+  s.trim() === '' ? null : leerEntero(s, min, max);
+const fechaONada = (s: string) => (s.trim() === '' ? null : s.trim());
+
+/** Las columnas que la persona puede editar (las del grant de update en cuentas). */
+export function aCambiosCuenta(f: FormCuenta): Record<string, unknown> {
+  const k = camposDe(f.tipo);
+  const tasa = k.tarjeta || k.prestamo || k.certificado || k.otraDeuda ? pctONada(f.tasa) : null;
+  return {
+    nombre: f.nombre.trim(),
+    institucion_id: k.institucion ? f.institucionId : null,
+    disponible: f.disponible,
+    limite_credito: k.tarjeta ? montoONada(f.limite) : null,
+    dia_corte: k.tarjeta ? enteroONada(f.diaCorte, 1, 31) : null,
+    dia_pago: k.tarjeta ? enteroONada(f.diaPago, 1, 31) : null,
+    pago_minimo_pct: k.tarjeta ? pctONada(f.minimoPct) : null,
+    tasa_anual: tasa,
+    monto_original: k.prestamo ? montoONada(f.montoOriginal) : null,
+    plazo_meses: k.prestamo ? enteroONada(f.plazo, 1, 600) : null,
+    cuota: k.prestamo || k.otraDeuda ? montoONada(f.cuota) : null,
+    fecha_inicio: k.prestamo ? fechaONada(f.fechaInicio) : null,
+    informal: k.prestamo || k.otraDeuda ? f.informal : false,
+    redito_pct: (k.prestamo || k.otraDeuda) && f.informal ? pctONada(f.reditoPct) : null,
+    fecha_vencimiento: k.certificado ? fechaONada(f.vencimiento) : null,
+    retencion_pct: k.certificado ? pctONada(f.retencionPct) : null,
+    nota: f.nota.trim() === '' ? null : f.nota.trim(),
+  };
+}
+
+/** El cuerpo de crear_cuenta (p jsonb). Los vacíos no se mandan: el servidor pone sus valores. */
+export function aCuerpoCuenta(
+  f: FormCuenta,
+  espacioId: string,
+  monedaBase: string,
+): Record<string, unknown> {
+  const cambios = aCambiosCuenta(f);
+  const cuerpo: Record<string, unknown> = {
+    espacio_id: espacioId,
+    tipo: f.tipo,
+    moneda: f.moneda,
+    principal: camposDe(f.tipo).principal ? f.principal : false,
+  };
+  for (const [clave, valor] of Object.entries(cambios)) {
+    if (valor === null || valor === undefined) continue;
+    cuerpo[clave] = typeof valor === 'number' ? String(valor) : valor;
+  }
+  const saldo = f.saldo.trim() === '' ? null : leerEntrada(f.saldo);
+  if (saldo && !esCero(saldo)) cuerpo.saldo = esPasivo(f.tipo) ? abs(saldo) : saldo;
+  if (f.moneda !== monedaBase && f.tasaCambio.trim() !== '') {
+    const t = leerEntrada(f.tasaCambio.replace(',', '.'), 6);
+    if (t) cuerpo.tasa = t;
+  }
+  return cuerpo;
+}
+
+// ------------------------------------------------------------------ valoraciones
+
+export function validarValoracion(
+  valor: string,
+  fecha: string,
+  hoy: Fecha,
+): { valor?: string; fecha?: string } {
+  const e: { valor?: string; fecha?: string } = {};
+  const m = leerEntrada(valor);
+  if (valor.trim() === '' || m === null || m.startsWith('-'))
+    e.valor = 'Escribe cuánto vale, sin signo.';
+  if (!fechas.esFecha(fecha.trim())) e.fecha = 'Escribe la fecha como AAAA-MM-DD.';
+  else if (fecha.trim() > hoy) e.fecha = 'La fecha no puede ser futura.';
+  return e;
+}

@@ -1,0 +1,114 @@
+// Lógica pura de Registrar: del estado del formulario al cuerpo de registrar_movimiento,
+// y del dígito tocado al monto escrito. Probada en logica.test.ts.
+import { aCentavos, deCentavos, leerEntrada } from '@koontar/core';
+
+export type TipoRegistro = 'gasto' | 'ingreso' | 'transferencia' | 'pago_deuda';
+
+export type Formulario = {
+  tipo: TipoRegistro;
+  monto: string; // como se escribe: "1250.5"
+  cuentaId: string | null;
+  destinoId: string | null;
+  montoDestino: string;
+  categoriaId: string | null;
+  fecha: string;
+  descripcion: string;
+  nota: string;
+  interes: string;
+  tasa: string;
+  etiquetas: string[];
+  divisiones: { categoriaId: string; monto: string }[];
+};
+
+/** Teclado numérico: aplica una tecla al texto del monto. Máximo 2 decimales y 12 cifras. */
+export function teclear(actual: string, tecla: string): string {
+  if (tecla === 'borrar') return actual.slice(0, -1);
+  if (tecla === 'limpiar') return '';
+  if (tecla === '.') {
+    if (actual.includes('.')) return actual;
+    return actual === '' ? '0.' : `${actual}.`;
+  }
+  if (!/^\d$/.test(tecla)) return actual;
+  const [ent = '', dec] = actual.split('.');
+  if (dec !== undefined && dec.length >= 2) return actual;
+  if (dec === undefined && ent.length >= 12) return actual;
+  if (actual === '0') return tecla;
+  return actual + tecla;
+}
+
+export type Faltan = Partial<
+  Record<'monto' | 'cuenta' | 'destino' | 'montoDestino' | 'division' | 'interes', string>
+>;
+
+export function validar(f: Formulario, monedaOrigen?: string, monedaDestino?: string): Faltan {
+  const e: Faltan = {};
+  const m = leerEntrada(f.monto);
+  if (!m || aCentavos(m) <= 0n) e.monto = 'Escribe un monto.';
+  if (!f.cuentaId)
+    e.cuenta = f.tipo === 'ingreso' ? 'Elige a qué cuenta entra.' : 'Elige de qué cuenta sale.';
+  if ((f.tipo === 'transferencia' || f.tipo === 'pago_deuda') && !f.destinoId)
+    e.destino = f.tipo === 'pago_deuda' ? 'Elige qué deuda pagas.' : 'Elige a qué cuenta va.';
+  if (f.destinoId && f.destinoId === f.cuentaId)
+    e.destino = 'El destino no puede ser la misma cuenta.';
+  if (
+    (f.tipo === 'transferencia' || f.tipo === 'pago_deuda') &&
+    monedaOrigen &&
+    monedaDestino &&
+    monedaOrigen !== monedaDestino
+  ) {
+    const d = leerEntrada(f.montoDestino);
+    if (!d || aCentavos(d) <= 0n) e.montoDestino = `Escribe cuánto llega en ${monedaDestino}.`;
+  }
+  if (f.tipo === 'pago_deuda' && f.interes.trim()) {
+    const i = leerEntrada(f.interes);
+    if (!i || (m && aCentavos(i) >= aCentavos(m)))
+      e.interes = 'El interés debe ser menor que el pago.';
+  }
+  if (f.divisiones.length > 0 && m) {
+    let suma = 0n;
+    for (const d of f.divisiones) suma += aCentavos(leerEntrada(d.monto) ?? '0');
+    if (suma !== aCentavos(m))
+      e.division = `Las partes suman ${deCentavos(suma)} y el total es ${m}.`;
+  }
+  return e;
+}
+
+/** El cuerpo que recibe registrar_movimiento / editar_movimiento. */
+export function aCuerpo(f: Formulario, espacioId: string, solicitudId: string) {
+  const monto = leerEntrada(f.monto) ?? '0';
+  const cuerpo: Record<string, unknown> = {
+    espacio_id: espacioId,
+    solicitud_id: solicitudId,
+    tipo: f.tipo,
+    fecha: f.fecha,
+    cuenta_id: f.cuentaId,
+    monto,
+    descripcion: f.descripcion.trim() || null,
+    nota: f.nota.trim() || null,
+    etiquetas: f.etiquetas,
+  };
+  if (f.tasa.trim()) cuerpo.tasa = leerEntrada(f.tasa.replace(',', '.'), 8) ?? f.tasa.trim();
+  if (f.tipo === 'gasto' || f.tipo === 'ingreso') {
+    if (f.divisiones.length > 0) {
+      cuerpo.divisiones = f.divisiones.map((d) => ({
+        categoria_id: d.categoriaId,
+        monto: leerEntrada(d.monto) ?? '0',
+      }));
+    } else {
+      cuerpo.categoria_id = f.categoriaId;
+    }
+  } else {
+    cuerpo.cuenta_destino_id = f.destinoId;
+    if (f.montoDestino.trim()) cuerpo.monto_destino = leerEntrada(f.montoDestino);
+    if (f.tipo === 'pago_deuda' && f.interes.trim()) cuerpo.interes = leerEntrada(f.interes);
+  }
+  return cuerpo;
+}
+
+/** Ordena categorías por uso reciente (las más usadas primero) sin perder las nuevas. */
+export function ordenarPorUso<T extends { id: string; orden: number }>(
+  cats: T[],
+  usos: Record<string, number>,
+): T[] {
+  return [...cats].sort((a, b) => (usos[b.id] ?? 0) - (usos[a.id] ?? 0) || a.orden - b.orden);
+}

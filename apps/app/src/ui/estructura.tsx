@@ -1,0 +1,570 @@
+// Estructura de pantalla: contenedor, cabecera, estados (vacío, error, sin conexión),
+// hoja o panel lateral, y el aviso emergente con Deshacer.
+import { anchoFormulario, anchoLectura, claro, oscuro } from '@koontar/tokens';
+import { aMensaje, tipoError } from '@koontar/core';
+import NetInfo from '@react-native-community/netinfo';
+import { router } from 'expo-router';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  Animated,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Boton, BotonIcono, Texto } from './componentes';
+import { Icono, type NombreIcono } from './iconos';
+import { Ilustracion, type NombreIlustracion } from './ilustraciones';
+import { useTema } from './tema';
+import { useVentana } from './ventana';
+
+// ------------------------------------------------------------------ pantalla
+
+/**
+ * Contenedor de una pantalla. Usa todo el ancho (las pantallas de datos no se encajonan);
+ * `ancho="lectura"` o `"formulario"` limita el ancho solo para texto largo y formularios.
+ */
+export function Pantalla({
+  children,
+  desplazar = true,
+  ancho = 'completo',
+  alRefrescar,
+  refrescando,
+  estilo,
+  pie,
+}: {
+  children: ReactNode;
+  desplazar?: boolean;
+  ancho?: 'completo' | 'lectura' | 'formulario';
+  alRefrescar?: () => void;
+  refrescando?: boolean;
+  estilo?: StyleProp<ViewStyle>;
+  pie?: ReactNode;
+}) {
+  const t = useTema();
+  const v = useVentana();
+  const ins = useSafeAreaInsets();
+  const relleno = v.clase === 'telefono' ? t.esp.lg : v.clase === 'tablet' ? t.esp.xl : t.esp.xxl;
+  const maximo =
+    ancho === 'lectura' ? anchoLectura : ancho === 'formulario' ? anchoFormulario : undefined;
+  const interior: StyleProp<ViewStyle> = [
+    {
+      paddingHorizontal: relleno,
+      paddingTop: v.clase === 'telefono' ? t.esp.sm : t.esp.xl,
+      paddingBottom: (v.clase === 'telefono' ? 112 : t.esp.xxxl) + ins.bottom,
+      gap: t.esp.xl,
+      width: '100%',
+      maxWidth: maximo ? maximo + relleno * 2 : undefined,
+      alignSelf: 'center',
+    },
+    estilo,
+  ];
+  return (
+    <View style={{ flex: 1, backgroundColor: t.c.fondo }}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        {desplazar ? (
+          <ScrollView
+            contentContainerStyle={interior}
+            keyboardShouldPersistTaps="handled"
+            refreshControl={
+              alRefrescar ? (
+                <RefreshControl
+                  refreshing={!!refrescando}
+                  onRefresh={alRefrescar}
+                  tintColor={t.c.primario}
+                />
+              ) : undefined
+            }
+          >
+            {children}
+          </ScrollView>
+        ) : (
+          <View style={[{ flex: 1 }, interior]}>{children}</View>
+        )}
+        {pie ? (
+          <View
+            style={{
+              paddingHorizontal: relleno,
+              paddingTop: t.esp.md,
+              paddingBottom: t.esp.md + ins.bottom,
+              borderTopWidth: 1,
+              borderTopColor: t.c.divisor,
+              backgroundColor: t.c.superficie,
+            }}
+          >
+            <View style={{ width: '100%', maxWidth: maximo, alignSelf: 'center' }}>{pie}</View>
+          </View>
+        ) : null}
+      </KeyboardAvoidingView>
+    </View>
+  );
+}
+
+/** Cabecera de página: título, subtítulo, volver y acciones. */
+export function Cabecera({
+  titulo,
+  subtitulo,
+  volver,
+  acciones,
+  encima,
+}: {
+  titulo: string;
+  subtitulo?: string;
+  volver?: boolean | (() => void);
+  acciones?: ReactNode;
+  encima?: ReactNode;
+}) {
+  const t = useTema();
+  const ins = useSafeAreaInsets();
+  const v = useVentana();
+  return (
+    <View style={{ gap: t.esp.xs, paddingTop: v.clase === 'telefono' ? (ins.top > 0 ? 0 : 0) : 0 }}>
+      {encima}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm, minHeight: 48 }}>
+        {volver ? (
+          <BotonIcono
+            icono="caret-left"
+            etiqueta="Volver"
+            alPresionar={
+              typeof volver === 'function'
+                ? volver
+                : () => (router.canGoBack() ? router.back() : router.replace('/'))
+            }
+          />
+        ) : null}
+        <View style={{ flex: 1, gap: 2 }}>
+          <Texto
+            rol={v.clase === 'telefono' ? 'titulo' : 'display'}
+            rolAccesible="header"
+            lineas={2}
+          >
+            {titulo}
+          </Texto>
+          {subtitulo ? (
+            <Texto rol="etiqueta" tono="suave">
+              {subtitulo}
+            </Texto>
+          ) : null}
+        </View>
+        {acciones ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.xs }}>
+            {acciones}
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+// ------------------------------------------------------------------ estados
+
+export function EstadoVacio({
+  ilustracion,
+  icono,
+  titulo,
+  texto,
+  accion,
+  secundaria,
+  compacto,
+}: {
+  ilustracion?: NombreIlustracion;
+  icono?: NombreIcono;
+  titulo: string;
+  texto?: string;
+  accion?: { etiqueta: string; alPresionar: () => void; icono?: NombreIcono };
+  secundaria?: { etiqueta: string; alPresionar: () => void };
+  compacto?: boolean;
+}) {
+  const t = useTema();
+  return (
+    <View
+      style={{
+        alignItems: 'center',
+        gap: t.esp.md,
+        paddingVertical: compacto ? t.esp.xl : t.esp.xxxl,
+        paddingHorizontal: t.esp.lg,
+      }}
+    >
+      {ilustracion ? (
+        <Ilustracion nombre={ilustracion} tamano={compacto ? 120 : 180} />
+      ) : icono ? (
+        <Icono nombre={icono} tamano={40} color={t.c.textoTenue} />
+      ) : null}
+      <Texto rol="subtitulo" alinear="center">
+        {titulo}
+      </Texto>
+      {texto ? (
+        <Texto rol="etiqueta" tono="suave" alinear="center" estilo={{ maxWidth: 420 }}>
+          {texto}
+        </Texto>
+      ) : null}
+      {accion ? (
+        <Boton etiqueta={accion.etiqueta} icono={accion.icono} alPresionar={accion.alPresionar} />
+      ) : null}
+      {secundaria ? (
+        <Boton
+          variante="fantasma"
+          etiqueta={secundaria.etiqueta}
+          alPresionar={secundaria.alPresionar}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+const TEXTO_ERROR: Record<
+  ReturnType<typeof tipoError>,
+  { titulo: string; ilustracion: NombreIlustracion }
+> = {
+  sin_conexion: { titulo: 'Sin conexión', ilustracion: 'sin-conexion' },
+  sesion: { titulo: 'Tu sesión terminó', ilustracion: 'error' },
+  permiso: { titulo: 'No tienes acceso a esto', ilustracion: 'error' },
+  servidor: { titulo: 'El servicio no responde', ilustracion: 'error' },
+  otro: { titulo: 'No se pudo cargar', ilustracion: 'error' },
+};
+
+/**
+ * Error de una pantalla. Nunca un vacío que miente: si no se pudo leer, se dice, con la
+ * causa y Reintentar. Con datos viejos en pantalla, basta `enLinea`.
+ */
+export function EstadoError({
+  error,
+  alReintentar,
+  enLinea,
+}: {
+  error: unknown;
+  alReintentar?: () => void;
+  enLinea?: boolean;
+}) {
+  const t = useTema();
+  const [reintentando, setReintentando] = useState(false);
+  const tipo = tipoError(error);
+  const info = TEXTO_ERROR[tipo];
+  const reintentar = alReintentar
+    ? async () => {
+        setReintentando(true);
+        try {
+          await alReintentar();
+        } finally {
+          setReintentando(false);
+        }
+      }
+    : undefined;
+  if (enLinea) {
+    return (
+      <View
+        accessibilityRole="alert"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          padding: 12,
+          borderRadius: t.radio.md,
+          backgroundColor: t.c.avisoSuave,
+        }}
+      >
+        <Icono
+          nombre={tipo === 'sin_conexion' ? 'wifi-slash' : 'warning'}
+          tamano={20}
+          color={t.c.aviso}
+        />
+        <View style={{ flex: 1 }}>
+          <Texto rol="etiqueta">{aMensaje(error)}</Texto>
+        </View>
+        {reintentar ? (
+          <Boton
+            tamano="sm"
+            variante="secundario"
+            etiqueta="Reintentar"
+            cargando={reintentando}
+            alPresionar={reintentar}
+          />
+        ) : null}
+      </View>
+    );
+  }
+  return (
+    <View accessibilityRole="alert">
+      <EstadoVacio
+        ilustracion={info.ilustracion}
+        titulo={info.titulo}
+        texto={aMensaje(error)}
+        accion={
+          reintentar
+            ? {
+                etiqueta: reintentando ? 'Reintentando' : 'Reintentar',
+                alPresionar: reintentar,
+                icono: 'undo',
+              }
+            : undefined
+        }
+        secundaria={
+          tipo === 'sesion'
+            ? { etiqueta: 'Entrar de nuevo', alPresionar: () => router.replace('/entrar') }
+            : undefined
+        }
+      />
+    </View>
+  );
+}
+
+/** Banda fija cuando no hay red: lo registrado se guarda y se envía al volver. */
+export function BandaSinConexion() {
+  const t = useTema();
+  const [sinRed, setSinRed] = useState(false);
+  useEffect(() => NetInfo.addEventListener((s) => setSinRed(s.isConnected === false)), []);
+  if (!sinRed) return null;
+  return (
+    <View
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        paddingHorizontal: 16,
+        paddingVertical: 8,
+        backgroundColor: t.c.tinta,
+      }}
+    >
+      <Icono nombre="wifi-slash" tamano={18} color={t.c.sobreTinta} />
+      <Texto rol="nota" tono="sobreTinta">
+        Sin conexión. Lo que registres se guarda y se envía cuando vuelva la red.
+      </Texto>
+    </View>
+  );
+}
+
+// ------------------------------------------------------------------ hoja / panel
+
+/**
+ * Formulario o detalle sobre la pantalla: hoja desde abajo en teléfono, panel lateral
+ * en tablet y escritorio. Se cierra con el velo, con Escape (web) o con la X.
+ */
+export function Hoja({
+  visible,
+  alCerrar,
+  titulo,
+  children,
+  pie,
+}: {
+  visible: boolean;
+  alCerrar: () => void;
+  titulo: string;
+  children: ReactNode;
+  pie?: ReactNode;
+}) {
+  const t = useTema();
+  const v = useVentana();
+  const ins = useSafeAreaInsets();
+  useEffect(() => {
+    if (!visible || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && alCerrar();
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, [visible, alCerrar]);
+  const lateral = v.amplia;
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType={lateral ? 'fade' : 'slide'}
+      onRequestClose={alCerrar}
+      statusBarTranslucent
+    >
+      <View
+        style={{ flex: 1, flexDirection: lateral ? 'row' : 'column', justifyContent: 'flex-end' }}
+      >
+        <Pressable
+          accessibilityLabel="Cerrar"
+          onPress={alCerrar}
+          style={{ position: 'absolute', inset: 0, backgroundColor: t.c.velo }}
+        />
+        <View
+          accessibilityViewIsModal
+          style={
+            lateral
+              ? {
+                  width: Math.min(520, v.ancho * 0.9),
+                  height: '100%',
+                  backgroundColor: t.c.fondo,
+                  marginLeft: 'auto',
+                  borderLeftWidth: 1,
+                  borderLeftColor: t.c.borde,
+                }
+              : {
+                  maxHeight: '92%',
+                  backgroundColor: t.c.fondo,
+                  borderTopLeftRadius: t.radio.xl,
+                  borderTopRightRadius: t.radio.xl,
+                }
+          }
+        >
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingHorizontal: t.esp.lg,
+              paddingTop: lateral ? t.esp.xl + ins.top : t.esp.md,
+              paddingBottom: t.esp.sm,
+              gap: 8,
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <Texto rol="encabezado" rolAccesible="header">
+                {titulo}
+              </Texto>
+            </View>
+            <BotonIcono icono="x" etiqueta="Cerrar" alPresionar={alCerrar} />
+          </View>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{
+              padding: t.esp.lg,
+              gap: t.esp.lg,
+              paddingBottom: pie ? t.esp.lg : t.esp.xl + ins.bottom,
+            }}
+          >
+            {children}
+          </ScrollView>
+          {pie ? (
+            <View
+              style={{
+                padding: t.esp.lg,
+                paddingBottom: t.esp.lg + ins.bottom,
+                borderTopWidth: 1,
+                borderTopColor: t.c.divisor,
+              }}
+            >
+              {pie}
+            </View>
+          ) : null}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+// ------------------------------------------------------------------ aviso emergente
+
+type Emergente = {
+  id: number;
+  texto: string;
+  deshacer?: () => void | Promise<void>;
+  tono: 'normal' | 'error';
+};
+const ContextoEmergente = createContext<
+  (texto: string, opciones?: { deshacer?: () => void | Promise<void>; error?: boolean }) => void
+>(() => {});
+
+/** Aviso breve abajo ("Gasto guardado" · Deshacer). Las acciones que borran ofrecen Deshacer en vez de pedir confirmación. */
+export function ProveedorEmergente({ children }: { children: ReactNode }) {
+  const t = useTema();
+  const ins = useSafeAreaInsets();
+  const v = useVentana();
+  const [actual, setActual] = useState<Emergente | null>(null);
+  const [op] = useState(() => new Animated.Value(0));
+  const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mostrar = useCallback(
+    (texto: string, o?: { deshacer?: () => void | Promise<void>; error?: boolean }) => {
+      if (temporizador.current) clearTimeout(temporizador.current);
+      setActual({
+        id: Date.now(),
+        texto,
+        deshacer: o?.deshacer,
+        tono: o?.error ? 'error' : 'normal',
+      });
+      Animated.timing(op, {
+        toValue: 1,
+        duration: t.movimientoReducido ? 0 : t.mov.medio,
+        useNativeDriver: Platform.OS !== 'web',
+      }).start();
+      temporizador.current = setTimeout(
+        () => {
+          Animated.timing(op, {
+            toValue: 0,
+            duration: t.movimientoReducido ? 0 : t.mov.medio,
+            useNativeDriver: Platform.OS !== 'web',
+          }).start(() => setActual(null));
+        },
+        o?.deshacer ? 6000 : 3500,
+      );
+    },
+    [op, t.mov.medio, t.movimientoReducido],
+  );
+  return (
+    <ContextoEmergente.Provider value={mostrar}>
+      {children}
+      {actual ? (
+        <Animated.View
+          accessibilityLiveRegion="polite"
+          accessibilityRole="alert"
+          style={{
+            position: 'absolute',
+            left: v.amplia ? undefined : 16,
+            right: 16,
+            bottom: (v.amplia ? 24 : 96) + ins.bottom,
+            maxWidth: 480,
+            opacity: op,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            paddingVertical: 12,
+            paddingHorizontal: 16,
+            borderRadius: t.radio.md,
+            backgroundColor: actual.tono === 'error' ? t.c.peligro : t.c.tinta,
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            <Texto
+              rol="etiqueta"
+              color={actual.tono === 'error' ? t.c.sobrePeligro : t.c.sobreTinta}
+            >
+              {actual.texto}
+            </Texto>
+          </View>
+          {actual.deshacer ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={async () => {
+                const d = actual.deshacer;
+                setActual(null);
+                await d?.();
+              }}
+              hitSlop={10}
+            >
+              <Texto
+                rol="cuerpoFuerte"
+                color={t.esquema === 'oscuro' ? claro.primario : oscuro.primario}
+              >
+                Deshacer
+              </Texto>
+            </Pressable>
+          ) : null}
+        </Animated.View>
+      ) : null}
+    </ContextoEmergente.Provider>
+  );
+}
+
+export function useEmergente() {
+  return useContext(ContextoEmergente);
+}

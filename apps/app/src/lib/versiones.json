@@ -1,0 +1,15 @@
+[
+  {
+    "id": "2.0.0",
+    "titulo": "Koontar, hecho de nuevo",
+    "fecha": "2027-01-15",
+    "cambios": [
+      "Nueva app para teléfono, tablet y computadora, a pantalla completa.",
+      "Vista sencilla y vista completa: cámbialas con un toque en Ajustes.",
+      "Registrar un gasto toma tres toques, también sin conexión.",
+      "Pesos y dólares en la misma app, con la tasa que tú pongas.",
+      "SAN, regalía, quincena y tarjetas con fecha de corte, hechos para RD."
+    ],
+    "avisar": true
+  }
+]

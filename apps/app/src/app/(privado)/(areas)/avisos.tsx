@@ -1,0 +1,226 @@
+// Centro de avisos: lo que Koontar te avisó (cortes, cuotas, facturas, metas), agrupado por
+// día. Abrir un aviso lo marca como leído y lleva a donde corresponde.
+import { aMensaje, fechas } from '@koontar/core';
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { View } from 'react-native';
+
+import { useMarcarAvisos } from '@/features/ajustes/datos';
+import { ICONO_AVISO, rutaAviso } from '@/features/ajustes/logica';
+import { useAvisos } from '@/lib/datos';
+import { useEspacio } from '@/lib/espacio';
+import type { Aviso } from '@/lib/tipos';
+import {
+  Boton,
+  BotonIcono,
+  Divisor,
+  Esqueleto,
+  Fila,
+  Insignia,
+  Seccion,
+  Segmentado,
+} from '@/ui/componentes';
+import { Cabecera, EstadoError, EstadoVacio, Pantalla, useEmergente } from '@/ui/estructura';
+import { useTema } from '@/ui/tema';
+import { useVentana } from '@/ui/ventana';
+
+type Filtro = 'todos' | 'sin_leer';
+
+function grupoDe(f: string, hoy: string): string {
+  const d = fechas.diasEntre(f, hoy);
+  if (d <= 0) return 'Hoy';
+  if (d === 1) return 'Ayer';
+  if (d < 7) return 'Esta semana';
+  return fechas.nombreMes(f).replace(/^./, (c) => c.toUpperCase());
+}
+
+export default function Avisos() {
+  const t = useTema();
+  const v = useVentana();
+  const { hoy } = useEspacio();
+  const q = useAvisos();
+  const marcar = useMarcarAvisos();
+  const emergente = useEmergente();
+  const [filtro, setFiltro] = useState<Filtro>('todos');
+
+  const lista = q.data ?? [];
+  const sinLeer = lista.filter((a) => !a.leido_en);
+  const visibles = filtro === 'sin_leer' ? sinLeer : lista;
+  const grupos = useMemo(() => {
+    const m = new Map<string, Aviso[]>();
+    for (const a of visibles) {
+      const g = grupoDe(a.fecha ?? a.creado_en.slice(0, 10), hoy);
+      m.set(g, [...(m.get(g) ?? []), a]);
+    }
+    return [...m.entries()];
+  }, [visibles, hoy]);
+
+  const marcarTodos = () => {
+    const ids = sinLeer.map((a) => a.id);
+    marcar.mutate(
+      { ids, leido: true },
+      {
+        onSuccess: () =>
+          emergente(
+            ids.length === 1
+              ? 'Aviso marcado como leído'
+              : `${ids.length} avisos marcados como leídos`,
+            {
+              deshacer: () => marcar.mutate({ ids, leido: false }),
+            },
+          ),
+        onError: (e) => emergente(aMensaje(e), { error: true }),
+      },
+    );
+  };
+
+  const abrir = (a: Aviso) => {
+    if (!a.leido_en) marcar.mutate({ ids: [a.id], leido: true });
+    const ruta = rutaAviso(a.ruta);
+    if (ruta) router.push(ruta as never);
+  };
+
+  const alternar = (a: Aviso) => {
+    marcar.mutate(
+      { ids: [a.id], leido: !a.leido_en },
+      { onError: (e) => emergente(aMensaje(e), { error: true }) },
+    );
+  };
+
+  const cabecera = (
+    <Cabecera
+      titulo="Avisos"
+      subtitulo={
+        sinLeer.length > 0
+          ? sinLeer.length === 1
+            ? '1 sin leer'
+            : `${sinLeer.length} sin leer`
+          : 'Estás al día'
+      }
+      volver
+      acciones={
+        <BotonIcono
+          icono="gear"
+          etiqueta="Preferencias de avisos"
+          alPresionar={() => router.push('/ajustes/avisos')}
+        />
+      }
+    />
+  );
+
+  if (q.isPending) {
+    return (
+      <Pantalla ancho={v.grande ? 'lectura' : 'completo'}>
+        {cabecera}
+        <Esqueleto alto={44} />
+        <Esqueleto alto={280} radio={t.radio.lg} />
+      </Pantalla>
+    );
+  }
+  if (q.isError) {
+    return (
+      <Pantalla ancho={v.grande ? 'lectura' : 'completo'}>
+        {cabecera}
+        <EstadoError error={q.error} alReintentar={() => void q.refetch()} />
+      </Pantalla>
+    );
+  }
+
+  return (
+    <Pantalla
+      ancho={v.grande ? 'lectura' : 'completo'}
+      alRefrescar={() => void q.refetch()}
+      refrescando={q.isRefetching}
+    >
+      {cabecera}
+      {lista.length > 0 ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: t.esp.md,
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+          }}
+        >
+          <Segmentado
+            etiqueta="Qué avisos ver"
+            valor={filtro}
+            alCambiar={setFiltro}
+            opciones={[
+              { valor: 'todos', etiqueta: 'Todos' },
+              {
+                valor: 'sin_leer',
+                etiqueta: sinLeer.length ? `Sin leer (${sinLeer.length})` : 'Sin leer',
+              },
+            ]}
+          />
+          {sinLeer.length > 0 ? (
+            <Boton
+              variante="secundario"
+              tamano="sm"
+              icono="check"
+              etiqueta="Marcar todos como leídos"
+              alPresionar={marcarTodos}
+              cargando={marcar.isPending && marcar.variables?.ids.length !== 1}
+            />
+          ) : null}
+        </View>
+      ) : null}
+
+      {lista.length === 0 ? (
+        <EstadoVacio
+          icono="bell"
+          titulo="No tienes avisos"
+          texto="Aquí te avisaremos de cortes de tarjeta, cuotas, pagos fijos que vencen y metas que se atrasan."
+          accion={{
+            etiqueta: 'Elegir qué avisos recibir',
+            icono: 'gear',
+            alPresionar: () => router.push('/ajustes/avisos'),
+          }}
+        />
+      ) : visibles.length === 0 ? (
+        <EstadoVacio
+          compacto
+          icono="check-circle"
+          titulo="Leíste todos tus avisos"
+          texto="Cuando llegue uno nuevo, lo verás aquí."
+          accion={{ etiqueta: 'Ver todos', alPresionar: () => setFiltro('todos') }}
+        />
+      ) : (
+        grupos.map(([grupo, avisos]) => (
+          <Seccion key={grupo} titulo={grupo}>
+            {avisos.map((a, k) => (
+              <View key={a.id}>
+                {k > 0 ? <Divisor sangria={52} /> : null}
+                <Fila
+                  icono={ICONO_AVISO[a.tipo] ?? 'bell'}
+                  titulo={a.titulo}
+                  subtitulo={`${a.cuerpo} · ${fechas.relativa(a.fecha, hoy)}`}
+                  etiquetaAccesible={`${a.leido_en ? '' : 'Sin leer. '}${a.titulo}. ${a.cuerpo}. ${fechas.relativa(a.fecha, hoy)}`}
+                  alPresionar={() => abrir(a)}
+                  flecha={false}
+                  fin={
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                      {!a.leido_en ? <Insignia etiqueta="Nuevo" tono="primario" /> : null}
+                      <BotonIcono
+                        icono={a.leido_en ? 'envelope' : 'check'}
+                        tono="suave"
+                        etiqueta={
+                          a.leido_en
+                            ? `Marcar como no leído: ${a.titulo}`
+                            : `Marcar como leído: ${a.titulo}`
+                        }
+                        alPresionar={() => alternar(a)}
+                      />
+                    </View>
+                  }
+                />
+              </View>
+            ))}
+          </Seccion>
+        ))
+      )}
+    </Pantalla>
+  );
+}

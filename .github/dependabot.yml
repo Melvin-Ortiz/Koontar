@@ -1,0 +1,41 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: America/Santo_Domingo
+    open-pull-requests-limit: 5
+    target-branch: main
+    groups:
+      expo:
+        patterns:
+          - 'expo'
+          - 'expo-*'
+          - '@expo/*'
+          - '@expo-google-fonts/*'
+          - 'react-native'
+          - 'react-native-*'
+          - '@react-native-community/*'
+          - 'react'
+          - 'react-dom'
+          - '@types/react'
+      herramientas:
+        dependency-type: development
+      produccion:
+        dependency-type: production
+    ignore:
+      # Expo fija las versiones de su SDK: se suben juntas con `npx expo install --fix`.
+      - dependency-name: 'expo*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'react-native'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      acciones:
+        patterns: ['*']

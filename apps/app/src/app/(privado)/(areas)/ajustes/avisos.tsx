@@ -1,0 +1,199 @@
+// Preferencias de avisos: a qué hora llegan, horas de silencio, avisos sin montos, el
+// recordatorio diario y qué tipos de aviso quieres. La vista completa permite elegir, por
+// tipo, si además llega como notificación al teléfono.
+import { aMensaje } from '@koontar/core';
+import { router } from 'expo-router';
+import { Platform, View } from 'react-native';
+
+import {
+  useCambiarPreferenciaAviso,
+  usePreferenciasAvisos,
+  type PreferenciaAviso,
+} from '@/features/ajustes/datos';
+import { GRUPOS_AVISO, ICONO_AVISO, textoHora } from '@/features/ajustes/logica';
+import { useEspacio } from '@/lib/espacio';
+import type { Perfil } from '@/lib/tipos';
+import {
+  Aviso,
+  Chips,
+  Divisor,
+  Esqueleto,
+  FilaInterruptor,
+  Seccion,
+  Texto,
+} from '@/ui/componentes';
+import { Cabecera, EstadoError, Pantalla, useEmergente } from '@/ui/estructura';
+import { useTema } from '@/ui/tema';
+import { useVentana } from '@/ui/ventana';
+
+const HORAS_AVISO = [6, 7, 8, 9, 10, 12, 14, 17, 19, 21];
+const HORAS_DESDE = [20, 21, 22, 23, 0];
+const HORAS_HASTA = [5, 6, 7, 8, 9];
+
+export default function PreferenciasAvisos() {
+  const t = useTema();
+  const v = useVentana();
+  const emergente = useEmergente();
+  const { perfil, actualizarPerfil, completa } = useEspacio();
+  const prefs = usePreferenciasAvisos();
+  const cambiar = useCambiarPreferenciaAviso();
+
+  const guardarPerfil = (c: Partial<Perfil>) =>
+    actualizarPerfil(c).catch((e: unknown) => emergente(aMensaje(e), { error: true }));
+  const pref = (tipo: string): PreferenciaAviso =>
+    prefs.data?.find((p) => p.tipo === tipo) ?? { tipo, activo: true, push: true };
+  const cambiarTipo = (p: PreferenciaAviso) =>
+    cambiar.mutate(p, { onError: (e) => emergente(aMensaje(e), { error: true }) });
+  const silencio = perfil.silencio_desde !== null && perfil.silencio_hasta !== null;
+
+  const cuando = (
+    <View style={{ gap: t.esp.xl }}>
+      <Seccion titulo="Cuándo te avisamos" sinCaja>
+        <View style={{ gap: t.esp.sm }}>
+          <Texto rol="etiqueta" tono="suave">
+            Hora de los avisos del día
+          </Texto>
+          <Chips
+            etiqueta="Hora de los avisos"
+            opciones={HORAS_AVISO.map((h) => ({ valor: String(h), etiqueta: textoHora(h) }))}
+            activos={[String(perfil.hora_avisos)]}
+            alCambiar={(x) => void guardarPerfil({ hora_avisos: Number(x) })}
+          />
+          <Texto rol="nota" tono="tenue">
+            {`Recibes los avisos de pagos, cortes y metas una vez al día, cerca de las ${textoHora(perfil.hora_avisos)}.`}
+          </Texto>
+        </View>
+      </Seccion>
+      <Seccion titulo="Horas de silencio">
+        <FilaInterruptor
+          icono="moon"
+          titulo="No molestar de noche"
+          subtitulo={
+            silencio
+              ? `Sin notificaciones de ${textoHora(perfil.silencio_desde!)} a ${textoHora(perfil.silencio_hasta!)}.`
+              : 'Las notificaciones pueden llegar a cualquier hora.'
+          }
+          valor={silencio}
+          alCambiar={(x) =>
+            void guardarPerfil(
+              x
+                ? { silencio_desde: 22, silencio_hasta: 7 }
+                : { silencio_desde: null, silencio_hasta: null },
+            )
+          }
+        />
+        {silencio ? (
+          <View style={{ padding: t.esp.lg, gap: t.esp.md }}>
+            <View style={{ gap: t.esp.xs }}>
+              <Texto rol="etiqueta" tono="suave">
+                Desde
+              </Texto>
+              <Chips
+                etiqueta="Inicio del silencio"
+                opciones={HORAS_DESDE.map((h) => ({ valor: String(h), etiqueta: textoHora(h) }))}
+                activos={[String(perfil.silencio_desde)]}
+                alCambiar={(x) => void guardarPerfil({ silencio_desde: Number(x) })}
+              />
+            </View>
+            <View style={{ gap: t.esp.xs }}>
+              <Texto rol="etiqueta" tono="suave">
+                Hasta
+              </Texto>
+              <Chips
+                etiqueta="Fin del silencio"
+                opciones={HORAS_HASTA.map((h) => ({ valor: String(h), etiqueta: textoHora(h) }))}
+                activos={[String(perfil.silencio_hasta)]}
+                alCambiar={(x) => void guardarPerfil({ silencio_hasta: Number(x) })}
+              />
+            </View>
+          </View>
+        ) : null}
+      </Seccion>
+      <Seccion titulo="Privacidad y recordatorio">
+        <FilaInterruptor
+          icono="eye-slash"
+          titulo="Avisos sin montos"
+          subtitulo="Las notificaciones dicen qué vence, pero no cuánto. Útil si otros ven tu pantalla bloqueada."
+          valor={perfil.avisos_sin_montos}
+          alCambiar={(x) => void guardarPerfil({ avisos_sin_montos: x })}
+        />
+        <Divisor sangria={52} />
+        <FilaInterruptor
+          icono="note"
+          titulo="Recordatorio de anotar"
+          subtitulo="En la noche, solo si ese día no anotaste nada."
+          valor={perfil.recordatorio_diario}
+          alCambiar={(x) => void guardarPerfil({ recordatorio_diario: x })}
+        />
+      </Seccion>
+      {Platform.OS === 'web' ? (
+        <Aviso
+          tono="info"
+          titulo="En la web"
+          accion={{ etiqueta: 'Ver mis avisos', alPresionar: () => router.push('/avisos') }}
+        >
+          Las notificaciones al teléfono llegan en la app instalada. Aquí ves tus avisos en el
+          centro de avisos.
+        </Aviso>
+      ) : null}
+    </View>
+  );
+
+  const tipos = prefs.isPending ? (
+    <Esqueleto alto={420} radio={t.radio.lg} />
+  ) : prefs.isError ? (
+    <EstadoError error={prefs.error} enLinea alReintentar={() => void prefs.refetch()} />
+  ) : (
+    <View style={{ gap: t.esp.xl }}>
+      {GRUPOS_AVISO.map((g) => (
+        <Seccion key={g.titulo} titulo={g.titulo}>
+          {g.tipos.map((x, k) => {
+            const p = pref(x.tipo);
+            return (
+              <View key={x.tipo}>
+                {k > 0 ? <Divisor sangria={52} /> : null}
+                <FilaInterruptor
+                  icono={ICONO_AVISO[x.tipo]}
+                  titulo={x.nombre}
+                  subtitulo={x.descripcion}
+                  valor={p.activo}
+                  alCambiar={(activo) => cambiarTipo({ ...p, activo })}
+                />
+                {completa && p.activo && Platform.OS !== 'web' ? (
+                  <View style={{ paddingLeft: t.esp.xl }}>
+                    <FilaInterruptor
+                      titulo="También como notificación"
+                      subtitulo="Si lo apagas, solo lo ves en el centro de avisos."
+                      valor={p.push}
+                      alCambiar={(push) => cambiarTipo({ ...p, push })}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            );
+          })}
+        </Seccion>
+      ))}
+    </View>
+  );
+
+  return (
+    <Pantalla ancho={v.grande ? 'completo' : 'formulario'}>
+      <Cabecera titulo="Avisos" subtitulo="Qué te avisamos y cuándo" volver />
+      {v.grande ? (
+        <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
+          <View style={{ flex: 1, minWidth: 0 }}>{cuando}</View>
+          <View style={{ flex: 1, minWidth: 0 }}>{tipos}</View>
+        </View>
+      ) : (
+        <>
+          {cuando}
+          <Texto rol="subtitulo" rolAccesible="header">
+            Qué avisos quieres
+          </Texto>
+          {tipos}
+        </>
+      )}
+    </Pantalla>
+  );
+}

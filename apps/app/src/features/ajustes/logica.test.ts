@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  GRUPOS_AVISO,
+  ICONO_AVISO,
+  confirmaBorrado,
+  leerTasa,
+  rutaAviso,
+  textoHora,
+  validarCobro,
+  validarContrasena,
+  validarCorreo,
+} from './logica';
+
+describe('avisos', () => {
+  it('traduce las rutas del servidor a las de la app', () => {
+    expect(rutaAviso('/inicio')).toBe('/');
+    expect(rutaAviso('/deudas/abc-1')).toBe('/cuenta/abc-1');
+    expect(rutaAviso('/plan/san/x1')).toBe('/san/x1');
+    expect(rutaAviso('/plan/metas/m9')).toBe('/meta/m9');
+    expect(rutaAviso('/plan/regalia')).toBe('/herramientas/regalia');
+    expect(rutaAviso('/movimientos?por_confirmar=1')).toBe('/movimientos?por_confirmar=1');
+    expect(rutaAviso('/movimientos/z')).toBe('/movimiento/z');
+    expect(rutaAviso(null)).toBeNull();
+  });
+  it('cada tipo tiene su ícono', () => {
+    for (const g of GRUPOS_AVISO) for (const x of g.tipos) expect(ICONO_AVISO[x.tipo]).toBeTruthy();
+  });
+  it('escribe la hora como se lee', () => {
+    expect(textoHora(0)).toBe('12:00 a. m.');
+    expect(textoHora(8)).toBe('8:00 a. m.');
+    expect(textoHora(12)).toBe('12:00 p. m.');
+    expect(textoHora(20)).toBe('8:00 p. m.');
+  });
+});
+
+describe('perfil', () => {
+  it('valida el cobro', () => {
+    expect(validarCobro('quincenal', [15, 30], '')).toBeNull();
+    expect(validarCobro('quincenal', [15, 15], '')).toMatch(/distintos/);
+    expect(validarCobro('mensual', [32], '')).toMatch(/1 al 31/);
+    expect(validarCobro('semanal', [], '')).toMatch(/próximo cobro/);
+    expect(validarCobro('irregular', [], '30/01')).toMatch(/fecha/);
+    expect(validarCobro('irregular', [], '')).toBeNull();
+  });
+});
+
+describe('tasas, borrado y acceso', () => {
+  it('lee tasas con coma o punto', () => {
+    expect(leerTasa('60,50')).toBe('60.5');
+    expect(leerTasa('61')).toBe('61');
+    expect(leerTasa('0')).toBeNull();
+    expect(leerTasa('-3')).toBeNull();
+    expect(leerTasa('abc')).toBeNull();
+  });
+  it('pide la frase exacta para borrar', () => {
+    expect(confirmaBorrado('  Borrar  mi cuenta ')).toBe(true);
+    expect(confirmaBorrado('borrar')).toBe(false);
+  });
+  it('valida contraseña y correo', () => {
+    expect(validarContrasena('abc', 'abc')).toMatch(/8/);
+    expect(validarContrasena('abcdefgh', 'abcdefgh')).toMatch(/números/);
+    expect(validarContrasena('abcd1234', 'abcd1235')).toMatch(/coinciden/);
+    expect(validarContrasena('abcd1234', 'abcd1234')).toBeNull();
+    expect(validarCorreo('ana@correo.com')).toBeNull();
+    expect(validarCorreo('ana@correo')).not.toBeNull();
+  });
+});

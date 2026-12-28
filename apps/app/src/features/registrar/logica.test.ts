@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { aCuerpo, ordenarPorUso, teclear, validar, type Formulario } from './logica';
+
+const base: Formulario = {
+  tipo: 'gasto',
+  monto: '',
+  cuentaId: 'c1',
+  destinoId: null,
+  montoDestino: '',
+  categoriaId: 'k1',
+  fecha: '2027-01-15',
+  descripcion: '',
+  nota: '',
+  interes: '',
+  tasa: '',
+  etiquetas: [],
+  divisiones: [],
+};
+
+describe('teclado numérico', () => {
+  it('escribe montos con dos decimales como máximo', () => {
+    let m = '';
+    for (const k of ['1', '2', '5', '0', '.', '5', '0', '9']) m = teclear(m, k);
+    expect(m).toBe('1250.50');
+    expect(teclear('', '.')).toBe('0.');
+    expect(teclear('0', '7')).toBe('7');
+    expect(teclear('12.', '.')).toBe('12.');
+    expect(teclear('125', 'borrar')).toBe('12');
+  });
+});
+
+describe('validar y armar', () => {
+  it('pide monto y cuenta', () => {
+    expect(validar({ ...base, cuentaId: null })).toMatchObject({
+      monto: expect.any(String),
+      cuenta: expect.any(String),
+    });
+  });
+  it('entre monedas pide lo que llega', () => {
+    const f = { ...base, tipo: 'transferencia' as const, monto: '6100', destinoId: 'c2' };
+    expect(validar(f, 'DOP', 'USD').montoDestino).toBeDefined();
+    expect(validar({ ...f, montoDestino: '100' }, 'DOP', 'USD')).toEqual({});
+  });
+  it('la división debe cuadrar', () => {
+    const f = {
+      ...base,
+      monto: '100',
+      divisiones: [
+        { categoriaId: 'a', monto: '40' },
+        { categoriaId: 'b', monto: '50' },
+      ],
+    };
+    expect(validar(f).division).toBeDefined();
+    expect(
+      validar({
+        ...f,
+        divisiones: [
+          { categoriaId: 'a', monto: '40' },
+          { categoriaId: 'b', monto: '60' },
+        ],
+      }),
+    ).toEqual({});
+  });
+  it('arma el cuerpo del servidor', () => {
+    const c = aCuerpo({ ...base, monto: '1,250.5', descripcion: ' Sirena ' }, 'e1', 's1');
+    expect(c).toMatchObject({
+      espacio_id: 'e1',
+      solicitud_id: 's1',
+      tipo: 'gasto',
+      monto: '1250.50',
+      categoria_id: 'k1',
+      descripcion: 'Sirena',
+    });
+    const p = aCuerpo(
+      { ...base, tipo: 'pago_deuda', monto: '5000', destinoId: 'v', interes: '450' },
+      'e1',
+      's2',
+    );
+    expect(p).toMatchObject({ cuenta_destino_id: 'v', interes: '450.00' });
+    expect(p.categoria_id).toBeUndefined();
+  });
+  it('ordena por uso', () => {
+    expect(
+      ordenarPorUso(
+        [
+          { id: 'a', orden: 1 },
+          { id: 'b', orden: 2 },
+        ],
+        { b: 5 },
+      ).map((x) => x.id),
+    ).toEqual(['b', 'a']);
+  });
+});
