@@ -2,7 +2,6 @@
 // se componen aparte; los textos nunca van dentro de la imagen. Cada una tiene versión para
 // tema claro y oscuro.
 import { Image } from 'expo-image';
-import { View } from 'react-native';
 
 import { useTema } from './tema';
 
@@ -26,8 +25,15 @@ export type NombreIlustracion =
 
 type Par = { claro: number; oscuro: number };
 
-// Se llena al incorporar las piezas a assets/ilustraciones/ (require estático).
-const MAPA: Partial<Record<NombreIlustracion, Par>> = {};
+// Piezas en assets/ilustraciones/ (require estático). Llevan fondo transparente y sombra
+// translúcida, así que sirven igual en tema claro y oscuro.
+const una = (m: number): Par => ({ claro: m, oscuro: m });
+const MAPA: Partial<Record<NombreIlustracion, Par>> = {
+  bienvenida: una(require('../../assets/ilustraciones/bienvenida.webp')),
+  'onboarding-donde': una(require('../../assets/ilustraciones/onboarding-donde.webp')),
+  'onboarding-cobro': una(require('../../assets/ilustraciones/onboarding-cobro.webp')),
+  'onboarding-dinero': una(require('../../assets/ilustraciones/onboarding-dinero.webp')),
+};
 
 export function Ilustracion({
   nombre,
@@ -38,7 +44,8 @@ export function Ilustracion({
 }) {
   const t = useTema();
   const par = MAPA[nombre];
-  if (!par) return <View style={{ width: tamano, height: tamano * 0.5 }} />;
+  // Mientras una pieza no exista, no se reserva espacio: la pantalla se lee igual sin ella.
+  if (!par) return null;
   return (
     <Image
       source={t.esquema === 'oscuro' ? par.oscuro : par.claro}
