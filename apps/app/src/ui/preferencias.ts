@@ -5,9 +5,18 @@ import { useSyncExternalStore } from 'react';
 import { almacen } from '@/lib/almacen';
 
 export type PreferenciaTema = 'sistema' | 'claro' | 'oscuro';
+export type TamanoLetra = 'normal' | 'grande' | 'muy_grande';
+
+/** Cuánto se agranda toda la escala de texto con cada tamaño. */
+export const ESCALA_LETRA: Record<TamanoLetra, number> = {
+  normal: 1,
+  grande: 1.15,
+  muy_grande: 1.3,
+};
 export type Preferencias = {
   tema: PreferenciaTema;
   letraFacil: boolean;
+  tamanoLetra: TamanoLetra;
   ocultarMontos: boolean;
   hapticos: boolean;
 };
@@ -16,6 +25,7 @@ const CLAVE = 'koontar.preferencias.v1';
 const INICIAL: Preferencias = {
   tema: 'sistema',
   letraFacil: false,
+  tamanoLetra: 'normal',
   ocultarMontos: false,
   hapticos: true,
 };

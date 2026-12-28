@@ -21,7 +21,6 @@ import {
   BotonIcono,
   Esqueleto,
   Fila,
-  Insignia,
   Kpi,
   Seccion,
   Tarjeta,
@@ -492,10 +491,12 @@ function CuentasResumen() {
           valor={<Monto valor={x.saldo} moneda={x.moneda} />}
           valorSub={
             x.moneda !== moneda
-              ? textoMonto(x.valor_base ?? '0', moneda, { decimales: false })
+              ? x.valor_base == null
+                ? 'Falta la tasa'
+                : textoMonto(x.valor_base, moneda, { decimales: false })
               : undefined
           }
-          fin={x.principal ? <Insignia etiqueta="Principal" /> : undefined}
+          subtitulo={x.principal ? 'Cuenta principal' : undefined}
           alPresionar={() => router.push(`/cuenta/${x.id}`)}
         />
       ))}

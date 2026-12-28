@@ -125,7 +125,7 @@ function Riel({ area, actual }: { area: string; actual: string }) {
         gap: 6,
       }}
     >
-      <Simbolo tamano={32} />
+      <Simbolo tamano={36} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Registrar movimiento"
@@ -234,7 +234,7 @@ function BarraLateral({ area, actual }: { area: string; actual: string }) {
       }}
     >
       <View style={{ paddingHorizontal: 8 }}>
-        <Marca tamano={30} />
+        <Marca tamano={40} />
       </View>
       <View
         style={{

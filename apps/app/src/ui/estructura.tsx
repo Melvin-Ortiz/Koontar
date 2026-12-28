@@ -47,8 +47,11 @@ export function Pantalla({
   refrescando,
   estilo,
   pie,
+  cabecera,
 }: {
   children: ReactNode;
+  /** Pieza a todo el ancho, sin márgenes, encima del contenido (una escena, por ejemplo). */
+  cabecera?: ReactNode;
   desplazar?: boolean;
   ancho?: 'completo' | 'lectura' | 'formulario';
   alRefrescar?: () => void;
@@ -82,7 +85,7 @@ export function Pantalla({
       >
         {desplazar ? (
           <ScrollView
-            contentContainerStyle={interior}
+            contentContainerStyle={cabecera ? { flexGrow: 1 } : interior}
             keyboardShouldPersistTaps="handled"
             refreshControl={
               alRefrescar ? (
@@ -94,7 +97,14 @@ export function Pantalla({
               ) : undefined
             }
           >
-            {children}
+            {cabecera ? (
+              <>
+                {cabecera}
+                <View style={interior}>{children}</View>
+              </>
+            ) : (
+              children
+            )}
           </ScrollView>
         ) : (
           <View style={[{ flex: 1 }, interior]}>{children}</View>

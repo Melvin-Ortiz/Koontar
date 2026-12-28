@@ -582,7 +582,22 @@ function HojaRonda({
   const marcar = useAccion((x: { turno: number; pagado: boolean }) =>
     rpc('marcar_pago_san', { p_san: san.id, p_ronda: ronda, p_turno: x.turno, p_pagado: x.pagado }),
   );
+  const anular = useAccion(() => rpc('anular_cuota_san', { p_san: san.id, p_ronda: ronda }));
   const deLaRonda = pagos.filter((p) => p.ronda === ronda);
+
+  async function anularMia() {
+    setError(null);
+    setEnCurso(san.mi_turno ?? 0);
+    try {
+      await anular.mutateAsync(undefined);
+      hapticos.toque();
+      emergente('Cuota anulada. La transferencia está en la papelera de Movimientos.');
+    } catch (e) {
+      setError(aMensaje(e));
+    } finally {
+      setEnCurso(null);
+    }
+  }
   const recibe = ronda;
 
   async function cambiar(turno: number, pagado: boolean) {
@@ -648,7 +663,15 @@ function HojaRonda({
                   }
                   fin={
                     pago ? (
-                      <Insignia etiqueta="Pagaste" tono="exito" />
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                        <Insignia etiqueta="Pagaste" tono="exito" />
+                        <Boton
+                          etiqueta="Anular"
+                          variante="fantasma"
+                          cargando={enCurso === turno}
+                          alPresionar={() => void anularMia()}
+                        />
+                      </View>
                     ) : (
                       <Boton etiqueta="Pagar" alPresionar={alPagarMia} />
                     )

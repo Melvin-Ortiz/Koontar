@@ -33,6 +33,7 @@ const FRASES: Record<string, string> = {
   san_sin_turno: 'Indica cuál es tu turno en este SAN.',
   ronda_invalida: 'Esa ronda no existe.',
   cuota_ya_pagada: 'Esa cuota ya está pagada.',
+  cuota_no_pagada: 'Esa cuota no está pagada.',
   san_ya_recibido: 'Ya recibiste este SAN.',
   usa_pagar_cuota: 'Tu cuota se paga desde "Pagar cuota".',
   pais_invalido: 'Elige tu país.',

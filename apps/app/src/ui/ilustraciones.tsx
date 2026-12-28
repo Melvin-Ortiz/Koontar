@@ -6,11 +6,6 @@ import { Image } from 'expo-image';
 import { useTema } from './tema';
 
 export type NombreIlustracion =
-  | 'bienvenida'
-  | 'onboarding-donde'
-  | 'onboarding-cobro'
-  | 'onboarding-dinero'
-  | 'onboarding-vista'
   | 'vacio-movimientos'
   | 'vacio-metas'
   | 'vacio-deudas'
@@ -29,11 +24,6 @@ type Par = { claro: number; oscuro: number };
 // translúcida, así que sirven igual en tema claro y oscuro.
 const una = (m: number): Par => ({ claro: m, oscuro: m });
 const MAPA: Record<NombreIlustracion, Par> = {
-  bienvenida: una(require('../../assets/ilustraciones/bienvenida.webp')),
-  'onboarding-donde': una(require('../../assets/ilustraciones/onboarding-donde.webp')),
-  'onboarding-cobro': una(require('../../assets/ilustraciones/onboarding-cobro.webp')),
-  'onboarding-dinero': una(require('../../assets/ilustraciones/onboarding-dinero.webp')),
-  'onboarding-vista': una(require('../../assets/ilustraciones/onboarding-vista.webp')),
   'vacio-movimientos': una(require('../../assets/ilustraciones/vacio-movimientos.webp')),
   'vacio-metas': una(require('../../assets/ilustraciones/vacio-metas.webp')),
   'vacio-deudas': una(require('../../assets/ilustraciones/vacio-deudas.webp')),

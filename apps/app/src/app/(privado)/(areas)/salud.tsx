@@ -69,28 +69,42 @@ export default function SaludFinanciera() {
         <Texto rol="etiqueta" tono="sobreTinta" estilo={{ opacity: 0.8 }}>
           Tu puntaje
         </Texto>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: t.esp.md }}>
-          <Texto rol="cifraHeroe" tono="sobreTinta">
-            {String(s.score)}
-          </Texto>
-          <Texto tono="sobreTinta" estilo={{ paddingBottom: 8, opacity: 0.9 }}>
-            {`de 100 · ${nivel.titulo}`}
-          </Texto>
-        </View>
-        <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
-          {s.siguientePaso
-            ? `Donde más puedes ganar: ${s.siguientePaso.nombre.toLowerCase()}, con ${s.siguientePaso.maximo - s.siguientePaso.puntos} puntos por ganar.`
-            : 'Tienes todos los puntos que se pueden ganar.'}
-        </Texto>
-        <Texto rol="nota" tono="sobreTinta" estilo={{ opacity: 0.75 }}>
-          {TEXTO_CONFIANZA[s.confianza]}
-        </Texto>
+        {s.confianza === 'baja' ? (
+          // Sin un mes con movimientos, un número sería inventado: se dice qué falta.
+          <>
+            <Texto rol="titulo" tono="sobreTinta">
+              Aún sin puntaje
+            </Texto>
+            <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
+              Anota tus ingresos y gastos de este mes y te damos tu primer puntaje.
+            </Texto>
+          </>
+        ) : (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: t.esp.md }}>
+              <Texto rol="cifraHeroe" tono="sobreTinta">
+                {String(s.score)}
+              </Texto>
+              <Texto tono="sobreTinta" estilo={{ paddingBottom: 8, opacity: 0.9 }}>
+                {`de 100 · ${nivel.titulo}`}
+              </Texto>
+            </View>
+            <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
+              {s.siguientePaso
+                ? `Donde más puedes ganar: ${s.siguientePaso.nombre.toLowerCase()}, con ${s.siguientePaso.maximo - s.siguientePaso.puntos} puntos por ganar.`
+                : 'Tienes todos los puntos que se pueden ganar.'}
+            </Texto>
+            <Texto rol="nota" tono="sobreTinta" estilo={{ opacity: 0.75 }}>
+              {TEXTO_CONFIANZA[s.confianza]}
+            </Texto>
+          </>
+        )}
       </Tarjeta>
 
       {s.confianza === 'baja' ? (
         <Aviso
-          tono="aviso"
-          titulo="Aún no hay suficientes datos"
+          tono="info"
+          titulo="Cómo se calcula"
           accion={{ etiqueta: 'Anotar un gasto', alPresionar: () => router.push('/registrar') }}
         >
           El puntaje se basa en tus últimos tres meses. Mientras más anotes, más preciso será.

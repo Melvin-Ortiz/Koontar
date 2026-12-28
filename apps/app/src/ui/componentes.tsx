@@ -22,6 +22,7 @@ import {
 import { hapticos } from './hapticos';
 import { Icono, type NombreIcono } from './iconos';
 import { crearEstilos, useTema } from './tema';
+import { useVentana } from './ventana';
 
 // ------------------------------------------------------------------ texto
 
@@ -685,18 +686,24 @@ export function Segmentado<T extends string>({
     </View>
   );
   if (ancho) return contenido;
+  // Fila desplazable que no crece en alto: en web, un ScrollView horizontal dentro de una
+  // columna se estiraba hacia abajo y deformaba los botones.
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ flexGrow: 0 }}
+      style={{ flexGrow: 0, flexShrink: 0 }}
+      contentContainerStyle={{ flexGrow: 0, alignItems: 'flex-start' }}
     >
       {contenido}
     </ScrollView>
   );
 }
 
-/** Chips de filtro (varios activos a la vez o uno solo), con desplazamiento horizontal. */
+/**
+ * Chips de filtro (varios activos a la vez o uno solo). En teléfono se desplazan en una fila;
+ * desde tableta se reparten en varias filas para que ninguno quede cortado.
+ */
 export function Chips<T extends string>({
   opciones,
   activos,
@@ -709,45 +716,58 @@ export function Chips<T extends string>({
   etiqueta: string;
 }) {
   const t = useTema();
+  const v = useVentana();
+  const chips = opciones.map((o) => {
+    const activo = activos.includes(o.valor);
+    return (
+      <Pressable
+        key={o.valor}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: activo }}
+        onPress={() => {
+          hapticos.toque();
+          alCambiar(o.valor);
+        }}
+        style={{
+          minHeight: 36,
+          paddingHorizontal: 14,
+          borderRadius: t.radio.pildora,
+          borderWidth: 1,
+          borderColor: activo ? t.c.primario : t.c.borde,
+          backgroundColor: activo ? t.c.primarioSuave : t.c.superficie,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+        }}
+      >
+        {o.icono ? (
+          <Icono nombre={o.icono} tamano={16} color={activo ? t.c.primario : t.c.textoSuave} />
+        ) : null}
+        <Texto rol="etiqueta" tono={activo ? 'primario' : 'normal'}>
+          {o.etiqueta}
+        </Texto>
+      </Pressable>
+    );
+  });
+  if (v.amplia) {
+    return (
+      <View
+        accessibilityLabel={etiqueta}
+        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 2 }}
+      >
+        {chips}
+      </View>
+    );
+  }
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       accessibilityLabel={etiqueta}
-      contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
+      style={{ flexGrow: 0, flexShrink: 0 }}
+      contentContainerStyle={{ gap: 8, paddingVertical: 2, alignItems: 'center' }}
     >
-      {opciones.map((o) => {
-        const activo = activos.includes(o.valor);
-        return (
-          <Pressable
-            key={o.valor}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: activo }}
-            onPress={() => {
-              hapticos.toque();
-              alCambiar(o.valor);
-            }}
-            style={{
-              minHeight: 36,
-              paddingHorizontal: 14,
-              borderRadius: t.radio.pildora,
-              borderWidth: 1,
-              borderColor: activo ? t.c.primario : t.c.borde,
-              backgroundColor: activo ? t.c.primarioSuave : t.c.superficie,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            {o.icono ? (
-              <Icono nombre={o.icono} tamano={16} color={activo ? t.c.primario : t.c.textoSuave} />
-            ) : null}
-            <Texto rol="etiqueta" tono={activo ? 'primario' : 'normal'}>
-              {o.etiqueta}
-            </Texto>
-          </Pressable>
-        );
-      })}
+      {chips}
     </ScrollView>
   );
 }
