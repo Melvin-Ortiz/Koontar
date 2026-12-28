@@ -42,3 +42,17 @@ export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promis
   if (error) throw error;
   return data as T;
 }
+
+/** Proveedores de acceso (Google, Apple) que el proyecto de Supabase tiene encendidos. */
+export async function proveedoresActivos(): Promise<{ google: boolean; apple: boolean }> {
+  if (!env.ok) return { google: false, apple: false };
+  try {
+    const r = await fetch(`${env.entorno.supabaseUrl}/auth/v1/settings`, {
+      headers: { apikey: env.entorno.supabaseKey },
+    });
+    const s = (await r.json()) as { external?: { google?: boolean; apple?: boolean } };
+    return { google: s.external?.google === true, apple: s.external?.apple === true };
+  } catch {
+    return { google: false, apple: false };
+  }
+}

@@ -1,6 +1,7 @@
 // Entrar o crear cuenta. Por defecto, con un código de 6 dígitos al correo (sin contraseña);
-// también con contraseña (10 o más caracteres; Supabase rechaza las filtradas) o con Google y Apple.
+// también con contraseña (10 o más caracteres; Supabase rechaza las filtradas) o con Google y Apple cuando el proyecto los tiene encendidos.
 import { aMensaje } from '@koontar/core';
+import { useQuery } from '@tanstack/react-query';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -8,7 +9,7 @@ import { useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { VERSION_LEGAL } from '@/features/legal/documentos';
-import { supabase } from '@/lib/supabase';
+import { proveedoresActivos, supabase } from '@/lib/supabase';
 import { Boton, Campo, Divisor, Enlace, MensajeError, Texto } from '@/ui/componentes';
 import { Icono } from '@/ui/iconos';
 import { Ilustracion } from '@/ui/ilustraciones';
@@ -24,6 +25,13 @@ export default function Entrar() {
   const t = useTema();
   const v = useVentana();
   const [paso, setPaso] = useState<Paso>('correo');
+  const { data: proveedores } = useQuery({
+    queryKey: ['proveedores-acceso'],
+    queryFn: proveedoresActivos,
+    staleTime: Infinity,
+  });
+  const conGoogle = proveedores?.google === true;
+  const conApple = proveedores?.apple === true && Platform.OS !== 'android';
   const [correo, setCorreo] = useState('');
   const [codigo, setCodigo] = useState('');
   const [clave, setClave] = useState('');
@@ -264,24 +272,28 @@ export default function Entrar() {
               alPresionar={conClave}
             />
           )}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <Divisor />
+          {conGoogle || conApple ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ flex: 1 }}>
+                <Divisor />
+              </View>
+              <Texto rol="nota" tono="tenue">
+                o
+              </Texto>
+              <View style={{ flex: 1 }}>
+                <Divisor />
+              </View>
             </View>
-            <Texto rol="nota" tono="tenue">
-              o
-            </Texto>
-            <View style={{ flex: 1 }}>
-              <Divisor />
-            </View>
-          </View>
-          <Boton
-            etiqueta="Seguir con Google"
-            variante="secundario"
-            ancho
-            alPresionar={() => void conProveedor('google')}
-          />
-          {Platform.OS !== 'android' ? (
+          ) : null}
+          {conGoogle ? (
+            <Boton
+              etiqueta="Seguir con Google"
+              variante="secundario"
+              ancho
+              alPresionar={() => void conProveedor('google')}
+            />
+          ) : null}
+          {conApple ? (
             <Boton
               etiqueta="Seguir con Apple"
               variante="secundario"
