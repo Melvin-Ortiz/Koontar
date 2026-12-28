@@ -240,8 +240,7 @@ export default function Entrar() {
             </View>
             <View style={{ flex: 1 }}>
               <Texto rol="etiqueta" tono="suave">
-                Acepto los términos y la política de privacidad, incluido que mis datos se guarden
-                en servidores fuera de mi país.
+                Acepto los términos y la política de privacidad.
               </Texto>
             </View>
           </Pressable>

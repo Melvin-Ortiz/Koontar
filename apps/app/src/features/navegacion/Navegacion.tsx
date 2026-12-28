@@ -145,7 +145,7 @@ function Riel({ area, actual }: { area: string; actual: string }) {
       </Pressable>
       <View accessibilityRole="tablist" style={{ gap: 4 }}>
         {AREAS.map((a) => {
-          const activa = a.nombre === area;
+          const activa = a.nombre === area && actual !== 'avisos';
           return (
             <Pressable
               key={a.nombre}
@@ -278,7 +278,8 @@ function BarraLateral({ area, actual }: { area: string; actual: string }) {
       <Boton etiqueta="Registrar" icono="plus" ancho alPresionar={() => irA('/registrar')} />
       <View accessibilityRole="tablist" style={{ gap: 2 }}>
         {AREAS.map((a) => {
-          const activa = a.nombre === area;
+          // En la barra lateral Avisos tiene su propio botón: ahí Inicio no se marca a la vez.
+          const activa = a.nombre === area && actual !== 'avisos';
           return (
             <Pressable
               key={a.nombre}

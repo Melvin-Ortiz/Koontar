@@ -31,7 +31,6 @@ import {
   Enlace,
   Esqueleto,
   Fila,
-  Insignia,
   Seccion,
   Tarjeta,
   Texto,
@@ -355,6 +354,7 @@ function BloqueGrupo({ g }: { g: Grupo<CuentaConSaldo> }) {
             NOMBRE_TIPO[c.tipo],
             institucion,
             deudas && !saldo.startsWith('-') && !esCero(saldo) ? 'saldo a favor' : null,
+            c.principal ? 'principal' : null,
           ]
             .filter(Boolean)
             .join(' · ');
@@ -373,7 +373,6 @@ function BloqueGrupo({ g }: { g: Grupo<CuentaConSaldo> }) {
                       : 'sin tasa'
                     : undefined
                 }
-                fin={c.principal ? <Insignia etiqueta="Principal" tono="primario" /> : undefined}
                 etiquetaAccesible={`${c.nombre}, ${sub}, ${deudas ? 'debes ' : ''}${textoMonto(mostrado, c.moneda)}`}
                 alPresionar={() => router.push(`/cuenta/${c.id}`)}
               />

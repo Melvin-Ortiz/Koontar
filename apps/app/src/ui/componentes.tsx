@@ -833,7 +833,8 @@ export function Kpi({
   grande?: boolean;
 }) {
   return (
-    <View style={{ gap: 4, minWidth: 140, flexGrow: 1, flexBasis: 0 }}>
+    // Ancho según su cifra: si dos no caben en la fila, la segunda baja en vez de partir el monto.
+    <View style={{ gap: 4, minWidth: 140, flexGrow: 1, flexBasis: 'auto' }}>
       <Texto rol="etiqueta" tono="suave">
         {etiqueta}
       </Texto>

@@ -34,8 +34,11 @@ export function textoMonto(
   moneda: string,
   opciones?: { signo?: boolean; decimales?: boolean },
 ) {
-  return formatear(monto ?? '0', { simbolo: simbolo(moneda), ...opciones });
+  return sinCorte(formatear(monto ?? '0', { simbolo: simbolo(moneda), ...opciones }));
 }
+
+/** Espacio que no se parte: "RD$" nunca queda en una línea y la cifra en otra. */
+const sinCorte = (texto: string) => texto.replace(/ /g, '\u00A0');
 
 export function Monto({
   valor,
@@ -84,7 +87,7 @@ export function Monto({
       }
       style={[t.texto(rol), { color }, estilo]}
     >
-      {oculto ? `${simbolo(moneda)} ••••` : mostrado}
+      {oculto ? sinCorte(`${simbolo(moneda)} ••••`) : sinCorte(mostrado)}
     </Text>
   );
 }
