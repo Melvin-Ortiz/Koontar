@@ -502,6 +502,7 @@ function PresupuestoCompleto({
         <Tarjeta>
           <EstadoVacio
             compacto
+            ilustracion="vacio-plan"
             icono="chart-pie"
             titulo={sinPlan ? 'Este mes no tiene presupuesto' : 'Nada que mostrar'}
             texto="Decide cuánto quieres gastar en cada categoría. Así ves a tiempo si te estás pasando."
@@ -913,6 +914,7 @@ function BloqueMetas({ columnas }: { columnas: number }) {
         <Tarjeta>
           <EstadoVacio
             compacto
+            ilustracion="vacio-metas"
             icono="target"
             titulo="Todavía no tienes metas"
             texto={`Una meta te ayuda a apartar dinero para algo que quieres. Empieza por tu fondo de emergencia. ${textoFondo}`}
@@ -991,6 +993,7 @@ function BloqueSanes() {
         <Tarjeta>
           <EstadoVacio
             compacto
+            ilustracion="vacio-san"
             icono="users-three"
             titulo={todos.length > 0 ? 'No tienes SAN activos' : 'Lleva la cuenta de tu SAN'}
             texto="Anota las cuotas, los turnos y quién debe. Antes de tu turno el SAN es ahorro; después, lo que falta pagar es deuda."

@@ -257,6 +257,7 @@ export default function Recurrentes() {
       <Pantalla>
         {cabecera}
         <EstadoVacio
+          ilustracion="vacio-movimientos"
           icono="repeat"
           titulo="No tienes pagos programados"
           texto="Agrega lo que pagas o cobras siempre, como la luz, el alquiler, el internet o tu quincena. En su fecha llegan listos para que los confirmes."

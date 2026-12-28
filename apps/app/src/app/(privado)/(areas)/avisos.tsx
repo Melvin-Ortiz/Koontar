@@ -170,6 +170,7 @@ export default function Avisos() {
 
       {lista.length === 0 ? (
         <EstadoVacio
+          ilustracion="vacio-avisos"
           icono="bell"
           titulo="No tienes avisos"
           texto="Aquí te avisaremos de cortes de tarjeta, cuotas, pagos fijos que vencen y metas que se atrasan."
@@ -182,6 +183,7 @@ export default function Avisos() {
       ) : visibles.length === 0 ? (
         <EstadoVacio
           compacto
+          ilustracion="vacio-avisos"
           icono="check-circle"
           titulo="Leíste todos tus avisos"
           texto="Cuando llegue uno nuevo, lo verás aquí."

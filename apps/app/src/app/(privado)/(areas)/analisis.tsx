@@ -138,6 +138,7 @@ function IngresosGastos({ periodo }: { periodo: Periodo }) {
         <Tarjeta>
           <EstadoVacio
             compacto
+            ilustracion="vacio-analisis"
             icono="chart-bar"
             titulo="Todavía no hay movimientos en este periodo"
             texto="Cuando anotes tus gastos e ingresos, aquí verás en qué se va tu dinero y cómo cambia mes a mes."
@@ -289,6 +290,7 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
         <Tarjeta>
           <EstadoVacio
             compacto
+            ilustracion="vacio-analisis"
             icono="chart-pie"
             titulo="Sin gastos en este periodo"
             texto="Cuando anotes un gasto con su categoría, verás aquí cuánto se lleva cada una."

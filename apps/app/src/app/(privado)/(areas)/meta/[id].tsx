@@ -44,6 +44,7 @@ import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
 import type { NombreIcono } from '@/ui/iconos';
+import { Ilustracion } from '@/ui/ilustraciones';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -204,9 +205,12 @@ export default function DetalleMeta() {
             fecha.
           </Texto>
         ) : e.estado === 'completada' ? (
-          <Texto rol="etiqueta" tono="exito">
-            Lograste esta meta. Puedes archivarla o subir el monto.
-          </Texto>
+          <View style={{ alignItems: 'center', gap: t.esp.sm }}>
+            <Ilustracion nombre="meta-lograda" tamano={200} />
+            <Texto rol="etiqueta" tono="exito" alinear="center">
+              Lograste esta meta. Puedes archivarla o subir el monto.
+            </Texto>
+          </View>
         ) : null}
         {!archivada ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
