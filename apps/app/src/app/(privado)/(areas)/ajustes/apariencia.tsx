@@ -7,7 +7,12 @@ import { useEspacio } from '@/lib/espacio';
 import { Aviso, FilaInterruptor, Seccion, Segmentado, Tarjeta, Texto } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
 import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
-import { cambiarPreferencias, usePreferencias, type PreferenciaTema } from '@/ui/preferencias';
+import {
+  cambiarPreferencias,
+  usePreferencias,
+  type PreferenciaTema,
+  type TamanoLetra,
+} from '@/ui/preferencias';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 import { aMensaje } from '@koontar/core';
@@ -20,6 +25,12 @@ const TEMAS: readonly {
   { valor: 'sistema', etiqueta: 'Sistema', icono: 'monitor' },
   { valor: 'claro', etiqueta: 'Claro', icono: 'sun' },
   { valor: 'oscuro', etiqueta: 'Oscuro', icono: 'moon' },
+];
+
+const TAMANOS: readonly { valor: TamanoLetra; etiqueta: string }[] = [
+  { valor: 'normal', etiqueta: 'Normal' },
+  { valor: 'grande', etiqueta: 'Grande' },
+  { valor: 'muy_grande', etiqueta: 'Muy grande' },
 ];
 
 export default function Apariencia() {
@@ -58,8 +69,20 @@ export default function Apariencia() {
   const lectura = (
     <Seccion
       titulo="Lectura"
-      pie="Koontar usa el tamaño de letra que tengas en tu teléfono o navegador. Para agrandarla, súbelo en los ajustes de accesibilidad de tu dispositivo."
+      pie="Se suma al tamaño de letra de tu teléfono o navegador. Se guarda solo en este dispositivo."
     >
+      <View style={{ gap: 8, paddingHorizontal: t.esp.lg, paddingVertical: t.esp.md }}>
+        <Texto rol="etiqueta" tono="suave">
+          Tamaño de letra
+        </Texto>
+        <Segmentado
+          etiqueta="Tamaño de letra"
+          ancho
+          opciones={TAMANOS}
+          valor={prefs.tamanoLetra}
+          alCambiar={(x) => cambiarPreferencias({ tamanoLetra: x })}
+        />
+      </View>
       <FilaInterruptor
         icono="text-aa"
         titulo="Letra de lectura fácil"

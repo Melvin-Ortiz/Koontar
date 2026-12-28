@@ -14,7 +14,7 @@ import {
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, useColorScheme, type TextStyle } from 'react-native';
 
-import { resolverEsquema, usePreferencias } from './preferencias';
+import { ESCALA_LETRA, resolverEsquema, usePreferencias } from './preferencias';
 
 export type Tema = {
   esquema: 'claro' | 'oscuro';
@@ -24,6 +24,8 @@ export type Tema = {
   mov: typeof movimiento;
   movimientoReducido: boolean;
   letraFacil: boolean;
+  /** Factor del tamaño de letra elegido en Apariencia (1 es el normal). */
+  escalaLetra: number;
   /** Estilo de texto listo para un rol de la escala. */
   texto: (rol: RolTexto) => TextStyle;
   fuente: (peso: Peso) => string;
@@ -33,6 +35,7 @@ function crearTema(
   esquema: 'claro' | 'oscuro',
   letraFacil: boolean,
   movimientoReducido: boolean,
+  escalaLetra = 1,
 ): Tema {
   const fam = letraFacil ? familiaLecturaFacil : familia;
   const cache = new Map<RolTexto, TextStyle>();
@@ -44,6 +47,7 @@ function crearTema(
     mov: movimiento,
     movimientoReducido,
     letraFacil,
+    escalaLetra,
     fuente: (p) => fam[p],
     texto: (rol) => {
       const hit = cache.get(rol);
@@ -51,8 +55,8 @@ function crearTema(
       const r = tipo[rol];
       const s: TextStyle = {
         fontFamily: fam[r.peso],
-        fontSize: r.tamano,
-        lineHeight: r.linea,
+        fontSize: Math.round(r.tamano * escalaLetra),
+        lineHeight: Math.round(r.linea * escalaLetra),
         letterSpacing: r.espaciado,
         ...(rol.startsWith('cifra') ? { fontVariant: ['tabular-nums'] } : null),
       };
@@ -75,8 +79,8 @@ export function ProveedorTema({ children }: { children: ReactNode }) {
   }, []);
   const esquema = resolverEsquema(prefs.tema, sistema);
   const tema = useMemo(
-    () => crearTema(esquema, prefs.letraFacil, reducido),
-    [esquema, prefs.letraFacil, reducido],
+    () => crearTema(esquema, prefs.letraFacil, reducido, ESCALA_LETRA[prefs.tamanoLetra] ?? 1),
+    [esquema, prefs.letraFacil, reducido, prefs.tamanoLetra],
   );
   return <ContextoTema.Provider value={tema}>{children}</ContextoTema.Provider>;
 }
