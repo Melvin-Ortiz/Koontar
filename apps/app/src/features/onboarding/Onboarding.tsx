@@ -15,6 +15,7 @@ import {
   type Objetivo,
   type Paso,
 } from '@koontar/core';
+import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -37,12 +38,40 @@ import {
 import { Pantalla } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
 import { Icono, type NombreIcono } from '@/ui/iconos';
-import { Ilustracion } from '@/ui/ilustraciones';
 import { Marca } from '@/ui/marca';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
 const ZONA = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Santo_Domingo';
+
+// Una escena por paso (docs/ilustracion.md): en teléfono y tableta va arriba a todo el ancho;
+// en escritorio ocupa el panel izquierdo con su mensaje en un bloque de color sólido.
+const ESCENAS: Record<Paso, number> = {
+  donde: require('../../../assets/escenas/onboarding-donde.webp'),
+  cobro: require('../../../assets/escenas/onboarding-cobro.webp'),
+  dinero: require('../../../assets/escenas/onboarding-dinero.webp'),
+  vista: require('../../../assets/escenas/onboarding-vista.webp'),
+};
+
+const PANEL: Record<Paso, { titulo: string; texto: string }> = {
+  donde: {
+    titulo: 'Tu dinero, en tu moneda.',
+    texto: 'Usamos la moneda y la hora de tu país en cada cifra y cada aviso.',
+  },
+  cobro: {
+    titulo: 'Sabes cuánto te queda.',
+    texto: 'Con tu fecha de cobro calculamos lo que te queda hasta el próximo.',
+  },
+  dinero: {
+    titulo: 'Empieza con lo que tienes hoy.',
+    texto: 'Banco, efectivo y ahorros: pon el saldo de cada lugar y lo demás se suma solo.',
+  },
+  vista: {
+    titulo: 'Tú decides cuánto ver.',
+    texto:
+      'La vista sencilla muestra lo esencial. La completa, cada detalle. Cambias cuando quieras.',
+  },
+};
 
 const TITULOS: Record<Paso, { titulo: string; texto: string }> = {
   donde: { titulo: '¿Dónde estás?', texto: 'Así usamos tu moneda y tus fechas.' },
@@ -99,9 +128,22 @@ export function Onboarding() {
     }
   }
 
-  return (
+  const escena = (alto: number | undefined) => (
+    <Image
+      source={ESCENAS[paso]}
+      style={alto ? { width: '100%', height: alto } : { flex: 1 }}
+      contentFit="cover"
+      contentPosition="center"
+      transition={t.movimientoReducido ? 0 : 180}
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+    />
+  );
+
+  const pantalla = (
     <Pantalla
       ancho="formulario"
+      cabecera={v.grande ? undefined : escena(v.clase === 'tablet' ? 300 : 200)}
       pie={
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           {i > 0 ? (
@@ -123,7 +165,7 @@ export function Onboarding() {
         </View>
       }
     >
-      <View style={{ gap: 16, paddingTop: v.amplia ? 24 : 8 }}>
+      <View style={{ gap: 16, paddingTop: v.amplia ? 24 : 12 }}>
         <View
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
         >
@@ -134,20 +176,11 @@ export function Onboarding() {
         <Texto rol="nota" tono="tenue">
           Paso {i + 1} de {PASOS.length}
         </Texto>
-        <View
-          style={{
-            flexDirection: v.amplia ? 'row' : 'column',
-            gap: 16,
-            alignItems: v.amplia ? 'center' : 'flex-start',
-          }}
-        >
-          <Ilustracion nombre={`onboarding-${paso}`} tamano={v.amplia ? 120 : 96} />
-          <View style={{ gap: 6, flex: v.amplia ? 1 : undefined }}>
-            <Texto rol="titulo" rolAccesible="header">
-              {TITULOS[paso].titulo}
-            </Texto>
-            <Texto tono="suave">{TITULOS[paso].texto}</Texto>
-          </View>
+        <View style={{ gap: 6 }}>
+          <Texto rol="titulo" rolAccesible="header">
+            {TITULOS[paso].titulo}
+          </Texto>
+          <Texto tono="suave">{TITULOS[paso].texto}</Texto>
         </View>
       </View>
 
@@ -158,6 +191,24 @@ export function Onboarding() {
       <MensajeError>{error}</MensajeError>
       <View style={{ height: t.esp.lg }} />
     </Pantalla>
+  );
+
+  if (!v.grande) return pantalla;
+  return (
+    <View style={{ flex: 1, flexDirection: 'row', backgroundColor: t.c.fondo }}>
+      <View style={{ flex: 1, backgroundColor: t.c.tinta }}>
+        {escena(undefined)}
+        <View style={{ paddingHorizontal: 56, paddingVertical: 44, gap: 10 }}>
+          <Texto rol="display" tono="sobreTinta" estilo={{ maxWidth: 520 }}>
+            {PANEL[paso].titulo}
+          </Texto>
+          <Texto tono="sobreTinta" estilo={{ opacity: 0.88, maxWidth: 520 }}>
+            {PANEL[paso].texto}
+          </Texto>
+        </View>
+      </View>
+      <View style={{ flex: v.clase === 'ancho' ? 1.1 : 1 }}>{pantalla}</View>
+    </View>
   );
 }
 

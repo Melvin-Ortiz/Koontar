@@ -2,6 +2,7 @@
 // también con contraseña (10 o más caracteres; Supabase rechaza las filtradas) o con Google y Apple cuando el proyecto los tiene encendidos.
 import { aMensaje } from '@koontar/core';
 import { useQuery } from '@tanstack/react-query';
+import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -12,12 +13,13 @@ import { VERSION_LEGAL } from '@/features/legal/documentos';
 import { proveedoresActivos, supabase } from '@/lib/supabase';
 import { Boton, Campo, Divisor, Enlace, MensajeError, Texto } from '@/ui/componentes';
 import { Icono } from '@/ui/iconos';
-import { Ilustracion } from '@/ui/ilustraciones';
 import { Marca } from '@/ui/marca';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
 WebBrowser.maybeCompleteAuthSession();
+
+const ESCENA = require('../../assets/escenas/entrar.webp');
 
 type Paso = 'correo' | 'codigo' | 'contrasena';
 
@@ -145,7 +147,6 @@ export default function Entrar() {
 
   const formulario = (
     <View style={{ gap: t.esp.lg, width: '100%', maxWidth: 420 }}>
-      <Marca tamano={36} />
       {paso === 'codigo' ? (
         <>
           <View style={{ gap: 6 }}>
@@ -317,42 +318,83 @@ export default function Entrar() {
     </View>
   );
 
+  // Teléfono y tableta: la escena arriba, a todo el ancho, y el formulario en una hoja que
+  // sube sobre ella. Escritorio: el formulario a la izquierda y la escena a la derecha, a
+  // toda la altura, con el mensaje en un bloque de color sólido (nunca texto sobre la foto).
+  if (!v.grande) {
+    const altoEscena = Math.round(
+      Math.min(v.clase === 'tablet' ? 420 : 300, Math.max(200, v.alto * 0.34)),
+    );
+    return (
+      <ScrollView
+        style={{ flex: 1, backgroundColor: t.c.fondo }}
+        contentContainerStyle={{ flexGrow: 1 }}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Image
+          source={ESCENA}
+          style={{ width: '100%', height: altoEscena }}
+          contentFit="cover"
+          contentPosition={{ top: '42%', left: '54%' }}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        />
+        <View
+          style={{
+            flexGrow: 1,
+            marginTop: -28,
+            borderTopLeftRadius: 28,
+            borderTopRightRadius: 28,
+            backgroundColor: t.c.fondo,
+            alignItems: 'center',
+            paddingHorizontal: t.esp.xl,
+            paddingTop: t.esp.xl,
+            paddingBottom: t.esp.xxl,
+            gap: t.esp.xl,
+          }}
+        >
+          <View style={{ width: '100%', maxWidth: 420 }}>
+            <Marca tamano={40} />
+          </View>
+          {formulario}
+        </View>
+      </ScrollView>
+    );
+  }
+
   return (
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: t.c.fondo }}>
       <ScrollView
-        contentContainerStyle={{
-          flexGrow: 1,
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: t.esp.xl,
-        }}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ flexGrow: 1, padding: 48 }}
         keyboardShouldPersistTaps="handled"
       >
-        {formulario}
-      </ScrollView>
-      {v.grande ? (
+        <Marca tamano={44} />
         <View
-          style={{
-            flex: 1,
-            backgroundColor: t.c.tinta,
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 48,
-            gap: 24,
-          }}
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 32 }}
         >
-          <Ilustracion nombre="bienvenida" tamano={360} />
-          <View style={{ gap: 8, maxWidth: 440 }}>
-            <Texto rol="display" tono="sobreTinta">
-              Cada decisión cuenta.
-            </Texto>
-            <Texto tono="sobreTinta" estilo={{ opacity: 0.85 }}>
-              Anota en tres toques, sabe cuánto te queda hasta el próximo cobro y lleva tus metas,
-              tarjetas y SAN en un solo lugar.
-            </Texto>
-          </View>
+          {formulario}
         </View>
-      ) : null}
+      </ScrollView>
+      <View style={{ flex: v.clase === 'ancho' ? 1.15 : 1, backgroundColor: t.c.tinta }}>
+        <Image
+          source={ESCENA}
+          style={{ flex: 1 }}
+          contentFit="cover"
+          contentPosition={{ top: '45%', left: '58%' }}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        />
+        <View style={{ paddingHorizontal: 56, paddingVertical: 44, gap: 10 }}>
+          <Texto rol="display" tono="sobreTinta" estilo={{ maxWidth: 520 }}>
+            Cada decisión cuenta.
+          </Texto>
+          <Texto tono="sobreTinta" estilo={{ opacity: 0.88, maxWidth: 520 }}>
+            Anota en tres toques, sabe cuánto te queda hasta el próximo cobro y lleva tus metas,
+            tarjetas y SAN en un solo lugar.
+          </Texto>
+        </View>
+      </View>
     </View>
   );
 }
