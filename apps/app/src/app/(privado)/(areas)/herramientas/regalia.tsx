@@ -168,6 +168,7 @@ export default function Regalia() {
           valor={resultado}
           moneda={moneda}
           rol="cifraHeroe"
+          ajustar
           estilo={{ color: t.c.sobreTinta }}
         />
       ) : (

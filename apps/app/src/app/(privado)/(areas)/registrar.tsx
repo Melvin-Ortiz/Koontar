@@ -390,6 +390,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             rol="cifraHeroe"
             tono={f.tipo === 'ingreso' ? 'entrada' : 'normal'}
             rolAccesible="summary"
+            estilo={tamCifra(`${simbolo(cuenta?.moneda ?? moneda)} ${montoMostrado}`)}
           >
             {simbolo(cuenta?.moneda ?? moneda)} {montoMostrado}
           </Texto>
@@ -411,8 +412,10 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                 t.texto('cifraHeroe'),
                 {
                   color: f.tipo === 'ingreso' ? t.c.entrada : t.c.texto,
-                  minWidth: 200,
-                  textAlign: 'center',
+                  // El ancho sigue a la cifra para que el símbolo quede pegado a ella.
+                  width: Math.max(4, (f.monto || '0.00').length + 1) * 27,
+                  maxWidth: '80%',
+                  textAlign: 'left',
                   ...(Platform.OS === 'web'
                     ? ({ outlineStyle: 'none' } as unknown as object)
                     : null),
@@ -454,13 +457,15 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                     cambiar({ categoriaId: activa ? null : c.id });
                   }}
                   style={{
-                    // Tres por fila que llenan el ancho exacto (en la web, con calc).
+                    // Tres por fila en teléfono y cuatro en pantallas mayores, llenando el ancho.
                     width:
                       v.clase === 'telefono'
                         ? Platform.OS === 'web'
                           ? ('calc((100% - 16px) / 3)' as unknown as number)
                           : '31%'
-                        : 108,
+                        : Platform.OS === 'web'
+                          ? ('calc((100% - 24px) / 4)' as unknown as number)
+                          : '23%',
                     minHeight: 72,
                     paddingVertical: 8,
                     paddingHorizontal: 4,
@@ -823,4 +828,12 @@ function conMiles(x: string): string {
   const [entero = '', ...resto] = x.split('.');
   const conComas = entero.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return resto.length ? `${conComas || '0'}.${resto.join('')}` : conComas;
+}
+
+/** Con montos largos la cifra se achica para no partirse en dos líneas. */
+function tamCifra(texto: string) {
+  const largo = texto.length;
+  if (largo <= 12) return undefined;
+  const tam = Math.max(Math.round((44 * 12) / largo), 26);
+  return { fontSize: tam, lineHeight: Math.round(tam * 1.14) };
 }

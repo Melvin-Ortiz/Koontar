@@ -555,7 +555,7 @@ export type ErroresCuenta = Partial<Record<keyof FormCuenta, string>>;
 
 export function validarCuenta(
   f: FormCuenta,
-  opciones: { creando: boolean; monedaBase: string },
+  opciones: { creando: boolean; monedaBase: string; hoy?: Fecha },
 ): ErroresCuenta {
   const e: ErroresCuenta = {};
   const k = camposDe(f.tipo);
@@ -603,7 +603,9 @@ export function validarCuenta(
     diaOpcional('diaPago', f.diaPago);
     pctOpcional('minimoPct', f.minimoPct, 100);
   }
-  if (k.tarjeta || k.prestamo || k.certificado || k.otraDeuda) pctOpcional('tasa', f.tasa);
+  // Un certificado paga una tasa de un dígito o dos; las deudas informales pueden pasar de 100 %.
+  if (k.certificado) pctOpcional('tasa', f.tasa, 100);
+  else if (k.tarjeta || k.prestamo || k.otraDeuda) pctOpcional('tasa', f.tasa);
   if (k.prestamo) {
     montoOpcional('montoOriginal', f.montoOriginal, 'Escribe el monto que te prestaron.');
     if (f.plazo.trim() !== '' && leerEntero(f.plazo, 1, 600) === null)
@@ -614,6 +616,15 @@ export function validarCuenta(
   if (k.prestamo || k.otraDeuda) montoOpcional('cuota', f.cuota, 'Escribe la cuota sin signo.');
   if (k.certificado) {
     fechaOpcional('vencimiento', f.vencimiento);
+    const v = f.vencimiento.trim();
+    if (
+      !e.vencimiento &&
+      opciones.creando &&
+      opciones.hoy &&
+      fechas.esFecha(v) &&
+      v <= opciones.hoy
+    )
+      e.vencimiento = 'Esa fecha ya pasó. Escribe cuándo vence el certificado.';
     pctOpcional('retencionPct', f.retencionPct, 100);
   }
   if (f.nota.length > 500) e.nota = 'Usa 500 letras o menos.';

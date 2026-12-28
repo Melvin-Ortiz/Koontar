@@ -200,6 +200,7 @@ function Heroe({ ind }: { ind: ReturnType<typeof useIndicadores> }) {
         valor={neto}
         moneda={moneda}
         rol="cifraHeroe"
+        ajustar
         decimales={false}
         estilo={{ color: negativo ? t.c.peligroSobreTinta : t.c.sobreTinta }}
       />

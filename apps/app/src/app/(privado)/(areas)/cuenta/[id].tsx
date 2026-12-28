@@ -74,6 +74,7 @@ import {
 } from '@/ui/componentes';
 import { Monto, simbolo, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
+import { usePreferencias } from '@/ui/preferencias';
 import { hapticos } from '@/ui/hapticos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
@@ -291,6 +292,7 @@ function Heroe({ c, monedaBase }: { c: CuentaConSaldo; monedaBase: string }) {
         valor={mostrado}
         moneda={c.moneda}
         rol="cifraHeroe"
+        ajustar
         estilo={{ color: t.c.sobreTinta }}
       />
       {c.moneda !== monedaBase ? (
@@ -458,6 +460,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
 // ------------------------------------------------------------------ préstamo
 
 function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => void }) {
+  const oculto = usePreferencias().ocultarMontos;
   const t = useTema();
   const v = useVentana();
   const { hoy, completa } = useEspacio();
@@ -553,10 +556,14 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
                     f.numero <= pagadas ? `${f.numero} · pagada` : String(f.numero),
                     fechas.corta(f.fecha, hoy),
                     // La moneda va en la cabecera para que las cifras quepan enteras.
-                    formatear(f.cuota),
-                    formatear(f.interes),
-                    formatear(f.capital),
-                    formatear(f.saldo, { decimales: false }),
+                    ...(oculto
+                      ? ['••••', '••••', '••••', '••••']
+                      : [
+                          formatear(f.cuota),
+                          formatear(f.interes),
+                          formatear(f.capital),
+                          formatear(f.saldo, { decimales: false }),
+                        ]),
                   ]}
                 />
               </View>
@@ -908,7 +915,9 @@ function UltimosMovimientos({ c }: { c: CuentaConSaldo }) {
           texto={
             c.archivada_en
               ? 'Esta cuenta no tuvo movimientos además de su saldo inicial.'
-              : 'Cuando registres un gasto, un ingreso o un pago en esta cuenta, aparecerá aquí.'
+              : esCero(monto(c.saldo))
+                ? 'Cuando registres un gasto, un ingreso o un pago en esta cuenta, aparecerá aquí.'
+                : 'El saldo de arriba es con el que la agregaste. Lo que registres desde hoy aparecerá aquí.'
           }
           accion={
             !c.archivada_en && OPERABLES.has(c.tipo)

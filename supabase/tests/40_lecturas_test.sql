@@ -192,6 +192,9 @@ select prueba.ok(jsonb_array_length((public.buscar_movimientos((select e from cc
 -- Patrimonio e indicadores
 select prueba.ok(jsonb_array_length(public.patrimonio_historial((select e from cc), 6)) = 6, 'historial de seis meses');
 select prueba.ok((public.indicadores((select e from cc)) ->> 'credito_limite')::numeric = 30000, 'indicadores de crédito');
+-- Lo que debes en patrimonio es lo mismo que la deuda total: solo cuentan las deudas.
+select prueba.ok((public.indicadores((select e from cc)) ->> 'pasivos')::numeric
+  = (public.indicadores((select e from cc)) ->> 'deuda_total')::numeric, 'lo que debes es la deuda total');
 
 -- Archivar con destino mueve el saldo.
 select public.archivar_cuenta((select ahorros from cc), (select banco from cc));

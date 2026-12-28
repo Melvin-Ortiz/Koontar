@@ -2,7 +2,7 @@
 // VERSION_LEGAL: la app pide aceptarlo de nuevo y guarda la aceptación.
 // Borrador para revisión de un abogado dominicano antes del lanzamiento (capa 6).
 
-export const VERSION_LEGAL = '2027-01';
+export const VERSION_LEGAL = '2026-12';
 export const RESPONSABLE = 'Quisoft One';
 export const CORREO_CONTACTO = 'soporte@koontar.com';
 
@@ -17,7 +17,7 @@ export const DOCUMENTOS: Record<string, Documento> = {
   terminos: {
     clave: 'terminos',
     titulo: 'Términos de uso',
-    actualizado: '15 de enero de 2027',
+    actualizado: '28 de diciembre de 2026',
     secciones: [
       {
         titulo: 'Qué es Koontar',
@@ -49,7 +49,7 @@ export const DOCUMENTOS: Record<string, Documento> = {
   privacidad: {
     clave: 'privacidad',
     titulo: 'Política de privacidad',
-    actualizado: '15 de enero de 2027',
+    actualizado: '28 de diciembre de 2026',
     secciones: [
       {
         titulo: 'Quién es responsable',

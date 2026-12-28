@@ -39,6 +39,12 @@ function irA(ruta: string) {
 
 function BarraInferior({ area }: { area: string }) {
   const t = useTema();
+  // Con letra grande, los nombres de la barra crecen poco para no cortarse ("Movimi…").
+  const r = t.texto('rotulo');
+  const rotuloBarra =
+    typeof r.fontSize === 'number' && t.escalaLetra > 1.1
+      ? { fontSize: (r.fontSize / t.escalaLetra) * 1.1, lineHeight: undefined }
+      : undefined;
   const ins = useSafeAreaInsets();
   return (
     <View>
@@ -96,7 +102,12 @@ function BarraInferior({ area }: { area: string }) {
                 color={activa ? t.c.primario : t.c.textoTenue}
                 peso={activa ? 'fill' : 'regular'}
               />
-              <Texto rol="rotulo" color={activa ? t.c.primario : t.c.textoTenue} lineas={1}>
+              <Texto
+                rol="rotulo"
+                color={activa ? t.c.primario : t.c.textoTenue}
+                lineas={1}
+                estilo={rotuloBarra}
+              >
                 {a.etiqueta}
               </Texto>
             </Pressable>

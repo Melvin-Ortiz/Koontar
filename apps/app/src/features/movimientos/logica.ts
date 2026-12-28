@@ -226,6 +226,13 @@ export function validarRecurrente(f: FormRecurrente): ErroresRecurrente {
   return e;
 }
 
+/** La fecha real del primer pago: lo quincenal cae el 15 y el 30 (el último día en febrero). */
+export function proximaReal(f: Pick<FormRecurrente, 'proxima' | 'frecuencia'>): string {
+  return f.frecuencia === 'quincenal' && fechas.esFecha(f.proxima)
+    ? fechas.alinearQuincena(f.proxima)
+    : f.proxima;
+}
+
 /** Del formulario a las columnas de la tabla recurrentes (sin espacio_id ni id). */
 export function aFilaRecurrente(f: FormRecurrente) {
   const conDestino = f.tipo === 'transferencia' || f.tipo === 'pago_deuda';
@@ -237,7 +244,7 @@ export function aFilaRecurrente(f: FormRecurrente) {
     cuenta_destino_id: conDestino ? f.destinoId : null,
     categoria_id: conDestino ? null : f.categoriaId,
     frecuencia: f.frecuencia,
-    proxima_fecha: f.proxima,
+    proxima_fecha: proximaReal(f),
     hasta: f.hasta.trim() || null,
   };
 }
