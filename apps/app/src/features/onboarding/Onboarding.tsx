@@ -127,7 +127,7 @@ export function Onboarding() {
         <View
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
         >
-          <Marca tamano={26} />
+          <Marca tamano={32} />
           <Enlace etiqueta="Salir" alPresionar={() => void supabase.auth.signOut()} />
         </View>
         <Barra valor={progreso(paso)} etiqueta={`Paso ${i + 1} de ${PASOS.length}`} alto={6} />
