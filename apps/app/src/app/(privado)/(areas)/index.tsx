@@ -123,6 +123,7 @@ export default function Inicio() {
         valor={d.disponible}
         moneda={moneda}
         rol="cifraHeroe"
+        ajustar
         estilo={{ color: negativo ? t.c.peligroSobreTinta : t.c.sobreTinta }}
         decimales={false}
       />

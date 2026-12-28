@@ -331,3 +331,22 @@ describe('formulario de cuenta', () => {
     ]);
   });
 });
+
+describe('validarCuenta: certificados', () => {
+  const cert = { ...formVacio('certificado', 'DOP'), nombre: 'Certificado', saldo: '150000' };
+  it('rechaza una tasa de más de 100 % y un vencimiento pasado al crear', () => {
+    const e = validarCuenta(
+      { ...cert, tasa: '150', vencimiento: '2025-06-28' },
+      { creando: true, monedaBase: 'DOP', hoy: '2026-12-28' },
+    );
+    expect(e.tasa).toBeDefined();
+    expect(e.vencimiento).toBeDefined();
+  });
+  it('acepta un certificado normal', () => {
+    const e = validarCuenta(
+      { ...cert, tasa: '9.5', vencimiento: '2027-06-28' },
+      { creando: true, monedaBase: 'DOP', hoy: '2026-12-28' },
+    );
+    expect(e).toEqual({});
+  });
+});

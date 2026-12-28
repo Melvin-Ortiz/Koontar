@@ -160,7 +160,7 @@ export default function DetalleSan() {
                 ? `Recibiste el SAN el ${fechaLarga(san.recibido_en)}`
                 : `Tu turno es el ${san.mi_turno}: recibes el ${fechaLarga(miRonda.fecha)}`}
             </Texto>
-            <Monto valor={recibe} moneda={moneda} rol="cifraHeroe" decimales={false} />
+            <Monto valor={recibe} moneda={moneda} rol="cifraHeroe" ajustar decimales={false} />
           </>
         ) : (
           <Texto rol="cuerpo" tono="suave">

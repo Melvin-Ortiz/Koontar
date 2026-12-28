@@ -2,9 +2,10 @@
 // la entrada va en verde azulado con signo más. Con "ocultar montos", se ven puntos.
 import { formatear, type TextoMonto } from '@koontar/core';
 import type { RolTexto } from '@koontar/tokens';
-import { Text, type StyleProp, type TextStyle } from 'react-native';
+import { useState } from 'react';
+import { Text, View, type StyleProp, type TextStyle } from 'react-native';
 
-import { usePreferencias } from './preferencias';
+import { preferencias, usePreferencias } from './preferencias';
 import { useTema } from './tema';
 
 const SIMBOLOS: Record<string, string> = {
@@ -34,6 +35,8 @@ export function textoMonto(
   moneda: string,
   opciones?: { signo?: boolean; decimales?: boolean },
 ) {
+  // Con "ocultar montos", ninguna cifra se ve en los textos tampoco.
+  if (preferencias().ocultarMontos) return sinCorte(`${simbolo(moneda)} ••••`);
   return sinCorte(formatear(monto ?? '0', { simbolo: simbolo(moneda), ...opciones }));
 }
 
@@ -49,6 +52,7 @@ export function Monto({
   signo,
   estilo,
   ocultable = true,
+  ajustar = false,
 }: {
   valor: TextoMonto | null | undefined;
   moneda: string;
@@ -59,8 +63,11 @@ export function Monto({
   signo?: boolean;
   estilo?: StyleProp<TextStyle>;
   ocultable?: boolean;
+  /** Achica la cifra para que quepa en una línea del ancho disponible (solo en columnas). */
+  ajustar?: boolean;
 }) {
   const t = useTema();
+  const [ancho, setAncho] = useState(0);
   const { ocultarMontos } = usePreferencias();
   const v = String(valor ?? '0');
   const negativo = v.trim().startsWith('-');
@@ -80,14 +87,35 @@ export function Monto({
           ? t.c.textoSuave
           : t.c.texto;
   const oculto = ocultable && ocultarMontos;
-  return (
+  const texto = oculto ? sinCorte(`${simbolo(moneda)} ••••`) : sinCorte(mostrado);
+  const base = t.texto(rol);
+  // Cada carácter de una cifra en negrita mide cerca de 0.6 de su tamaño.
+  const tam =
+    ajustar && ancho > 0 && typeof base.fontSize === 'number'
+      ? Math.max(Math.min(base.fontSize, ancho / (texto.length * 0.6)), base.fontSize * 0.55)
+      : null;
+  const cifra = (
     <Text
       accessibilityLabel={
         oculto ? 'Monto oculto' : mostrado.replace('-', 'menos ').replace('+', 'más ')
       }
-      style={[t.texto(rol), { color }, estilo]}
+      numberOfLines={ajustar ? 1 : undefined}
+      style={[
+        base,
+        { color },
+        estilo,
+        tam && typeof base.fontSize === 'number' && typeof base.lineHeight === 'number'
+          ? { fontSize: tam, lineHeight: (base.lineHeight * tam) / base.fontSize }
+          : null,
+      ]}
     >
-      {oculto ? sinCorte(`${simbolo(moneda)} ••••`) : sinCorte(mostrado)}
+      {texto}
     </Text>
+  );
+  if (!ajustar) return cifra;
+  return (
+    <View style={{ width: '100%' }} onLayout={(e) => setAncho(e.nativeEvent.layout.width)}>
+      {cifra}
+    </View>
   );
 }

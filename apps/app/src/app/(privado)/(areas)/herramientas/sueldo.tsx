@@ -127,7 +127,13 @@ export default function CalculadoraSueldo() {
         <Texto rol="etiqueta" tono="sobreTinta" estilo={{ opacity: 0.8 }}>
           Te llega al mes
         </Texto>
-        <Monto valor={r.neto} moneda={moneda} rol="cifraHeroe" estilo={{ color: t.c.sobreTinta }} />
+        <Monto
+          valor={r.neto}
+          moneda={moneda}
+          rol="cifraHeroe"
+          ajustar
+          estilo={{ color: t.c.sobreTinta }}
+        />
         <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
           {`Si cobras por quincena, unos ${formato(r.quincena, { decimales: true })} cada una.`}
         </Texto>

@@ -609,7 +609,7 @@ function LineaFila({
             tipo={pasado ? 'peligro' : 'neutro'}
           />
           <Texto rol="nota" tono={pasado ? 'peligro' : sinAsignar ? 'primario' : 'tenue'}>
-            {sinAsignar ? 'Asignar' : pasado ? 'Te pasaste' : 'Disponible'}
+            {sinAsignar ? 'Sin presupuesto' : pasado ? 'Te pasaste' : 'Disponible'}
           </Texto>
         </View>
       </View>

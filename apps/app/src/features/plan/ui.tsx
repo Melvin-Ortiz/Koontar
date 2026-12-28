@@ -108,7 +108,7 @@ export function TarjetaMeta({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
           <Icono nombre={meta.icono} tamano={24} color={t.c.textoSuave} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Texto rol="cuerpoFuerte" lineas={1}>
+            <Texto rol="cuerpoFuerte" lineas={2}>
               {meta.nombre}
             </Texto>
             <Texto rol="nota" tono="tenue">

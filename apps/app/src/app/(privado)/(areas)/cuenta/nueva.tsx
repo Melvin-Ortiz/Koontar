@@ -27,7 +27,7 @@ const TIPOS_VALIDOS = new Set<string>(TIPOS.map((x) => x.tipo));
 export default function NuevaCuenta() {
   const t = useTema();
   const emergente = useEmergente();
-  const { espacio, moneda, completa } = useEspacio();
+  const { espacio, moneda, completa, hoy } = useEspacio();
   const params = useLocalSearchParams<{ tipo?: string }>();
   const inicial =
     params.tipo && TIPOS_VALIDOS.has(params.tipo) ? (params.tipo as TipoCuenta) : null;
@@ -45,7 +45,7 @@ export default function NuevaCuenta() {
     setF((x) => ({ ...formVacio(tipo, x.moneda), nombre: x.nombre }));
   };
 
-  const errores = validarCuenta(f, { creando: true, monedaBase: moneda });
+  const errores = validarCuenta(f, { creando: true, monedaBase: moneda, hoy });
   const listo = Object.keys(errores).length === 0;
   const info = TIPOS.find((x) => x.tipo === elegido);
 

@@ -12,6 +12,7 @@ import { useGuardarRecurrente } from '@/features/movimientos/datos';
 import { useCatalogos } from '@/features/movimientos/FilaMovimiento';
 import {
   aFilaRecurrente,
+  proximaReal,
   NOMBRE_FRECUENCIA,
   proximaDesde,
   terminado,
@@ -35,7 +36,7 @@ import {
   Texto,
   CampoFecha,
 } from '@/ui/componentes';
-import { Monto, simbolo } from '@/ui/dinero';
+import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
 import type { NombreIcono } from '@/ui/iconos';
@@ -137,7 +138,11 @@ export default function Recurrentes() {
     try {
       await guardar.mutateAsync({
         id: r.id,
-        fila: { activo: false, hasta: fechas.sumarDias(r.proxima_fecha, -1) },
+        // Termina hoy (o el día antes de uno que ya debía llegar), nunca en una fecha futura.
+        fila: {
+          activo: false,
+          hasta: [hoy, fechas.sumarDias(r.proxima_fecha, -1)].sort()[0] ?? hoy,
+        },
       });
       cerrar();
       emergente(`${r.descripcion} ya no llegará`, {
@@ -464,8 +469,8 @@ function Editor({
         error={err.monto}
         ayuda={
           leerEntrada(f.monto) && !err.monto
-            ? `Se registrará ${simbolo(cuenta?.moneda ?? moneda)} ${leerEntrada(f.monto)}. Puedes cambiarlo al confirmar.`
-            : 'Si cambia cada mes, pon el monto de siempre y ajústalo al confirmar.'
+            ? `Se registrará ${textoMonto(leerEntrada(f.monto), cuenta?.moneda ?? moneda)}. Cuando llegue, puedes editarlo antes de confirmarlo.`
+            : 'Si cambia cada mes, pon el de siempre: cuando llegue, puedes editarlo antes de confirmarlo.'
         }
       />
       <Bloque titulo={f.tipo === 'ingreso' ? 'Entra a' : 'Sale de'} error={err.cuenta}>
@@ -553,9 +558,11 @@ function Editor({
           value={f.proxima}
           onChangeText={(x) => cambiar({ proxima: x })}
           ayuda={
-            fechas.esFecha(f.proxima) && f.proxima < hoy
-              ? 'Esa fecha ya pasó: se crearán por confirmar los que faltan desde ella hasta hoy.'
-              : undefined
+            fechas.esFecha(f.proxima) && proximaReal(f) !== f.proxima
+              ? `Lo quincenal cae el 15 y el 30: el primero llega el ${fechas.larga(proximaReal(f))}.`
+              : fechas.esFecha(f.proxima) && f.proxima < hoy
+                ? 'Esa fecha ya pasó: se crearán por confirmar los que faltan desde ella hasta hoy.'
+                : undefined
           }
         />
       </Bloque>
