@@ -142,21 +142,13 @@ export default function PreferenciasAvisos() {
           </View>
         ) : null}
       </Seccion>
-      <Seccion titulo="Privacidad y recordatorio">
+      <Seccion titulo="Privacidad">
         <FilaInterruptor
           icono="eye-slash"
           titulo="Avisos sin montos"
           subtitulo="Dicen qué vence, no cuánto."
           valor={perfil.avisos_sin_montos}
           alCambiar={(x) => void guardarPerfil({ avisos_sin_montos: x })}
-        />
-        <Divisor sangria={52} />
-        <FilaInterruptor
-          icono="note"
-          titulo="Recordatorio de anotar"
-          subtitulo="Si ese día no anotaste nada."
-          valor={perfil.recordatorio_diario}
-          alCambiar={(x) => void guardarPerfil({ recordatorio_diario: x })}
         />
       </Seccion>
     </View>
@@ -172,17 +164,23 @@ export default function PreferenciasAvisos() {
         <Seccion key={g.titulo} titulo={g.titulo}>
           {g.tipos.map((x, k) => {
             const p = pref(x.tipo);
+            // El recordatorio también se guarda en el perfil: los dos dicen siempre lo mismo.
+            const diario = x.tipo === 'recordatorio';
+            const activo = p.activo && (!diario || perfil.recordatorio_diario);
             return (
               <View key={x.tipo}>
-                {k > 0 ? <Divisor sangria={52} /> : null}
+                {k > 0 ? <Divisor sangria={70} /> : null}
                 <FilaInterruptor
                   icono={ICONO_AVISO[x.tipo]}
                   titulo={x.nombre}
                   subtitulo={x.descripcion}
-                  valor={p.activo}
-                  alCambiar={(activo) => cambiarTipo({ ...p, activo })}
+                  valor={activo}
+                  alCambiar={(si) => {
+                    cambiarTipo({ ...p, activo: si });
+                    if (diario) void guardarPerfil({ recordatorio_diario: si });
+                  }}
                 />
-                {completa && p.activo && recibe ? (
+                {completa && activo && recibe ? (
                   <View style={{ paddingLeft: t.esp.xl }}>
                     <FilaInterruptor
                       titulo="También como notificación"

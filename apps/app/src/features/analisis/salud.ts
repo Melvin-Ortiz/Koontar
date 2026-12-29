@@ -16,14 +16,14 @@ export const GUIA_SALUD: Record<Dimension['clave'], Guia> = {
     explicacion: 'Lo que entra menos lo que gastas.',
     mejorar: 'Aparta el 5 % apenas cobres.',
     bien: 'Sigue apartando apenas cobras.',
-    accion: { etiqueta: 'Revisar mi presupuesto', ruta: '/presupuesto' },
+    accion: { etiqueta: 'Revisar mi presupuesto', ruta: '/plan' },
   },
   deuda: {
     icono: 'bank',
-    explicacion: 'Lo sano: cuotas por debajo del 35 % de tu ingreso.',
+    explicacion: 'Cuotas bajo el 35 % de tu ingreso.',
     mejorar: 'Paga primero la de tasa más alta.',
     bien: 'Mantén tus cuotas así.',
-    accion: { etiqueta: 'Ver mis deudas', ruta: '/patrimonio' },
+    accion: { etiqueta: 'Ver mis deudas', ruta: '/deudas' },
   },
   emergencia: {
     icono: 'shield-check',
@@ -39,13 +39,13 @@ export const GUIA_SALUD: Record<Dimension['clave'], Guia> = {
   credito: {
     icono: 'credit-card',
     explicacion: 'Cuánto usas de tu límite.',
-    mejorar: 'Baja del 30 % de tu límite.',
+    mejorar: 'Paga antes del corte y el uso baja.',
     bien: 'Sigue pagando el total al corte.',
     accion: { etiqueta: 'Ver mis tarjetas', ruta: '/patrimonio' },
   },
   constancia: {
     icono: 'calendar',
-    explicacion: 'Mientras más anotes, más preciso.',
+    explicacion: 'Qué tan seguido anotas.',
     mejorar: 'Anota tus gastos cada día.',
     bien: 'Vas al día.',
     accion: { etiqueta: 'Anotar un gasto', ruta: '/registrar' },

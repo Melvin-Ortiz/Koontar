@@ -1,15 +1,60 @@
 [
   {
+    "id": "2.5.0",
+    "titulo": "Se explica sola",
+    "fecha": "2026-12-29",
+    "cambios": [
+      "Guía de primeros pasos y Ayuda.",
+      "Gráficos que se tocan.",
+      "Íconos propios.",
+      "Cuadra el saldo de una cuenta."
+    ],
+    "destacados": [
+      {
+        "icono": "chart-donut",
+        "titulo": "Gráficos que se tocan",
+        "texto": "Tócalos y lee la cifra de cada mes y cada día.",
+        "accion": "Ver los míos",
+        "ruta": "/analisis"
+      },
+      {
+        "icono": "scales",
+        "titulo": "Cuadra tu saldo",
+        "texto": "Escribe lo que hay y listo.",
+        "accion": "Elegir una cuenta",
+        "ruta": "/patrimonio"
+      },
+      {
+        "icono": "lifebuoy",
+        "titulo": "Pregúntale a Koontar",
+        "texto": "Ayuda con buscador y un botón que te lleva.",
+        "accion": "Abrir Ayuda",
+        "ruta": "/ayuda"
+      },
+      {
+        "icono": "question",
+        "titulo": "Cada campo se explica",
+        "texto": "Toca el signo de pregunta y verás un ejemplo.",
+        "accion": "Probarlo",
+        "ruta": "/cuenta/nueva?tipo=tarjeta"
+      }
+    ],
+    "avisar": true
+  },
+  {
+    "id": "2.4.1",
+    "titulo": "Detalles que importan",
+    "fecha": "2026-12-29",
+    "cambios": ["Al crear tu cuenta, te decimos qué falta.", "Contraseñas más seguras."]
+  },
+  {
     "id": "2.4.0",
     "titulo": "Más clara, más segura y sin internet",
     "fecha": "2026-12-29",
     "cambios": [
-      "Los dos temas de nuevo: el oscuro ya no es negro y cada categoría tiene su color.",
-      "Abre sin internet con lo último que viste, y lo que anotes se envía al volver.",
-      "Protégela con un PIN y tu huella o tu rostro, en Ajustes › Seguridad.",
-      "Esconde tus montos con un toque en el ojo.",
-      "Desliza un movimiento para borrarlo o duplicarlo.",
-      "Tus categorías se ordenan según la hora en que anotas."
+      "Abre sin internet y envía lo anotado al volver.",
+      "PIN, huella o rostro para entrar.",
+      "Esconde tus montos con el ojo."
     ],
     "avisar": true
   },
@@ -17,25 +62,14 @@
     "id": "2.3.0",
     "titulo": "Koontar te avisa",
     "fecha": "2026-12-29",
-    "cambios": [
-      "Notificaciones en tu teléfono y tu computadora, aunque Koontar esté cerrado.",
-      "Tú eliges cuáles, a qué hora y en qué equipo.",
-      "Los enlaces de Koontar se ven con su imagen al compartirlos."
-    ],
+    "cambios": ["Notificaciones aunque esté cerrada.", "Tú eliges cuáles y a qué hora."],
     "avisar": true
   },
   {
     "id": "2.2.0",
     "titulo": "Koontar estrena imagen",
     "fecha": "2026-12-29",
-    "cambios": [
-      "Logo, colores y letra nuevos, con menos texto en cada pantalla.",
-      "Gasta en cualquier moneda: la tasa del día se pone sola.",
-      "Tus monedas: cuánto tienes en cada una y un convertidor.",
-      "Tarjetas en pesos y en dólares, juntas.",
-      "Me deben: lo que prestas y las cuentas que divides.",
-      "Viajes: presupuesto y gastos en la moneda del destino."
-    ],
+    "cambios": ["Imagen nueva y menos texto.", "Gasta en cualquier moneda.", "Me deben y Viajes."],
     "avisar": true
   },
   {
@@ -43,12 +77,10 @@
     "titulo": "Casi todo se anota solo",
     "fecha": "2026-12-29",
     "cambios": [
-      "Anótalo por mí: escribe, dicta, pega un aviso del banco o toma una foto de la factura.",
+      "Anótalo por mí.",
       "Sube el estado de cuenta de tu banco o de tu tarjeta y guárdalo entero en un minuto.",
-      "Cobros fijos: tus suscripciones y pagos que se repiten, cuánto suman y cuál subió.",
-      "Lo que te cobra el banco: comisiones, intereses e impuestos, y cómo pagar menos.",
-      "La fecha y el pago mínimo de tu tarjeta salen de su estado de cuenta.",
-      "El dólar y el euro se ponen solos con la tasa del Banco Central."
+      "Cobros fijos.",
+      "Lo que te cobra el banco."
     ],
     "avisar": true
   },
@@ -58,10 +90,9 @@
     "fecha": "2026-12-28",
     "cambios": [
       "Nueva app para teléfono, tablet y computadora, a pantalla completa.",
-      "Vista sencilla y vista completa: cámbialas con un toque en Ajustes.",
+      "Vista sencilla y vista completa.",
       "Registrar un gasto toma tres toques, también sin conexión.",
-      "Pesos y dólares en la misma app, con la tasa que tú pongas.",
-      "SAN, regalía, quincena y tarjetas con fecha de corte, hechos para RD."
+      "Pesos y dólares en la misma app, con la tasa que tú pongas."
     ],
     "avisar": true
   }

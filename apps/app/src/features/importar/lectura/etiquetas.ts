@@ -17,13 +17,13 @@ import {
 } from './valores';
 
 export const RE_SALDO_INICIAL =
-  /^(?:balance|saldo) (?:inicial|anterior|al inicio|de apertura|al corte anterior|al ultimo corte|previo)\b/;
+  /^(?:balance|saldo) (?:inicial|anterior|al inicio|de apertura|al corte anterior|al ultimo corte|previo|del mes anterior)\b/;
 export const RE_SALDO_FINAL =
-  /^(?:(?:balance|saldo) (?:final|al cierre|de cierre|nuevo|al (?:dia del )?corte(?! anterior)|total al corte)|nuevo (?:balance|saldo))\b/;
+  /^(?:(?:balance|saldo) (?:final|al cierre|de cierre|nuevo|al (?:dia del )?corte(?! anterior)|total al corte)|nuevo (?:balance|saldo)|(?:balance|saldo) actual)\b/;
 const RE_LIMITE = /^(?:limite (?:de credito|aprobado|total|autorizado|de la tarjeta)|limite$)/;
-const RE_MINIMO = /^(?:pago|monto|balance|cuota) minim[oa]\b/;
+const RE_MINIMO = /^(?:total )?(?:pago|monto|balance|cuota) minim[oa]\b/;
 const RE_FECHA_LIMITE =
-  /^(?:fecha (?:limite|maxima)(?: de| para)?(?: pago)?|pague antes del?|pagar antes del?|fecha de vencimiento|fecha de pago|vencimiento)\b/;
+  /^(?:fecha (?:limite|maxima)(?: de| para)?(?: pago)?|ultima fecha de pago|pague antes del?|pagar antes del?|fecha de vencimiento|fecha de pago|vencimiento)\b/;
 const RE_CORTE = /^(?:fecha (?:de |del |al )?(?:corte|cierre)|corte al|fecha de estado)\b/;
 const RE_PERIODO = /^(?:periodo|rango|desde|del\b|fecha desde|movimientos del|transacciones del)/;
 const RE_EMISION =
@@ -58,8 +58,13 @@ export class Etiquetas {
     private formato: FormatoFecha,
   ) {}
 
-  /** Todos los valores de una etiqueta, uno por moneda si el estado trae pesos y dólares. */
+  /** Los valores de una etiqueta, uno por moneda si el estado trae pesos y dólares. */
   buscar<T>(re: RegExp, leer: Lector<T>): Hallazgo<T>[] {
+    return this.apariciones(re, leer).next().value ?? [];
+  }
+
+  /** Cada lugar del documento donde está la etiqueta con su valor, en orden. */
+  private *apariciones<T>(re: RegExp, leer: Lector<T>): Generator<Hallazgo<T>[], undefined> {
     for (let i = 0; i < this.renglones.length; i++) {
       const r = this.renglones[i]!;
       for (let k = 0; k < r.celdas.length; k++) {
@@ -78,16 +83,22 @@ export class Etiquetas {
         }
         const etiquetaMoneda = monedaDe(resto) ?? monedaDe(c.texto);
         const mismo = leer(resto);
-        if (mismo !== null) return [{ valor: mismo, moneda: etiquetaMoneda }];
+        if (mismo !== null) {
+          yield [{ valor: mismo, moneda: etiquetaMoneda }];
+          continue;
+        }
         const aLaDerecha = base === i ? this.derecha(r, k, leer, i) : [];
-        if (aLaDerecha.length > 0) return aLaDerecha;
+        if (aLaDerecha.length > 0) {
+          yield aLaDerecha;
+          continue;
+        }
         const debajo = this.debajo(c, base, leer);
         if (debajo.length > 0) {
-          return debajo.map((h) => ({ ...h, moneda: h.moneda ?? etiquetaMoneda }));
+          yield debajo.map((h) => ({ ...h, moneda: h.moneda ?? etiquetaMoneda }));
         }
       }
     }
-    return [];
+    return undefined;
   }
 
   private cerca(a: Renglon, b: Renglon, veces: number) {
@@ -171,6 +182,15 @@ export class Etiquetas {
 
   saldoInicial = () => this.montos(RE_SALDO_INICIAL);
   saldoFinal = () => this.montos(RE_SALDO_FINAL);
+  /**
+   * Todos los saldos con ese nombre. Un estado de tarjeta puede traer dos resúmenes con las
+   * mismas palabras (el de la tarjeta y el de la línea de cuotas): cuál es cuál lo dice la suma.
+   */
+  todos(re: RegExp): Hallazgo<MontoLeido>[] {
+    return [...this.apariciones(re, this.monto)]
+      .flat()
+      .map((h) => ({ ...h, moneda: h.valor.moneda ?? h.moneda }));
+  }
   limite = () => this.montos(RE_LIMITE);
   pagoMinimo = () => this.montos(RE_MINIMO);
   fechaLimite = () => this.buscar(RE_FECHA_LIMITE, this.fecha)[0]?.valor ?? null;

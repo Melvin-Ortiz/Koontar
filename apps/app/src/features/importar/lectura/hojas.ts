@@ -6,6 +6,7 @@ import { strFromU8, unzipSync } from 'fflate';
 import { detectarSeparador, partirCsv } from '../../movimientos/csv';
 import { FalloLectura, type Estado, type LineaEstado, type MonedaEstado } from './tipos';
 import { leerMontoCelda, redondear } from './valores';
+import { hojasDeExcelViejo } from './xls';
 
 /** Un archivo real de banco no pasa de esto; más es un error o un zip malicioso. */
 const MAX_DESCOMPRIMIDO = 60 * 1024 * 1024;
@@ -122,10 +123,35 @@ function estilosDeFecha(xml: string): boolean[] {
   const bloque = /<(?:\w+:)?cellXfs\b[^>]*>([\s\S]*?)<\/(?:\w+:)?cellXfs>/.exec(xml)?.[1] ?? '';
   return [...bloque.matchAll(/<(?:\w+:)?xf\s([^>]*)>/g)].map((g) => {
     const id = Number(atributo(g[1]!, 'numFmtId') ?? 0);
-    if (NUMEROS_DE_FECHA.has(id)) return true;
-    const codigo = (propios.get(id) ?? '').replace(/"[^"]*"|\[[^\]]*\]|\\./g, '');
-    return /[dy]/i.test(codigo) && !/[#0]/.test(codigo);
+    return esFormatoDeFecha(id, propios.get(id));
   });
+}
+
+function esFormatoDeFecha(id: number, codigo = ''): boolean {
+  if (NUMEROS_DE_FECHA.has(id)) return true;
+  const limpio = codigo.replace(/"[^"]*"|\[[^\]]*\]|\\./g, '');
+  return /[dy]/i.test(limpio) && !/[#0]/.test(limpio);
+}
+
+/** Un número de una celda, como fecha si su formato lo dice. */
+function numeroDeCelda(v: string, esFecha: boolean, desde1904: boolean): string {
+  const dias = Number(v);
+  if (esFecha && dias > 20000 && dias < 80000) {
+    return fechas.sumarDias(desde1904 ? '1904-01-01' : '1899-12-30', Math.floor(dias));
+  }
+  return numeroDeExcel(v);
+}
+
+/** Las hojas de un .xls de 97 a 2003. */
+export function hojasDeXls(bytes: Uint8Array): string[][][] {
+  try {
+    return hojasDeExcelViejo(bytes, esFormatoDeFecha, (n, esFecha, desde1904) =>
+      numeroDeCelda(String(n), esFecha, desde1904),
+    );
+  } catch (e) {
+    // Leer fuera del archivo es un archivo cortado o dañado.
+    throw e instanceof FalloLectura ? e : new FalloLectura('danado');
+  }
 }
 
 /** Número de Excel como texto: sin notación científica ni colas de punto flotante. */
@@ -241,11 +267,7 @@ function valorDeCelda(
   if (tipo === 'str') return v.trim();
   if (tipo === 'd') return v.slice(0, 10);
   if (tipo === 'e' || tipo === 'b') return '';
-  const dias = Number(v);
-  if (deFecha[Number(atributo(attrs, 's') ?? 0)] && dias > 20000 && dias < 80000) {
-    return fechas.sumarDias(desde1904 ? '1904-01-01' : '1899-12-30', Math.floor(dias));
-  }
-  return numeroDeExcel(v);
+  return numeroDeCelda(v, deFecha[Number(atributo(attrs, 's') ?? 0)] ?? false, desde1904);
 }
 
 // ------------------------------------------------------------------ ofx

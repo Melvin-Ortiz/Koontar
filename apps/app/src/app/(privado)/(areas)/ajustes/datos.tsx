@@ -1,6 +1,6 @@
 // Tus datos: exportar todo en un archivo JSON (se descarga en la web; en el teléfono se
 // comparte) y borrar la cuenta, con confirmación fuerte y 7 días para arrepentirse.
-import { aMensaje } from '@koontar/core';
+import { aMensaje, ErrorParaPersona } from '@koontar/core';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
@@ -48,7 +48,7 @@ async function guardarArchivo(nombre: string, contenido: string) {
   archivo.create({ overwrite: true });
   await archivo.write(contenido);
   if (!(await Sharing.isAvailableAsync()))
-    throw new Error('No se puede compartir en este dispositivo.');
+    throw new ErrorParaPersona('No se puede compartir en este dispositivo.');
   await Sharing.shareAsync(archivo.uri, {
     mimeType: 'application/json',
     dialogTitle: 'Guardar mis datos de Koontar',
@@ -185,6 +185,7 @@ export default function TusDatos() {
       )}
 
       <Hoja
+        corta
         visible={borrando}
         alCerrar={() => setBorrando(false)}
         titulo="Borrar mi cuenta"

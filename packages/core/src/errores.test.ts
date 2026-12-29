@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { aMensaje, SERVIDOR_CAIDO, tipoError } from './errores';
+import { aMensaje, ErrorParaPersona, SERVIDOR_CAIDO, tipoError } from './errores';
 
 describe('sin red se reconoce en cada navegador y teléfono', () => {
   it.each([
@@ -31,4 +31,12 @@ describe('el resto', () => {
   it('nunca se muestra un error crudo', () => {
     expect(aMensaje(new Error('PGRST999 weird'))).toBe('Algo salió mal. Vuelve a intentarlo.');
   });
+});
+
+it('un mensaje escrito para la persona se enseña tal cual; uno técnico, no', () => {
+  const falta = 'Para seguir, acepta los términos y la política de privacidad.';
+  expect(aMensaje(new ErrorParaPersona(falta))).toBe(falta);
+  expect(aMensaje(new Error('Cannot read properties of undefined'))).toBe(
+    'Algo salió mal. Vuelve a intentarlo.',
+  );
 });

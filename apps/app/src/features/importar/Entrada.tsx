@@ -4,6 +4,8 @@ import { aMensaje, fechas } from '@koontar/core';
 import { useMemo, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
+import { Aparece } from '@/ui/movimiento';
+import { GUIAS } from '@/features/ayuda/guias';
 import type { Columnas, FormatoFecha } from '@/features/movimientos/csv';
 import { useEspacio } from '@/lib/espacio';
 import type { CuentaConSaldo } from '@/lib/tipos';
@@ -16,13 +18,12 @@ import {
   Divisor,
   Enlace,
   Fila,
-  Insignia,
   Seccion,
   Tarjeta,
   Texto,
 } from '@/ui/componentes';
 import { Hoja, useEmergente } from '@/ui/estructura';
-import { Icono } from '@/ui/iconos';
+import { Icono, type NombreIcono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -33,7 +34,7 @@ import { LEE_PDF } from './entorno';
 import { BANCOS, type Banco } from './lectura/bancos';
 import type { Avance } from './lectura/leer';
 import type { Estado, MotivoFallo } from './lectura/tipos';
-import { COMO_BAJAR, estadoDeLectura, FALLOS } from './textos';
+import { COMO_BAJAR, FALLOS, GRUPOS_DE_BANCOS, QUE_LEE } from './textos';
 import type { ArchivoEnLista } from './usarImportador';
 
 export function ZonaArchivos({
@@ -331,7 +332,9 @@ function ArchivoFila({
         <View style={{ gap: t.esp.md }}>
           <Campo
             etiqueta="Clave del PDF"
-            ayuda="Muchas veces es tu cédula sin guiones. No la guardamos."
+            obligatorio
+            guia={GUIAS.clavePdf}
+            ayuda="No la guardamos."
             error={s.mala ? 'Esa no es la clave. Revísala e inténtalo otra vez.' : undefined}
             icono="key"
             value={clave}
@@ -356,34 +359,25 @@ export function BancosQueLee() {
   const v = useVentana();
   const [abierta, setAbierta] = useState(false);
   const lista = BANCOS as readonly Banco[];
-  const nombres = (comprobado: boolean) =>
-    lista
-      .filter((b) => estadoDeLectura(b).comprobado === comprobado)
-      .map((b) => b.nombre)
-      .join(', ');
   return (
     <>
       {v.grande ? (
         // En pantalla grande hay lugar para decirlo sin abrir nada.
         <Tarjeta estilo={{ gap: t.esp.lg }}>
           <Texto rol="subtitulo" rolAccesible="header">
-            Bancos que lee Koontar
+            Lee cualquier banco dominicano
           </Texto>
-          <View style={{ gap: t.esp.sm, alignItems: 'flex-start' }}>
-            <Insignia etiqueta="Comprobado" tono="exito" />
-            <Texto>{`${nombres(true)}, en sus cuentas.`}</Texto>
-          </View>
-          <View style={{ gap: t.esp.sm, alignItems: 'flex-start' }}>
-            <Insignia etiqueta="En pruebas" tono="neutro" />
-            <Texto rol="etiqueta" tono="suave">{`${nombres(false)}.`}</Texto>
-          </View>
-          <Enlace etiqueta="Ver el detalle" alPresionar={() => setAbierta(true)} />
+          <ComoComprueba />
+          <Enlace
+            etiqueta={`Ver los ${lista.length} y cómo bajar cada uno`}
+            alPresionar={() => setAbierta(true)}
+          />
         </Tarjeta>
       ) : (
         <Seccion>
           <Fila
             titulo="Bancos que lee Koontar"
-
+            subtitulo="Y cómo bajar el estado de cada uno"
             icono="bank"
             flecha
             alPresionar={() => setAbierta(true)}
@@ -391,50 +385,48 @@ export function BancosQueLee() {
         </Seccion>
       )}
       <Hoja visible={abierta} alCerrar={() => setAbierta(false)} titulo="Bancos que lee Koontar">
-        <Texto tono="suave">
-          Comprobado: leímos un estado real y cuadró. Los demás también se importan; revísalos antes
-          de guardar.
-        </Texto>
-        <Seccion>
-          {lista.map((b, k) => {
-            const e = estadoDeLectura(b);
-            return (
-              <View key={b.id}>
-                {k > 0 ? <Divisor sangria={t.esp.lg} /> : null}
-                <View
-                  style={{ paddingHorizontal: t.esp.lg, paddingVertical: t.esp.md, gap: t.esp.xs }}
-                >
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: t.esp.md,
-                    }}
-                  >
-                    <View style={{ flex: 1 }}>
-                      <Texto rol="cuerpoFuerte">{b.nombre}</Texto>
-                    </View>
-                    <Insignia
-                      etiqueta={e.comprobado ? 'Comprobado' : 'En pruebas'}
-                      tono={e.comprobado ? 'exito' : 'neutro'}
-                    />
-                  </View>
-                  <Texto rol="nota" tono="suave">
-                    {e.etiqueta}
-                  </Texto>
-                  {COMO_BAJAR[b.id] ? (
-                    <Texto rol="nota" tono="suave">
-                      {`Cómo bajarlo: ${COMO_BAJAR[b.id]}`}
-                    </Texto>
-                  ) : null}
+        {v.grande ? null : (
+          <Tarjeta tono="suave" estilo={{ gap: t.esp.md }}>
+            <Texto rol="cuerpoFuerte">Así sabemos que leímos bien</Texto>
+            <ComoComprueba />
+          </Tarjeta>
+        )}
+        {GRUPOS_DE_BANCOS.map((g) => (
+          <Seccion key={g.titulo} titulo={g.titulo} pie={g.pie}>
+            {lista
+              .filter((b) => g.niveles.includes(b.nivel))
+              .map((b, k) => (
+                <View key={b.id}>
+                  {k > 0 ? <Divisor sangria={t.esp.lg} /> : null}
+                  <FilaBanco b={b} />
                 </View>
-              </View>
-            );
-          })}
-        </Seccion>
+              ))}
+          </Seccion>
+        ))}
       </Hoja>
     </>
+  );
+}
+
+/** Lo que hace segura la lectura no es el nombre del banco: son sus propias cuentas. */
+function ComoComprueba() {
+  const t = useTema();
+  const pruebas: [NombreIcono, string][] = [
+    ['trend-up', 'Cada balance tiene que salir del anterior.'],
+    ['scales', 'El inicial más los movimientos da el final.'],
+    ['warning', 'Si algo no cuadra, te marcamos la línea.'],
+  ];
+  return (
+    <View style={{ gap: t.esp.md }}>
+      {pruebas.map(([icono, texto]) => (
+        <View key={texto} style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
+          <Icono nombre={icono} tamano={20} color={t.c.primario} />
+          <View style={{ flex: 1 }}>
+            <Texto rol="etiqueta">{texto}</Texto>
+          </View>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -445,7 +437,6 @@ export function Anteriores({
   importaciones: Importacion[];
   cuentas: Map<string, CuentaConSaldo>;
 }) {
-  const t = useTema();
   const { hoy } = useEspacio();
   const emergente = useEmergente();
   const deshacer = useDeshacer();
@@ -461,7 +452,7 @@ export function Anteriores({
     <Seccion titulo="Lo último que importaste">
       {importaciones.slice(0, 5).map((i, k) => (
         <View key={i.id}>
-          {k > 0 ? <Divisor sangria={t.esp.lg} /> : null}
+          {k > 0 ? <Divisor sangria={70} /> : null}
           <Fila
             titulo={cuentas.get(i.cuenta_id)?.nombre ?? 'Cuenta'}
             subtitulo={`${periodo(i)} · ${cuantos(i)}`}
@@ -479,6 +470,7 @@ export function Anteriores({
         </View>
       ))}
       <Hoja
+        corta
         visible={elegida !== null}
         alCerrar={() => setElegida(null)}
         titulo="Deshacer la importación"
@@ -564,5 +556,71 @@ export function Opcion({
       </View>
       {activa ? <Icono nombre="check-circle" tamano={22} color={t.c.primario} /> : null}
     </Pressable>
+  );
+}
+
+/** Un banco y, al tocarlo, cómo se baja su estado paso a paso. */
+function FilaBanco({ b }: { b: Banco }) {
+  const t = useTema();
+  const [abierta, setAbierta] = useState(false);
+  const como = COMO_BAJAR[b.id];
+  const detalle = QUE_LEE[b.id];
+  const cabeza = (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: t.esp.md,
+        minHeight: 56,
+        paddingHorizontal: t.esp.lg,
+        paddingVertical: 8,
+      }}
+    >
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Texto rol="cuerpoFuerte">{b.nombre}</Texto>
+        {detalle ? (
+          <Texto rol="nota" tono="suave">
+            {detalle}
+          </Texto>
+        ) : null}
+      </View>
+      {como ? (
+        <Texto rol="etiqueta" tono="primario">
+          {abierta ? 'Cerrar' : 'Cómo bajarlo'}
+        </Texto>
+      ) : null}
+    </View>
+  );
+  if (!como) return cabeza;
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: abierta }}
+        accessibilityLabel={`${b.nombre}: cómo bajar el estado`}
+        onPress={() => setAbierta(!abierta)}
+      >
+        {cabeza}
+      </Pressable>
+      {abierta ? (
+        <Aparece
+          sube={4}
+          estilo={{ paddingHorizontal: t.esp.lg, paddingBottom: t.esp.lg, gap: t.esp.sm }}
+        >
+          {como.map((p, k) => (
+            <View key={p} style={{ flexDirection: 'row', gap: 10 }}>
+              <Texto rol="etiqueta" tono="primario" estilo={{ fontFamily: t.fuente('negrita') }}>
+                {String(k + 1)}
+              </Texto>
+              <View style={{ flex: 1 }}>
+                <Texto rol="etiqueta" tono="suave">
+                  {p}
+                </Texto>
+              </View>
+            </View>
+          ))}
+        </Aparece>
+      ) : null}
+    </View>
   );
 }

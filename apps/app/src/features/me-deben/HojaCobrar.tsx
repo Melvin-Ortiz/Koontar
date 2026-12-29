@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useCambio } from '@/features/ajustes/tasa';
-import { ICONO_TIPO } from '@/features/patrimonio/logica';
+import { ICONO_TIPO, nombreConMoneda } from '@/features/patrimonio/logica';
 import { useCuentas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { nuevaSolicitud } from '@/lib/ids';
@@ -69,6 +69,7 @@ export function HojaCobrar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () =>
 
   return (
     <Hoja
+      corta
       visible
       alCerrar={alCerrar}
       titulo={`${c.nombre} te pagó`}
@@ -83,7 +84,9 @@ export function HojaCobrar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () =>
       }
     >
       <Campo
-        etiqueta={`Cuánto (${c.moneda})`}
+        etiqueta="Cuánto"
+        moneda={c.moneda}
+        obligatorio
         value={monto}
         onChangeText={setMonto}
         keyboardType="decimal-pad"
@@ -96,7 +99,7 @@ export function HojaCobrar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () =>
           etiqueta="Cuenta donde entró"
           opciones={mias.map((z) => ({
             valor: z.id,
-            etiqueta: z.moneda !== c.moneda ? `${z.nombre} (${z.moneda})` : z.nombre,
+            etiqueta: nombreConMoneda(z, c.moneda),
             icono: ICONO_TIPO[z.tipo] as NombreIcono,
           }))}
           activos={cuenta ? [cuenta.id] : []}
@@ -105,7 +108,9 @@ export function HojaCobrar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () =>
       </View>
       {otra ? (
         <Campo
-          etiqueta={`Cuánto llegó en ${otra}`}
+          etiqueta="Cuánto llegó"
+          moneda={otra}
+          obligatorio
           value={llego}
           onChangeText={setLlego}
           keyboardType="decimal-pad"

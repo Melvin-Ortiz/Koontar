@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { useFormato } from '@/features/analisis/formato';
 import { calcularSueldo, leerParametros } from '@/features/analisis/logica';
 import { useFiscales } from '@/lib/datos';
@@ -21,7 +22,7 @@ import {
   Tarjeta,
   Texto,
 } from '@/ui/componentes';
-import { Monto, simbolo } from '@/ui/dinero';
+import { Monto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
@@ -98,14 +99,16 @@ export default function CalculadoraSueldo() {
     <View style={{ gap: t.esp.lg }}>
       <Campo
         etiqueta="Sueldo bruto mensual"
+        moneda={moneda}
+        obligatorio
+        guia={GUIAS.sueldo}
         ayuda="Antes de descuentos."
         value={entrada}
         onChangeText={setEntrada}
         keyboardType="decimal-pad"
         inputMode="decimal"
-        placeholder="35,000"
+        placeholder="0.00"
         error={error}
-        sufijo={<Texto tono="tenue">{simbolo(moneda)}</Texto>}
       />
       {espacio.salario_mensual &&
       bruto !== null &&

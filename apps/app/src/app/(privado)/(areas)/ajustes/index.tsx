@@ -1,24 +1,59 @@
-// Ajustes: tu perfil y tu espacio arriba, y el menú de todo lo que se configura. En pantallas
-// anchas, el menú se reparte en dos columnas.
+// Ajustes: cada fila dice cómo está puesta hoy, para no tener que entrar a averiguarlo, y un
+// buscador que llega hasta lo que está dos pantallas adentro ("letra", "PIN", "sueldo").
+import { esCero } from '@koontar/core';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 
+import { textoHora } from '@/features/ajustes/logica';
+import { useNotificaciones } from '@/features/ajustes/notificaciones';
 import { DOMINIO_BUZON } from '@/features/anotar/buzon';
-import versiones from '@/lib/versiones.json';
+import { INSTALADA } from '@/features/ayuda/Novedades';
+import { useBloqueo } from '@/features/bloqueo/bloqueo';
+import { useCategorias, useCuentas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { useSesion } from '@/lib/sesion';
-import { Aviso, Avatar, Fila, FilaInterruptor, Seccion, Tarjeta, Texto } from '@/ui/componentes';
+import {
+  Aviso,
+  Avatar,
+  Barra,
+  Boton,
+  Campo,
+  Fila,
+  FilaInterruptor,
+  Seccion,
+  Tarjeta,
+  Texto,
+} from '@/ui/componentes';
 import { simbolo } from '@/ui/dinero';
-import { Cabecera, Pantalla } from '@/ui/estructura';
+import { Cabecera, EstadoVacio, Pantalla } from '@/ui/estructura';
+import type { NombreIcono } from '@/ui/iconos';
 import { usePreferencias } from '@/ui/preferencias';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
-const TEMA: Record<string, string> = {
-  sistema: 'Como el sistema',
-  claro: 'Claro',
-  oscuro: 'Oscuro',
+const TEMA = { sistema: 'Automático', claro: 'Claro', oscuro: 'Oscuro' } as const;
+const COBRO = {
+  semanal: 'Cada semana',
+  quincenal: 'Cada quincena',
+  mensual: 'Cada mes',
+  irregular: 'Variable',
+} as const;
+
+type Ajuste = {
+  icono: NombreIcono;
+  titulo: string;
+  ahora?: string;
+  ruta: string;
+  /** Otras formas de buscarlo y lo que tiene adentro. */
+  palabras: string;
 };
+
+const plano = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
 
 export default function Ajustes() {
   const t = useTema();
@@ -26,14 +61,197 @@ export default function Ajustes() {
   const { perfil, espacio, completa, cambiarVista } = useEspacio();
   const { sesion } = useSesion();
   const prefs = usePreferencias();
+  const bloqueo = useBloqueo();
+  const notificaciones = useNotificaciones();
+  const categorias = useCategorias();
+  const cuentas = useCuentas();
+  const [texto, setTexto] = useState('');
   const correo = sesion?.user.email ?? '';
-  const version = versiones[0]?.id ?? '';
+  const monedas = [...new Set([espacio.moneda_base, ...(cuentas.data ?? []).map((c) => c.moneda)])];
+  const conSueldo = !!espacio.salario_mensual && !esCero(String(espacio.salario_mensual));
+
+  const grupos: { titulo: string; filas: Ajuste[] }[] = [
+    {
+      titulo: 'Tu dinero',
+      filas: [
+        {
+          icono: 'briefcase',
+          titulo: 'Sueldo y días de cobro',
+          ahora: conSueldo ? COBRO[espacio.frecuencia_cobro] : 'Falta tu sueldo',
+          ruta: '/ajustes/perfil?ver=cobro',
+          palabras: 'salario quincena mensual fecha cobrar ganar',
+        },
+        {
+          icono: 'tag',
+          titulo: 'Categorías',
+          ahora: categorias.data
+            ? `${categorias.data.filter((c) => !c.archivada_en).length} activas`
+            : undefined,
+          ruta: '/ajustes/categorias',
+          palabras: 'icono crear archivar gasto ingreso fijo',
+        },
+        {
+          icono: 'currency-dollar',
+          titulo: 'Monedas y tasas',
+          ahora: monedas.map(simbolo).join(', '),
+          ruta: '/ajustes/monedas',
+          palabras: 'dolar euro cambio tasa del dia',
+        },
+        ...(DOMINIO_BUZON
+          ? [
+              {
+                icono: 'envelope' as const,
+                titulo: 'Avisos del banco',
+                ahora: 'Compras que llegan solas',
+                ruta: '/ajustes/banco',
+                palabras: 'correo buzon reenviar',
+              },
+            ]
+          : []),
+      ],
+    },
+    {
+      titulo: 'Cómo se ve y te avisa',
+      filas: [
+        {
+          icono: 'sun',
+          titulo: 'Apariencia',
+          ahora: [
+            TEMA[prefs.tema],
+            prefs.tamanoLetra !== 'normal' ? 'letra grande' : null,
+            prefs.ocultarMontos ? 'montos ocultos' : null,
+          ]
+            .filter(Boolean)
+            .join(', '),
+          ruta: '/ajustes/apariencia',
+          palabras: 'tema oscuro claro letra tamano ocultar montos vibracion',
+        },
+        {
+          icono: 'bell',
+          titulo: 'Avisos',
+          ahora:
+            notificaciones.estado === 'encendidas'
+              ? `Encendidos, ${textoHora(perfil.hora_avisos)}`
+              : 'Solo dentro de Koontar',
+          ruta: '/ajustes/avisos',
+          palabras: 'notificaciones hora silencio noche recordatorio',
+        },
+      ],
+    },
+    {
+      titulo: 'Tu cuenta',
+      filas: [
+        {
+          icono: 'user-circle',
+          titulo: 'Nombre y espacio',
+          ahora: espacio.nombre,
+          ruta: '/ajustes/perfil?ver=datos',
+          palabras: 'perfil pais',
+        },
+        {
+          icono: 'lock',
+          titulo: 'Seguridad',
+          ahora: bloqueo.puesto ? 'Pide PIN al abrir' : 'Sin PIN',
+          ruta: '/ajustes/seguridad',
+          palabras: 'pin huella rostro contrasena correo cerrar sesion salir',
+        },
+        {
+          icono: 'export',
+          titulo: 'Tus datos',
+          ahora: 'Descargar o borrar',
+          ruta: '/ajustes/datos',
+          palabras: 'exportar excel eliminar cuenta',
+        },
+      ],
+    },
+    {
+      titulo: 'Koontar',
+      filas: [
+        {
+          icono: 'lifebuoy',
+          titulo: 'Ayuda',
+          ahora: 'Cómo se hace cada cosa',
+          ruta: '/ayuda',
+          palabras: 'preguntas soporte escribir contacto guia',
+        },
+        {
+          icono: 'rocket',
+          titulo: 'Novedades y acerca de',
+          ahora: `Versión ${INSTALADA}`,
+          ruta: '/ajustes/acerca',
+          palabras: 'version cambios legal terminos privacidad',
+        },
+      ],
+    },
+  ];
+
+  const partes = plano(texto).split(/\s+/).filter(Boolean);
+  const hallados = partes.length
+    ? grupos
+        .flatMap((g) => g.filas)
+        .filter((f) => {
+          const todo = plano([f.titulo, f.ahora ?? '', f.palabras].join(' '));
+          return partes.every((p) => todo.includes(p));
+        })
+    : null;
+
+  const fila = (f: Ajuste) => (
+    <Fila
+      key={f.titulo}
+      icono={f.icono}
+      titulo={f.titulo}
+      subtitulo={f.ahora}
+      alPresionar={() => router.push(f.ruta as never)}
+    />
+  );
+  const seccion = (titulo: string) => {
+    const g = grupos.find((x) => x.titulo === titulo)!;
+    return (
+      <Seccion key={titulo} titulo={titulo}>
+        {titulo === 'Cómo se ve y te avisa' ? (
+          <FilaInterruptor
+            icono="sliders"
+            titulo="Vista completa"
+            subtitulo={completa ? 'Con todos los detalles' : 'Ahora ves lo esencial'}
+            valor={completa}
+            alCambiar={(x) => cambiarVista(x ? 'completa' : 'sencilla')}
+          />
+        ) : null}
+        {g.filas.map(fila)}
+      </Seccion>
+    );
+  };
+
+  // Lo que hace que Koontar calcule mejor: se pide aquí, con lo que se gana, y solo lo que falta.
+  const pendientes = [
+    !perfil.nombre && {
+      icono: 'user-circle' as const,
+      texto: 'Tu nombre, para saludarte',
+      ruta: '/ajustes/perfil?ver=datos',
+    },
+    !conSueldo && {
+      icono: 'briefcase' as const,
+      texto: 'Tu sueldo, para saber si llegas a fin de mes',
+      ruta: '/ajustes/perfil?ver=cobro',
+    },
+    !bloqueo.puesto && {
+      icono: 'lock' as const,
+      texto: 'Un PIN, para que nadie más la abra',
+      ruta: '/ajustes/seguridad',
+    },
+    notificaciones.estado === 'apagadas' && {
+      icono: 'bell' as const,
+      texto: 'Las notificaciones, para no pagar tarde',
+      ruta: '/ajustes/avisos',
+    },
+  ].filter((x) => !!x);
+  const total = 4;
 
   const tarjetaPerfil = (
-    <Tarjeta alPresionar={() => router.push('/ajustes/perfil')} etiqueta="Editar perfil y espacio">
+    <Tarjeta estilo={{ gap: t.esp.lg }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
         <Avatar nombre={perfil.nombre ?? correo} tamano={52} />
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
           <Texto rol="subtitulo" lineas={1}>
             {perfil.nombre ?? 'Sin nombre'}
           </Texto>
@@ -42,105 +260,31 @@ export default function Ajustes() {
               {correo}
             </Texto>
           ) : null}
-          <Texto rol="nota" tono="suave" lineas={2}>
-            {`${espacio.nombre} · ${simbolo(espacio.moneda_base)}`}
-          </Texto>
         </View>
       </View>
-    </Tarjeta>
-  );
-
-  const cuenta = (
-    <Seccion titulo="Tu cuenta">
-      <Fila
-        icono="user-circle"
-        titulo="Perfil y espacio"
-
-        alPresionar={() => router.push('/ajustes/perfil')}
-      />
-      <Fila
-        icono="lock"
-        titulo="Seguridad"
-
-        alPresionar={() => router.push('/ajustes/seguridad')}
-      />
-      <Fila
-        icono="export"
-        titulo="Tus datos"
-
-        alPresionar={() => router.push('/ajustes/datos')}
-      />
-    </Seccion>
-  );
-
-  const preferencias = (
-    <Seccion titulo="Cómo se ve y te avisa">
-      <FilaInterruptor
-        icono="sliders"
-        titulo="Vista completa"
-        subtitulo={completa ? 'Ves todos los detalles y gráficos.' : undefined}
-        valor={completa}
-        alCambiar={(x) => cambiarVista(x ? 'completa' : 'sencilla')}
-      />
-      <Fila
-        icono="sun"
-        titulo="Apariencia"
-        subtitulo={`Tema: ${TEMA[prefs.tema]}${prefs.letraFacil ? ' · Letra de lectura fácil' : ''}${prefs.ocultarMontos ? ' · Montos ocultos' : ''}`}
-        alPresionar={() => router.push('/ajustes/apariencia')}
-      />
-      <Fila
-        icono="bell"
-        titulo="Avisos"
-
-        alPresionar={() => router.push('/ajustes/avisos')}
-      />
-    </Seccion>
-  );
-
-  const espacioSeccion = (
-    <Seccion titulo="Tu dinero">
-      <Fila
-        icono="tag"
-        titulo="Categorías"
-
-        alPresionar={() => router.push('/ajustes/categorias')}
-      />
-      <Fila
-        icono="currency-dollar"
-        titulo="Monedas y tasas"
-
-        alPresionar={() => router.push('/ajustes/monedas')}
-      />
-      {DOMINIO_BUZON ? (
-        <Fila
-          icono="envelope"
-          titulo="Avisos del banco"
-          subtitulo="Compras que llegan solas"
-          alPresionar={() => router.push('/ajustes/banco' as never)}
-        />
+      {pendientes[0] ? (
+        <View style={{ gap: t.esp.md }}>
+          <Barra
+            valor={(total - pendientes.length) / total}
+            tono="entrada"
+            motiva
+            etiqueta={`Tu perfil: ${total - pendientes.length} de ${total}`}
+          />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Texto rol="etiqueta">{`Te falta: ${pendientes[0].texto.replace(/^./, (c) => c.toLowerCase())}.`}</Texto>
+            </View>
+            <Boton
+              etiqueta="Poner"
+              tamano="sm"
+              variante="secundario"
+              etiquetaAccesible={`Poner: ${pendientes[0].texto}`}
+              alPresionar={() => router.push(pendientes[0]!.ruta as never)}
+            />
+          </View>
+        </View>
       ) : null}
-    </Seccion>
-  );
-
-  const acerca = (
-    <Seccion titulo="Koontar">
-      <Fila
-        icono="info"
-        titulo="Acerca de Koontar"
-        subtitulo={version ? `Versión ${version} y novedades.` : 'Novedades.'}
-        alPresionar={() => router.push('/ajustes/acerca')}
-      />
-      <Fila
-        icono="file-text"
-        titulo="Términos de uso"
-        alPresionar={() => router.push('/legal/terminos')}
-      />
-      <Fila
-        icono="shield-check"
-        titulo="Privacidad"
-        alPresionar={() => router.push('/legal/privacidad')}
-      />
-    </Seccion>
+    </Tarjeta>
   );
 
   return (
@@ -155,25 +299,43 @@ export default function Ajustes() {
           Todavía puedes cancelarlo.
         </Aviso>
       ) : null}
-      {v.amplia ? (
+      <Campo
+        etiqueta="Buscar en Ajustes"
+        sinEtiqueta
+        icono="search"
+        placeholder="Buscar: tema, PIN, sueldo"
+        value={texto}
+        onChangeText={setTexto}
+        returnKeyType="search"
+      />
+      {hallados ? (
+        hallados.length > 0 ? (
+          <Seccion>{hallados.map(fila)}</Seccion>
+        ) : (
+          <EstadoVacio
+            compacto
+            icono="gear"
+            titulo="Ese ajuste no existe"
+            texto="Quizá está en Ayuda."
+            accion={{ etiqueta: 'Abrir Ayuda', alPresionar: () => router.push('/ayuda') }}
+          />
+        )
+      ) : v.amplia ? (
         <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
           <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
             {tarjetaPerfil}
-            {cuenta}
-            {acerca}
+            {seccion('Tu cuenta')}
+            {seccion('Koontar')}
           </View>
           <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
-            {preferencias}
-            {espacioSeccion}
+            {seccion('Tu dinero')}
+            {seccion('Cómo se ve y te avisa')}
           </View>
         </View>
       ) : (
         <>
           {tarjetaPerfil}
-          {preferencias}
-          {espacioSeccion}
-          {cuenta}
-          {acerca}
+          {grupos.map((g) => seccion(g.titulo))}
         </>
       )}
     </Pantalla>

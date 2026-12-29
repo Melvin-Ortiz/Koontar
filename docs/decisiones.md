@@ -218,7 +218,16 @@ cualquiera de los dos y apuntarse al otro.
 al compilar o al dibujar un icono; ninguno recibe algo que escriba una persona. Se arreglan con la
 próxima versión de Expo, no antes: forzarlas baja Expo seis versiones.
 
-## 21. La web se muda a Cloudflare; el backend se queda en Supabase (29 de diciembre de 2026)
+## 21. Íconos propios en vez de una librería
+
+- **Decisión:** los íconos se dibujan en `apps/app/src/ui/iconos/`, en dos familias, y se quita
+  `phosphor-react-native`.
+- **Por qué:** la librería la usan miles de apps y Koontar se veía como una más. Con dibujos propios, los
+  dos tonos salen de los tokens y cambian con el tema.
+- **Costo:** un ícono nuevo hay que dibujarlo. Los nombres guardados en las categorías siguen siendo los
+  mismos, así que la base no cambió.
+
+## 22. La web se muda a Cloudflare; el backend se queda en Supabase (29 de diciembre de 2026)
 
 Lo que faltaba confirmar en la 20: las condiciones de Cloudflare no limitan su plan gratis a uso
 personal; las de Vercel, sí. Precios vistos ese día en la página de cada proveedor.

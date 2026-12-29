@@ -76,7 +76,7 @@ export default function Viajes() {
         <Seccion titulo="Pasados">
           {pasados.map((x, i) => (
             <View key={x.id}>
-              {i > 0 ? <Divisor sangria={52} /> : null}
+              {i > 0 ? <Divisor sangria={70} /> : null}
               <Fila
                 icono="airplane"
                 titulo={x.nombre}

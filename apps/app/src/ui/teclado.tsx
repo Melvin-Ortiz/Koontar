@@ -50,7 +50,7 @@ export function TecladoNumerico({
                 })}
               >
                 {k === 'borrar' ? (
-                  <Icono nombre="caret-left" tamano={24} color={t.c.texto} />
+                  <Icono nombre="backspace" tamano={24} color={t.c.texto} />
                 ) : (
                   <Texto rol="cifraGrande">{k}</Texto>
                 )}

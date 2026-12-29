@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { useCambio } from '@/features/ajustes/tasa';
 import { useAccion, useCuentas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
@@ -118,6 +119,7 @@ function HojaLado({
   };
   return (
     <Hoja
+      corta
       visible
       alCerrar={alCerrar}
       titulo={`Balance en ${moneda}`}
@@ -135,7 +137,7 @@ function HojaLado({
         <Seccion titulo="Juntar con otra tarjeta tuya">
           {sueltas.map((x, i) => (
             <View key={x.id}>
-              {i > 0 ? <Divisor sangria={52} /> : null}
+              {i > 0 ? <Divisor sangria={70} /> : null}
               <Fila
                 icono="credit-card"
                 titulo={x.nombre}
@@ -147,7 +149,9 @@ function HojaLado({
         </Seccion>
       ) : null}
       <Campo
-        etiqueta={`Cuánto debes en ${moneda}`}
+        etiqueta={`Cuánto debes en ${moneda} (opcional)`}
+        moneda={moneda}
+        guia={GUIAS.debesHoy}
         value={saldo}
         onChangeText={setSaldo}
         keyboardType="decimal-pad"
@@ -155,6 +159,8 @@ function HojaLado({
       />
       <Campo
         etiqueta={`Límite en ${moneda} (opcional)`}
+        moneda={moneda}
+        guia={GUIAS.limite}
         value={limite}
         onChangeText={setLimite}
         keyboardType="decimal-pad"

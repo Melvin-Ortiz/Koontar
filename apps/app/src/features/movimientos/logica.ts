@@ -261,6 +261,14 @@ export const NOMBRE_FRECUENCIA: Record<Recurrente['frecuencia'], string> = {
   anual: 'Cada año',
 };
 
+/** La misma frecuencia en una palabra, para las filas del teléfono. */
+export const FRECUENCIA_CORTA: Record<Recurrente['frecuencia'], string> = {
+  semanal: 'Semanal',
+  quincenal: 'Quincenal',
+  mensual: 'Mensual',
+  anual: 'Anual',
+};
+
 /** Al reanudar un pago pausado, su próxima fecha salta a hoy o después (no crea los que se saltó). */
 export function proximaDesde(
   proxima: Fecha,

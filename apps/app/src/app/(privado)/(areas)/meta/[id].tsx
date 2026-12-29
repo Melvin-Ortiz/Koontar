@@ -15,6 +15,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { useAccion, useCuentas, useMetas } from '@/lib/datos';
 import { invalidarDinero } from '@/lib/consultas';
 import { useEspacio } from '@/lib/espacio';
@@ -40,6 +41,8 @@ import {
   Tarjeta,
   Texto,
   CampoFecha,
+  Etiqueta,
+  Acciones,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
@@ -179,7 +182,8 @@ export default function DetalleMeta() {
         <Barra
           valor={p}
           tono={e.estado === 'en_riesgo' ? 'aviso' : 'entrada'}
-          alto={10}
+          alto={12}
+          motiva
           etiqueta={`Progreso: ${Math.round(p * 100)} %`}
         />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
@@ -213,29 +217,26 @@ export default function DetalleMeta() {
           </View>
         ) : null}
         {!archivada ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
-            <Boton
-              icono="plus-circle"
-              etiqueta="Apartar dinero"
-              alPresionar={() => setHoja('apartar')}
-            />
-            {!esCero(apartado) ? (
-              <Boton
-                variante="secundario"
-                icono="arrow-up"
-                etiqueta="Retirar"
-                alPresionar={() => setHoja('retirar')}
-              />
-            ) : null}
-            {!esCero(apartado) ? (
-              <Boton
-                variante="fantasma"
-                icono="transfer"
-                etiqueta="Mover a otra meta"
-                alPresionar={() => setHoja('mover')}
-              />
-            ) : null}
-          </View>
+          <Acciones
+            enTarjeta
+            opciones={[
+              {
+                etiqueta: 'Apartar',
+                icono: 'plus',
+                alPresionar: () => setHoja('apartar'),
+              },
+              !esCero(apartado) && {
+                etiqueta: 'Retirar',
+                icono: 'arrow-up',
+                alPresionar: () => setHoja('retirar'),
+              },
+              !esCero(apartado) && {
+                etiqueta: 'Mover',
+                icono: 'transfer',
+                alPresionar: () => setHoja('mover'),
+              },
+            ]}
+          />
         ) : null}
       </View>
     </Tarjeta>
@@ -246,22 +247,18 @@ export default function DetalleMeta() {
       <Fila
         icono="calendar"
         titulo="Fecha límite"
-        subtitulo={
-          meta.fecha_objetivo
-            ? `${fechaLarga(meta.fecha_objetivo)} (${fechas.plazo(meta.fecha_objetivo, hoy)})`
-            : 'Sin fecha límite'
-        }
+        subtitulo={meta.fecha_objetivo ? `${fechaLarga(meta.fecha_objetivo)}` : 'Sin fecha límite'}
       />
-      <Divisor sangria={52} />
+      <Divisor sangria={70} />
       <Fila
         icono={cuenta ? iconoCuenta(cuenta) : 'wallet'}
         titulo="Dónde se guarda"
-        subtitulo={cuenta ? cuenta.nombre : undefined}
+        subtitulo={cuenta ? cuenta.nombre : 'En tus cuentas, reservado'}
         alPresionar={cuenta ? () => router.push(`/cuenta/${cuenta.id}`) : undefined}
       />
       {completa ? (
         <>
-          <Divisor sangria={52} />
+          <Divisor sangria={70} />
           <Fila icono="clock" titulo="Creada" subtitulo={fechaLarga(meta.creado_en.slice(0, 10))} />
         </>
       ) : null}
@@ -300,7 +297,7 @@ export default function DetalleMeta() {
       >
         {visibles.map((a, i) => (
           <View key={a.id}>
-            {i > 0 ? <Divisor sangria={52} /> : null}
+            {i > 0 ? <Divisor sangria={70} /> : null}
             <FilaAporte a={a} moneda={moneda} hoy={hoy} />
           </View>
         ))}
@@ -319,7 +316,6 @@ export default function DetalleMeta() {
     <Pantalla alRefrescar={() => void q.refetch()} refrescando={q.isRefetching}>
       <Cabecera
         titulo={meta.nombre}
-        subtitulo={meta.tipo === 'emergencia' ? 'Fondo de emergencia' : undefined}
         volver
         acciones={
           archivada ? undefined : (
@@ -479,9 +475,10 @@ function HojaMover({
 
   return (
     <Hoja
+      corta
       visible
       alCerrar={alCerrar}
-      titulo={modo === 'apartar' ? `Apartar para ${meta.nombre}` : `Retirar de ${meta.nombre}`}
+      titulo={meta.nombre}
       pie={
         <View style={{ gap: t.esp.sm }}>
           <MensajeError>{error}</MensajeError>
@@ -509,7 +506,9 @@ function HojaMover({
         ]}
       />
       <Campo
-        etiqueta={`Monto (${moneda})`}
+        etiqueta="Monto"
+        moneda={moneda}
+        obligatorio
         value={monto}
         onChangeText={(x) => {
           setMonto(x);
@@ -600,6 +599,7 @@ function HojaEntreMetas({
 
   return (
     <Hoja
+      corta
       visible
       alCerrar={alCerrar}
       titulo="Mover a otra meta"
@@ -634,9 +634,7 @@ function HojaEntreMetas({
         </Aviso>
       ) : (
         <View style={{ gap: 8 }}>
-          <Texto rol="etiqueta" tono="suave">
-            ¿A qué meta?
-          </Texto>
+          <Etiqueta>¿A qué meta?</Etiqueta>
           <Chips
             etiqueta="Meta de destino"
             opciones={otras.map((x) => ({
@@ -653,7 +651,9 @@ function HojaEntreMetas({
         </View>
       )}
       <Campo
-        etiqueta={`Monto (${moneda})`}
+        etiqueta="Monto"
+        moneda={moneda}
+        obligatorio
         value={monto}
         onChangeText={(x) => {
           setMonto(x);
@@ -759,22 +759,24 @@ function HojaEditar({
     >
       <Campo
         etiqueta="Nombre"
+        obligatorio
         value={nombre}
         onChangeText={setNombre}
         maxLength={40}
         error={err.nombre}
       />
       <Campo
-        etiqueta={`Cuánto quieres juntar (${moneda})`}
+        etiqueta="Cuánto quieres juntar"
+        moneda={moneda}
+        obligatorio
+        guia={GUIAS.objetivo}
         value={objetivo}
         onChangeText={setObjetivo}
         keyboardType="decimal-pad"
         error={err.objetivo}
       />
       <View style={{ gap: 8 }}>
-        <Texto rol="etiqueta" tono="suave">
-          Fecha límite
-        </Texto>
+        <Etiqueta guia={GUIAS.paraCuando}>Fecha límite</Etiqueta>
         <Segmentado
           etiqueta="Fecha límite"
           valor={atajo}
@@ -800,9 +802,7 @@ function HojaEditar({
         </Aviso>
       ) : null}
       <View style={{ gap: 8 }}>
-        <Texto rol="etiqueta" tono="suave">
-          Dónde se guarda
-        </Texto>
+        <Etiqueta guia={GUIAS.dondeGuardas}>Dónde se guarda</Etiqueta>
         <Chips
           etiqueta="Cuenta donde se guarda"
           opciones={[

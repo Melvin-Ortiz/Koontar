@@ -126,7 +126,7 @@ export default function TusMonedas() {
             const enVer = m.moneda === ver ? null : totalEn([m], ver, tasaDe);
             return (
               <View key={m.moneda}>
-                {i > 0 ? <Divisor sangria={68} /> : null}
+                {i > 0 ? <Divisor sangria={70} /> : null}
                 <Fila
                   inicio={<Sello texto={simbolo(m.moneda)} />}
                   titulo={nombre(m.moneda)}

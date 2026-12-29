@@ -5,16 +5,19 @@ import {
   calendarioSan,
   comparar,
   esCero,
+  fechas,
   fondoEmergenciaSugerido,
   leerEntrada,
   negar,
   proporcion,
   restar,
 } from '@koontar/core';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { Consejo } from '@/features/ayuda/Consejo';
+import { GUIAS } from '@/features/ayuda/guias';
 import {
   useAccion,
   useCategorias,
@@ -31,7 +34,6 @@ import {
   Aviso,
   Barra,
   Boton,
-  BotonIcono,
   Campo,
   Chips,
   Divisor,
@@ -45,7 +47,8 @@ import {
   Seccion,
   Tarjeta,
   Texto,
-  IconoCategoria,
+  Acciones,
+  FichaIcono,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
@@ -63,7 +66,7 @@ import {
   porAsignar,
   totalLinea,
 } from '@/features/plan/logica';
-import { fechaLarga, NavegadorMes, Rejilla, TarjetaMeta } from '@/features/plan/ui';
+import { NavegadorMes, Rejilla, TarjetaMeta } from '@/features/plan/ui';
 
 const FRECUENCIA: Record<San['frecuencia'], string> = {
   semanal: 'cada semana',
@@ -91,29 +94,7 @@ export default function Plan() {
     }
   }
 
-  const cabecera = (
-    <Cabecera
-      titulo="Plan"
-
-      acciones={
-        v.amplia ? (
-          <Boton
-            variante="secundario"
-            tamano="md"
-            icono="seal-check"
-            etiqueta="Cierre de mes"
-            alPresionar={() => router.push('/cierre')}
-          />
-        ) : (
-          <BotonIcono
-            icono="seal-check"
-            etiqueta="Cierre de mes"
-            alPresionar={() => router.push('/cierre')}
-          />
-        )
-      }
-    />
-  );
+  const cabecera = <Cabecera titulo="Plan" />;
 
   const presupuesto = (
     <BloquePresupuesto
@@ -129,11 +110,11 @@ export default function Plan() {
 
         alPresionar={() => router.push('/cierre')}
       />
-      <Divisor sangria={52} />
+      <Divisor sangria={70} />
       <Fila
-        icono="gift"
-        titulo="Calcula tu regalía pascual"
-        subtitulo="Tu salario de Navidad"
+        icono="confetti"
+        titulo="Regalía pascual"
+        subtitulo="Calcula tu doble sueldo"
         alPresionar={() => router.push('/herramientas/regalia')}
       />
     </Seccion>
@@ -142,13 +123,16 @@ export default function Plan() {
   return (
     <Pantalla alRefrescar={() => void refrescar()} refrescando={refrescando}>
       {cabecera}
+      <Consejo de="plan" />
       {v.grande ? (
         <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 7, gap: t.esp.xl, minWidth: 0 }}>{presupuesto}</View>
+          <View style={{ flex: 7, gap: t.esp.xl, minWidth: 0 }}>
+            {presupuesto}
+            {herramientas}
+          </View>
           <View style={{ flex: 5, gap: t.esp.xl, minWidth: 320 }}>
             <BloqueMetas columnas={1} />
             <BloqueSanes />
-            {herramientas}
           </View>
         </View>
       ) : (
@@ -173,6 +157,14 @@ type Edicion = {
   antes: { monto: string; arrastre: boolean } | null;
 };
 
+const NUEVA: Edicion = {
+  categoriaId: null,
+  monto: '',
+  arrastre: false,
+  nueva: true,
+  antes: null,
+};
+
 function BloquePresupuesto({
   periodo,
   alCambiarPeriodo,
@@ -184,8 +176,15 @@ function BloquePresupuesto({
   const emergente = useEmergente();
   const { espacio, completa, moneda, hoy, cambiarVista } = useEspacio();
   const q = usePresupuesto(inicioPeriodo(periodo));
+  // Sin presupuesto el mes pasado no hay nada que copiar: el botón sería un callejón.
+  const antes = usePresupuesto(inicioPeriodo(moverPeriodo(periodo, -1)));
+  const hayAnterior = antes.data ? !esCero(antes.data.planificado) : false;
   const cats = useCategorias();
-  const [edicion, setEdicion] = useState<Edicion | null>(null);
+  const { limite } = useLocalSearchParams<{ limite?: string }>();
+  const [edicion, setEdicion] = useState<Edicion | null>(() =>
+    // Desde los primeros pasos se llega con la hoja abierta: sin buscar otro botón igual.
+    limite === '1' ? NUEVA : null,
+  );
   const [ingresoAbierto, setIngresoAbierto] = useState(false);
 
   const copiar = useAccion(() =>
@@ -210,6 +209,8 @@ function BloquePresupuesto({
     }
   }
 
+  const agregar = () => setEdicion(NUEVA);
+
   const navegador = (
     <NavegadorMes
       periodo={periodo}
@@ -228,7 +229,7 @@ function BloquePresupuesto({
       }}
     >
       <Texto rol="subtitulo" rolAccesible="header">
-        Presupuesto del mes
+        Presupuesto
       </Texto>
       {navegador}
     </View>
@@ -264,7 +265,7 @@ function BloquePresupuesto({
           d={d}
           sinPlan={sinPlan}
           copiando={copiar.isPending}
-          alCopiar={() => void copiarAnterior()}
+          alCopiar={hayAnterior ? () => void copiarAnterior() : undefined}
           alEditar={(l) =>
             setEdicion({
               categoriaId: l.categoria_id,
@@ -277,9 +278,7 @@ function BloquePresupuesto({
                   : { monto: l.planificado, arrastre: l.tiene_arrastre },
             })
           }
-          alAgregar={() =>
-            setEdicion({ categoriaId: null, monto: '', arrastre: false, nueva: true, antes: null })
-          }
+          alAgregar={agregar}
           alEditarIngreso={() => setIngresoAbierto(true)}
           categorias={cats.data ?? []}
         />
@@ -288,7 +287,8 @@ function BloquePresupuesto({
           d={d}
           sinPlan={sinPlan}
           copiando={copiar.isPending}
-          alCopiar={() => void copiarAnterior()}
+          alCopiar={hayAnterior ? () => void copiarAnterior() : undefined}
+          alAgregar={agregar}
           alVerCategorias={() => cambiarVista('completa')}
         />
       )}
@@ -319,12 +319,15 @@ function PresupuestoSencillo({
   sinPlan,
   copiando,
   alCopiar,
+  alAgregar,
   alVerCategorias,
 }: {
   d: PresupuestoMes;
   sinPlan: boolean;
   copiando: boolean;
-  alCopiar: () => void;
+  /** Falta si el mes pasado no tuvo presupuesto. */
+  alCopiar?: () => void;
+  alAgregar: () => void;
   alVerCategorias: () => void;
 }) {
   const t = useTema();
@@ -348,12 +351,16 @@ function PresupuestoSencillo({
               Todavía sin presupuesto.
             </Texto>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
-              <Boton
-                icono="copy"
-                etiqueta="Copiar del mes anterior"
-                cargando={copiando}
-                alPresionar={alCopiar}
-              />
+              {alCopiar ? (
+                <Boton
+                  icono="copy"
+                  etiqueta="Copiar del mes anterior"
+                  cargando={copiando}
+                  alPresionar={alCopiar}
+                />
+              ) : (
+                <Boton icono="plus" etiqueta="Poner un límite" alPresionar={alAgregar} />
+              )}
             </View>
           </>
         ) : (
@@ -408,13 +415,15 @@ function PresupuestoCompleto({
   d: PresupuestoMes;
   sinPlan: boolean;
   copiando: boolean;
-  alCopiar: () => void;
+  /** Falta si el mes pasado no tuvo presupuesto. */
+  alCopiar?: () => void;
   alEditar: (l: LineaPresupuesto) => void;
   alAgregar: () => void;
   alEditarIngreso: () => void;
   categorias: Categoria[];
 }) {
   const t = useTema();
+  const v = useVentana();
   const { moneda } = useEspacio();
   const baseCero = d.metodo === 'base_cero';
   const resto = porAsignar(d.ingreso_esperado, d.planificado, d.por_asignar);
@@ -424,8 +433,15 @@ function PresupuestoCompleto({
   return (
     <>
       <Tarjeta>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: v.amplia ? undefined : 'space-between',
+            gap: v.amplia ? t.esp.xl : t.esp.sm,
+          }}
+        >
           <Kpi
+            estrecho={!v.amplia}
             etiqueta="Entró"
             valor={
               <Monto
@@ -433,20 +449,34 @@ function PresupuestoCompleto({
                 moneda={moneda}
                 tipo="entrada"
                 signo={false}
-                rol="cifraGrande"
+                rol={v.amplia ? 'cifraGrande' : 'cifra'}
                 decimales={false}
               />
             }
           />
           <Kpi
+            estrecho={!v.amplia}
             etiqueta="Asignaste"
             valor={
-              <Monto valor={d.planificado} moneda={moneda} rol="cifraGrande" decimales={false} />
+              <Monto
+                valor={d.planificado}
+                moneda={moneda}
+                rol={v.amplia ? 'cifraGrande' : 'cifra'}
+                decimales={false}
+              />
             }
           />
           <Kpi
+            estrecho={!v.amplia}
             etiqueta="Gastaste"
-            valor={<Monto valor={d.gastos} moneda={moneda} rol="cifraGrande" decimales={false} />}
+            valor={
+              <Monto
+                valor={d.gastos}
+                moneda={moneda}
+                rol={v.amplia ? 'cifraGrande' : 'cifra'}
+                decimales={false}
+              />
+            }
           />
         </View>
       </Tarjeta>
@@ -488,16 +518,21 @@ function PresupuestoCompleto({
       ) : null}
 
       {d.lineas.length > 0 ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
-          <Boton icono="plus" etiqueta="Asignar a una categoría" alPresionar={alAgregar} />
-          <Boton
-            variante="secundario"
-            icono="copy"
-            etiqueta="Copiar del mes anterior"
-            cargando={copiando}
-            alPresionar={alCopiar}
-          />
-        </View>
+        <Acciones
+          opciones={[
+            {
+              etiqueta: v.amplia ? 'Asignar a una categoría' : 'Asignar',
+              icono: 'plus',
+              alPresionar: alAgregar,
+            },
+            !!alCopiar && {
+              etiqueta: v.amplia ? 'Copiar del mes anterior' : 'Copiar mes',
+              icono: 'copy',
+              cargando: copiando,
+              alPresionar: alCopiar,
+            },
+          ]}
+        />
       ) : null}
 
       {d.lineas.length === 0 ? (
@@ -509,10 +544,14 @@ function PresupuestoCompleto({
             titulo={sinPlan ? 'Este mes no tiene presupuesto' : 'Nada que mostrar'}
             texto="Ponle un límite a cada categoría."
             accion={{ etiqueta: 'Asignar a una categoría', icono: 'plus', alPresionar: alAgregar }}
-            secundaria={{
-              etiqueta: copiando ? 'Copiando…' : 'Copiar del mes anterior',
-              alPresionar: alCopiar,
-            }}
+            secundaria={
+              alCopiar
+                ? {
+                    etiqueta: copiando ? 'Copiando…' : 'Copiar del mes anterior',
+                    alPresionar: alCopiar,
+                  }
+                : undefined
+            }
           />
         </Tarjeta>
       ) : (
@@ -567,6 +606,12 @@ function LineaFila({
   ]
     .filter(Boolean)
     .join(' · ');
+  // A la vista, lo justo para una línea; el lector de pantalla oye el detalle completo.
+  const corto = [
+    sinAsignar
+      ? null
+      : `${textoMonto(linea.gastado, moneda, { decimales: false })} de ${textoMonto(total, moneda, { decimales: false })}`,
+  ].join('');
   const estado = sinAsignar
     ? `Sin presupuesto, gastaste ${textoMonto(linea.gastado, moneda, { decimales: false })}`
     : pasado
@@ -586,13 +631,13 @@ function LineaFila({
       ]}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
-        <IconoCategoria nombre={categoria?.icono ?? 'tag'} />
+        <FichaIcono nombre={categoria?.icono ?? 'tag'} />
         <View style={{ flex: 1, gap: 2 }}>
           <Texto rol="cuerpo" lineas={1}>
             {nombre}
           </Texto>
-          <Texto rol="nota" tono="tenue" lineas={2}>
-            {detalle}
+          <Texto rol="nota" tono="tenue" lineas={1}>
+            {corto || 'Ponle un límite'}
           </Texto>
         </View>
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
@@ -779,7 +824,10 @@ function HojaAsignar({
         </View>
       ) : null}
       <Campo
-        etiqueta={`Cuánto quieres gastar este mes (${moneda})`}
+        etiqueta="Cuánto quieres gastar este mes"
+        moneda={moneda}
+        obligatorio
+        guia={GUIAS.presupuesto}
         value={f.monto}
         onChangeText={(x) => setF((y) => ({ ...y, monto: x }))}
         keyboardType="decimal-pad"
@@ -795,7 +843,7 @@ function HojaAsignar({
       <FilaInterruptor
         icono="repeat"
         titulo="Arrastrar al mes siguiente"
-        subtitulo="Lo que sobre o falte pasa al próximo mes."
+        subtitulo="Pasa lo que sobre o falte."
         valor={f.arrastre}
         alCambiar={(arrastre) => setF((x) => ({ ...x, arrastre }))}
       />
@@ -843,6 +891,7 @@ function HojaIngreso({
 
   return (
     <Hoja
+      corta
       visible
       alCerrar={alCerrar}
       titulo="Ingreso esperado"
@@ -864,7 +913,9 @@ function HojaIngreso({
         ingreso fijo. Con esto sabes cuánto te queda por asignar.
       </Texto>
       <Campo
-        etiqueta={`Ingreso del mes (${moneda})`}
+        etiqueta="Ingreso del mes (opcional)"
+        moneda={moneda}
+        guia={GUIAS.ingresoMes}
         value={valor}
         onChangeText={setValor}
         keyboardType="decimal-pad"
@@ -972,6 +1023,7 @@ function BloqueMetas({ columnas }: { columnas: number }) {
 // ------------------------------------------------------------------ SAN
 
 function BloqueSanes() {
+  const v = useVentana();
   const t = useTema();
   const { completa, moneda, hoy } = useEspacio();
   const q = useSanes();
@@ -1030,22 +1082,19 @@ function BloqueSanes() {
               : null;
         const sub = [
           `${textoMonto(s.cuota, moneda, { decimales: false })} ${FRECUENCIA[s.frecuencia]}`,
-          s.mi_turno
-            ? `turno ${s.mi_turno} de ${s.participantes}`
-            : `${s.participantes} participantes, organizas`,
-          miRonda && !s.recibido_en && !s.terminado_en && miRonda.fecha > hoy
-            ? `recibes el ${fechaLarga(miRonda.fecha)}`
-            : null,
-        ]
-          .filter(Boolean)
-          .join(' · ');
+          !s.mi_turno
+            ? 'organizas'
+            : miRonda && !s.recibido_en && !s.terminado_en && miRonda.fecha > hoy
+              ? `recibes ${fechas.corta(miRonda.fecha, miRonda.fecha)}`
+              : null,
+        ].filter((x) => !!x);
         return (
           <View key={s.id}>
-            {i > 0 ? <Divisor sangria={52} /> : null}
+            {i > 0 ? <Divisor sangria={70} /> : null}
             <Fila
               icono="users-three"
               titulo={s.nombre}
-              subtitulo={sub.charAt(0).toUpperCase() + sub.slice(1)}
+              subtitulo={capital(v.amplia ? sub.join(' · ') : (sub.at(-1) ?? ''))}
               fin={estado ? <Insignia etiqueta={estado.texto} tono={estado.tono} /> : undefined}
               alPresionar={() => router.push(`/san/${s.id}`)}
             />
@@ -1055,3 +1104,5 @@ function BloqueSanes() {
     </Seccion>
   );
 }
+
+const capital = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);

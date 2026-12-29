@@ -6,13 +6,13 @@ import { aMensaje, aCentavos, deCentavos, fechas, proporcion } from '@koontar/co
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { nombreConMoneda } from '@/features/patrimonio/logica';
 import { useMovimiento, useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import type { MovimientoFila } from '@/lib/tipos';
-import { Acciones, Esqueleto, Fila, Insignia, Seccion, Texto } from '@/ui/componentes';
+import { Acciones, Esqueleto, Fila, Insignia, Seccion, Texto, FichaIcono } from '@/ui/componentes';
 import { Monto, simbolo, textoMonto } from '@/ui/dinero';
 import { EstadoError, EstadoVacio, useEmergente } from '@/ui/estructura';
-import { Icono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 
 import {
@@ -184,27 +184,27 @@ export function DetalleMovimiento({
     <View style={{ gap: t.esp.xl }}>
       {/* Encabezado: qué es y cuánto */}
       <View style={{ gap: t.esp.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
-          <Icono nombre={iconoMovimiento(m, cat)} tamano={28} color={t.c.textoSuave} />
-          <View style={{ flex: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
+          <FichaIcono nombre={iconoMovimiento(m, cat)} tamano={56} />
+          <View style={{ flex: 1, gap: 2 }}>
             <Texto rol="encabezado" rolAccesible="header" lineas={2}>
               {titulo}
             </Texto>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: t.esp.md }}>
+              <Insignia
+                etiqueta={NOMBRE_TIPO[m.tipo]}
+                tono={r.sentido === 'entrada' ? 'entrada' : 'neutro'}
+              />
+              {porConfirmar ? <Insignia etiqueta="Por confirmar" tono="aviso" /> : null}
+              {enPapelera ? <Insignia etiqueta="En la papelera" tono="peligro" /> : null}
+              {m.recurrente_id ? <Insignia etiqueta="Programado" tono="primario" /> : null}
+            </View>
           </View>
-        </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xs }}>
-          <Insignia
-            etiqueta={NOMBRE_TIPO[m.tipo]}
-            tono={r.sentido === 'entrada' ? 'entrada' : 'neutro'}
-          />
-          {porConfirmar ? <Insignia etiqueta="Por confirmar" tono="aviso" /> : null}
-          {enPapelera ? <Insignia etiqueta="En la papelera" tono="peligro" /> : null}
-          {m.recurrente_id ? <Insignia etiqueta="Programado" tono="primario" /> : null}
         </View>
         <Monto
           valor={m.monto_original ?? r.monto}
           moneda={m.moneda_original ?? moneda}
-          rol="cifraGrande"
+          rol="cifraHeroe"
           tipo={r.sentido === 'neutro' ? 'neutro' : r.sentido}
         />
         {m.moneda_original ? (
@@ -283,9 +283,7 @@ export function DetalleMovimiento({
                 ? 'Entró a'
                 : 'Salió de'
             }
-            subtitulo={
-              origen.moneda !== base ? `${origen.nombre} (${origen.moneda})` : origen.nombre
-            }
+            subtitulo={nombreConMoneda(origen, base)}
             alPresionar={() => router.push(`/cuenta/${origen.id}` as never)}
           />
         ) : null}
@@ -301,9 +299,7 @@ export function DetalleMovimiento({
           <Fila
             icono={m.tipo === 'pago_deuda' ? 'credit-card' : 'transfer'}
             titulo={m.tipo === 'pago_deuda' ? 'Pagaste' : 'Fue a'}
-            subtitulo={
-              destino.moneda !== base ? `${destino.nombre} (${destino.moneda})` : destino.nombre
-            }
+            subtitulo={nombreConMoneda(destino, base)}
             valor={
               r.montoDestino && (destino.moneda !== moneda || r.montoDestino !== r.monto) ? (
                 <Monto valor={r.montoDestino} moneda={destino.moneda} tipo="suave" />
@@ -379,7 +375,6 @@ export function DetalleMovimiento({
             return (
               <Fila
                 key={c.categoria_id}
-                deCategoria
                 icono={k?.icono ?? 'tag'}
                 titulo={
                   k?.sistema === 'intereses' ? 'Intereses y cargos' : (k?.nombre ?? 'Categoría')

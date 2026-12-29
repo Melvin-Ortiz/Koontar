@@ -88,7 +88,11 @@ function esFalloDeRed(mensaje: string): boolean {
 /** Lo que se dice cuando no se sabe qué pasó. */
 export const ERROR_SIN_FRASE = 'Algo salió mal. Vuelve a intentarlo.';
 
+/** Un error nuestro cuyo mensaje ya está escrito para la persona: se enseña tal cual. */
+export class ErrorParaPersona extends Error {}
+
 export function aMensaje(error: unknown): string {
+  if (error instanceof ErrorParaPersona) return error.message;
   const raw = texto(error);
   const codigo = raw.split(':')[0]?.trim() ?? '';
   const frase = FRASES[codigo];

@@ -6,19 +6,19 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { useMarcarAvisos } from '@/features/ajustes/datos';
-import { ICONO_AVISO, rutaAviso } from '@/features/ajustes/logica';
+import { ICONO_AVISO, rutaAviso, textoAviso } from '@/features/ajustes/logica';
 import { useNotificaciones } from '@/features/ajustes/notificaciones';
 import { useAvisos } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import type { Aviso } from '@/lib/tipos';
 import {
   Aviso as Recuadro,
-  Boton,
   BotonIcono,
   Divisor,
+  Enlace,
   Esqueleto,
+  FichaIcono,
   Fila,
-  Insignia,
   Seccion,
   Segmentado,
 } from '@/ui/componentes';
@@ -155,7 +155,6 @@ export default function Avisos() {
             flexDirection: 'row',
             alignItems: 'center',
             gap: t.esp.md,
-            flexWrap: 'wrap',
             justifyContent: 'space-between',
           }}
         >
@@ -171,16 +170,7 @@ export default function Avisos() {
               },
             ]}
           />
-          {sinLeer.length > 0 ? (
-            <Boton
-              variante="secundario"
-              tamano="sm"
-              icono="check"
-              etiqueta="Marcar todos como leídos"
-              alPresionar={marcarTodos}
-              cargando={marcar.isPending && marcar.variables?.ids.length !== 1}
-            />
-          ) : null}
+          {sinLeer.length > 0 ? <Enlace etiqueta="Marcar todos" alPresionar={marcarTodos} /> : null}
         </View>
       ) : null}
 
@@ -210,18 +200,41 @@ export default function Avisos() {
           <Seccion key={grupo} titulo={grupo}>
             {avisos.map((a, k) => (
               <View key={a.id}>
-                {k > 0 ? <Divisor sangria={52} /> : null}
+                {k > 0 ? <Divisor sangria={70} /> : null}
                 <Fila
-                  icono={ICONO_AVISO[a.tipo] ?? 'bell'}
-                  titulo={a.titulo}
-                  subtitulo={`${a.cuerpo} · ${fechas.relativa(a.fecha, hoy)}`}
+                  inicio={
+                    <View>
+                      <FichaIcono nombre={ICONO_AVISO[a.tipo] ?? 'bell'} />
+                      {a.leido_en ? null : (
+                        <View
+                          style={{
+                            position: 'absolute',
+                            top: -3,
+                            right: -3,
+                            width: 13,
+                            height: 13,
+                            borderRadius: 7,
+                            borderWidth: 2,
+                            borderColor: t.c.superficie,
+                            backgroundColor: t.c.peligro,
+                          }}
+                        />
+                      )}
+                    </View>
+                  }
+                  titulo={textoAviso(a).titulo}
+                  // El día ya está en el título del grupo si es hoy o ayer.
+                  subtitulo={
+                    grupo === 'Hoy' || grupo === 'Ayer'
+                      ? textoAviso(a).cuerpo
+                      : `${fechas.corta(a.fecha, hoy)} · ${textoAviso(a).cuerpo}`
+                  }
                   etiquetaAccesible={`${a.leido_en ? '' : 'Sin leer. '}${a.titulo}. ${a.cuerpo}. ${fechas.relativa(a.fecha, hoy)}`}
                   alPresionar={() => abrir(a)}
                   flecha={false}
                   finTocable
                   fin={
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                      {!a.leido_en ? <Insignia etiqueta="Nuevo" tono="primario" /> : null}
                       <BotonIcono
                         icono={a.leido_en ? 'envelope' : 'check'}
                         tono="suave"

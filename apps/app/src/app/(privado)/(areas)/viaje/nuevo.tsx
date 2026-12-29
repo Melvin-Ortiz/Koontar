@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { ElegirMoneda } from '@/features/monedas/ElegirMoneda';
 import { useAccion, useMonedas, useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
@@ -102,6 +103,7 @@ function Formulario({ viaje }: { viaje?: Viaje }) {
       <Cabecera titulo={viaje ? 'Editar viaje' : 'Nuevo viaje'} volver />
       <Campo
         etiqueta="A dónde"
+        obligatorio
         value={nombre}
         onChangeText={setNombre}
         placeholder="Nueva York"
@@ -118,7 +120,9 @@ function Formulario({ viaje }: { viaje?: Viaje }) {
         />
       </Seccion>
       <Campo
-        etiqueta={`Presupuesto en ${moneda} (opcional)`}
+        etiqueta="Presupuesto (opcional)"
+        moneda={moneda}
+        guia={GUIAS.presupuestoViaje}
         value={presupuesto}
         onChangeText={(x) => setPresupuesto(x.replace(/[^\d.,]/g, ''))}
         keyboardType="decimal-pad"

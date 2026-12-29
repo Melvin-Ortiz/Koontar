@@ -158,11 +158,11 @@ export default function Cobros() {
         {[
           `Son ${formato(multiplicar(total, '12'))} al año.`,
           proximo
-            ? `Lo próximo es ${proximo.nombre}, ${fechas.plazo(proximaDe(proximo, hoy), hoy)}.`
+            ? `Sigue ${proximo.nombre}, ${fechas.plazo(proximaDe(proximo, hoy), hoy)}.`
             : null,
         ]
           .filter(Boolean)
-          .join(' ')}
+          .join('\n')}
       </Texto>
     </Tarjeta>
   );
@@ -238,7 +238,6 @@ function FilaCobro({ c, alAbrir }: { c: CobroFijo; alAbrir: () => void }) {
   const subio = c.cambio && comparar(c.cambio.ahora, c.cambio.antes) > 0;
   return (
     <Fila
-      deCategoria
       icono={
         categoria && categoria.sistema === null
           ? categoria.icono

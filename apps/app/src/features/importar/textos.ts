@@ -1,6 +1,6 @@
 // Lo que se le dice a la persona: por qué no se pudo leer un archivo y qué hacer, y qué tan
 // comprobada está la lectura de su banco.
-import type { Banco } from './lectura/bancos';
+import type { NivelLectura } from './lectura/bancos';
 import type { MonedaEstado, MotivoFallo } from './lectura/tipos';
 import type { Trato } from './preparar';
 
@@ -13,10 +13,13 @@ export const FALLOS: Record<
     'No encontramos movimientos',
     'Revisa que no sea un resumen, o prueba con el Excel de tu banco.',
   ],
-  excel_viejo: ['Es un Excel de formato antiguo', 'Guárdalo como .xlsx o CSV y elígelo de nuevo.'],
+  excel_viejo: [
+    'Es un Excel muy antiguo o con clave',
+    'Ábrelo, guárdalo como .xlsx y elígelo de nuevo.',
+  ],
   formato_desconocido: [
     'No reconocemos este tipo de archivo',
-    'Sirven PDF, Excel (.xlsx), CSV, OFX, texto y fotos.',
+    'Sirven PDF, Excel, CSV, OFX, texto y fotos.',
   ],
   danado: ['El archivo está dañado', 'No se puede abrir. Descárgalo otra vez desde tu banco.'],
   pagina_web: [
@@ -50,20 +53,65 @@ export const NOMBRE_MONEDA: Record<MonedaEstado, string> = {
   EUR: 'euros',
 };
 
-/** Qué se le dice sobre la lectura de su banco. Sin adornar lo que no se ha comprobado. */
-export function estadoDeLectura(b: Banco): { etiqueta: string; comprobado: boolean } {
-  return b.nivel === 'comprobado'
-    ? { etiqueta: 'Comprobado. Tarjetas en pruebas.', comprobado: true }
-    : {
-        etiqueta: b.nivel === 'conocido' ? 'En pruebas' : 'En pruebas, por columnas',
-        comprobado: false,
-      };
-}
+/** Los bancos, por lo que respalda su lectura. Sin adornar lo que no se ha comprobado. */
+export const GRUPOS_DE_BANCOS: { titulo: string; pie?: string; niveles: NivelLectura[] }[] = [
+  {
+    titulo: 'Comprobados con estados reales',
+    niveles: ['comprobado'],
+  },
+  {
+    titulo: 'Con el formato que publica el banco',
+    niveles: ['oficial'],
+  },
+  {
+    titulo: 'Por sus columnas',
+    pie: 'Fecha, descripción, débito, crédito y balance: todos traen lo mismo en distinto orden.',
+    niveles: ['conocido', 'general'],
+  },
+];
+
+/** Qué archivo suyo se probó, si hay algo que decir. */
+export const QUE_LEE: Partial<Record<string, string>> = {
+  'do-bhd': 'Cuentas, comprobadas. Tarjeta y Cuotas BHD, según su guía.',
+  'do-scotiabank': 'Tarjeta, según su guía. Cuentas en PDF.',
+  'do-apap': 'Histórico en Excel, según su guía. Ahorros en PDF.',
+  'do-popular': 'Cuentas en PDF y CSV.',
+  'do-banreservas': 'Cuentas en CSV y PDF.',
+  'do-santacruz': 'Cuentas en CSV y PDF.',
+  'do-qik': 'Cuenta y tarjeta en PDF.',
+  'do-lafise': 'Tarjeta en pesos y dólares.',
+};
 
 /** Dónde se descarga, solo de los bancos donde lo confirmamos en una guía. */
-export const COMO_BAJAR: Partial<Record<string, string>> = {
-  'do-banreservas':
-    'En su página: Consulta, Cuentas, elige la cuenta, toca Consultar y luego exporta en CSV.',
-  'do-popular':
-    'En su página, en los movimientos de la cuenta, el ícono con la letra T descarga el archivo de texto.',
+export const COMO_BAJAR: Partial<Record<string, string[]>> = {
+  'do-bhd': [
+    'Entra a Internet Banking o Móvil Banking BHD.',
+    'Busca los estados de cuenta, elige el mes y descárgalo.',
+    'Si te llegó por correo, se abre con tu cédula sin guiones.',
+  ],
+  'do-banreservas': [
+    'En TuBanco, entra a Consulta y luego a Cuentas.',
+    'Elige la cuenta y toca Consultar.',
+    'Exporta en CSV.',
+  ],
+  'do-popular': [
+    'En Internet Banking, abre los movimientos de la cuenta.',
+    'El ícono con la letra T descarga el archivo de texto.',
+  ],
+  'do-scotiabank': [
+    'Entra a Scotia en Línea y abre tu cuenta o tarjeta.',
+    'Descarga el estado del mes.',
+    'En Safari, permite las ventanas emergentes para que se genere.',
+  ],
+  'do-apap': [
+    'En APAP En Línea Empresas, entra a Transacciones y luego a Histórico transaccional.',
+    'Toca el ícono de exportar y elige Excel.',
+    'Lo que diga Fallido o En proceso no se importa.',
+  ],
+  'do-promerica': [
+    'En Promerica Móvil RD, abre el producto y toca Más información.',
+    'Toca Estado de cuenta y elige el mes.',
+  ],
+  'do-bdi': ['En BDI En Línea, entra a Consultas.', 'Abre Estados de Cuentas y elige el mes.'],
+  'do-banesco': ['En Banesco Móvil, entra a Tus Finanzas.', 'Descarga el estado de cuenta.'],
 };

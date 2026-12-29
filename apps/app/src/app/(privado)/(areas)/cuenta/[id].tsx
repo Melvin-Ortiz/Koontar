@@ -18,9 +18,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { HojaCuadrar } from '@/features/patrimonio/HojaCuadrar';
 import { HojaCobrar } from '@/features/me-deben/HojaCobrar';
 import { CamposCuenta } from '@/features/patrimonio/CamposCuenta';
 import { LadosTarjeta } from '@/features/patrimonio/LadosTarjeta';
+import { SaldoReciente } from '@/features/patrimonio/SaldoReciente';
 import {
   useArchivarCuenta,
   useBorrarValoracion,
@@ -67,7 +69,6 @@ import {
   Enlace,
   Esqueleto,
   Fila,
-  Insignia,
   Kpi,
   MensajeError,
   Seccion,
@@ -84,6 +85,7 @@ import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
 const OPERABLES = new Set(['efectivo', 'banco', 'ahorro', 'tarjeta', 'inversion', 'otra_deuda']);
+const PUEDE_CUADRAR = new Set(['efectivo', 'banco', 'ahorro', 'tarjeta', 'prestamo', 'otra_deuda']);
 const PUEDE_PRINCIPAL = new Set(['efectivo', 'banco', 'ahorro', 'tarjeta']);
 
 const abs = (m: string) => (m.startsWith('-') ? m.slice(1) : m);
@@ -92,7 +94,7 @@ export default function DetalleCuenta() {
   const t = useTema();
   const v = useVentana();
   const emergente = useEmergente();
-  const { id = '' } = useLocalSearchParams<{ id: string }>();
+  const { id = '', ajustar } = useLocalSearchParams<{ id: string; ajustar?: string }>();
   const { moneda: monedaBase, completa } = useEspacio();
   const q = useCuenta(id);
   const inst = useInstituciones('DO');
@@ -100,6 +102,7 @@ export default function DetalleCuenta() {
   const [editando, setEditando] = useState(false);
   const [archivando, setArchivando] = useState(false);
   const [cobrando, setCobrando] = useState(false);
+  const [cuadrando, setCuadrando] = useState(ajustar === '1');
 
   if (q.isPending) {
     return (
@@ -136,7 +139,12 @@ export default function DetalleCuenta() {
 
   const archivada = !!c.archivada_en;
   const institucion = inst.data?.find((i) => i.id === c.institucion_id)?.nombre;
-  const subtitulo = [NOMBRE_TIPO[c.tipo], institucion, c.moneda !== monedaBase ? c.moneda : null]
+  const subtitulo = [
+    (v.amplia || !institucion) && NOMBRE_TIPO[c.tipo] !== c.nombre ? NOMBRE_TIPO[c.tipo] : null,
+    institucion,
+    c.moneda !== monedaBase ? c.moneda : null,
+    c.principal ? 'Cuenta principal' : null,
+  ]
     .filter(Boolean)
     .join(' · ');
 
@@ -178,9 +186,14 @@ export default function DetalleCuenta() {
             icono: 'plus',
             alPresionar: () => router.push({ pathname: '/registrar', params: { cuenta: c.id } }),
           },
+        PUEDE_CUADRAR.has(c.tipo) && {
+          etiqueta: 'Cuadrar',
+          icono: 'scales',
+          alPresionar: () => setCuadrando(true),
+        },
         PUEDE_PRINCIPAL.has(c.tipo) &&
           !c.principal && {
-            etiqueta: 'Hacer principal',
+            etiqueta: 'Principal',
             icono: 'star',
             cargando: principal.isPending,
             alPresionar: () => void hacerPrincipal(),
@@ -215,6 +228,7 @@ export default function DetalleCuenta() {
       <Heroe c={c} monedaBase={monedaBase} />
       {!archivada ? acciones : null}
       {propio}
+      {archivada || c.tipo === 'bien' || c.tipo === 'inversion' ? null : <SaldoReciente c={c} />}
       {completa && c.nota ? (
         <Seccion titulo="Nota">
           <Fila icono="note" titulo={c.nota} />
@@ -230,7 +244,6 @@ export default function DetalleCuenta() {
         titulo={c.tarjeta_id ? c.nombre.replace(` ${c.moneda}`, '') : c.nombre}
         subtitulo={c.tipo === 'por_cobrar' ? undefined : subtitulo}
         volver
-        encima={c.principal ? <Insignia etiqueta="Cuenta principal" tono="primario" /> : undefined}
         acciones={
           !archivada ? (
             <>
@@ -262,6 +275,19 @@ export default function DetalleCuenta() {
         </>
       )}
       {editando ? <HojaEditar c={c} alCerrar={() => setEditando(false)} /> : null}
+      {cuadrando && PUEDE_CUADRAR.has(c.tipo) ? (
+        <HojaCuadrar
+          c={c}
+          alCerrar={() => setCuadrando(false)}
+          primera={ajustar === '1' && esCero(monto(c.saldo))}
+          // Desde los primeros pasos se vuelve a Inicio, donde espera el siguiente.
+          alGuardar={
+            ajustar === '1'
+              ? () => (router.canGoBack() ? router.back() : router.replace('/'))
+              : undefined
+          }
+        />
+      ) : null}
       {cobrando ? <HojaCobrar c={c} alCerrar={() => setCobrando(false)} /> : null}
       {archivando ? <HojaArchivar c={c} alCerrar={() => setArchivando(false)} /> : null}
     </Pantalla>
@@ -593,7 +619,7 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
         ) : (
           visibles.map((f, i) => (
             <View key={f.numero}>
-              {i > 0 ? <Divisor sangria={16} /> : null}
+              {i > 0 ? <Divisor sangria={70} /> : null}
               <Fila
                 icono={f.numero <= pagadas ? 'check-circle' : 'calendar'}
                 titulo={`Cuota ${f.numero} · ${fechas.corta(f.fecha, hoy)}${f.numero <= pagadas ? ' · pagada' : ''}`}
@@ -803,7 +829,7 @@ function BloqueValoraciones({ c }: { c: CuentaConSaldo }) {
           const cambio = previa ? restar(x.valor, previa.valor) : null;
           return (
             <View key={x.fecha}>
-              {i > 0 ? <Divisor sangria={16} /> : null}
+              {i > 0 ? <Divisor sangria={70} /> : null}
               <Fila
                 icono={cambio && cambio.startsWith('-') ? 'trend-down' : 'trend-up'}
                 titulo={fechas.corta(x.fecha, hoy)}
@@ -833,6 +859,8 @@ function BloqueValoraciones({ c }: { c: CuentaConSaldo }) {
         <Texto rol="cuerpoFuerte">Agregar valoración</Texto>
         <Campo
           etiqueta="Cuánto vale"
+          moneda={c.moneda}
+          obligatorio
           value={valor}
           onChangeText={setValor}
           keyboardType="decimal-pad"
@@ -889,6 +917,7 @@ const NOMBRE_MOV: Record<MovimientoFila['tipo'], string> = {
 
 function UltimosMovimientos({ c }: { c: CuentaConSaldo }) {
   const t = useTema();
+  const v = useVentana();
   const { hoy, completa } = useEspacio();
   const q = useMovimientos({ cuenta_id: c.id }, completa ? 20 : 10);
   const cats = useCategorias();
@@ -951,7 +980,7 @@ function UltimosMovimientos({ c }: { c: CuentaConSaldo }) {
               ? otra
                 ? `${importe.startsWith('-') ? 'a' : 'de'} ${nombreCuenta(otra.cuenta_id) ?? 'otra cuenta'}`
                 : NOMBRE_MOV[m.tipo]
-              : cat && titulo !== cat.nombre
+              : v.amplia && cat && titulo !== cat.nombre
                 ? cat.nombre
                 : null,
             m.estado === 'por_confirmar' ? 'por confirmar' : null,
@@ -960,9 +989,8 @@ function UltimosMovimientos({ c }: { c: CuentaConSaldo }) {
             .join(' · ');
           return (
             <View key={m.id}>
-              {i > 0 ? <Divisor sangria={16} /> : null}
+              {i > 0 ? <Divisor sangria={70} /> : null}
               <Fila
-                deCategoria
                 icono={
                   cat?.icono ??
                   (m.tipo === 'transferencia'
@@ -973,6 +1001,7 @@ function UltimosMovimientos({ c }: { c: CuentaConSaldo }) {
                         ? 'sliders'
                         : 'receipt')
                 }
+                pendiente={m.estado === 'por_confirmar'}
                 titulo={titulo}
                 subtitulo={detalle}
                 valor={
@@ -1053,9 +1082,6 @@ function HojaEditar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () => void }
         creando={false}
         completa
       />
-      <Texto rol="nota" tono="tenue">
-        ¿El saldo no cuadra? Registra un ajuste.
-      </Texto>
     </Hoja>
   );
 }
@@ -1105,6 +1131,7 @@ function HojaArchivar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () => void
 
   return (
     <Hoja
+      corta
       visible
       alCerrar={alCerrar}
       titulo={`Archivar ${c.nombre}`}

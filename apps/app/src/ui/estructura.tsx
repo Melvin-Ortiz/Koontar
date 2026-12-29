@@ -149,6 +149,11 @@ export function Cabecera({
 }) {
   const t = useTema();
   const v = useVentana();
+  const [ancho, setAncho] = useState(0);
+  const rol = v.clase === 'telefono' ? 'titulo' : 'display';
+  const base = Number(t.texto(rol).fontSize);
+  // Un título largo se achica para caber en una línea antes de partirse en dos.
+  const tam = ancho > 0 ? Math.min(base, ancho / (titulo.length * 0.56)) : base;
   return (
     <View style={{ gap: t.esp.xs }}>
       {encima}
@@ -165,16 +170,24 @@ export function Cabecera({
             }
           />
         ) : null}
-        <View style={{ flex: 1, gap: 2 }}>
+        <View
+          style={{ flex: 1, minWidth: 0, gap: 2 }}
+          onLayout={(e) => setAncho(e.nativeEvent.layout.width)}
+        >
           <Texto
-            rol={v.clase === 'telefono' ? 'titulo' : 'display'}
+            rol={rol}
             rolAccesible="header"
-            lineas={2}
+            lineas={tam < 20 ? 2 : 1}
+            estilo={
+              tam < base
+                ? { fontSize: Math.max(20, tam), lineHeight: Math.max(26, tam * 1.2) }
+                : null
+            }
           >
             {titulo}
           </Texto>
           {subtitulo ? (
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="etiqueta" tono="suave" lineas={1}>
               {subtitulo}
             </Texto>
           ) : null}
@@ -315,7 +328,8 @@ export function EstadoError({
           color={t.c.aviso}
         />
         <View style={{ flex: 1 }}>
-          <Texto rol="etiqueta">{aMensaje(error)}</Texto>
+          {/* Al lado está Reintentar: basta con la primera frase, lo que pasó. */}
+          <Texto rol="etiqueta">{aMensaje(error).split(/(?<=\.) /)[0]}</Texto>
         </View>
         {reintentar ? (
           <Boton
@@ -393,10 +407,13 @@ export function Hoja({
   titulo,
   children,
   pie,
+  corta,
 }: {
   visible: boolean;
   alCerrar: () => void;
   titulo: string;
+  /** Una pregunta o un par de campos: en PC sale en el centro, a su medida, y no como panel. */
+  corta?: boolean;
   children: ReactNode;
   pie?: ReactNode;
 }) {
@@ -410,6 +427,7 @@ export function Hoja({
     return () => window.removeEventListener('keydown', tecla);
   }, [visible, alCerrar]);
   const lateral = v.amplia;
+  const centrada = lateral && !!corta;
   // En el teléfono la hoja se baja con el dedo desde su cabecera.
   const [baja] = useState(() => new Animated.Value(0));
   useEffect(() => {
@@ -441,7 +459,12 @@ export function Hoja({
       statusBarTranslucent
     >
       <View
-        style={{ flex: 1, flexDirection: lateral ? 'row' : 'column', justifyContent: 'flex-end' }}
+        style={{
+          flex: 1,
+          flexDirection: lateral ? 'row' : 'column',
+          justifyContent: centrada ? 'center' : 'flex-end',
+          alignItems: centrada ? 'center' : undefined,
+        }}
       >
         <Pressable
           accessibilityLabel="Cerrar"
@@ -451,22 +474,31 @@ export function Hoja({
         <Animated.View
           accessibilityViewIsModal
           style={
-            lateral
+            centrada
               ? {
-                  width: Math.min(520, v.ancho * 0.9),
-                  height: '100%',
+                  width: 460,
+                  maxHeight: '86%',
                   backgroundColor: t.c.fondo,
-                  marginLeft: 'auto',
+                  borderRadius: t.radio.xl,
+                  overflow: 'hidden',
                   boxShadow: t.sombra.hoja,
                 }
-              : {
-                  maxHeight: '92%',
-                  backgroundColor: t.c.fondo,
-                  borderTopLeftRadius: t.radio.xl,
-                  borderTopRightRadius: t.radio.xl,
-                  boxShadow: t.sombra.hoja,
-                  transform: [{ translateY: baja }],
-                }
+              : lateral
+                ? {
+                    width: Math.min(520, v.ancho * 0.9),
+                    height: '100%',
+                    backgroundColor: t.c.fondo,
+                    marginLeft: 'auto',
+                    boxShadow: t.sombra.hoja,
+                  }
+                : {
+                    maxHeight: '92%',
+                    backgroundColor: t.c.fondo,
+                    borderTopLeftRadius: t.radio.xl,
+                    borderTopRightRadius: t.radio.xl,
+                    boxShadow: t.sombra.hoja,
+                    transform: [{ translateY: baja }],
+                  }
           }
         >
           {lateral ? null : (
@@ -504,6 +536,7 @@ export function Hoja({
           </View>
           <ScrollView
             keyboardShouldPersistTaps="handled"
+            style={centrada ? { flexGrow: 0 } : undefined}
             contentContainerStyle={{
               padding: t.esp.lg,
               gap: t.esp.lg,

@@ -17,13 +17,13 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { guardarPlanDeudas, leerPlanDeudas, useTasasCuentas } from '@/features/patrimonio/datos';
 import {
   compararEstrategias,
   deudasDelPlan,
   ICONO_TIPO,
   monto,
-  NOMBRE_TIPO,
   numero,
   textoMeses,
 } from '@/features/patrimonio/logica';
@@ -197,7 +197,9 @@ export default function Deudas() {
 
       <View style={{ gap: t.esp.sm }}>
         <Campo
-          etiqueta="Extra que puedes pagar cada mes"
+          etiqueta="Extra que puedes pagar cada mes (opcional)"
+          moneda={moneda}
+          guia={GUIAS.extraDeuda}
 
           value={pref.extra}
           onChangeText={(x) => cambiarPref({ extra: x })}
@@ -268,17 +270,20 @@ export default function Deudas() {
           const mes = saldadaEn.get(d.id);
           return (
             <View key={d.id}>
-              <Divisor sangria={16} />
+              <Divisor sangria={70} />
               <Fila
                 icono={ICONO_TIPO[d.tipo]}
                 titulo={`${i + 1}. ${d.nombre}`}
                 subtitulo={[
-                  d.tieneTasa ? `Tasa ${d.tasaAnual} %` : 'Sin tasa',
-                  d.tieneMinimo
-                    ? `mínimo ${textoMonto(d.minimo, moneda, { decimales: false })}`
-                    : 'sin pago mensual',
-                  NOMBRE_TIPO[d.tipo],
-                ].join(' · ')}
+                  d.tieneTasa ? `Tasa ${d.tasaAnual} %` : 'Falta la tasa',
+                  !v.amplia
+                    ? null
+                    : d.tieneMinimo
+                      ? `mínimo ${textoMonto(d.minimo, moneda, { decimales: false })}`
+                      : 'sin pago mensual',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
                 valor={<Monto valor={d.saldo} moneda={moneda} decimales={false} />}
                 valorSub={
                   mes
@@ -450,13 +455,13 @@ function CostoMinimo() {
     >
       {tarjetas.map(({ c, deuda, r }, i) => (
         <View key={c.id}>
-          {i > 0 ? <Divisor sangria={16} /> : null}
+          {i > 0 ? <Divisor sangria={70} /> : null}
           <Fila
             icono={r?.nunca ? 'warning' : 'hourglass'}
             titulo={c.nombre}
             subtitulo={
               !r
-                ? 'Agrega la tasa de la tarjeta para calcularlo.'
+                ? 'Falta su tasa'
                 : r.nunca
                   ? 'Con el mínimo no terminas nunca.'
                   : `${textoMeses(r.meses)} y ${textoMonto(r.intereses, c.moneda, { decimales: false })} en intereses.`

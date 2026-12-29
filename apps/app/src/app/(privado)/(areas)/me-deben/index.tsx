@@ -106,7 +106,7 @@ export default function MeDeben() {
         <Seccion>
           {deben.map((c, i) => (
             <View key={c.id}>
-              {i > 0 ? <Divisor sangria={68} /> : null}
+              {i > 0 ? <Divisor sangria={70} /> : null}
               <Fila
                 inicio={<Avatar nombre={c.nombre} />}
                 titulo={c.nombre}
@@ -136,7 +136,7 @@ export default function MeDeben() {
         <Seccion titulo="Al día">
           {alDia.map((c, i) => (
             <View key={c.id}>
-              {i > 0 ? <Divisor sangria={68} /> : null}
+              {i > 0 ? <Divisor sangria={70} /> : null}
               <Fila
                 inicio={<Avatar nombre={c.nombre} />}
                 titulo={c.nombre}
