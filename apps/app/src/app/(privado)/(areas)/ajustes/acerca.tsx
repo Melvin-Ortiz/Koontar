@@ -1,6 +1,5 @@
 // Acerca de Koontar: la versión instalada, las notas de cada versión, los documentos legales
 // y cómo escribirnos.
-import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { Linking, View } from 'react-native';
 
@@ -37,7 +36,7 @@ export default function Acerca() {
   const t = useTema();
   const v = useVentana();
   const lista = versiones as Version[];
-  const instalada = Constants.expoConfig?.version ?? lista[0]?.id ?? '';
+  const instalada = lista[0]?.id ?? '';
 
   const notas = (
     <View style={{ gap: t.esp.lg }}>

@@ -44,6 +44,8 @@ export function GraficoBarras({
   const abajo = 24;
   const alturaUtil = alto - abajo - 8;
   const grupo = (ancho - izq) / Math.max(etiquetas.length, 1);
+  // En pantallas angostas los meses no caben juntos: se escribe uno sí y otro no.
+  const cada = Math.max(1, Math.ceil(36 / grupo));
   const barra = Math.max(4, Math.min(18, (grupo * 0.7) / series.length));
   const lineas = [0, 0.5, 1];
   return (
@@ -109,16 +111,18 @@ export function GraficoBarras({
                   />
                 );
               })}
-              <SvgText
-                x={izq + grupo * i + grupo / 2}
-                y={alto - 6}
-                fontSize={13}
-                fill={seleccion === i ? t.c.texto : t.c.textoTenue}
-                textAnchor="middle"
-                fontFamily={t.fuente('media')}
-              >
-                {et}
-              </SvgText>
+              {i % cada === (etiquetas.length - 1) % cada ? (
+                <SvgText
+                  x={izq + grupo * i + grupo / 2}
+                  y={alto - 6}
+                  fontSize={13}
+                  fill={seleccion === i ? t.c.texto : t.c.textoTenue}
+                  textAnchor="middle"
+                  fontFamily={t.fuente('media')}
+                >
+                  {et}
+                </SvgText>
+              ) : null}
             </G>
           );
         })}

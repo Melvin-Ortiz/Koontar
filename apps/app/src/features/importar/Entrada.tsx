@@ -420,9 +420,11 @@ export function BancosQueLee() {
                       tono={e.comprobado ? 'exito' : 'neutro'}
                     />
                   </View>
-                  <Texto rol="nota" tono="suave">
-                    {e.etiqueta}
-                  </Texto>
+                  {e.detalle ? (
+                    <Texto rol="nota" tono="suave">
+                      {e.detalle}
+                    </Texto>
+                  ) : null}
                   {COMO_BAJAR[b.id] ? (
                     <Texto rol="nota" tono="suave">
                       {`Cómo bajarlo: ${COMO_BAJAR[b.id]}`}

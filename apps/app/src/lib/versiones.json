@@ -1,5 +1,16 @@
 [
   {
+    "id": "2.4.1",
+    "titulo": "Detalles que importan",
+    "fecha": "2026-12-29",
+    "cambios": [
+      "Al crear tu cuenta, te decimos qué falta en vez de \"Algo salió mal\".",
+      "Contraseñas de 8 caracteres o más, con letras y números.",
+      "Los meses de Análisis ya no se enciman en el teléfono.",
+      "En el teléfono, la papelera y lo que falta por confirmar muestran el nombre completo."
+    ]
+  },
+  {
     "id": "2.4.0",
     "titulo": "Más clara, más segura y sin internet",
     "fecha": "2026-12-29",
