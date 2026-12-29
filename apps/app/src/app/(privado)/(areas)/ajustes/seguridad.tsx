@@ -7,6 +7,7 @@ import { View } from 'react-native';
 
 import { usePendientes } from '@/lib/cola';
 import { validarContrasena, validarCorreo } from '@/features/ajustes/logica';
+import { dejarDeRecibir } from '@/features/ajustes/notificaciones';
 import { useEspacio } from '@/lib/espacio';
 import { useSesion } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
@@ -81,6 +82,7 @@ export default function Seguridad() {
     setCargando(true);
     setError(null);
     try {
+      await dejarDeRecibir(todos);
       const { error: x } = await supabase.auth.signOut({ scope: todos ? 'global' : 'local' });
       if (x) throw x;
       setPanel(null);

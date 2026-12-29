@@ -2,14 +2,14 @@
 // recordatorio diario y qué tipos de aviso quieres. La vista completa permite elegir, por
 // tipo, si además llega como notificación al teléfono.
 import { aMensaje } from '@koontar/core';
-import { router } from 'expo-router';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   useCambiarPreferenciaAviso,
   usePreferenciasAvisos,
   type PreferenciaAviso,
 } from '@/features/ajustes/datos';
+import { useNotificaciones } from '@/features/ajustes/notificaciones';
 import { GRUPOS_AVISO, ICONO_AVISO, textoHora } from '@/features/ajustes/logica';
 import { useEspacio } from '@/lib/espacio';
 import type { Perfil } from '@/lib/tipos';
@@ -30,6 +30,37 @@ const HORAS_AVISO = [6, 7, 8, 9, 10, 12, 14, 17, 19, 21];
 const HORAS_DESDE = [20, 21, 22, 23, 0];
 const HORAS_HASTA = [5, 6, 7, 8, 9];
 
+/** El interruptor de las notificaciones, o qué falta para poder encenderlas aquí. */
+function EnEsteEquipo() {
+  const emergente = useEmergente();
+  const { estado, cambiar } = useNotificaciones();
+  if (estado === null || estado === 'no_hay') return null;
+  if (estado === 'instalar')
+    return (
+      <Aviso tono="info" titulo="Recíbelos en tu iPhone">
+        Toca Compartir, luego «Agregar a inicio», y abre Koontar desde ahí.
+      </Aviso>
+    );
+  return (
+    <Seccion titulo="En este equipo">
+      <FilaInterruptor
+        icono="bell"
+        titulo="Notificaciones"
+        subtitulo={
+          estado === 'bloqueadas'
+            ? 'Bloqueadas. Permítelas en los ajustes del navegador.'
+            : 'Aunque Koontar esté cerrado.'
+        }
+        valor={cambiar.isPending ? !!cambiar.variables : estado === 'encendidas'}
+        deshabilitado={estado === 'bloqueadas' || cambiar.isPending}
+        alCambiar={(si) =>
+          cambiar.mutate(si, { onError: (e) => emergente(aMensaje(e), { error: true }) })
+        }
+      />
+    </Seccion>
+  );
+}
+
 export default function PreferenciasAvisos() {
   const t = useTema();
   const v = useVentana();
@@ -37,6 +68,7 @@ export default function PreferenciasAvisos() {
   const { perfil, actualizarPerfil, completa } = useEspacio();
   const prefs = usePreferenciasAvisos();
   const cambiar = useCambiarPreferenciaAviso();
+  const recibe = useNotificaciones().estado === 'encendidas';
 
   const guardarPerfil = (c: Partial<Perfil>) =>
     actualizarPerfil(c).catch((e: unknown) => emergente(aMensaje(e), { error: true }));
@@ -48,6 +80,7 @@ export default function PreferenciasAvisos() {
 
   const cuando = (
     <View style={{ gap: t.esp.xl }}>
+      <EnEsteEquipo />
       <Seccion titulo="Cuándo te avisamos" sinCaja>
         <View style={{ gap: t.esp.sm }}>
           <Texto rol="etiqueta" tono="suave">
@@ -126,15 +159,6 @@ export default function PreferenciasAvisos() {
           alCambiar={(x) => void guardarPerfil({ recordatorio_diario: x })}
         />
       </Seccion>
-      {Platform.OS === 'web' ? (
-        <Aviso
-          tono="info"
-          titulo="En la web"
-          accion={{ etiqueta: 'Ver mis avisos', alPresionar: () => router.push('/avisos') }}
-        >
-          Al teléfono llegan con la app instalada.
-        </Aviso>
-      ) : null}
     </View>
   );
 
@@ -158,7 +182,7 @@ export default function PreferenciasAvisos() {
                   valor={p.activo}
                   alCambiar={(activo) => cambiarTipo({ ...p, activo })}
                 />
-                {completa && p.activo && Platform.OS !== 'web' ? (
+                {completa && p.activo && recibe ? (
                   <View style={{ paddingLeft: t.esp.xl }}>
                     <FilaInterruptor
                       titulo="También como notificación"

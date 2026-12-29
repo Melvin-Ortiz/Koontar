@@ -49,6 +49,7 @@ const FRASES: Record<string, string> = {
   moneda_invalida: 'Elige una moneda.',
   categoria_sistema: 'Esta categoría es del sistema y no se cambia.',
   viaje_invalido: 'Ese viaje ya no existe.',
+  dispositivo_invalido: 'Este navegador no puede recibir notificaciones.',
   nombre_requerido: 'Ponle un nombre.',
   fechas_viaje: 'Revisa las fechas: el regreso va después de la salida.',
   tarjetas_no_se_unen: 'Solo se juntan dos tarjetas de monedas distintas.',

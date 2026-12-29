@@ -147,3 +147,13 @@ reemplazada y se enlaza con la que la sustituye.
 - **Por qué:** nadie se acuerda de cambiar la tasa, y con una vieja el patrimonio miente.
 - **Costo:** es la de referencia, no la de cada banco. El Banco Central permite el uso informativo
   citando la fuente; un uso comercial pide su permiso.
+
+## 16. Las notificaciones van cifradas y sin servicio de terceros
+
+- **Decisión:** Web Push directo. Cada hora la base crea los avisos y llama a
+  `supabase/functions/notificar`, que los cifra para cada navegador y se los entrega a Google,
+  Apple, Mozilla o Microsoft. Las llaves se crean solas y viven en la base, donde la app no llega.
+- **Por qué:** los avisos dicen qué debes y a quién. Con el cifrado del estándar, el servicio que
+  los entrega no puede leerlos, y no hay otra empresa en el medio ni otra cuenta que pagar.
+- **Costo:** en iPhone solo funciona con Koontar en la pantalla de inicio (iOS 16.4 o más). La
+  versión de tienda necesitará además el envío nativo. Ver [lanzamiento.md](lanzamiento.md).

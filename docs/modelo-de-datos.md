@@ -97,17 +97,18 @@ Planificar nunca mueve dinero: presupuestos y planes no tocan el libro.
 
 ## Avisos y operación
 
-| Tabla                 | Qué guarda                                                                                                                  |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `avisos`              | Avisos por espacio (factura próxima, corte o pago de tarjeta, cuota, meta en riesgo, ...), con una `clave` única por suceso |
-| `preferencias_avisos` | Qué tipos de aviso quiere cada usuario y si van como notificación                                                           |
-| `dispositivos`        | Tokens de notificación por usuario y plataforma                                                                             |
-| `buzones`             | La dirección secreta de cada espacio para reenviar avisos del banco                                                         |
-| `correos_banco`       | Avisos recibidos y sin revisar; se borran al revisarlos o a los 30 días                                                     |
-| `bitacora`            | Quién hizo qué en cada espacio (crear, editar, borrar, cerrar, reabrir)                                                     |
-| `ejecuciones`         | Registro de los trabajos programados (avisos, recurrentes, limpieza)                                                        |
+| Tabla                  | Qué guarda                                                                                                                  |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `avisos`               | Avisos por espacio (factura próxima, corte o pago de tarjeta, cuota, meta en riesgo, ...), con una `clave` única por suceso |
+| `preferencias_avisos`  | Qué tipos de aviso quiere cada usuario y si van como notificación                                                           |
+| `dispositivos`         | Equipos que reciben notificaciones, con las llaves para cifrarles. Diez por usuario                                         |
+| `envio_notificaciones` | Una fila: dirección, secreto y llaves del envío. Solo la lee el servidor                                                    |
+| `buzones`              | La dirección secreta de cada espacio para reenviar avisos del banco                                                         |
+| `correos_banco`        | Avisos recibidos y sin revisar; se borran al revisarlos o a los 30 días                                                     |
+| `bitacora`             | Quién hizo qué en cada espacio (crear, editar, borrar, cerrar, reabrir)                                                     |
+| `ejecuciones`          | Registro de los trabajos programados (avisos, recurrentes, limpieza)                                                        |
 
-Los trabajos `trabajo_recurrentes`, `trabajo_avisos` y `trabajo_limpieza` se programan con
+Los trabajos `trabajo_recurrentes`, `trabajo_avisos`, `trabajo_notificaciones` y `trabajo_limpieza` se programan con
 `pg_cron` cuando la extensión está disponible.
 
 ## Funciones principales
