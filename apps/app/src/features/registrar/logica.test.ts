@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aCuerpo, ordenarPorUso, teclear, validar, type Formulario } from './logica';
+import { aCuerpo, ordenarPorUso, teclear, validar, type Formulario, cobroEnCuenta } from './logica';
 
 const base: Formulario = {
   tipo: 'gasto',
@@ -15,6 +15,9 @@ const base: Formulario = {
   tasa: '',
   etiquetas: [],
   divisiones: [],
+  moneda: null,
+  montoCuenta: '',
+  viajeId: null,
 };
 
 describe('teclado numérico', () => {
@@ -89,5 +92,58 @@ describe('validar y armar', () => {
         { b: 5 },
       ).map((x) => x.id),
     ).toEqual(['b', 'a']);
+  });
+});
+
+describe('gastar en otra moneda', () => {
+  const tasaDe = (m: string) => ({ DOP: '1', USD: '61.05', MXN: '3.39' })[m] ?? null;
+  const enPesosMexicanos = { ...base, monto: '500', moneda: 'MXN' };
+
+  it('estima lo que cobra la cuenta con la tasa del día', () => {
+    expect(cobroEnCuenta(enPesosMexicanos, 'DOP', tasaDe)).toEqual({
+      moneda: 'MXN',
+      estimado: '1695.00',
+      monto: '1695.00',
+    });
+    expect(cobroEnCuenta(enPesosMexicanos, 'USD', tasaDe)?.monto).toBe('27.76');
+  });
+
+  it('manda lo que dijo el banco, si la persona lo escribe', () => {
+    const c = cobroEnCuenta({ ...enPesosMexicanos, montoCuenta: '1,742.10' }, 'DOP', tasaDe);
+    expect(c?.monto).toBe('1742.10');
+    const cuerpo = aCuerpo(enPesosMexicanos, 'e', 's', c);
+    expect(cuerpo).toMatchObject({
+      monto: '1742.10',
+      moneda_original: 'MXN',
+      monto_original: '500.00',
+    });
+  });
+
+  it('en la moneda de la cuenta, o en un pase, no hay nada que convertir', () => {
+    expect(cobroEnCuenta({ ...enPesosMexicanos, moneda: 'DOP' }, 'DOP', tasaDe)).toBeNull();
+    expect(cobroEnCuenta({ ...enPesosMexicanos, tipo: 'transferencia' }, 'DOP', tasaDe)).toBeNull();
+    expect(aCuerpo(base, 'e', 's')).toMatchObject({ moneda_original: null, viaje_id: null });
+  });
+
+  it('sin tasa, pide el monto', () => {
+    const f = { ...enPesosMexicanos, moneda: 'GBP' };
+    const c = cobroEnCuenta(f, 'DOP', tasaDe);
+    expect(c?.monto).toBeNull();
+    expect(validar(f, 'DOP', undefined, c).montoCuenta).toBe('Escribe cuánto fue en DOP.');
+  });
+
+  it('las partes en otra moneda suman justo lo que cobró la cuenta', () => {
+    const f = {
+      ...enPesosMexicanos,
+      divisiones: [
+        { categoriaId: 'a', monto: '166.67' },
+        { categoriaId: 'b', monto: '166.67' },
+        { categoriaId: 'c', monto: '166.66' },
+      ],
+    };
+    const partes = aCuerpo(f, 'e', 's', cobroEnCuenta(f, 'DOP', tasaDe)).divisiones as {
+      monto: string;
+    }[];
+    expect(partes.reduce((s, p) => s + Math.round(Number(p.monto) * 100), 0)).toBe(169500);
   });
 });

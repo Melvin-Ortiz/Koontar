@@ -9,12 +9,13 @@ import { clienteConsultas, invalidarDinero } from '@/lib/consultas';
 import { useCategorias, useCuentas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { rpc, supabase } from '@/lib/supabase';
+import type { CuentaConSaldo } from '@/lib/tipos';
 
 import { useHistoria } from '../historia/datos';
 import { faltaEnServidor, useImportaciones } from '../importar/datos';
 import { hacerHistorial, type CuentaConocida } from '../importar/preparar';
 
-import { aEnvio, type Borrador, type ContextoAnotar } from './borrador';
+import { aEnvio, type Borrador, type ContextoAnotar, type TasaDe } from './borrador';
 
 /** Los números de cuenta que la app ya aprendió de quién son. */
 function useNumeros() {
@@ -77,8 +78,10 @@ export async function guardarBorrador(
   b: Borrador,
   espacioId: string,
   repetir: boolean,
+  cuentas: readonly CuentaConSaldo[],
+  tasaDe: TasaDe,
 ): Promise<Guardado> {
-  const cuerpo = aEnvio(b, espacioId);
+  const cuerpo = aEnvio(b, espacioId, cuentas, tasaDe);
   const f = b.factura;
   // De un aviso, el número es el de la cuenta de donde sale, y en un ingreso el de donde entra.
   // El banco que escribe solo se sabe que es el de la cuenta de donde sale.

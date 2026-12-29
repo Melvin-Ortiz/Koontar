@@ -48,6 +48,12 @@ const FRASES: Record<string, string> = {
   pais_invalido: 'Elige tu país.',
   moneda_invalida: 'Elige una moneda.',
   categoria_sistema: 'Esta categoría es del sistema y no se cambia.',
+  viaje_invalido: 'Ese viaje ya no existe.',
+  nombre_requerido: 'Ponle un nombre.',
+  fechas_viaje: 'Revisa las fechas: el regreso va después de la salida.',
+  tarjetas_no_se_unen: 'Solo se juntan dos tarjetas de monedas distintas.',
+  tarjeta_ya_unida: 'Una de esas tarjetas ya está junta con otra.',
+  persona_requerida: 'Escribe quién te debe.',
   frecuencia_invalida: 'Elige cada cuánto se repite.',
 };
 

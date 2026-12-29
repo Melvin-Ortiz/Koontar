@@ -9,6 +9,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 
+import { useCambio } from '@/features/ajustes/tasa';
 import { aEnvio, deFactura, falta, type Borrador } from '@/features/anotar/borrador';
 import { entregar, recoger, recogerCompartido } from '@/features/anotar/compartido';
 import { Compositor, Ejemplos } from '@/features/anotar/Compositor';
@@ -68,6 +69,7 @@ export default function Anotar() {
   const { espacio, hoy } = useEspacio();
   const params = useLocalSearchParams<{ con?: string; de?: string; texto?: string }>();
   const ctx = useContextoAnotar();
+  const { tasaDe } = useCambio();
   const correos = useCorreos();
 
   const [llegado] = useState(() => recoger('anotar'));
@@ -212,7 +214,7 @@ export default function Anotar() {
     ...deCorreos.flatMap((x) => x.borradores),
   ]);
   const marcados = lista.filter((b) => b.incluido);
-  const incompletos = marcados.filter((b) => falta(b, ctx?.cuentas ?? [])).length;
+  const incompletos = marcados.filter((b) => falta(b, ctx?.cuentas ?? [], tasaDe)).length;
   const leyendo = fotos.some((f) => f.situacion.tipo === 'leyendo');
   const sinLeer = deCorreos.filter((x) => x.borradores.length === 0);
 
@@ -231,7 +233,13 @@ export default function Anotar() {
     let enCola = 0;
     for (const b of marcados) {
       try {
-        const r = await guardarBorrador(b, espacio.id, repetir.has(b.solicitud));
+        const r = await guardarBorrador(
+          b,
+          espacio.id,
+          repetir.has(b.solicitud),
+          ctx?.cuentas ?? [],
+          tasaDe,
+        );
         listos.add(b.solicitud);
         if ('id' in r) ids.push(r.id);
         else enCola++;

@@ -28,7 +28,11 @@ export function areaDeRuta(nombre: string): string {
     nombre.startsWith('herramientas/regalia')
   )
     return 'plan';
-  if (nombre.startsWith('cuenta') || nombre.startsWith('deuda') || nombre === 'patrimonio')
+  if (
+    ['cuenta', 'deuda', 'me-deben', 'viaje'].some((x) => nombre.startsWith(x)) ||
+    nombre === 'monedas' ||
+    nombre === 'patrimonio'
+  )
     return 'patrimonio';
   if (
     ['analisis', 'salud', 'cobros', 'costos'].includes(nombre) ||

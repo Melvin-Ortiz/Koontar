@@ -44,7 +44,7 @@ import type { NombreIcono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
-const NO_OPERABLES = ['prestamo', 'bien', 'san', 'certificado'];
+const NO_OPERABLES = ['prestamo', 'bien', 'san', 'certificado', 'por_cobrar'];
 const DEUDAS = ['tarjeta', 'prestamo', 'otra_deuda'];
 
 const NOMBRE_TIPO: Record<Recurrente['tipo'], string> = {
@@ -67,6 +67,7 @@ function iconoCuenta(c: CuentaConSaldo): NombreIcono {
       bien: 'house',
       otra_deuda: 'handshake',
       san: 'users-three',
+      por_cobrar: 'hand-coins',
     } as const
   )[c.tipo];
 }

@@ -3,6 +3,7 @@
 import { comparar, esCero, fechas, negar, proporcion } from '@koontar/core';
 import { AtajoAnotar, ParaTi } from '@/features/parati/ParaTi';
 import { rutaAviso } from '@/features/ajustes/logica';
+import { TarjetaViaje } from '@/features/viajes/TarjetaViaje';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
@@ -13,6 +14,7 @@ import {
   useFavoritos,
   useInicio,
   useSerie,
+  useViajes,
 } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import type { Evento } from '@/lib/tipos';
@@ -73,6 +75,8 @@ export default function Inicio() {
   const { perfil, completa, moneda, hoy } = useEspacio();
   const q = useInicio();
   const avisos = useAvisos();
+  const viajes = useViajes();
+  const deViaje = (viajes.data ?? []).filter((x) => x.desde <= hoy && hoy <= x.hasta);
 
   const cabecera = (
     <Cabecera
@@ -132,7 +136,7 @@ export default function Inicio() {
         <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
           {negativo
             ? 'Lo comprometido supera lo que tienes. Revisa lo que viene.'
-            : `Unos ${textoMonto(d.por_dia, moneda, { decimales: false })} por día durante ${d.dias_hasta_cobro} ${d.dias_hasta_cobro === 1 ? 'día' : 'días'}. Cobras ${fechas.plazo(d.proximo_cobro, d.hoy)}.`}
+            : `${d.dias_hasta_cobro > 1 ? `${textoMonto(d.por_dia, moneda, { decimales: false })} por día. ` : ''}Cobras ${fechas.plazo(d.proximo_cobro, d.hoy)}.`}
         </Texto>
       ) : null}
       {completa || !esCero(d.comprometido) || !esCero(d.apartado_metas) ? (
@@ -318,6 +322,9 @@ export default function Inicio() {
   const columnaPrincipal = (
     <View style={{ gap: t.esp.xl, flex: v.grande ? 7 : undefined, minWidth: 0 }}>
       {heroe}
+      {deViaje.map((x) => (
+        <TarjetaViaje key={x.id} v={x} />
+      ))}
       <View style={{ gap: t.esp.lg }}>
         <AtajoAnotar />
         {d.tiene_movimientos ? <Favoritos /> : null}

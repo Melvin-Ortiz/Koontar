@@ -141,16 +141,18 @@ export const TIPOS: readonly InfoTipo[] = [
 export const NOMBRE_TIPO: Record<TipoCuenta, string> = {
   ...(Object.fromEntries(TIPOS.map((x) => [x.tipo, x.nombre])) as Record<TipoCuenta, string>),
   san: 'SAN',
+  por_cobrar: 'Te debe',
 };
 
 export const ICONO_TIPO: Record<TipoCuenta, string> = {
   ...(Object.fromEntries(TIPOS.map((x) => [x.tipo, x.icono])) as Record<TipoCuenta, string>),
   san: 'users-three',
+  por_cobrar: 'hand-coins',
 };
 
 // ------------------------------------------------------------------ grupos
 
-export type ClaveGrupo = 'disponible' | 'deudas' | 'ahorro' | 'bienes';
+export type ClaveGrupo = 'disponible' | 'deudas' | 'ahorro' | 'te_deben' | 'bienes';
 
 export const GRUPOS: readonly {
   clave: ClaveGrupo;
@@ -175,6 +177,12 @@ export const GRUPOS: readonly {
     titulo: 'Ahorro e inversión',
     tipos: ['certificado', 'inversion', 'san'],
     nota: 'Certificados, inversiones y SAN.',
+  },
+  {
+    clave: 'te_deben',
+    titulo: 'Te deben',
+    tipos: ['por_cobrar'],
+    nota: 'Lo que prestaste o pagaste por otros.',
   },
   { clave: 'bienes', titulo: 'Bienes', tipos: ['bien'], nota: 'Casa, vehículo y otros bienes.' },
 ];
@@ -202,6 +210,27 @@ export function agrupar<T extends { tipo: TipoCuenta; valor_base: unknown }>(
       faltaTasa: conTasa.length < lista.length,
     };
   }).filter((g) => g.cuentas.length > 0);
+}
+
+/** La tarjeta principal y sus lados en otras monedas; [] si no es una tarjeta con lados. */
+export function ladosDeTarjeta<
+  T extends { id: string; tarjeta_id?: string | null; archivada_en: string | null },
+>(cuentas: readonly T[], id: string): T[] {
+  const c = cuentas.find((x) => x.id === id);
+  if (!c) return [];
+  const principal = (c.tarjeta_id && cuentas.find((x) => x.id === c.tarjeta_id)) || c;
+  const lados = cuentas.filter((x) => x.tarjeta_id === principal.id && !x.archivada_en);
+  return lados.length ? [principal, ...lados] : [];
+}
+
+/** Cada tarjeta una sola vez: los lados en otra moneda van con su principal. */
+export function juntarTarjetas<T extends { id: string; tarjeta_id?: string | null }>(
+  cuentas: readonly T[],
+): { cuenta: T; lados: T[] }[] {
+  const ids = new Set(cuentas.map((c) => c.id));
+  return cuentas
+    .filter((c) => !c.tarjeta_id || !ids.has(c.tarjeta_id))
+    .map((cuenta) => ({ cuenta, lados: cuentas.filter((c) => c.tarjeta_id === cuenta.id) }));
 }
 
 /** Patrimonio neto: lo que tienes menos lo que debes. */

@@ -452,7 +452,7 @@ export function Fila({
       ]}
     >
       {tocable}
-      {fin}
+      <View style={{ justifyContent: 'center' }}>{fin}</View>
     </View>
   );
 }

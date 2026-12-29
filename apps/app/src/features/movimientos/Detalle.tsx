@@ -6,7 +6,7 @@ import { aMensaje, aCentavos, deCentavos, fechas, proporcion } from '@koontar/co
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { useMovimiento } from '@/lib/datos';
+import { useMovimiento, useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import type { MovimientoFila } from '@/lib/tipos';
 import { Boton, Esqueleto, Fila, Insignia, Seccion, Texto } from '@/ui/componentes';
@@ -61,6 +61,10 @@ export function paramsDuplicar(m: MovimientoFila): Record<string, string> {
   if (r.destino) p.destino = r.destino;
   if (m.categorias.length === 1) p.categoria = m.categorias[0]!.categoria_id;
   if (m.descripcion) p.descripcion = m.descripcion;
+  if (m.moneda_original && m.monto_original) {
+    p.moneda = m.moneda_original;
+    p.monto = m.monto_original;
+  }
   return p;
 }
 
@@ -86,6 +90,7 @@ export function DetalleMovimiento({
   const confirmar = useConfirmar();
   const borrar = useBorrar();
   const restaurar = useRestaurar();
+  const viajes = useViajes();
 
   if (q.isPending || cat.cargando) {
     return (
@@ -114,6 +119,7 @@ export function DetalleMovimiento({
   }
 
   const r = resumir(m);
+  const viaje = m.viaje_id ? viajes.data?.find((x) => x.id === m.viaje_id) : undefined;
   const origen = r.origen ? cat.cuentas.get(r.origen) : undefined;
   const destino = r.destino ? cat.cuentas.get(r.destino) : undefined;
   const moneda = origen?.moneda ?? base;
@@ -195,11 +201,16 @@ export function DetalleMovimiento({
           {m.recurrente_id ? <Insignia etiqueta="Programado" tono="primario" /> : null}
         </View>
         <Monto
-          valor={r.monto}
-          moneda={moneda}
+          valor={m.monto_original ?? r.monto}
+          moneda={m.moneda_original ?? moneda}
           rol="cifraGrande"
           tipo={r.sentido === 'neutro' ? 'neutro' : r.sentido}
         />
+        {m.moneda_original ? (
+          <Texto rol="etiqueta" tono="suave">
+            {`${r.sentido === 'entrada' ? 'Entraron' : 'Te cobraron'} ${textoMonto(r.monto, moneda)}`}
+          </Texto>
+        ) : null}
         {moneda !== base && partidaOrigen ? (
           <Texto rol="etiqueta" tono="suave">
             {`Equivale a ${textoMonto(partidaOrigen.importe_base.replace('-', ''), base)}`}
@@ -286,6 +297,14 @@ export function DetalleMovimiento({
               origen.moneda !== base ? `${origen.nombre} (${origen.moneda})` : origen.nombre
             }
             alPresionar={() => router.push(`/cuenta/${origen.id}` as never)}
+          />
+        ) : null}
+        {viaje ? (
+          <Fila
+            icono="airplane"
+            titulo="Viaje"
+            subtitulo={viaje.nombre}
+            alPresionar={() => router.push(`/viaje/${viaje.id}` as never)}
           />
         ) : null}
         {destino ? (

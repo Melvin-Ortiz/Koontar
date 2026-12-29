@@ -23,6 +23,7 @@ import { Icono, type NombreIcono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
+import { useCambio } from '../ajustes/tasa';
 import { Opcion } from '../importar/Entrada';
 import { Pildoras } from '../importar/ListaLineas';
 import { esDeuda } from '../importar/preparar';
@@ -109,11 +110,12 @@ function FilaBorrador({
   const t = useTema();
   const v = useVentana();
   const { hoy } = useEspacio();
+  const { tasaDe } = useCambio();
   const cuenta = cuentas.find((c) => c.id === b.cuentaId);
   const otra = cuentas.find((c) => c.id === b.otraCuentaId);
   const categoria = categorias.find((c) => c.id === b.categoriaId);
   const doble = b.tipo === 'transferencia' || b.tipo === 'pago_deuda';
-  const pendiente = b.incluido ? falta(b, cuentas) : null;
+  const pendiente = b.incluido ? falta(b, cuentas, tasaDe) : null;
   const icono = doble
     ? b.tipo === 'pago_deuda'
       ? 'credit-card'
@@ -244,6 +246,7 @@ function EditarBorrador({
 }) {
   const t = useTema();
   const { hoy } = useEspacio();
+  const { tasaDe } = useCambio();
   const [x, setX] = useState<Borrador>(b);
   const [monto, setMonto] = useState(b.monto === '0' ? '' : b.monto);
   const poner = (c: Partial<Borrador>) => setX((y) => ({ ...y, ...c }));
@@ -271,9 +274,10 @@ function EditarBorrador({
   const listo: Borrador = {
     ...x,
     monto: leido && aCentavos(leido) > 0n ? leido : '0',
-    moneda: cuenta?.moneda ?? x.moneda,
+    // Un pase va en la moneda de la cuenta; un gasto se queda en la que se escribió.
+    moneda: doble ? (cuenta?.moneda ?? x.moneda) : x.moneda,
   };
-  const pendiente = falta(listo, cuentas);
+  const pendiente = falta(listo, cuentas, tasaDe);
 
   return (
     <Hoja

@@ -31,6 +31,7 @@ const NOMBRE_EJEMPLO: Record<TipoCuenta, string> = {
   inversion: 'Fondo de inversión',
   bien: 'Casa',
   san: 'SAN del trabajo',
+  por_cobrar: 'Mi hermano',
 };
 
 const SALDO: Record<TipoCuenta, { etiqueta: string; ayuda: string }> = {
@@ -53,6 +54,7 @@ const SALDO: Record<TipoCuenta, { etiqueta: string; ayuda: string }> = {
     ayuda: 'Un valor aproximado de mercado. Puedes actualizarlo cuando quieras.',
   },
   san: { etiqueta: 'Saldo de hoy', ayuda: '' },
+  por_cobrar: { etiqueta: 'Cuánto te debe', ayuda: '' },
 };
 
 export function CamposCuenta({
@@ -75,7 +77,7 @@ export function CamposCuenta({
   const inst = useInstituciones('DO');
   const k = camposDe(f.tipo);
   const sugerida = k.prestamo ? cuotaSugerida(f) : null;
-  const monedas = Array.from(new Set([monedaBase, 'DOP', 'USD', 'EUR']));
+  const monedas = Array.from(new Set([monedaBase, f.moneda, 'DOP', 'USD', 'EUR']));
   const par = (a: ReactNode, b: ReactNode) => (
     <View style={{ flexDirection: v.amplia ? 'row' : 'column', gap: t.esp.lg }}>
       <View style={{ flex: v.amplia ? 1 : undefined }}>{a}</View>

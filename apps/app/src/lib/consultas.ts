@@ -47,6 +47,7 @@ export const claves = {
   tasas: (e: string) => ['tasas', e] as const,
   fiscales: (pais: string, anio: number) => ['fiscales', pais, anio] as const,
   instituciones: (pais: string) => ['instituciones', pais] as const,
+  viajes: (e: string, id?: string) => ['viajes', e, id ?? 'todos'] as const,
   monedas: ['monedas'] as const,
   paises: ['paises'] as const,
 };
@@ -67,6 +68,7 @@ export function invalidarDinero(espacio: string) {
     'tarjeta',
     'sanes',
     'san',
+    'viajes',
     'movimiento',
   ]) {
     void clienteConsultas.invalidateQueries({ queryKey: [k] });

@@ -1,6 +1,6 @@
 // Lógica pura de Registrar: del estado del formulario al cuerpo de registrar_movimiento,
 // y del dígito tocado al monto escrito. Probada en logica.test.ts.
-import { aCentavos, deCentavos, leerEntrada } from '@koontar/core';
+import { aCentavos, convertir, deCentavos, leerEntrada, restar, sumar } from '@koontar/core';
 
 export type TipoRegistro = 'gasto' | 'ingreso' | 'transferencia' | 'pago_deuda';
 
@@ -18,7 +18,37 @@ export type Formulario = {
   tasa: string;
   etiquetas: string[];
   divisiones: { categoriaId: string; monto: string }[];
+  /** La moneda en que se escribe el monto; null es la de la cuenta. */
+  moneda: string | null;
+  /** Lo que cobró el banco, si la persona lo corrigió; vacío usa la tasa del día. */
+  montoCuenta: string;
+  viajeId: string | null;
 };
+
+/** Un gasto o ingreso escrito en otra moneda: lo que entra o sale de verdad de la cuenta. */
+export type Cobro = {
+  moneda: string;
+  /** Con la tasa del día, en la moneda de la cuenta. */
+  estimado: string | null;
+  /** El que vale: lo escrito por la persona o el estimado. */
+  monto: string | null;
+};
+
+/** null si el monto ya está en la moneda de la cuenta. */
+export function cobroEnCuenta(
+  f: Formulario,
+  monedaCuenta: string | undefined,
+  tasaDe: (m: string) => string | null,
+): Cobro | null {
+  if ((f.tipo !== 'gasto' && f.tipo !== 'ingreso') || !f.moneda || !monedaCuenta) return null;
+  if (f.moneda === monedaCuenta) return null;
+  const m = leerEntrada(f.monto);
+  const de = tasaDe(f.moneda);
+  const a = tasaDe(monedaCuenta);
+  const estimado = m && de && a ? convertir(m, de, a) : null;
+  const propio = f.montoCuenta.trim() ? leerEntrada(f.montoCuenta) : null;
+  return { moneda: f.moneda, estimado, monto: f.montoCuenta.trim() ? propio : estimado };
+}
 
 /** Teclado numérico: aplica una tecla al texto del monto. Máximo 2 decimales y 12 cifras. */
 export function teclear(actual: string, tecla: string): string {
@@ -37,13 +67,23 @@ export function teclear(actual: string, tecla: string): string {
 }
 
 export type Faltan = Partial<
-  Record<'monto' | 'cuenta' | 'destino' | 'montoDestino' | 'division' | 'interes', string>
+  Record<
+    'monto' | 'cuenta' | 'destino' | 'montoDestino' | 'montoCuenta' | 'division' | 'interes',
+    string
+  >
 >;
 
-export function validar(f: Formulario, monedaOrigen?: string, monedaDestino?: string): Faltan {
+export function validar(
+  f: Formulario,
+  monedaOrigen?: string,
+  monedaDestino?: string,
+  cobro: Cobro | null = null,
+): Faltan {
   const e: Faltan = {};
   const m = leerEntrada(f.monto);
   if (!m || aCentavos(m) <= 0n) e.monto = 'Escribe un monto.';
+  if (cobro && m && (!cobro.monto || aCentavos(cobro.monto) <= 0n))
+    e.montoCuenta = `Escribe cuánto fue en ${monedaOrigen}.`;
   if (!f.cuentaId)
     e.cuenta = f.tipo === 'ingreso' ? 'Elige a qué cuenta entra.' : 'Elige de qué cuenta sale.';
   if ((f.tipo === 'transferencia' || f.tipo === 'pago_deuda') && !f.destinoId)
@@ -74,8 +114,14 @@ export function validar(f: Formulario, monedaOrigen?: string, monedaDestino?: st
 }
 
 /** El cuerpo que recibe registrar_movimiento / editar_movimiento. */
-export function aCuerpo(f: Formulario, espacioId: string, solicitudId: string) {
-  const monto = leerEntrada(f.monto) ?? '0';
+export function aCuerpo(
+  f: Formulario,
+  espacioId: string,
+  solicitudId: string,
+  cobro: Cobro | null = null,
+) {
+  const escrito = leerEntrada(f.monto) ?? '0';
+  const monto = cobro?.monto ?? escrito;
   const cuerpo: Record<string, unknown> = {
     espacio_id: espacioId,
     solicitud_id: solicitudId,
@@ -90,19 +136,31 @@ export function aCuerpo(f: Formulario, espacioId: string, solicitudId: string) {
   if (f.tasa.trim()) cuerpo.tasa = leerEntrada(f.tasa.replace(',', '.'), 8) ?? f.tasa.trim();
   if (f.tipo === 'gasto' || f.tipo === 'ingreso') {
     if (f.divisiones.length > 0) {
-      cuerpo.divisiones = f.divisiones.map((d) => ({
+      const partes = f.divisiones.map((d) => leerEntrada(d.monto) ?? '0');
+      const enCuenta = cobro ? repartir(monto, escrito, partes) : partes;
+      cuerpo.divisiones = f.divisiones.map((d, i) => ({
         categoria_id: d.categoriaId,
-        monto: leerEntrada(d.monto) ?? '0',
+        monto: enCuenta[i],
       }));
     } else {
       cuerpo.categoria_id = f.categoriaId;
     }
+    // Siempre van, también en null: así editar puede quitarlos.
+    cuerpo.moneda_original = cobro ? cobro.moneda : null;
+    cuerpo.monto_original = cobro ? escrito : null;
+    cuerpo.viaje_id = f.viajeId;
   } else {
     cuerpo.cuenta_destino_id = f.destinoId;
     if (f.montoDestino.trim()) cuerpo.monto_destino = leerEntrada(f.montoDestino);
     if (f.tipo === 'pago_deuda' && f.interes.trim()) cuerpo.interes = leerEntrada(f.interes);
   }
   return cuerpo;
+}
+
+/** Lleva las partes escritas en otra moneda a la de la cuenta; la última ajusta el redondeo. */
+function repartir(total: string, escrito: string, partes: string[]): string[] {
+  const salida = partes.slice(0, -1).map((p) => convertir(p, total, escrito));
+  return [...salida, restar(total, sumar(salida))];
 }
 
 /** Ordena categorías por uso reciente (las más usadas primero) sin perder las nuevas. */

@@ -105,6 +105,28 @@ export function multiplicar(a: TextoMonto, factor: string, decimales = 2): Texto
 }
 
 /**
+ * Pasa un monto de una moneda a otra. Las tasas dicen cuánta moneda principal vale una unidad
+ * de cada una; el cruce se hace con enteros y redondea a centavos una sola vez, al final.
+ */
+export function convertir(a: TextoMonto, tasaDe: string, tasaA: string, decimales = 2): TextoMonto {
+  const de = PATRON.exec(tasaDe.trim());
+  const hacia = PATRON.exec(tasaA.trim());
+  if (!de || !hacia) throw new Error(`Tasa inválida: "${tasaDe}" / "${tasaA}"`);
+  const entera = (m: RegExpExecArray) => ({
+    valor: BigInt((m[2] ?? '0') + (m[3] ?? '')),
+    escala: 10n ** BigInt((m[3] ?? '').length),
+  });
+  const x = entera(de);
+  const y = entera(hacia);
+  if (y.valor === 0n) throw new Error('Tasa en cero');
+  const num = aCentavos(a, decimales) * x.valor * y.escala;
+  const den = y.valor * x.escala;
+  const abs = num < 0n ? -num : num;
+  const r = (abs * 2n + den) / (den * 2n);
+  return deCentavos(num < 0n ? -r : r, decimales);
+}
+
+/**
  * Lo que la persona escribe en un campo de dinero → texto decimal, o null si no es
  * un monto. Acepta "1,250.50", "1250,5" (coma decimal), "RD$ 300" y espacios.
  */

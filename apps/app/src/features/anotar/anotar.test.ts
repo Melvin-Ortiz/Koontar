@@ -568,3 +568,21 @@ describe('entender un texto cualquiera', () => {
     });
   });
 });
+
+describe('anotar en otra moneda', () => {
+  const tasaDe = (m: string) => ({ DOP: '1', USD: '61.05' })[m] ?? null;
+  const soloPesos = CUENTAS.filter((c) => c.moneda === 'DOP');
+
+  it('un gasto en dólares sale de la cuenta en pesos, con la tasa del día', () => {
+    const [b] = deFrase(frase('US$20 Netflix'), ctx({ cuentas: soloPesos }), id);
+    expect(b).toMatchObject({ moneda: 'USD', monto: '20.00' });
+    expect(b!.cuentaId).not.toBeNull();
+    expect(falta(b!, soloPesos)).toBe('moneda');
+    expect(falta(b!, soloPesos, tasaDe)).toBeNull();
+    expect(aEnvio(b!, 'e1', soloPesos, tasaDe)).toMatchObject({
+      monto: '1221.00',
+      moneda_original: 'USD',
+      monto_original: '20.00',
+    });
+  });
+});
