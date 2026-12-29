@@ -3,13 +3,16 @@ import {
   espacio,
   familia,
   familiaLecturaFacil,
+  familiaTitular,
   movimiento,
   oscuro,
   radio,
+  sombra,
   tipo,
   type Paleta,
   type Peso,
   type RolTexto,
+  type Sombras,
 } from '@koontar/tokens';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, useColorScheme, type TextStyle } from 'react-native';
@@ -21,6 +24,8 @@ export type Tema = {
   c: Paleta;
   esp: typeof espacio;
   radio: typeof radio;
+  /** Profundidad: se pone en `boxShadow`. */
+  sombra: Sombras;
   mov: typeof movimiento;
   movimientoReducido: boolean;
   letraFacil: boolean;
@@ -38,12 +43,14 @@ function crearTema(
   escalaLetra = 1,
 ): Tema {
   const fam = letraFacil ? familiaLecturaFacil : familia;
+  const titular = letraFacil ? familiaLecturaFacil : familiaTitular;
   const cache = new Map<RolTexto, TextStyle>();
   return {
     esquema,
     c: esquema === 'oscuro' ? oscuro : claro,
     esp: espacio,
     radio,
+    sombra: sombra[esquema],
     mov: movimiento,
     movimientoReducido,
     letraFacil,
@@ -54,7 +61,7 @@ function crearTema(
       if (hit) return hit;
       const r = tipo[rol];
       const s: TextStyle = {
-        fontFamily: fam[r.peso],
+        fontFamily: (r.titular ? titular : fam)[r.peso],
         fontSize: Math.round(r.tamano * escalaLetra),
         lineHeight: Math.round(r.linea * escalaLetra),
         letterSpacing: r.espaciado,

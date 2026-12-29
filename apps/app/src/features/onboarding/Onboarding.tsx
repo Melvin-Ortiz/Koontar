@@ -54,39 +54,32 @@ const ESCENAS: Partial<Record<Paso, number>> = {
   vista: require('../../../assets/escenas/onboarding-vista.webp'),
 };
 
-const PANEL: Record<Paso, { titulo: string; texto: string }> = {
+const PANEL: Record<Paso, { titulo: string }> = {
   donde: {
     titulo: 'Tu dinero, en tu moneda.',
-    texto: 'Usamos la moneda y la hora de tu país en cada cifra y cada aviso.',
   },
   cobro: {
     titulo: 'Sabes cuánto te queda.',
-    texto: 'Con tu fecha de cobro calculamos lo que te queda hasta el próximo.',
   },
   dinero: {
     titulo: 'Empieza con lo que tienes hoy.',
-    texto: 'Banco, efectivo y ahorros: pon el saldo de cada lugar y lo demás se suma solo.',
   },
   vista: {
     titulo: 'Tú decides cuánto ver.',
-    texto:
-      'La vista sencilla muestra lo esencial. La completa, cada detalle. Cambias cuando quieras.',
   },
 };
 
-const TITULOS: Record<Paso, { titulo: string; texto: string }> = {
-  donde: { titulo: '¿Dónde estás?', texto: 'Así usamos tu moneda y tus fechas.' },
+const TITULOS: Record<Paso, { titulo: string; texto?: string }> = {
+  donde: { titulo: '¿Dónde estás?' },
   cobro: {
     titulo: '¿Cada cuánto cobras?',
-    texto: 'Con esto te decimos cuánto te queda hasta el próximo cobro.',
   },
   dinero: {
     titulo: '¿Dónde tienes tu dinero hoy?',
-    texto: 'Pon lo que tienes ahora en cada lugar. Puedes ajustarlo después.',
+    texto: 'Puedes ajustarlo después.',
   },
   vista: {
     titulo: 'Dos preguntas y listo',
-    texto: 'Te recomendamos la vista que más te va a servir.',
   },
 };
 
@@ -156,6 +149,7 @@ export function Onboarding() {
           {i > 0 ? (
             <Boton
               etiqueta="Atrás"
+              tamano="lg"
               variante="secundario"
               alPresionar={() => setPaso(PASOS[i - 1]!)}
             />
@@ -180,14 +174,11 @@ export function Onboarding() {
           <Enlace etiqueta="Salir" alPresionar={() => void supabase.auth.signOut()} />
         </View>
         <Barra valor={progreso(paso)} etiqueta={`Paso ${i + 1} de ${PASOS.length}`} alto={6} />
-        <Texto rol="nota" tono="tenue">
-          Paso {i + 1} de {PASOS.length}
-        </Texto>
         <View style={{ gap: 6 }}>
           <Texto rol="titulo" rolAccesible="header">
             {TITULOS[paso].titulo}
           </Texto>
-          <Texto tono="suave">{TITULOS[paso].texto}</Texto>
+          {TITULOS[paso].texto ? <Texto tono="suave">{TITULOS[paso].texto}</Texto> : null}
         </View>
       </View>
 
@@ -208,9 +199,6 @@ export function Onboarding() {
         <View style={{ paddingHorizontal: 56, paddingVertical: 44, gap: 10 }}>
           <Texto rol="display" tono="sobreTinta" estilo={{ maxWidth: 520 }}>
             {PANEL[paso].titulo}
-          </Texto>
-          <Texto tono="sobreTinta" estilo={{ opacity: 0.88, maxWidth: 520 }}>
-            {PANEL[paso].texto}
           </Texto>
         </View>
       </View>
@@ -276,7 +264,7 @@ function PasoDonde({ b, cambiar, errores }: PropsPaso) {
         <Seccion>
           <FilaInterruptor
             titulo="También uso dólares"
-            subtitulo="Tendrás cuentas en dólares y totales convertidos a pesos."
+
             valor={b.usa_dolares}
             alCambiar={(x) => cambiar({ usa_dolares: x })}
             icono="currency-dollar"
@@ -291,7 +279,7 @@ function PasoDonde({ b, cambiar, errores }: PropsPaso) {
           keyboardType="decimal-pad"
           placeholder="60.50"
           error={errores.tasa_usd}
-          ayuda="La que te da tu banco. Puedes cambiarla cuando quieras."
+          ayuda="La de tu banco."
         />
       ) : null}
     </View>
@@ -374,8 +362,7 @@ function PasoCobro({ b, cambiar, errores }: PropsPaso) {
       )}
       {b.frecuencia_cobro === 'irregular' ? (
         <Texto rol="nota" tono="tenue">
-          Si tus ingresos varían (negocio propio, comisiones), Koontar te mostrará lo disponible sin
-          contar con una fecha fija.
+          ¿Ingresos variables? No hace falta una fecha fija.
         </Texto>
       ) : null}
     </View>
@@ -405,8 +392,7 @@ function PasoDinero({ b, cambiar, errores }: PropsPaso) {
               gap: 12,
               padding: 16,
               borderRadius: t.radio.lg,
-              borderWidth: 1,
-              borderColor: t.c.borde,
+              boxShadow: t.sombra.tarjeta,
               backgroundColor: t.c.superficie,
             }}
           >
@@ -542,12 +528,10 @@ function PasoDinero({ b, cambiar, errores }: PropsPaso) {
 
 function Opcion({
   titulo,
-  texto,
   activa,
   alPresionar,
 }: {
   titulo: string;
-  texto: string;
   activa: boolean;
   alPresionar: () => void;
 }) {
@@ -563,18 +547,17 @@ function Opcion({
       style={{
         flexGrow: 1,
         flexBasis: 160,
-        padding: 14,
-        gap: 4,
+        padding: 16,
+        minHeight: 64,
+        justifyContent: 'center',
         borderRadius: t.radio.lg,
-        borderWidth: activa ? 2 : 1,
-        borderColor: activa ? t.c.primario : t.c.borde,
+        borderWidth: 2,
+        borderColor: activa ? t.c.primario : 'transparent',
+        boxShadow: activa ? undefined : t.sombra.control,
         backgroundColor: activa ? t.c.primarioSuave : t.c.superficie,
       }}
     >
       <Texto rol="cuerpoFuerte">{titulo}</Texto>
-      <Texto rol="nota" tono="suave">
-        {texto}
-      </Texto>
     </Pressable>
   );
 }
@@ -658,24 +641,22 @@ function PasoVista({ b, cambiar, errores }: PropsPaso) {
   const t = useTema();
   const recomendada = recomendarVista(b.experiencia, b.objetivo);
   const elegida = b.vista ?? recomendada;
-  const experiencias: { valor: Experiencia; titulo: string; texto: string }[] = [
+  const experiencias: { valor: Experiencia; titulo: string }[] = [
     {
       valor: 'nueva',
       titulo: 'Es mi primera vez',
-      texto: 'Nunca he usado una app para mi dinero.',
     },
-    { valor: 'algo', titulo: 'He probado alguna', texto: 'Uso hojas de cálculo o probé otra app.' },
+    { valor: 'algo', titulo: 'He probado alguna' },
     {
       valor: 'mucha',
       titulo: 'Llevo todo al detalle',
-      texto: 'Presupuesto, categorías y reportes.',
     },
   ];
-  const objetivos: { valor: Objetivo; titulo: string; texto: string }[] = [
-    { valor: 'controlar', titulo: 'Saber en qué se me va', texto: 'Ver mis gastos claros.' },
-    { valor: 'ahorrar', titulo: 'Ahorrar', texto: 'Para una meta o un fondo de emergencia.' },
-    { valor: 'deudas', titulo: 'Salir de deudas', texto: 'Tarjetas, préstamos o un SAN.' },
-    { valor: 'todo', titulo: 'Control total', texto: 'Todo lo anterior y más.' },
+  const objetivos: { valor: Objetivo; titulo: string }[] = [
+    { valor: 'controlar', titulo: 'Saber en qué se me va' },
+    { valor: 'ahorrar', titulo: 'Ahorrar' },
+    { valor: 'deudas', titulo: 'Salir de deudas' },
+    { valor: 'todo', titulo: 'Control total' },
   ];
   return (
     <View style={{ gap: 20 }}>
@@ -686,7 +667,6 @@ function PasoVista({ b, cambiar, errores }: PropsPaso) {
             <Opcion
               key={o.valor}
               titulo={o.titulo}
-              texto={o.texto}
               activa={b.experiencia === o.valor}
               alPresionar={() => cambiar({ experiencia: o.valor, vista: null })}
             />
@@ -705,7 +685,6 @@ function PasoVista({ b, cambiar, errores }: PropsPaso) {
             <Opcion
               key={o.valor}
               titulo={o.titulo}
-              texto={o.texto}
               activa={b.objetivo === o.valor}
               alPresionar={() => cambiar({ objetivo: o.valor, vista: null })}
             />
@@ -724,8 +703,7 @@ function PasoVista({ b, cambiar, errores }: PropsPaso) {
             padding: 16,
             borderRadius: t.radio.lg,
             backgroundColor: t.c.superficie,
-            borderWidth: 1,
-            borderColor: t.c.borde,
+            boxShadow: t.sombra.tarjeta,
           }}
         >
           <Texto rol="subtitulo">Te recomendamos la vista {recomendada}</Texto>
@@ -753,7 +731,7 @@ function PasoVista({ b, cambiar, errores }: PropsPaso) {
             ))}
           </View>
           <Texto rol="nota" tono="tenue" alinear="center">
-            Las dos muestran tu mismo dinero. La cambias con un toque en Ajustes cuando quieras.
+            La cambias cuando quieras en Ajustes.
           </Texto>
         </View>
       ) : null}

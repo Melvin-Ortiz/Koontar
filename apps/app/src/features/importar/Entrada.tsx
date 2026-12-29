@@ -81,8 +81,8 @@ export function ZonaArchivos({
           </Texto>
           <Texto tono="suave" alinear="center">
             {LEE_PDF
-              ? 'De cuenta o de tarjeta: PDF, Excel, CSV o una foto. Puedes elegir varios a la vez.'
-              : 'De cuenta o de tarjeta, en Excel, CSV u OFX. Los PDF se leen en la web.'}
+              ? 'PDF, Excel, CSV o foto. Uno o varios.'
+              : 'Excel, CSV u OFX. Los PDF, en la web.'}
           </Texto>
         </View>
         <View style={v.amplia ? undefined : { alignSelf: 'stretch' }}>
@@ -98,8 +98,7 @@ export function ZonaArchivos({
         <Icono nombre="lock" tamano={18} color={t.c.textoSuave} />
         <View style={{ flex: 1 }}>
           <Texto rol="nota" tono="suave">
-            Se lee aquí, en tu equipo. El archivo y su clave no se envían ni se guardan: solo los
-            movimientos que elijas y los últimos 4 números de la cuenta.
+            Se lee en tu equipo. El archivo y su clave no se envían.
           </Texto>
         </View>
       </View>
@@ -170,7 +169,7 @@ export function PegarTexto({
       {inicial === null ? (
         <Campo
           etiqueta="Texto copiado de tu banco"
-          ayuda="Copia la tabla de movimientos con sus títulos: fecha, descripción y montos."
+          ayuda="La tabla con fecha, descripción y montos."
           value={texto}
           onChangeText={(x) => {
             setTexto(x);
@@ -200,7 +199,7 @@ export function PegarTexto({
           </>
         ) : (
           <Aviso tono="aviso" titulo="No encontramos movimientos">
-            Copia la tabla completa, con la fecha, la descripción y el monto de cada línea.
+            Copia la tabla completa.
           </Aviso>
         )
       ) : null}
@@ -332,7 +331,7 @@ function ArchivoFila({
         <View style={{ gap: t.esp.md }}>
           <Campo
             etiqueta="Clave del PDF"
-            ayuda="Es la que pone tu banco; muchas veces es tu cédula sin guiones. No la guardamos."
+            ayuda="Muchas veces es tu cédula sin guiones. No la guardamos."
             error={s.mala ? 'Esa no es la clave. Revísala e inténtalo otra vez.' : undefined}
             icono="key"
             value={clave}
@@ -384,7 +383,7 @@ export function BancosQueLee() {
         <Seccion>
           <Fila
             titulo="Bancos que lee Koontar"
-            subtitulo="Cuáles están comprobados y cuáles en pruebas"
+
             icono="bank"
             flecha
             alPresionar={() => setAbierta(true)}
@@ -393,9 +392,8 @@ export function BancosQueLee() {
       )}
       <Hoja visible={abierta} alCerrar={() => setAbierta(false)} titulo="Bancos que lee Koontar">
         <Texto tono="suave">
-          Un banco queda comprobado cuando leímos un estado real suyo y los saldos cuadraron. Los
-          demás también se pueden importar, y uno que no esté en la lista: revisa los movimientos
-          antes de guardar.
+          Comprobado: leímos un estado real y cuadró. Los demás también se importan; revísalos antes
+          de guardar.
         </Texto>
         <Seccion>
           {lista.map((b, k) => {
@@ -543,8 +541,9 @@ export function Opcion({
         paddingHorizontal: t.esp.md,
         paddingVertical: t.esp.sm,
         borderRadius: t.radio.md,
-        borderWidth: activa ? 2 : 1,
-        borderColor: activa ? t.c.primario : t.c.borde,
+        borderWidth: 2,
+        borderColor: activa ? t.c.primario : 'transparent',
+        boxShadow: activa ? undefined : t.sombra.control,
         backgroundColor: activa
           ? t.c.primarioSuave
           : pressed || hovered

@@ -169,16 +169,15 @@ export default function Cierre() {
         ) : terminado ? (
           <>
             <Texto rol="etiqueta" tono="suave">
-              Revisa el resumen y lo pendiente. Al cerrarlo, este mes queda fijo y tus reportes no
-              cambian por error.
+              Al cerrarlo, sus movimientos quedan fijos.
             </Texto>
             <Campo
-              etiqueta="¿Qué aprendiste este mes? (opcional)"
+              etiqueta="Una nota para ti (opcional)"
               value={nota}
               onChangeText={setNota}
               multiline
               maxLength={500}
-              placeholder="Gasté de más en salidas; el próximo mes pongo un límite."
+              placeholder="Gasté de más en salidas"
             />
             <Boton
               icono="lock"
@@ -188,8 +187,7 @@ export default function Cierre() {
           </>
         ) : (
           <Texto rol="etiqueta" tono="suave">
-            Solo se cierran meses que ya terminaron. Podrás cerrar este a partir del{' '}
-            {fechaLarga(fechas.sumarDias(hasta, 1))}.
+            Se puede cerrar desde el {fechaLarga(fechas.sumarDias(hasta, 1))}.
           </Texto>
         )}
       </View>
@@ -229,14 +227,6 @@ export default function Cierre() {
                   tipo={neto < 0 ? 'peligro' : 'neutro'}
                 />
               }
-              nota={
-                neto < 0
-                  ? 'Saliste más de lo que entró.'
-                  : neto > 0
-                    ? 'Bien: entró más de lo que saliste.'
-                    : undefined
-              }
-              tonoNota={neto < 0 ? 'peligro' : 'exito'}
             />
           </View>
           {completa ? (
@@ -272,24 +262,20 @@ export default function Cierre() {
               ? '1 movimiento por confirmar'
               : `${r.por_confirmar} movimientos por confirmar`
           }
-          subtitulo="Son pagos fijos que llegaron. Confírmalos para que cuenten en el mes correcto."
+          subtitulo="Confírmalos para que cuenten este mes."
           fin={<Insignia etiqueta="Pendiente" tono="aviso" />}
           alPresionar={() =>
             router.push({ pathname: '/movimientos', params: { por_confirmar: '1' } })
           }
         />
       ) : (
-        <Fila
-          icono="check-circle"
-          titulo="Nada por confirmar"
-          subtitulo="Todos tus pagos fijos están confirmados."
-        />
+        <Fila icono="check-circle" titulo="Nada por confirmar" />
       )}
       <Divisor sangria={52} />
       <Fila
         icono="bank"
         titulo="Compara tus saldos con el banco"
-        subtitulo="Si algo no cuadra, ajústalo antes de cerrar."
+
         alPresionar={() => router.push('/patrimonio')}
       />
       <Divisor sangria={52} />
@@ -306,7 +292,7 @@ export default function Cierre() {
       alRefrescar={() => void Promise.all([resumen.refetch(), cierre.refetch()])}
       refrescando={resumen.isRefetching}
     >
-      <Cabecera titulo="Cierre de mes" subtitulo="Revisa cómo te fue y deja el mes fijo" volver />
+      <Cabecera titulo="Cierre de mes" volver />
       {navegador}
       {v.amplia ? (
         <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
@@ -366,8 +352,7 @@ export default function Cierre() {
                 con fecha de {nombre.toLowerCase()}.
               </Texto>
               <Texto rol="etiqueta" tono="suave">
-                Así tu resumen y tus reportes de ese mes no cambian por error. Si después necesitas
-                corregir algo, puedes reabrirlo.
+                Puedes reabrirlo después.
               </Texto>
               {r.por_confirmar > 0 ? (
                 <Aviso tono="aviso" titulo="Tienes movimientos por confirmar">

@@ -1,7 +1,7 @@
 // Patrimonio: lo que tienes menos lo que debes, en moneda base. Su evolución, las cuentas
 // agrupadas (disponible, deudas, ahorro e inversión, bienes) y un resumen del plan para
 // salir de deudas. En escritorio, dos columnas.
-import { esCero, fechas, leerEntrada, negar } from '@koontar/core';
+import { esCero, fechas, leerEntrada, negar, sumar } from '@koontar/core';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -18,7 +18,6 @@ import {
   montoONulo,
   NOMBRE_TIPO,
   patrimonioNeto,
-  textoMeses,
   variacion,
   type Grupo,
 } from '@/features/patrimonio/logica';
@@ -58,7 +57,7 @@ export default function Patrimonio() {
   const cabecera = (
     <Cabecera
       titulo="Patrimonio"
-      subtitulo="Lo que tienes menos lo que debes"
+
       acciones={
         v.amplia ? (
           <Boton etiqueta="Nueva cuenta" icono="plus" tamano="sm" alPresionar={nueva} />
@@ -95,8 +94,8 @@ export default function Patrimonio() {
         {cabecera}
         <EstadoVacio
           ilustracion="vacio-patrimonio"
-          titulo="Agrega tus cuentas para ver tu patrimonio"
-          texto="Empieza por tu efectivo y tu cuenta de banco. Luego suma tarjetas, préstamos, ahorros y bienes."
+          titulo="Agrega tus cuentas"
+          texto="Empieza por tu efectivo y tu banco."
           accion={{ etiqueta: 'Agregar una cuenta', icono: 'plus', alPresionar: nueva }}
         />
       </Pantalla>
@@ -145,7 +144,7 @@ export default function Patrimonio() {
           <Fila
             icono="check-circle"
             titulo="No tienes deudas registradas"
-            subtitulo="Si tienes una tarjeta o un préstamo, agrégalo para planear cómo salir."
+            subtitulo="Agrega tarjetas y préstamos."
             alPresionar={() =>
               router.push({ pathname: '/cuenta/nueva', params: { tipo: 'tarjeta' } })
             }
@@ -210,14 +209,14 @@ function Heroe({ ind }: { ind: ReturnType<typeof useIndicadores> }) {
       />
       {negativo ? (
         <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
-          Hoy debes más de lo que tienes. Un plan de deudas te ayuda a darle la vuelta.
+          Debes más de lo que tienes.
         </Texto>
       ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl, marginTop: t.esp.xs }}>
         <Desglose etiqueta="Lo que tienes" valor={activos} moneda={moneda} />
         <Desglose etiqueta="Lo que debes" valor={pasivos} moneda={moneda} menos />
       </View>
-      {cambio && !esCero(cambio.cambio) && (completa || v.amplia) ? (
+      {cambio && !esCero(cambio.cambio) ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
           <Icono
             nombre={cambio.cambio.startsWith('-') ? 'trend-down' : 'trend-up'}
@@ -225,7 +224,7 @@ function Heroe({ ind }: { ind: ReturnType<typeof useIndicadores> }) {
             color={t.c.sobreTinta}
           />
           <Texto rol="nota" tono="sobreTinta" estilo={{ opacity: 0.9 }}>
-            {`${cambio.cambio.startsWith('-') ? 'Bajó' : 'Subió'} ${textoMonto(abs(cambio.cambio), moneda, { decimales: false })} desde el cierre de ${fechas.nombreMes(cambio.desde)}`}
+            {`${cambio.cambio.startsWith('-') ? 'Bajó' : 'Subió'} ${textoMonto(abs(cambio.cambio), moneda, { decimales: false })} este mes`}
           </Texto>
         </View>
       ) : null}
@@ -279,7 +278,7 @@ function Evolucion() {
       <Seccion titulo="Evolución" sinCaja>
         <Tarjeta>
           <Texto rol="etiqueta" tono="suave">
-            Al cerrar tu primer mes verás aquí cómo cambia tu patrimonio de un mes a otro.
+            Se llena al cerrar tu primer mes.
           </Texto>
         </Tarjeta>
       </Seccion>
@@ -297,9 +296,6 @@ function Evolucion() {
           resumen={resumen}
           cero
         />
-        <Texto rol="nota" tono="suave">
-          {resumen}
-        </Texto>
       </Tarjeta>
     </Seccion>
   );
@@ -307,17 +303,9 @@ function Evolucion() {
 
 // ------------------------------------------------------------------ grupos
 
-const NOTA_GRUPO: Record<Grupo<CuentaConSaldo>['clave'], string> = {
-  disponible: 'Efectivo, cuentas corrientes y de ahorro.',
-  deudas: 'Tarjetas, préstamos y otras deudas.',
-  ahorro: 'Certificados, inversiones y SAN.',
-  te_deben: 'Lo que prestaste o pagaste por otros.',
-  bienes: 'Lo que tienes y vale dinero.',
-};
-
 function BloqueGrupo({ g }: { g: Grupo<CuentaConSaldo> }) {
   const t = useTema();
-  const { moneda, completa } = useEspacio();
+  const { moneda } = useEspacio();
   const inst = useInstituciones('DO');
   const deudas = g.clave === 'deudas';
   return (
@@ -335,11 +323,6 @@ function BloqueGrupo({ g }: { g: Grupo<CuentaConSaldo> }) {
           <Texto rol="subtitulo" rolAccesible="header">
             {g.titulo}
           </Texto>
-          {completa ? (
-            <Texto rol="nota" tono="tenue">
-              {NOTA_GRUPO[g.clave]}
-            </Texto>
-          ) : null}
         </View>
         <View style={{ alignItems: 'flex-end' }}>
           <Texto rol="nota" tono="tenue">
@@ -425,22 +408,22 @@ function ResumenPlan() {
           <Texto rol="cuerpoFuerte">Plan para salir de deudas</Texto>
           <Texto rol="nota" tono="suave">
             {plan.libreEn
-              ? `Pagando ${textoMonto(comp.minimoTotal, moneda, { decimales: false })}${esCero(extra) ? '' : ` más ${textoMonto(extra, moneda, { decimales: false })} de extra`} al mes, sales de deudas en ${fechas.nombreMes(plan.libreEn)} (${textoMeses(plan.meses)}).`
-              : 'Con los pagos de ahora no terminas de pagar. Mira cómo cambiarlo.'}
+              ? `Sales en ${fechas.nombreMes(plan.libreEn)}, pagando ${textoMonto(sumar([comp.minimoTotal, extra]), moneda, { decimales: false })} al mes.`
+              : 'Con lo que pagas ahora no terminas.'}
           </Texto>
         </View>
         <Icono nombre="caret-right" tamano={18} color={t.c.textoTenue} />
       </View>
       {plan.libreEn ? (
         <Texto rol="nota" tono="tenue">
-          {`Pagarías ${textoMonto(plan.intereses, moneda, { decimales: false })} en intereses. Con un extra cada mes, sales antes y pagas menos.`}
+          {`${textoMonto(plan.intereses, moneda, { decimales: false })} en intereses.`}
         </Texto>
       ) : null}
       {resultado.sinTasa > 0 ? (
         <Texto rol="nota" tono="aviso">
           {resultado.sinTasa === 1
-            ? 'A una deuda le falta la tasa de interés; el cálculo la toma sin intereses.'
-            : `A ${resultado.sinTasa} deudas les falta la tasa de interés; el cálculo las toma sin intereses.`}
+            ? 'A una deuda le falta la tasa.'
+            : `A ${resultado.sinTasa} deudas les falta la tasa.`}
         </Texto>
       ) : null}
     </Tarjeta>
@@ -457,10 +440,7 @@ function Archivadas() {
     return <EstadoError error={q.error} alReintentar={() => void q.refetch()} enLinea />;
   const lista = q.data.filter((c) => c.archivada_en);
   return (
-    <Seccion
-      titulo="Cuentas archivadas"
-      pie="No cuentan en tu patrimonio. Su historial se conserva."
-    >
+    <Seccion titulo="Cuentas archivadas" pie="No cuentan en tu patrimonio.">
       {lista.length === 0 ? (
         <Fila icono="archive" titulo="No tienes cuentas archivadas" />
       ) : (

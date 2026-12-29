@@ -202,14 +202,13 @@ export default function DetalleMeta() {
         </View>
         {e.estado === 'en_riesgo' ? (
           <Texto rol="etiqueta" tono="aviso">
-            Vas por debajo de lo que necesitas para llegar a tiempo. Aparta un poco más o mueve la
-            fecha.
+            Aparta un poco más o mueve la fecha.
           </Texto>
         ) : e.estado === 'completada' ? (
           <View style={{ alignItems: 'center', gap: t.esp.sm }}>
             <Ilustracion nombre="meta-lograda" tamano={200} />
             <Texto rol="etiqueta" tono="exito" alinear="center">
-              Lograste esta meta. Puedes archivarla o subir el monto.
+              Lograste esta meta.
             </Texto>
           </View>
         ) : null}
@@ -257,7 +256,7 @@ export default function DetalleMeta() {
       <Fila
         icono={cuenta ? iconoCuenta(cuenta) : 'wallet'}
         titulo="Dónde se guarda"
-        subtitulo={cuenta ? cuenta.nombre : 'Se aparta de lo disponible para gastar'}
+        subtitulo={cuenta ? cuenta.nombre : undefined}
         alPresionar={cuenta ? () => router.push(`/cuenta/${cuenta.id}`) : undefined}
       />
       {completa ? (
@@ -277,7 +276,7 @@ export default function DetalleMeta() {
             compacto
             icono="piggy-bank"
             titulo="Aún no has apartado nada"
-            texto="Cada vez que apartes dinero para esta meta, aparece aquí."
+
             accion={
               !archivada
                 ? {
@@ -320,7 +319,7 @@ export default function DetalleMeta() {
     <Pantalla alRefrescar={() => void q.refetch()} refrescando={q.isRefetching}>
       <Cabecera
         titulo={meta.nombre}
-        subtitulo={meta.tipo === 'emergencia' ? 'Fondo de emergencia' : 'Meta'}
+        subtitulo={meta.tipo === 'emergencia' ? 'Fondo de emergencia' : undefined}
         volver
         acciones={
           archivada ? undefined : (
@@ -345,7 +344,7 @@ export default function DetalleMeta() {
           titulo="Esta meta está archivada"
           accion={{ etiqueta: 'Restaurar la meta', alPresionar: () => void cambiarArchivo(false) }}
         >
-          No puedes apartar dinero en ella y lo apartado cuenta como disponible.
+          Lo apartado cuenta como disponible.
         </Aviso>
       ) : null}
       {v.amplia ? (
@@ -537,7 +536,7 @@ function HojaMover({
         placeholder={modo === 'apartar' ? 'Parte de la quincena' : 'Para una emergencia'}
       />
       <Texto rol="nota" tono="tenue">
-        Apartar no mueve dinero entre cuentas: lo marca para esta meta para que no lo gastes.
+        Tu dinero sigue en tu cuenta, reservado para esto.
       </Texto>
     </Hoja>
   );

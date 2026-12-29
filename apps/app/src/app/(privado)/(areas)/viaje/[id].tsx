@@ -130,7 +130,7 @@ export default function DetalleViaje() {
         {e.uso !== null ? (
           <Barra
             valor={e.uso}
-            tono={e.pasado ? 'peligro' : e.uso > 0.85 ? 'aviso' : 'entrada'}
+            sobreTinta
             etiqueta={`Usaste ${Math.round(e.uso * 100)} % del presupuesto`}
           />
         ) : null}
@@ -198,7 +198,7 @@ export default function DetalleViaje() {
       ) : null}
       <View style={{ alignItems: 'flex-start' }}>
         <Boton
-          variante="fantasma"
+          variante="borrar"
           icono="trash"
           etiqueta="Borrar viaje"
           alPresionar={() => setBorrando(true)}

@@ -99,7 +99,7 @@ export default function Regalia() {
           onChangeText={setTotal}
           keyboardType="decimal-pad"
           placeholder="0.00"
-          ayuda="Suma tu salario ordinario de enero a diciembre, sin horas extra ni bonificaciones. Si el año no ha terminado, incluye lo que te falta por cobrar."
+          ayuda="De enero a diciembre, sin horas extra ni bonos."
           error={total.trim() !== '' && !tot ? 'Ese monto no es válido.' : undefined}
         />
       ) : (
@@ -109,7 +109,7 @@ export default function Regalia() {
           onChangeText={setSalario}
           keyboardType="decimal-pad"
           placeholder="0.00"
-          ayuda="El salario bruto del contrato, antes de descuentos. Si cobras por quincena, suma las dos."
+          ayuda="Bruto. Si cobras por quincena, suma las dos."
           error={salario.trim() !== '' && !s ? 'Ese monto no es válido.' : undefined}
         />
       )}
@@ -141,7 +141,7 @@ export default function Regalia() {
               etiqueta="Fecha en que saliste"
               value={salida}
               onChangeText={setSalida}
-              ayuda="Aunque hayas renunciado o te hayan despedido, te toca la parte proporcional."
+              ayuda="También te toca si renunciaste o te despidieron."
             />
           ) : null}
           {errFechas ? (
@@ -181,14 +181,14 @@ export default function Regalia() {
           {modo === 'variable'
             ? `${textoMonto(tot, moneda)} ÷ 12`
             : meses === 12
-              ? 'Un mes de salario, porque trabajaste todo el año.'
+              ? 'Un mes de salario.'
               : `${textoMonto(s, moneda)} × ${String(meses).replace('.', ',')} meses ÷ 12`}
         </Texto>
       ) : null}
       <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
         {pasada
-          ? `Debían pagártela a más tardar el ${fechaLarga(limite)}.`
-          : `Te la deben pagar a más tardar el ${fechaLarga(limite)} (${fechas.plazo(limite, hoy)}).`}
+          ? `Debían pagártela antes del ${fechaLarga(limite)}.`
+          : `Te la pagan antes del ${fechaLarga(limite)}, ${fechas.plazo(limite, hoy)}.`}
       </Texto>
     </Tarjeta>
   );
@@ -200,31 +200,19 @@ export default function Regalia() {
           Qué dice la ley
         </Texto>
         <Texto rol="cuerpo">
-          El Código de Trabajo (artículos 219 al 222) obliga a pagar el salario de Navidad, que
-          todos conocemos como regalía pascual: la doceava parte (1/12) del salario ordinario que
-          ganaste en el año.
+          La doceava parte de tu salario ordinario del año (Código de Trabajo, artículos 219 al
+          222).
         </Texto>
-        <Texto rol="cuerpo">
-          Si trabajaste todo el año con el mismo sueldo, equivale a un mes de salario. Si entraste o
-          saliste durante el año, te toca la parte proporcional a lo que ganaste, aunque hayas
-          renunciado o te hayan despedido.
-        </Texto>
+        <Texto rol="cuerpo">Si entraste o saliste en el año, te toca lo proporcional.</Texto>
         <Texto rol="cuerpo">Se paga a más tardar el 20 de diciembre.</Texto>
         {completa ? (
           <>
-            <Texto rol="cuerpo">
-              Se calcula sobre el salario ordinario: las horas extra y las bonificaciones no
-              cuentan. No paga impuesto sobre la renta.
-            </Texto>
-            <Texto rol="cuerpo">
-              La ley pone un tope de cinco salarios mínimos. Este cálculo no lo aplica porque el
-              salario mínimo cambia según el sector y el tamaño de la empresa.
-            </Texto>
+            <Texto rol="cuerpo">No paga impuesto. Horas extra y bonos no cuentan.</Texto>
+            <Texto rol="cuerpo">El tope es de cinco salarios mínimos; aquí no se aplica.</Texto>
           </>
         ) : null}
         <Texto rol="nota" tono="tenue">
-          Este cálculo es una guía. Si tu empleador te paga menos o no te paga, puedes consultar
-          gratis en el Ministerio de Trabajo.
+          ¿Te pagan menos? El Ministerio de Trabajo orienta gratis.
         </Texto>
       </View>
     </Tarjeta>
@@ -232,7 +220,7 @@ export default function Regalia() {
 
   return (
     <Pantalla>
-      <Cabecera titulo="Regalía pascual" subtitulo="Cuánto te toca de salario de Navidad" volver />
+      <Cabecera titulo="Regalía pascual" volver />
       {v.amplia ? (
         <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
           <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
@@ -260,9 +248,7 @@ function Acciones() {
   const t = useTema();
   return (
     <View style={{ gap: t.esp.md }}>
-      <Aviso titulo="¿Ya la recibiste?">
-        Anótala como ingreso para que cuente en tu mes y decide a qué metas va una parte.
-      </Aviso>
+      <Aviso titulo="¿Ya la recibiste?">Anótala como ingreso.</Aviso>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
         <Boton
           icono="plus-circle"

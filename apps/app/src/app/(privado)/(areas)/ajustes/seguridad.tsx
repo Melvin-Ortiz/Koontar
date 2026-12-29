@@ -108,7 +108,7 @@ export default function Seguridad() {
       <Fila
         icono="key"
         titulo="Contraseña"
-        subtitulo="Cámbiala si crees que alguien más la conoce."
+
         alPresionar={() => abrir('contrasena')}
         etiquetaAccesible="Cambiar contraseña"
       />
@@ -120,7 +120,7 @@ export default function Seguridad() {
       <Fila
         icono="fingerprint"
         titulo="PIN o huella"
-        subtitulo="Llega en la app instalada en tu teléfono: podrás pedir tu huella, tu cara o un PIN al abrir Koontar."
+        subtitulo="Con la app instalada en tu teléfono."
       />
     </Seccion>
   );
@@ -130,7 +130,7 @@ export default function Seguridad() {
       <Fila
         icono="sign-out"
         titulo="Cerrar sesión"
-        subtitulo="Tus datos quedan guardados; vuelves a entrar con tu correo."
+
         alPresionar={() => abrir('salir')}
         destructiva
       />
@@ -156,7 +156,7 @@ export default function Seguridad() {
         </>
       )}
       <Texto rol="nota" tono="tenue">
-        Koontar nunca te pedirá tu contraseña por correo, mensaje o llamada.
+        Nunca te pediremos tu contraseña.
       </Texto>
 
       <Hoja
@@ -173,7 +173,7 @@ export default function Seguridad() {
           />
         }
       >
-        <Texto tono="suave">{`Tu correo actual es ${correo}. Te enviaremos un enlace al correo nuevo para confirmarlo; hasta entonces sigues entrando con el actual.`}</Texto>
+        <Texto tono="suave">{`Ahora es ${correo}. Confirmas con un enlace al nuevo.`}</Texto>
         <Campo
           etiqueta="Correo nuevo"
           value={nuevoCorreo}
@@ -231,8 +231,7 @@ export default function Seguridad() {
                 : `Tienes ${pendientes.length} movimientos sin enviar`
             }
           >
-            Se guardaron sin conexión y todavía no llegan al servidor. Conéctate a internet y espera
-            a que se envíen antes de cerrar sesión.
+            Conéctate a internet antes de cerrar sesión.
           </Aviso>
         ) : null}
         <Boton
@@ -252,12 +251,7 @@ export default function Seguridad() {
           />
         ) : null}
         <MensajeError>{error}</MensajeError>
-        {completa ? (
-          <Aviso tono="info">
-            Cerrar en todos tus dispositivos sirve si perdiste un teléfono o entraste en una
-            computadora ajena.
-          </Aviso>
-        ) : null}
+        {completa ? <Aviso tono="info">Útil si perdiste un teléfono.</Aviso> : null}
       </Hoja>
     </Pantalla>
   );

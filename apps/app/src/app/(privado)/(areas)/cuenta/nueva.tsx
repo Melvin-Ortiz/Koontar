@@ -85,11 +85,7 @@ export default function NuevaCuenta() {
         ) : undefined
       }
     >
-      <Cabecera
-        titulo="Nueva cuenta"
-        subtitulo={elegido ? info?.nombre : '¿Qué quieres agregar?'}
-        volver
-      />
+      <Cabecera titulo="Nueva cuenta" subtitulo={elegido ? info?.nombre : undefined} volver />
 
       {elegido && info ? (
         <Seccion>
@@ -130,7 +126,7 @@ export default function NuevaCuenta() {
             )}
           </Seccion>
           <Texto rol="nota" tono="tenue">
-            Un SAN se agrega desde Plan, porque lleva sus turnos y participantes.
+            Un SAN se agrega desde Plan.
           </Texto>
         </>
       )}

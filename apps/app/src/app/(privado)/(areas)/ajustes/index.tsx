@@ -14,12 +14,6 @@ import { usePreferencias } from '@/ui/preferencias';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
-const FRECUENCIA: Record<string, string> = {
-  semanal: 'Cobras cada semana',
-  quincenal: 'Cobras por quincena',
-  mensual: 'Cobras cada mes',
-  irregular: 'Tus ingresos varían',
-};
 const TEMA: Record<string, string> = {
   sistema: 'Como el sistema',
   claro: 'Claro',
@@ -49,7 +43,7 @@ export default function Ajustes() {
             </Texto>
           ) : null}
           <Texto rol="nota" tono="suave" lineas={2}>
-            {`${espacio.nombre} · ${simbolo(espacio.moneda_base)} ${espacio.moneda_base} · ${FRECUENCIA[espacio.frecuencia_cobro] ?? ''}`}
+            {`${espacio.nombre} · ${simbolo(espacio.moneda_base)}`}
           </Texto>
         </View>
       </View>
@@ -61,19 +55,19 @@ export default function Ajustes() {
       <Fila
         icono="user-circle"
         titulo="Perfil y espacio"
-        subtitulo="Nombre, país, moneda, salario y cobro."
+
         alPresionar={() => router.push('/ajustes/perfil')}
       />
       <Fila
         icono="lock"
         titulo="Seguridad"
-        subtitulo="Correo, contraseña y cerrar sesión."
+
         alPresionar={() => router.push('/ajustes/seguridad')}
       />
       <Fila
         icono="export"
         titulo="Tus datos"
-        subtitulo="Exportar tus datos o borrar tu cuenta."
+
         alPresionar={() => router.push('/ajustes/datos')}
       />
     </Seccion>
@@ -84,11 +78,7 @@ export default function Ajustes() {
       <FilaInterruptor
         icono="sliders"
         titulo="Vista completa"
-        subtitulo={
-          completa
-            ? 'Ves todos los detalles y gráficos.'
-            : 'Ves solo lo esencial. Actívala para ver más detalle.'
-        }
+        subtitulo={completa ? 'Ves todos los detalles y gráficos.' : undefined}
         valor={completa}
         alCambiar={(x) => cambiarVista(x ? 'completa' : 'sencilla')}
       />
@@ -101,7 +91,7 @@ export default function Ajustes() {
       <Fila
         icono="bell"
         titulo="Avisos"
-        subtitulo="Qué avisos recibir y a qué hora."
+
         alPresionar={() => router.push('/ajustes/avisos')}
       />
     </Seccion>
@@ -112,20 +102,20 @@ export default function Ajustes() {
       <Fila
         icono="tag"
         titulo="Categorías"
-        subtitulo="Crea, renombra o archiva tus categorías."
+
         alPresionar={() => router.push('/ajustes/categorias')}
       />
       <Fila
         icono="currency-dollar"
         titulo="Monedas y tasas"
-        subtitulo="A cuánto está el dólar u otra moneda para ti."
+
         alPresionar={() => router.push('/ajustes/monedas')}
       />
       {DOMINIO_BUZON ? (
         <Fila
           icono="envelope"
           titulo="Avisos del banco"
-          subtitulo="Que tus compras lleguen solas por correo."
+          subtitulo="Compras que llegan solas"
           alPresionar={() => router.push('/ajustes/banco' as never)}
         />
       ) : null}
@@ -162,7 +152,7 @@ export default function Ajustes() {
           titulo="Tu cuenta se va a borrar"
           accion={{ etiqueta: 'Ver o cancelar', alPresionar: () => router.push('/ajustes/datos') }}
         >
-          Pediste borrar tu cuenta. Todavía puedes cancelarlo.
+          Todavía puedes cancelarlo.
         </Aviso>
       ) : null}
       {v.amplia ? (

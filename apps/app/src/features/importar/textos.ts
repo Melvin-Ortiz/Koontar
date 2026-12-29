@@ -11,12 +11,9 @@ export const FALLOS: Record<
   vacio: ['El archivo está vacío', 'Descárgalo otra vez desde tu banco.'],
   sin_movimientos: [
     'No encontramos movimientos',
-    'Revisa que sea el estado de cuenta y no un resumen. Si trae movimientos y no los vemos, prueba con el Excel o CSV de tu banco.',
+    'Revisa que no sea un resumen, o prueba con el Excel de tu banco.',
   ],
-  excel_viejo: [
-    'Es un Excel de formato antiguo',
-    'Ábrelo en Excel o Google Sheets, guárdalo como .xlsx o CSV y elígelo de nuevo.',
-  ],
+  excel_viejo: ['Es un Excel de formato antiguo', 'Guárdalo como .xlsx o CSV y elígelo de nuevo.'],
   formato_desconocido: [
     'No reconocemos este tipo de archivo',
     'Sirven PDF, Excel (.xlsx), CSV, OFX, texto y fotos.',
@@ -24,24 +21,18 @@ export const FALLOS: Record<
   danado: ['El archivo está dañado', 'No se puede abrir. Descárgalo otra vez desde tu banco.'],
   pagina_web: [
     'Esto no es el estado de cuenta',
-    'Tu banco guardó una página de error en vez del estado. Vuelve a entrar a su página y descárgalo otra vez.',
+    'Descárgalo otra vez desde la página de tu banco.',
   ],
   muy_grande: ['El archivo es demasiado grande', 'Descarga un periodo más corto, de un mes o dos.'],
-  imagen_ilegible: [
-    'No pudimos leer la imagen',
-    'Prueba con una foto más cerca, derecha y con buena luz, o con el PDF original.',
-  ],
-  foto_heic: [
-    'Tu navegador no abre fotos HEIC',
-    'Guárdala como JPG o toma una captura de pantalla y elígela.',
-  ],
+  imagen_ilegible: ['No pudimos leer la imagen', 'Prueba más cerca y con buena luz, o con el PDF.'],
+  foto_heic: ['Tu navegador no abre fotos HEIC', 'Guárdala como JPG o usa una captura.'],
   solo_en_la_web: [
     'Los PDF y las fotos se leen en la web',
-    'Entra a Koontar desde tu navegador para importarlos. Aquí sirven Excel, CSV, OFX y texto.',
+    'Ábrelos en tu navegador. Aquí sirven Excel, CSV y OFX.',
   ],
   lector_no_cargo: [
     'No se pudo cargar el lector',
-    'Revisa tu conexión e inténtalo otra vez. El archivo no salió de tu equipo.',
+    'Revisa tu conexión. El archivo no salió de tu equipo.',
   ],
 };
 
@@ -62,12 +53,9 @@ export const NOMBRE_MONEDA: Record<MonedaEstado, string> = {
 /** Qué se le dice sobre la lectura de su banco. Sin adornar lo que no se ha comprobado. */
 export function estadoDeLectura(b: Banco): { etiqueta: string; comprobado: boolean } {
   return b.nivel === 'comprobado'
-    ? { etiqueta: 'Cuentas comprobadas con estados reales. Tarjetas en pruebas.', comprobado: true }
+    ? { etiqueta: 'Comprobado. Tarjetas en pruebas.', comprobado: true }
     : {
-        etiqueta:
-          b.nivel === 'conocido'
-            ? 'En pruebas. Conocemos su formato; falta comprobarlo con un estado real.'
-            : 'En pruebas. Se lee por sus columnas; falta comprobarlo con un estado real.',
+        etiqueta: b.nivel === 'conocido' ? 'En pruebas' : 'En pruebas, por columnas',
         comprobado: false,
       };
 }

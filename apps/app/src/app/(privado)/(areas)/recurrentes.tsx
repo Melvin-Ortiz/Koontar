@@ -185,7 +185,7 @@ export default function Recurrentes() {
   const cabecera = (
     <Cabecera
       titulo="Pagos programados"
-      subtitulo="Lo que pagas o cobras siempre"
+
       volver={() => (router.canGoBack() ? router.back() : router.replace('/movimientos' as never))}
       acciones={
         q.data && q.data.length > 0 ? (
@@ -289,7 +289,7 @@ export default function Recurrentes() {
           ilustracion="vacio-movimientos"
           icono="repeat"
           titulo="No tienes pagos programados"
-          texto="Agrega lo que pagas o cobras siempre, como la luz, el alquiler, el internet o tu quincena. En su fecha llegan listos para que los confirmes."
+          texto="La luz, el alquiler, tu quincena. Llegan listos para confirmar."
           accion={{
             etiqueta: 'Agregar un pago programado',
             icono: 'plus',
@@ -305,24 +305,16 @@ export default function Recurrentes() {
     <Pantalla ancho="lectura">
       {cabecera}
       <Aviso tono="info" titulo="Llegan para que los confirmes">
-        En su fecha, cada pago programado aparece en Movimientos, en Por confirmar. No cuenta en tus
-        saldos hasta que lo confirmes, así puedes ajustar el monto si cambió.
+        En su fecha pasan a Por confirmar.
       </Aviso>
       {grupos.activos.length > 0 ? (
         <Seccion titulo="Activos">{grupos.activos.map(fila)}</Seccion>
       ) : null}
       {grupos.pausados.length > 0 ? (
-        <Seccion
-          titulo="En pausa"
-          pie="No llegan mientras estén en pausa. Al reanudarlos, siguen desde hoy."
-        >
-          {grupos.pausados.map(fila)}
-        </Seccion>
+        <Seccion titulo="En pausa">{grupos.pausados.map(fila)}</Seccion>
       ) : null}
       {completa && grupos.terminados.length > 0 ? (
-        <Seccion titulo="Terminados" pie="Los que borraste y los que llegaron a su fecha final.">
-          {grupos.terminados.map(fila)}
-        </Seccion>
+        <Seccion titulo="Terminados">{grupos.terminados.map(fila)}</Seccion>
       ) : null}
       <Boton
         variante="secundario"
@@ -497,7 +489,7 @@ function Editor({
         ayuda={
           leerEntrada(f.monto) && !err.monto
             ? `Se registrará ${textoMonto(leerEntrada(f.monto), cuenta?.moneda ?? moneda)}. Cuando llegue, puedes editarlo antes de confirmarlo.`
-            : 'Si cambia cada mes, pon el de siempre: cuando llegue, puedes editarlo antes de confirmarlo.'
+            : 'Si cambia, lo ajustas al confirmar.'
         }
       />
       <Bloque titulo={f.tipo === 'ingreso' ? 'Entra a' : 'Sale de'} error={err.cuenta}>
@@ -534,8 +526,7 @@ function Editor({
           )}
           {cuenta && f.destinoId && cat.cuentas.get(f.destinoId)?.moneda !== cuenta.moneda ? (
             <Texto rol="nota" tono="aviso">
-              Las cuentas tienen monedas distintas. Al confirmar tendrás que editarlo para poner
-              cuánto llegó.
+              Al confirmar pones cuánto llegó.
             </Texto>
           ) : null}
         </Bloque>
@@ -569,7 +560,7 @@ function Editor({
         />
         {f.frecuencia === 'quincenal' ? (
           <Texto rol="nota" tono="suave">
-            Quincenal llega el 15 y el 30 de cada mes (el último día en febrero).
+            El 15 y el 30 de cada mes.
           </Texto>
         ) : null}
       </Bloque>
@@ -588,7 +579,7 @@ function Editor({
             fechas.esFecha(f.proxima) && proximaReal(f) !== f.proxima
               ? `Lo quincenal cae el 15 y el 30: el primero llega el ${fechas.larga(proximaReal(f))}.`
               : fechas.esFecha(f.proxima) && f.proxima < hoy
-                ? 'Esa fecha ya pasó: se crearán por confirmar los que faltan desde ella hasta hoy.'
+                ? 'Llegarán los que faltan desde esa fecha.'
                 : undefined
           }
         />
@@ -599,13 +590,9 @@ function Editor({
         onChangeText={(x) => cambiar({ hasta: x })}
         placeholder="Sin fecha final"
         error={err.hasta}
-        ayuda="Útil para cuotas con fin, como un préstamo o un seguro anual."
+        ayuda="Para cuotas que terminan."
       />
-      <Fila
-        icono="check-circle"
-        titulo="Cómo llega"
-        subtitulo="Por confirmar: aparece en Movimientos en su fecha y cuenta en tus saldos cuando lo confirmas."
-      />
+      <Fila icono="check-circle" titulo="Cómo llega" subtitulo="Espera tu confirmación." />
 
       {recurrente && (alPausar || alBorrar) ? (
         <View style={{ gap: t.esp.sm }}>
@@ -624,7 +611,7 @@ function Editor({
           {alPausar && terminado(recurrente) ? (
             reactivar ? (
               <Texto rol="nota" tono="suave">
-                Se activará al guardar, desde la próxima fecha que elegiste.
+                Se activa al guardar.
               </Texto>
             ) : (
               <Boton
@@ -645,7 +632,7 @@ function Editor({
             confirmarBorrar ? (
               <View style={{ gap: t.esp.sm }}>
                 <Texto rol="etiqueta" tono="suave">
-                  Dejará de llegar. Los movimientos que ya llegaron se quedan como están.
+                  Los que ya llegaron se quedan.
                 </Texto>
                 <View style={{ flexDirection: 'row', gap: t.esp.sm, flexWrap: 'wrap' }}>
                   <Boton
@@ -663,7 +650,7 @@ function Editor({
               </View>
             ) : (
               <Boton
-                variante="fantasma"
+                variante="borrar"
                 etiqueta="Borrar pago programado"
                 icono="trash"
                 alPresionar={() => setConfirmarBorrar(true)}

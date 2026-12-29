@@ -201,9 +201,8 @@ export function AtajoAnotar() {
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        borderWidth: 1.5,
-        borderColor: t.c.borde,
-        borderRadius: t.radio.xl,
+        borderRadius: t.radio.lg,
+        boxShadow: t.sombra.tarjeta,
         backgroundColor: t.c.superficie,
         paddingRight: t.esp.sm,
         minHeight: 60,
@@ -226,7 +225,7 @@ export function AtajoAnotar() {
         <Icono nombre="note-pencil" tamano={24} color={t.c.textoSuave} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Texto tono="suave" lineas={1}>
-            {v.amplia ? 'Escribe “500 de comida y 200 de pasaje” y lo anotamos' : '500 de comida'}
+            {v.amplia ? '500 de comida y 200 de pasaje' : '500 de comida'}
           </Texto>
         </View>
       </Pressable>

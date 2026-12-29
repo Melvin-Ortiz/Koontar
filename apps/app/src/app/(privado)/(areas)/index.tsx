@@ -19,8 +19,9 @@ import {
 import { useEspacio } from '@/lib/espacio';
 import type { Evento } from '@/lib/tipos';
 import {
+  Acciones,
+  Avatar,
   Barra,
-  Boton,
   BotonIcono,
   Esqueleto,
   Fila,
@@ -33,6 +34,7 @@ import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, Pantalla } from '@/ui/estructura';
 import { GraficoBarras } from '@/ui/graficos';
 import { Icono, type NombreIcono } from '@/ui/iconos';
+import { Tocable } from '@/ui/movimiento';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -85,12 +87,21 @@ export default function Inicio() {
       acciones={
         !v.amplia ? (
           <>
-            <BotonIcono icono="bell" etiqueta="Avisos" alPresionar={() => router.push('/avisos')} />
             <BotonIcono
-              icono="user-circle"
-              etiqueta="Ajustes y perfil"
-              alPresionar={() => router.push('/ajustes')}
+              relieve
+              icono="bell"
+              etiqueta="Avisos"
+              alPresionar={() => router.push('/avisos')}
             />
+            <Tocable
+              accessibilityRole="button"
+              accessibilityLabel="Ajustes y perfil"
+              hitSlop={6}
+              hundir={0.9}
+              onPress={() => router.push('/ajustes')}
+            >
+              <Avatar nombre={perfil.nombre ?? ''} tamano={44} />
+            </Tocable>
           </>
         ) : undefined
       }
@@ -122,7 +133,7 @@ export default function Inicio() {
   const heroe = (
     <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}>
       <Texto rol="etiqueta" tono="sobreTinta" estilo={{ opacity: 0.8 }}>
-        {d.proximo_cobro ? 'Disponible para gastar hasta tu cobro' : 'Disponible para gastar'}
+        {d.proximo_cobro ? 'Puedes gastar' : 'Puedes gastar'}
       </Texto>
       <Monto
         valor={d.disponible}
@@ -135,7 +146,7 @@ export default function Inicio() {
       {d.por_dia && d.dias_hasta_cobro && d.proximo_cobro ? (
         <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
           {negativo
-            ? 'Lo comprometido supera lo que tienes. Revisa lo que viene.'
+            ? 'Te falta para lo que viene'
             : `${d.dias_hasta_cobro > 1 ? `${textoMonto(d.por_dia, moneda, { decimales: false })} por día. ` : ''}Cobras ${fechas.plazo(d.proximo_cobro, d.hoy)}.`}
         </Texto>
       ) : null}
@@ -172,7 +183,7 @@ export default function Inicio() {
                 : `${d.por_confirmar} movimientos por confirmar`}
             </Texto>
             <Texto rol="nota" tono="suave">
-              Son pagos fijos que llegaron. No cuentan hasta que los confirmes.
+              Toca para revisarlos
             </Texto>
           </View>
           <Icono nombre="caret-right" tamano={18} color={t.c.textoTenue} />
@@ -192,7 +203,7 @@ export default function Inicio() {
       {d.proximos.length === 0 ? (
         <Fila
           titulo="Nada programado esta semana"
-          subtitulo="Agrega tus pagos fijos para verlos venir."
+          subtitulo="Agrega tus pagos fijos"
           icono="calendar"
           alPresionar={() => router.push('/recurrentes')}
         />
@@ -250,7 +261,11 @@ export default function Inicio() {
     ) : null;
 
   const mes = (
-    <Seccion titulo={`Este mes · ${fechas.nombreMes(d.hoy)}`} sinCaja>
+    <Seccion
+      titulo="Este mes"
+      accion={{ etiqueta: 'Ver análisis', alPresionar: () => router.push('/analisis') }}
+      sinCaja
+    >
       <Tarjeta>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
           <Kpi
@@ -287,15 +302,6 @@ export default function Inicio() {
               nota={`${d.mes.movimientos} movimientos`}
             />
           ) : null}
-        </View>
-        <View style={{ marginTop: t.esp.lg }}>
-          <Boton
-            variante="secundario"
-            tamano="sm"
-            etiqueta="Ver en qué se fue"
-            icono="chart-pie"
-            alPresionar={() => router.push('/analisis')}
-          />
         </View>
       </Tarjeta>
     </Seccion>
@@ -353,7 +359,7 @@ export default function Inicio() {
                 <Fila
                   icono="target"
                   titulo="Crea tu primera meta"
-                  subtitulo="Empieza por un fondo de emergencia."
+
                   alPresionar={() => router.push('/meta/nueva')}
                 />
               </Seccion>
@@ -393,31 +399,21 @@ function Desglose({
 
 /** Registrar en un toque desde los favoritos ("Colmado", "Pasaje", "Recarga"). */
 function Favoritos() {
-  const t = useTema();
   const f = useFavoritos();
   const cats = useCategorias();
   if (!f.data?.length) return null;
   return (
-    <View style={{ gap: t.esp.sm }}>
-      <Texto rol="subtitulo">Registrar rápido</Texto>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
-        {f.data.slice(0, 6).map((x) => {
-          const c = cats.data?.find((k) => k.id === x.categoria_id);
-          return (
-            <Boton
-              key={x.id}
-              variante="secundario"
-              tamano="sm"
-              icono={(c?.icono as NombreIcono) ?? 'tag'}
-              etiqueta={x.nombre}
-              alPresionar={() =>
-                router.push({ pathname: '/registrar', params: { favorito: x.id } })
-              }
-            />
-          );
-        })}
-      </View>
-    </View>
+    <Acciones
+      iguales
+      opciones={f.data.slice(0, 4).map((x) => {
+        const c = cats.data?.find((k) => k.id === x.categoria_id);
+        return {
+          etiqueta: x.nombre,
+          icono: (c?.icono as NombreIcono) ?? 'tag',
+          alPresionar: () => router.push({ pathname: '/registrar', params: { favorito: x.id } }),
+        };
+      })}
+    />
   );
 }
 
@@ -440,13 +436,13 @@ function PrimerosPasos() {
       <Fila
         icono="repeat"
         titulo="Agrega tus pagos fijos"
-        subtitulo="Luz, internet, alquiler: así sabes lo que viene."
+        subtitulo="Luz, internet, alquiler"
         alPresionar={() => router.push('/recurrentes')}
       />
       <Fila
         icono="bell"
         titulo="Activa los avisos"
-        subtitulo="Cortes de tarjeta, cuotas y facturas a tiempo."
+
         alPresionar={() => router.push('/ajustes/avisos')}
       />
     </Seccion>

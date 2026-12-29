@@ -42,7 +42,7 @@ export default function Costos() {
   const cabecera = (
     <Cabecera
       titulo="Lo que te cobra el banco"
-      subtitulo="Comisiones, intereses, mora e impuestos"
+
       volver={() => (router.canGoBack() ? router.back() : router.replace('/analisis'))}
     />
   );
@@ -70,7 +70,7 @@ export default function Costos() {
         <EstadoVacio
           icono="bank"
           titulo="No vemos cobros de tu banco"
-          texto="Salen solos cuando importas tus estados: ahí el banco escribe cada comisión, interés e impuesto."
+          texto="Salen solos al importar tus estados."
           accion={{
             etiqueta: 'Importar del banco',
             icono: 'upload',
@@ -112,7 +112,7 @@ export default function Costos() {
       />
       <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
         {lista.length === 0
-          ? 'Tu banco no te ha cobrado nada en este tiempo.'
+          ? 'Nada en este tiempo.'
           : `${lista.length === 1 ? '1 cargo' : `${lista.length} cargos`}. Lo más alto: ${NOMBRE_COSTO[mayor!.tipo].toLowerCase()}, ${formato(mayor!.total)}.`}
       </Texto>
     </Tarjeta>

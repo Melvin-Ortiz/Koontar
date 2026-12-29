@@ -133,13 +133,9 @@ export default function Perfil() {
           onChangeText={setNombreEspacio}
           maxLength={60}
           error={errores.espacio}
-          ayuda="Por ejemplo: Mis finanzas, Casa o Negocio."
         />
       </Seccion>
-      <Seccion
-        titulo="País y moneda"
-        pie="El país y la moneda principal se eligen al crear el espacio y no se cambian, porque todos tus montos y reportes están en esa moneda. Para usar dólares u otra moneda, agrégala en Monedas y tasas."
-      >
+      <Seccion titulo="País y moneda" pie="El país y la moneda principal no se cambian.">
         <Fila icono="globe-hemisphere-west" titulo="País" valor={pais?.nombre ?? espacio.pais} />
         <Fila
           icono="coins"
@@ -151,7 +147,7 @@ export default function Perfil() {
         <Fila
           icono="currency-dollar"
           titulo="Monedas y tasas"
-          subtitulo="Agrega dólares, euros u otra moneda."
+
           alPresionar={() => router.push('/ajustes/monedas')}
         />
       </Seccion>
@@ -171,7 +167,7 @@ export default function Perfil() {
           placeholder="35,000"
           error={errores.salario}
           sufijo={<Texto tono="tenue">{simbolo(espacio.moneda_base)}</Texto>}
-          ayuda="Lo usamos para estimar si llegas a fin de mes, tu regalía y tu sueldo neto. Déjalo vacío si tus ingresos varían."
+          ayuda="Para estimar tu fin de mes, regalía y sueldo neto."
         />
       </Seccion>
       <Seccion titulo="Cuándo cobras" sinCaja>
@@ -231,9 +227,7 @@ export default function Perfil() {
           )}
           {errores.cobro ? <MensajeError>{errores.cobro}</MensajeError> : null}
           <Texto rol="nota" tono="tenue">
-            {frecuencia === 'irregular'
-              ? 'Si tus ingresos varían, Koontar te muestra lo disponible sin contar con una fecha fija de cobro.'
-              : 'Con esto calculamos lo disponible para gastar hasta tu próximo cobro.'}
+            {frecuencia === 'irregular' ? undefined : 'Para saber cuánto te queda hasta cobrar.'}
           </Texto>
         </View>
       </Seccion>

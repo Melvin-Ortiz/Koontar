@@ -124,10 +124,7 @@ export default function TusDatos() {
   const exportarSeccion = (
     <Seccion titulo="Exportar mis datos" sinCaja>
       <Tarjeta estilo={{ gap: t.esp.md }}>
-        <Texto tono="suave">
-          Un archivo con todo lo que guardas en Koontar: perfil, cuentas, categorías, movimientos,
-          metas, presupuestos, SAN y tasas. Sirve como copia o para llevarlo a otra app.
-        </Texto>
+        <Texto tono="suave">Todo lo tuyo en un archivo.</Texto>
         <Boton
           variante="secundario"
           icono={Platform.OS === 'web' ? 'download' : 'export'}
@@ -137,7 +134,7 @@ export default function TusDatos() {
         />
         <MensajeError>{errorExportar}</MensajeError>
         <Texto rol="nota" tono="tenue">
-          El archivo tiene información privada. Guárdalo en un lugar seguro y no lo compartas.
+          Tiene información privada: no lo compartas.
         </Texto>
       </Tarjeta>
     </Seccion>
@@ -146,7 +143,7 @@ export default function TusDatos() {
   const borrarSeccion = perfil.borrar_desde ? (
     <Seccion titulo="Borrar mi cuenta" sinCaja>
       <Aviso tono="peligro" titulo="Tu cuenta se va a borrar">
-        {`Se borrará para siempre a partir del ${fechaHora(perfil.borrar_desde, espacio.zona_horaria)}. Hasta entonces puedes seguir usándola y cancelar el borrado.`}
+        {`Se borra para siempre el ${fechaHora(perfil.borrar_desde, espacio.zona_horaria)}. Puedes cancelarlo.`}
       </Aviso>
       <Boton
         icono="undo"
@@ -162,7 +159,7 @@ export default function TusDatos() {
         icono="trash"
         destructiva
         titulo="Borrar mi cuenta y mis datos"
-        subtitulo="Tienes 7 días para arrepentirte. Después se borra todo y no se puede recuperar."
+        subtitulo="7 días para arrepentirte."
         alPresionar={() => {
           setError(null);
           setFrase('');
@@ -174,7 +171,7 @@ export default function TusDatos() {
 
   return (
     <Pantalla ancho={v.grande ? 'completo' : 'formulario'}>
-      <Cabecera titulo="Tus datos" subtitulo="Tus datos son tuyos" volver />
+      <Cabecera titulo="Tus datos" volver />
       {v.grande ? (
         <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
           <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>{exportarSeccion}</View>
@@ -212,13 +209,9 @@ export default function TusDatos() {
         }
       >
         <Aviso tono="peligro" titulo="Esto borra todo">
-          Tus cuentas, movimientos, metas, presupuestos y SAN se borrarán para siempre. Los espacios
-          que compartes con otras personas seguirán para ellas.
+          Se borra todo para siempre. Los espacios compartidos siguen para los demás.
         </Aviso>
-        <Texto tono="suave">
-          Tendrás 7 días para arrepentirte: durante ese tiempo puedes seguir entrando y cancelar el
-          borrado desde aquí. Antes de seguir, te recomendamos exportar tus datos.
-        </Texto>
+        <Texto tono="suave">Tienes 7 días para cancelarlo. Antes, exporta tus datos.</Texto>
         <Boton
           variante="secundario"
           tamano="sm"

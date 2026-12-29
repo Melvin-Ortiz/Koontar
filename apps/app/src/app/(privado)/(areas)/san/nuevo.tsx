@@ -116,7 +116,6 @@ export default function NuevoSan() {
         keyboardType="decimal-pad"
         placeholder="0.00"
         error={err.cuota}
-        ayuda="Lo que paga cada participante en cada ronda."
       />
       <View style={{ gap: 8 }}>
         <Texto rol="etiqueta" tono="suave">
@@ -160,12 +159,12 @@ export default function NuevoSan() {
             value={f.fechaInicio}
             onChangeText={(x) => cambiar({ fechaInicio: x })}
             error={err.fechaInicio}
-            ayuda="Si el SAN ya empezó, pon la fecha de la primera ronda aunque haya pasado."
+            ayuda="Si ya empezó, pon la de entonces."
           />
         ) : null}
         {fechaOk && inicioSan(f) !== f.fechaInicio.trim() ? (
           <Texto rol="nota" tono="tenue">
-            {`Un SAN quincenal se paga el 15 y el 30: la primera ronda queda el ${fechas.larga(inicioSan(f))}.`}
+            {`La primera ronda queda el ${fechas.larga(inicioSan(f))}.`}
           </Texto>
         ) : null}
       </View>
@@ -217,7 +216,7 @@ export default function NuevoSan() {
       <FilaInterruptor
         icono="handshake"
         titulo="Yo lo organizo"
-        subtitulo="Podrás marcar los pagos de los demás. Si no participas, deja tu turno sin elegir."
+        subtitulo="Marcas los pagos de los demás."
         valor={f.organizo}
         alCambiar={(x) => cambiar({ organizo: x })}
       />
@@ -244,7 +243,7 @@ export default function NuevoSan() {
           </Texto>
         ) : (
           <Texto rol="nota" tono="tenue">
-            El turno dice en qué ronda recibes el SAN completo.
+            La ronda en que recibes.
           </Texto>
         )}
       </View>
@@ -338,7 +337,7 @@ export default function NuevoSan() {
     >
       <Cabecera
         titulo="Nuevo SAN"
-        subtitulo="Antes de tu turno es ahorro; después, lo que falta pagar es deuda"
+
         volver
       />
       {v.grande ? (

@@ -34,27 +34,26 @@ const NOMBRE_EJEMPLO: Record<TipoCuenta, string> = {
   por_cobrar: 'Mi hermano',
 };
 
-const SALDO: Record<TipoCuenta, { etiqueta: string; ayuda: string }> = {
-  efectivo: { etiqueta: 'Cuánto tienes ahora', ayuda: 'Cuenta lo que tienes y escríbelo aquí.' },
-  banco: { etiqueta: 'Saldo de hoy', ayuda: 'El saldo que te muestra la app de tu banco.' },
-  ahorro: { etiqueta: 'Saldo de hoy', ayuda: 'El saldo que te muestra tu banco o cooperativa.' },
-  tarjeta: { etiqueta: 'Cuánto debes hoy', ayuda: 'Escríbelo en positivo. Se guarda como deuda.' },
+const SALDO: Record<TipoCuenta, { etiqueta: string; ayuda?: string }> = {
+  efectivo: { etiqueta: 'Cuánto tienes ahora' },
+  banco: { etiqueta: 'Saldo de hoy' },
+  ahorro: { etiqueta: 'Saldo de hoy' },
+  tarjeta: { etiqueta: 'Cuánto debes hoy' },
   prestamo: {
     etiqueta: 'Cuánto debes todavía',
-    ayuda: 'El capital pendiente, en positivo. Se guarda como deuda.',
+    ayuda: 'El capital pendiente.',
   },
-  otra_deuda: { etiqueta: 'Cuánto debes', ayuda: 'Escríbelo en positivo. Se guarda como deuda.' },
-  certificado: { etiqueta: 'Monto del certificado', ayuda: 'El capital que pusiste a plazo.' },
+  otra_deuda: { etiqueta: 'Cuánto debes' },
+  certificado: { etiqueta: 'Monto del certificado' },
   inversion: {
     etiqueta: 'Cuánto tienes invertido',
-    ayuda: 'Luego puedes anotar cuánto vale con valoraciones.',
   },
   bien: {
     etiqueta: 'Cuánto vale hoy',
-    ayuda: 'Un valor aproximado de mercado. Puedes actualizarlo cuando quieras.',
+    ayuda: 'Un valor aproximado.',
   },
-  san: { etiqueta: 'Saldo de hoy', ayuda: '' },
-  por_cobrar: { etiqueta: 'Cuánto te debe', ayuda: '' },
+  san: { etiqueta: 'Saldo de hoy' },
+  por_cobrar: { etiqueta: 'Cuánto te debe' },
 };
 
 export function CamposCuenta({
@@ -156,7 +155,7 @@ export function CamposCuenta({
       {creando && f.moneda !== monedaBase ? (
         <Campo
           etiqueta={`Tasa de hoy: ${monedaBase} por 1 ${f.moneda} (opcional)`}
-          ayuda="Si la dejas vacía se usa la tasa guardada en Ajustes."
+          ayuda="Vacía: se usa la de Ajustes."
           value={f.tasaCambio}
           onChangeText={(x) => cambiar({ tasaCambio: x })}
           keyboardType="decimal-pad"
@@ -177,7 +176,7 @@ export function CamposCuenta({
             {par(
               <Campo
                 etiqueta="Día de corte"
-                ayuda="El día del mes en que el banco cierra tu estado."
+                ayuda="El día que cierra tu estado."
                 value={f.diaCorte}
                 onChangeText={(x) => cambiar({ diaCorte: x })}
                 keyboardType="number-pad"
@@ -186,7 +185,7 @@ export function CamposCuenta({
               />,
               <Campo
                 etiqueta="Día límite de pago"
-                ayuda="Hasta ese día pagas sin intereses."
+
                 value={f.diaPago}
                 onChangeText={(x) => cambiar({ diaPago: x })}
                 keyboardType="number-pad"
@@ -267,7 +266,7 @@ export function CamposCuenta({
                     : undefined
                 }
               >
-                Si tu banco te cobra otra cuota, escribe la suya: incluye seguros y cargos.
+                Si tu banco te cobra otra, escribe esa.
               </Aviso>
             ) : null}
             <CampoFecha
@@ -279,7 +278,7 @@ export function CamposCuenta({
             {completa || f.informal ? (
               <FilaInterruptor
                 titulo="Préstamo informal con rédito"
-                subtitulo="Pagas un porcentaje del capital cada mes, como con un prestamista."
+                subtitulo="Un porcentaje del capital cada mes."
                 valor={f.informal}
                 alCambiar={(x) => cambiar({ informal: x })}
               />
@@ -319,7 +318,7 @@ export function CamposCuenta({
             )}
             <FilaInterruptor
               titulo="Pago con rédito"
-              subtitulo="Pagas un porcentaje de lo que debes cada mes, como con un prestamista."
+              subtitulo="Un porcentaje de lo que debes cada mes."
               valor={f.informal}
               alCambiar={(x) => cambiar({ informal: x })}
             />
@@ -372,7 +371,7 @@ export function CamposCuenta({
         <Seccion>
           <FilaInterruptor
             titulo="Cuenta principal"
-            subtitulo="Se elige sola al registrar un gasto o un ingreso."
+            subtitulo="Se elige sola al registrar."
             valor={f.principal}
             alCambiar={(x) => cambiar({ principal: x })}
             icono="star"
@@ -384,7 +383,7 @@ export function CamposCuenta({
         <Seccion>
           <FilaInterruptor
             titulo="Cuenta para gastar"
-            subtitulo="Su saldo cuenta en lo disponible para gastar de Inicio."
+            subtitulo="Cuenta en lo que puedes gastar."
             valor={f.disponible}
             alCambiar={(x) => cambiar({ disponible: x })}
             icono="wallet"

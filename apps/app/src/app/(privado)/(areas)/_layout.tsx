@@ -64,6 +64,7 @@ export default function Areas() {
             }}
           />
         </View>
+        {/* Flota: el contenido pasa por debajo y cada pantalla deja el espacio al final. */}
         {v.amplia ? null : <Navegacion actual={actual} />}
       </View>
     </View>

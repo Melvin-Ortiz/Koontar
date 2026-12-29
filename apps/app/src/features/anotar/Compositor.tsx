@@ -13,7 +13,7 @@ import { useVoz, type FalloVoz } from './voz';
 const FALLO_VOZ: Record<FalloVoz, [string, string]> = {
   permiso: [
     'Tu navegador no deja usar el micrófono',
-    'Dale permiso en el candado que sale junto a la dirección, o escríbelo.',
+    'Dale permiso en el candado de la dirección.',
   ],
   silencio: ['No te escuchamos', 'Toca el micrófono y habla cerca del teléfono.'],
   red: ['No se pudo escuchar', 'Dictar necesita conexión. Escríbelo mientras tanto.'],
@@ -132,7 +132,7 @@ const EJEMPLOS: { que: string; ejemplo: string }[] = [
   { que: 'Varios a la vez', ejemplo: 'ayer 500 de comida, 200 de pasaje y 1,300 de gasolina' },
   { que: 'Lo que recibes', ejemplo: 'me pagaron 25,000 de la quincena' },
   { que: 'Entre tus cuentas', ejemplo: 'pasé 5,000 de la nómina al ahorro' },
-  { que: 'Un aviso del banco', ejemplo: 'Copia el correo o el SMS y pégalo aquí.' },
+  { que: 'Un aviso del banco', ejemplo: 'Copia el SMS y pégalo.' },
 ];
 
 export function Ejemplos({ alUsar }: { alUsar: (t: string) => void }) {
@@ -157,8 +157,7 @@ export function Ejemplos({ alUsar }: { alUsar: (t: string) => void }) {
       </View>
       {Platform.OS === 'web' ? (
         <Texto rol="nota" tono="tenue">
-          Las fotos se leen en tu equipo y no se guardan. Al dictar, tu navegador convierte la voz
-          en texto con su propio servicio.
+          Las fotos no se guardan. La voz la convierte tu navegador.
         </Texto>
       ) : null}
     </View>

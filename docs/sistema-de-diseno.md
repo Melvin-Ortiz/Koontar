@@ -17,11 +17,11 @@ persona (`sistema`, `claro`, `oscuro`) y se leen con `useTema().c`.
 
 La paleta tiene tres capas:
 
-| Capa      | Colores                                                                                                                                                                                                           |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Base      | `tinta` (el azul marino del logo) y `sobreTinta`; `primario` (azul de acción), `primarioPresionado`, `primarioSuave`, `sobrePrimario`; `acento`                                                                   |
-| Semántica | `fondo`, `superficie`, `superficieAlt`, `elevada`, `texto`, `textoSuave`, `textoTenue`, `borde`, `bordeFuerte`, `divisor`, `exito`, `aviso`, `peligro` (cada uno con su `*Suave`), `sobrePeligro`, `velo`, `foco` |
-| Dinero    | `entrada` y `entradaSuave` (verde azulado), `salida` (el color del texto), `proyectado`                                                                                                                           |
+| Capa      | Colores                                                                                                                                                                                                                                                                                                                      |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Base      | `tinta` y `tintaAlta` (casi negra: la tarjeta principal), `sobreTinta`, `sobreTintaSuave`, `tintaLinea`; `accion` y `sobreAccion` (el botón principal); `control` (botón secundario y teclas); `primario` (el cobalto del logo: enlaces, lo elegido, el progreso) y sus variantes; `cinta` (el degradado del logo); `acento` |
+| Semántica | `fondo`, `superficie`, `superficieAlt`, `elevada`, `texto`, `textoSuave`, `textoTenue`, `borde`, `bordeFuerte`, `divisor`, `exito`, `aviso`, `peligro` (cada uno con su `*Suave`), `sobrePeligro`, `velo`, `foco`                                                                                                            |
+| Dinero    | `entrada` y `entradaSuave` (verde azulado), `salida` (el color del texto), `proyectado`                                                                                                                                                                                                                                      |
 
 Además, `series` da seis colores para gráficos, en orden de uso.
 
@@ -38,28 +38,32 @@ Reglas de color:
 
 ## Tipografía
 
-- **Plus Jakarta Sans** (400, 500, 600, 700) es la letra de la app.
-- **Atkinson Hyperlegible Next** (mismos pesos) reemplaza a la anterior cuando la persona activa
+- **Hanken Grotesk** (400, 500, 600, 700) es la letra para leer: filas, campos, botones y notas. Es
+  estrecha y clara, así el nombre y el monto caben en la misma fila.
+- **Funnel Display** (600, 700) es la de títulos y cifras grandes.
+- **Atkinson Hyperlegible Next** (mismos pesos) reemplaza a las dos cuando la persona activa
   "letra de lectura fácil".
 - Las fuentes van empaquetadas (`@expo-google-fonts/*`, `apps/app/src/ui/fuentes.ts`); si fallan,
   se usa la del sistema.
 
 Escala cerrada (`tipo`), en px. Se usa con `t.texto('rol')` o `<Texto rol="..." />`:
 
-| Rol            | Tamaño / línea | Peso        | Uso                                    |
-| -------------- | -------------- | ----------- | -------------------------------------- |
-| `display`      | 34 / 40        | negrita     | Bienvenidas y momentos grandes         |
-| `titulo`       | 26 / 32        | negrita     | Título de pantalla                     |
-| `encabezado`   | 20 / 26        | seminegrita | Encabezado de sección                  |
-| `subtitulo`    | 17 / 24        | seminegrita | Subtítulos y títulos de tarjeta        |
-| `cuerpo`       | 16 / 24        | normal      | Texto corrido y campos                 |
-| `cuerpoFuerte` | 16 / 24        | seminegrita | Énfasis dentro del cuerpo              |
-| `etiqueta`     | 14 / 20        | media       | Etiquetas de campos y botones pequeños |
-| `nota`         | 13 / 18        | normal      | Ayudas y notas                         |
-| `rotulo`       | 12 / 16        | seminegrita | Rótulos cortos; el mínimo de la app    |
-| `cifraHeroe`   | 44 / 50        | negrita     | La cifra principal de una pantalla     |
-| `cifraGrande`  | 28 / 34        | negrita     | Cifras de tarjetas e indicadores       |
-| `cifra`        | 16 / 22        | seminegrita | Montos en filas y tablas               |
+| Rol            | Tamaño / línea | Peso        | Letra  | Uso                                    |
+| -------------- | -------------- | ----------- | ------ | -------------------------------------- |
+| `display`      | 36 / 42        | negrita     | Funnel | Bienvenidas y momentos grandes         |
+| `titulo`       | 29 / 35        | negrita     | Funnel | Título de pantalla                     |
+| `encabezado`   | 23 / 29        | seminegrita | Funnel | Título de una hoja                     |
+| `subtitulo`    | 19 / 25        | seminegrita | Funnel | Secciones y títulos de tarjeta         |
+| `cuerpo`       | 17 / 24        | normal      | Hanken | Texto, filas y campos                  |
+| `cuerpoFuerte` | 17 / 24        | seminegrita | Hanken | Énfasis y botones                      |
+| `etiqueta`     | 15 / 21        | media       | Hanken | Etiquetas de campos y botones pequeños |
+| `nota`         | 14 / 20        | normal      | Hanken | Segunda línea y ayudas                 |
+| `rotulo`       | 13 / 17        | seminegrita | Hanken | Rótulos cortos; el mínimo de la app    |
+| `cifraHeroe`   | 50 / 56        | negrita     | Funnel | La cifra principal de una pantalla     |
+| `cifraGrande`  | 31 / 37        | negrita     | Funnel | Cifras de tarjetas e indicadores       |
+| `cifra`        | 17 / 24        | seminegrita | Hanken | Montos en filas y tablas               |
+
+En las cifras grandes manda el número: `Monto` pone el símbolo y los centavos más pequeños.
 
 Los roles de cifra usan dígitos tabulares para que las columnas de dinero se alineen.
 
@@ -68,9 +72,23 @@ Los roles de cifra usan dígitos tabulares para que las columnas de dinero se al
 | Token        | Valores                                                                              |
 | ------------ | ------------------------------------------------------------------------------------ |
 | `espacio`    | `xxs` 2, `xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 24, `xxl` 32, `xxxl` 48, `enorme` 64 |
-| `radio`      | `sm` 6, `md` 10, `lg` 14, `xl` 20, `pildora` 999                                     |
+| `radio`      | `sm` 8, `md` 14, `lg` 20, `xl` 28, `pildora` 999                                     |
 | `movimiento` | `rapido` 120 ms, `medio` 200 ms, `lento` 320 ms, curva `[0.2, 0, 0, 1]`              |
 
+### Profundidad
+
+Tres alturas, en `t.sombra`: `tarjeta` (sobre el fondo), `flotante` (la barra de abajo, una hoja de
+acciones) y `hoja` (lo que tapa la pantalla). `tinta`, `control` y `cinta` son las de la tarjeta
+principal, los controles y el botón de registrar. Las tarjetas no llevan borde: se separan por la
+sombra en claro y por un filo de luz arriba en oscuro.
+
+La cinta del logo aparece en dos sitios y en ninguno más: el relieve de la tarjeta de tinta y el
+botón de registrar (`ui/cinta.tsx`).
+
+### Movimiento
+
+- Lo que se toca se hunde un poco y vuelve con un resorte (`Tocable`), lo que llega sube y aparece
+  (`Aparece`) y las barras se llenan (`useSuave`). En el teléfono, una hoja se baja con el dedo.
 - El movimiento es solo para cambios de estado y se apaga con "reducir movimiento" del sistema
   (`t.movimientoReducido`).
 - Objetivo táctil mínimo: `tactilMinimo` = 44 px.
@@ -96,18 +114,20 @@ Catálogo cerrado en `apps/app/src/ui/`. Cada componente lee el tema, tiene sus 
 (presionado, deshabilitado, cargando, error) y su accesibilidad. Está previsto verlos todos juntos en
 una ruta `/sistema` (aún no existe).
 
-| Archivo             | Componentes                                                                                                                                                                                                                                                                                                           |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `componentes.tsx`   | `Texto`, `Titulo`, `Tarjeta`, `Seccion`, `Divisor`, `Boton` (primario, secundario, fantasma, peligro, tinta), `BotonIcono`, `Enlace`, `Fila`, `FilaInterruptor`, `Campo`, `MensajeError`, `Aviso` (info, aviso, éxito, peligro), `Segmentado`, `Chips`, `Barra`, `Kpi`, `Esqueleto`, `Cargando`, `Insignia`, `Avatar` |
-| `estructura.tsx`    | `Pantalla`, `Cabecera`, `EstadoVacio`, `EstadoError`, `BandaSinConexion`, `Hoja` (hoja abajo en teléfono, panel lateral en pantallas grandes), `ProveedorEmergente` y `useEmergente` (aviso emergente con Deshacer)                                                                                                   |
-| `dinero.tsx`        | `Monto` y `textoMonto`: cómo se dibuja el dinero, con "ocultar montos"                                                                                                                                                                                                                                                |
-| `graficos.tsx`      | `GraficoBarras`, `GraficoLinea`, `BarrasHorizontales`, `Leyenda`, en SVG propio                                                                                                                                                                                                                                       |
-| `iconos.tsx`        | `Icono`: iconos de Phosphor importados uno a uno; el nombre se guarda en la base para las categorías                                                                                                                                                                                                                  |
-| `ilustraciones.tsx` | `Ilustracion`: piezas propias con versión clara y oscura (ver [ilustracion.md](ilustracion.md))                                                                                                                                                                                                                       |
-| `marca.tsx`         | `Simbolo` y `Marca`: el logo de Branding/; se cambia con `npm run marca`                                                                                                                                                                                                                                              |
-| `tema.tsx`          | `ProveedorTema`, `useTema`, `crearEstilos`                                                                                                                                                                                                                                                                            |
-| `fallo.tsx`         | `PantallaFallo`: algo se rompió al dibujar y se puede reintentar                                                                                                                                                                                                                                                      |
-| `hapticos.ts`       | Vibraciones cortas (toque, impacto, éxito, aviso), solo en el teléfono y si la persona las tiene activas                                                                                                                                                                                                              |
+| Archivo             | Componentes                                                                                                                                                                                                                                                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `componentes.tsx`   | `Texto`, `Titulo`, `Tarjeta`, `Seccion`, `Divisor`, `Boton` (primario, secundario, fantasma, peligro, tinta), `BotonIcono`, `Enlace`, `Fila`, `FilaInterruptor`, `Campo`, `MensajeError`, `Aviso` (info, aviso, éxito, peligro), `Segmentado`, `Chips`, `Barra`, `Kpi`, `Esqueleto`, `Cargando`, `Insignia`, `Sello`, `Avatar`, `Acciones` |
+| `estructura.tsx`    | `Pantalla`, `Cabecera`, `EstadoVacio`, `EstadoError`, `BandaSinConexion`, `Hoja` (hoja abajo en teléfono, panel lateral en pantallas grandes), `ProveedorEmergente` y `useEmergente` (aviso emergente con Deshacer)                                                                                                                        |
+| `dinero.tsx`        | `Monto` y `textoMonto`: cómo se dibuja el dinero, con "ocultar montos"                                                                                                                                                                                                                                                                     |
+| `graficos.tsx`      | `GraficoBarras`, `GraficoLinea`, `BarrasHorizontales`, `Leyenda`, en SVG propio                                                                                                                                                                                                                                                            |
+| `iconos.tsx`        | `Icono`: iconos de Phosphor importados uno a uno; el nombre se guarda en la base para las categorías                                                                                                                                                                                                                                       |
+| `ilustraciones.tsx` | `Ilustracion`: piezas propias con versión clara y oscura (ver [ilustracion.md](ilustracion.md))                                                                                                                                                                                                                                            |
+| `marca.tsx`         | `Simbolo` y `Marca`: el logo de Branding/; se cambia con `npm run marca`                                                                                                                                                                                                                                                                   |
+| `cinta.tsx`         | `RelieveTinta`, `FondoCinta`, `Desvanecido`: el degradado del logo                                                                                                                                                                                                                                                                         |
+| `movimiento.tsx`    | `Tocable`, `Aparece`, `useSuave`                                                                                                                                                                                                                                                                                                           |
+| `tema.tsx`          | `ProveedorTema`, `useTema`, `crearEstilos`                                                                                                                                                                                                                                                                                                 |
+| `fallo.tsx`         | `PantallaFallo`: algo se rompió al dibujar y se puede reintentar                                                                                                                                                                                                                                                                           |
+| `hapticos.ts`       | Vibraciones cortas (toque, impacto, éxito, aviso), solo en el teléfono y si la persona las tiene activas                                                                                                                                                                                                                                   |
 
 Si una pantalla necesita algo que no está en el catálogo, se añade al catálogo (con sus estados y
 su accesibilidad) y después se usa; no se arma a mano en la pantalla.
@@ -119,6 +139,22 @@ const useEstilos = crearEstilos((t) => ({
   caja: { gap: t.esp.md, padding: t.esp.lg, backgroundColor: t.c.superficie },
 }));
 ```
+
+## Textos
+
+La gente mira, no lee. En cada pantalla:
+
+- lo primero es la cifra o la acción, no la explicación;
+- una idea por línea y como mucho una línea de ayuda por campo, solo si sin ella se equivocarían;
+- sin subtítulos que repitan el título, ni notas que repitan lo que ya se ve;
+- se queda siempre lo que protege: qué se borra, qué no se puede deshacer, qué se envía y a dónde.
+
+## Navegación
+
+En el teléfono, una barra que flota: Inicio, Movimientos, registrar en el centro, Plan y Patrimonio.
+Análisis se abre desde Inicio ("Ver análisis") y desde Movimientos. En tableta, riel; en escritorio,
+barra lateral con las cinco áreas. Las acciones de una cuenta o un movimiento van con `Acciones`:
+botones redondos con su nombre en el teléfono, botones normales en lo ancho.
 
 ## Iconos
 
@@ -135,7 +171,8 @@ En `apps/app/src/app` y `apps/app/src/features`, `npm run guardas` falla si encu
 - **Bordes laterales de acento:** `borderLeftWidth`, `borderLeftColor`, `borderStartWidth`,
   `borderStartColor`. Para destacar, usa `Tarjeta`, `Insignia` o `Aviso`.
 - **Mayúsculas por estilo:** `textTransform: 'uppercase'`. El texto se escribe como se lee.
-- **Degradados:** `linear-gradient` o `LinearGradient`. Koontar usa colores planos.
+- **Degradados:** `linear-gradient` o `LinearGradient`. Las pantallas usan colores planos; la
+  cinta del logo vive en `ui/cinta.tsx`.
 - **Emoji:** usa `Icono` o una ilustración.
 
 Y advierte de `Number(` sobre algo llamado monto, saldo, importe o total: el dinero se maneja con
@@ -143,6 +180,6 @@ Y advierte de `Number(` sobre algo llamado monto, saldo, importe o total: el din
 
 Además, por diseño:
 
-- sin brillos, sombras de colores ni efectos de vidrio;
+- sin brillos ni efectos de vidrio, y sin más sombra de color que la del botón de registrar;
 - sin textos dentro de imágenes;
-- sin letra por debajo de 12 px.
+- sin letra por debajo de 13 px.

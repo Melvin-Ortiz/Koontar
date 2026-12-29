@@ -106,7 +106,7 @@ export default function Importar() {
   const cabecera = (
     <Cabecera
       titulo="Importar del banco"
-      subtitulo="Lee tu estado de cuenta o de tarjeta"
+
       volver={volver}
     />
   );
@@ -462,8 +462,7 @@ function Revision({
                 : `${duplicadas} parece que ya están`
           }
         >
-          Esta cuenta tiene movimientos con el mismo monto y casi la misma fecha. Los dejamos sin
-          marcar.
+          Dejamos sin marcar los que se parecen.
         </Aviso>
       ) : null}
       {pases > 0 ? (
@@ -473,7 +472,7 @@ function Revision({
             pases === 1 ? '1 es un pase entre tus cuentas' : `${pases} son pases entre tus cuentas`
           }
         >
-          Ya estaban en la otra cuenta. Los unimos para que no cuenten como gasto ni como ingreso.
+          No cuentan como gasto ni ingreso.
         </Aviso>
       ) : null}
       {cercanos.isError ? (
@@ -656,9 +655,7 @@ function Terminado({
                   ? '1 ya estaba guardado.'
                   : `${r.yaEstaban} ya estaban guardados.`
                 : null,
-              r.historia
-                ? 'Es un periodo anterior al saldo que ya tenías, así que tu saldo de hoy no cambia.'
-                : null,
+              r.historia ? 'Tu saldo de hoy no cambia.' : null,
             ]
               .filter(Boolean)
               .join(' ')}
@@ -731,7 +728,7 @@ function Terminado({
       {diferencia !== null && diferencia !== '0.00' ? (
         <Aviso
           tono="aviso"
-          titulo={`El saldo no coincide con el del banco por ${textoMonto(abs(diferencia), moneda)}`}
+          titulo={`Hay ${textoMonto(abs(diferencia), moneda)} de diferencia con el banco`}
           accion={
             ajustando
               ? undefined

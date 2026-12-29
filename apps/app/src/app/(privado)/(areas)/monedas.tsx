@@ -17,6 +17,7 @@ import {
   Esqueleto,
   Fila,
   Seccion,
+  Sello,
   Tarjeta,
   Texto,
 } from '@/ui/componentes';
@@ -125,8 +126,9 @@ export default function TusMonedas() {
             const enVer = m.moneda === ver ? null : totalEn([m], ver, tasaDe);
             return (
               <View key={m.moneda}>
-                {i > 0 ? <Divisor sangria={16} /> : null}
+                {i > 0 ? <Divisor sangria={68} /> : null}
                 <Fila
+                  inicio={<Sello texto={simbolo(m.moneda)} />}
                   titulo={nombre(m.moneda)}
                   subtitulo={m.cuentas === 1 ? '1 cuenta' : `${m.cuentas} cuentas`}
                   valor={<Monto valor={m.total} moneda={m.moneda} />}

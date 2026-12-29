@@ -133,32 +133,31 @@ export function consejos(costos: readonly Costo[]): { titulo: string; texto: str
   if (hay('interes')) {
     salida.push({
       titulo: 'Paga la tarjeta completa',
-      texto:
-        'Si pagas todo lo del corte antes de la fecha límite, no te cobran intereses por tus compras.',
+      texto: 'Paga todo el corte a tiempo y no pagas intereses.',
     });
   }
   if (hay('mora')) {
     salida.push({
       titulo: 'Activa el aviso de pago',
-      texto: 'Koontar te avisa tres días antes de la fecha límite para que no pagues mora.',
+      texto: 'Te avisamos tres días antes de la fecha límite.',
     });
   }
   if (de(/cajero|\batm\b|\bath\b|retiro/).filter((c) => c.tipo === 'comision').length > 1) {
     salida.push({
       titulo: 'Usa los cajeros de tu banco',
-      texto: 'Retirar en el cajero de otro banco casi siempre tiene comisión.',
+      texto: 'Retira en cajeros de tu banco.',
     });
   }
   if (de(/avance/).length > 0) {
     salida.push({
       titulo: 'Evita los avances de efectivo',
-      texto: 'Cobran comisión al momento y sus intereses empiezan a correr el mismo día.',
+      texto: 'Cobran comisión e intereses desde el primer día.',
     });
   }
   if (hay('seguro')) {
     salida.push({
       titulo: 'Revisa el seguro de tu tarjeta',
-      texto: 'Pregunta en tu banco si es obligatorio. Algunos se pueden cancelar.',
+      texto: 'Pregunta si es obligatorio. Algunos se cancelan.',
     });
   }
   return salida;

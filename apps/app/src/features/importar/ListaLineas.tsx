@@ -458,10 +458,7 @@ function EditarLinea({
       {pideCuenta ? (
         <Seccion titulo={sale ? 'A cuál cuenta va' : 'De cuál cuenta viene'} sinCaja>
           {sirven.length === 0 ? (
-            <Texto tono="suave">
-              No tienes otra cuenta en esta moneda. Agrégala en Patrimonio y vuelve, o elige “Solo
-              cambia el saldo”.
-            </Texto>
+            <Texto tono="suave">No tienes otra cuenta en esta moneda.</Texto>
           ) : (
             <View style={{ gap: t.esp.sm }}>
               {sirven.map((c) => (

@@ -118,7 +118,7 @@ export function hacerFichas(d: DatosParaTi): Ficha[] {
       tono: 'normal',
       titulo:
         d.correos === 1 ? 'Llegó un aviso de tu banco' : `Llegaron ${d.correos} avisos de tu banco`,
-      texto: 'Ya están convertidos en movimientos. Dales una mirada y guárdalos.',
+      texto: 'Listos para guardar.',
       accion: { etiqueta: 'Revisar', ruta: '/anotar?de=correo' },
     });
   }
@@ -133,7 +133,7 @@ export function hacerFichas(d: DatosParaTi): Ficha[] {
       icono: 'credit-card',
       tono: 'aviso',
       titulo: `Tu ${nombre} vence ${cuando(e.fecha_limite, hoy)}`,
-      texto: `Paga ${d.dinero(pagar, moneda)} para no pagar intereses.`,
+      texto: `Paga ${d.dinero(pagar, moneda)} y evita intereses.`,
       accion: {
         etiqueta: 'Registrar el pago',
         ruta: `/registrar?tipo=pago_deuda&destino=${id}&monto=${pagar}`,
@@ -163,7 +163,7 @@ export function hacerFichas(d: DatosParaTi): Ficha[] {
       icono: 'chart-bar',
       tono: 'normal',
       titulo: `Este mes vas más alto en ${cat.nombre}`,
-      texto: `Llevas ${d.dinero(raro.ahora)}. A esta fecha sueles ir por ${d.dinero(raro.normal)}.`,
+      texto: `Llevas ${d.dinero(raro.ahora)}. Lo normal: ${d.dinero(raro.normal)}.`,
       accion: { etiqueta: 'Ver los gastos', ruta: `/movimientos?categoria=${cat.id}` },
     });
   }
@@ -175,10 +175,7 @@ export function hacerFichas(d: DatosParaTi): Ficha[] {
       id: 'cobros-encontrados',
       icono: 'repeat',
       tono: 'normal',
-      titulo:
-        activos.length === 1
-          ? 'Encontramos un cobro que se repite'
-          : `Encontramos ${activos.length} cobros que se repiten`,
+      titulo: activos.length === 1 ? 'Un cobro se repite' : `${activos.length} cobros se repiten`,
       texto: `Suman ${d.dinero(totalAlMes(activos))} al mes.`,
       accion: { etiqueta: 'Verlos', ruta: '/cobros' },
     });
@@ -192,10 +189,7 @@ export function hacerFichas(d: DatosParaTi): Ficha[] {
       icono: 'bank',
       tono: 'normal',
       titulo: `El banco te ha cobrado ${d.dinero(deCentavos(banco))} este mes`,
-      texto:
-        delMes.length === 1
-          ? 'Es un solo cargo. Mira cuál es.'
-          : `Son ${delMes.length} cargos entre comisiones, intereses e impuestos.`,
+      texto: delMes.length === 1 ? 'Es un solo cargo. Mira cuál es.' : `${delMes.length} cargos.`,
       accion: { etiqueta: 'Ver en qué', ruta: '/costos' },
     });
   }

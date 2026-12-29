@@ -68,6 +68,7 @@ export default function Analisis() {
       opciones={PERIODOS}
       valor={periodo}
       alCambiar={setPeriodo}
+      ancho={!v.amplia}
     />
   );
   const subtitulo =
@@ -84,7 +85,7 @@ export default function Analisis() {
 
   return (
     <Pantalla>
-      <Cabecera titulo="Análisis" subtitulo={subtitulo} />
+      <Cabecera titulo="Análisis" subtitulo={subtitulo} volver={!v.amplia} />
       {selector}
       {v.grande ? (
         <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
@@ -147,8 +148,8 @@ function IngresosGastos({ periodo }: { periodo: Periodo }) {
             compacto
             ilustracion="vacio-analisis"
             icono="chart-bar"
-            titulo="Todavía no hay movimientos en este periodo"
-            texto="Cuando anotes tus gastos e ingresos, aquí verás en qué se va tu dinero y cómo cambia mes a mes."
+            titulo="Nada en este periodo"
+            texto="Anota gastos e ingresos y verás en qué se va tu dinero."
             accion={{
               etiqueta: 'Anotar un gasto',
               icono: 'plus',
@@ -194,14 +195,7 @@ function IngresosGastos({ periodo }: { periodo: Periodo }) {
                 tipo={negativo ? 'peligro' : 'neutro'}
               />
             }
-            nota={
-              negativo
-                ? 'Gastaste más de lo que entró.'
-                : completa
-                  ? `${d.movimientos} movimientos`
-                  : undefined
-            }
-            tonoNota={negativo ? 'peligro' : undefined}
+            nota={completa && !negativo ? `${d.movimientos} movimientos` : undefined}
           />
         </View>
         {completa && !esCero(d.gastos) ? (
@@ -224,10 +218,9 @@ function IngresosGastos({ periodo }: { periodo: Periodo }) {
           <EstadoError error={serie.error} alReintentar={() => void serie.refetch()} enLinea />
         ) : oculto ? (
           <Texto rol="nota" tono="tenue">
-            Los montos están ocultos, así que el gráfico también. Puedes mostrarlos en Ajustes,
-            Apariencia.
+            Tienes los montos ocultos.
           </Texto>
-        ) : (
+        ) : serie.data.length < 2 ? null : (
           <GraficoBarras
             etiquetas={serie.data.map((x) => fechas.nombreMesCorto(x.mes))}
             series={[
@@ -300,7 +293,7 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
             ilustracion="vacio-analisis"
             icono="chart-pie"
             titulo="Sin gastos en este periodo"
-            texto="Cuando anotes un gasto con su categoría, verás aquí cuánto se lleva cada una."
+            texto="Anota gastos con su categoría."
             accion={{
               etiqueta: 'Anotar un gasto',
               icono: 'plus',
@@ -350,7 +343,7 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
         />
         {maximo && filas.length > maximo ? (
           <Texto rol="nota" tono="tenue">
-            {`Y ${filas.length - maximo} categorías más. Cambia a la vista completa en Ajustes para verlas todas.`}
+            {`Y ${filas.length - maximo} categorías más.`}
           </Texto>
         ) : null}
       </Tarjeta>
@@ -440,10 +433,10 @@ function LlegoAFinDeMes() {
       ? 'Llegas, pero con un día apretado'
       : 'Sí, llegas a fin de mes';
   const explicacion = faltante
-    ? `Te faltarían unos ${formato(r.final.replace('-', ''))} el ${fechas.corta(fin, hoy)}. Revisa los gastos del día a día o los pagos que puedes mover.`
+    ? `Te faltarían unos ${formato(r.final.replace('-', ''))}.`
     : r.quedaNegativo
-      ? `El ${fechas.corta(r.fechaMinimo, hoy)} tu saldo bajaría a ${formato(r.minimo)} antes de que entre tu dinero. Aparta para los pagos de esos días.`
-      : `Te quedarían unos ${formato(r.final)} el ${fechas.corta(fin, hoy)}.`;
+      ? `El ${fechas.corta(r.fechaMinimo, hoy)} bajarías a ${formato(r.minimo)}.`
+      : `Te quedarían unos ${formato(r.final)}.`;
   const fuenteTexto =
     r.fuente === 'presupuesto'
       ? 'el ingreso esperado de tu presupuesto'
@@ -537,8 +530,8 @@ function LlegoAFinDeMes() {
         ) : null}
         <Texto rol="nota" tono="tenue">
           {fuenteTexto
-            ? `Cuenta tus pagos programados, ${fuenteTexto} y lo que sueles gastar al mes. Es una estimación, no una promesa.`
-            : 'Cuenta tus pagos programados y lo que sueles gastar. Agrega tu salario en Ajustes para que también cuente lo que vas a cobrar.'}
+            ? `Estimado con tus pagos fijos, ${fuenteTexto} y lo que sueles gastar.`
+            : 'Agrega tu salario en Ajustes para contar tu cobro.'}
         </Texto>
         {!fuenteTexto ? (
           <Boton
@@ -620,7 +613,7 @@ function SaludResumen() {
         <Tarjeta estilo={{ gap: t.esp.xs }}>
           <Texto rol="subtitulo">Aún sin puntaje</Texto>
           <Texto rol="etiqueta" tono="suave">
-            Anota tus ingresos y gastos de este mes y te damos tu primer puntaje.
+            Anota este mes y te damos tu puntaje.
           </Texto>
         </Tarjeta>
       </Seccion>
@@ -662,7 +655,7 @@ function SaludResumen() {
           </Aviso>
         ) : (
           <Aviso tono="exito" titulo="Vas muy bien">
-            Tienes todos los puntos que se pueden ganar. Sigue así.
+            Tienes todos los puntos.
           </Aviso>
         )}
       </Tarjeta>
@@ -671,8 +664,7 @@ function SaludResumen() {
           style={{
             gap: 0,
             borderRadius: t.radio.lg,
-            borderWidth: 1,
-            borderColor: t.c.borde,
+            boxShadow: t.sombra.tarjeta,
             backgroundColor: t.c.superficie,
             overflow: 'hidden',
           }}
@@ -720,7 +712,7 @@ function Vigila() {
         subtitulo={
           activos.length > 0
             ? `${activos.length === 1 ? '1 cobro' : `${activos.length} cobros`}, ${formato(totalAlMes(activos))} al mes`
-            : 'Suscripciones, luz, internet y todo lo que se repite.'
+            : 'Suscripciones, luz, internet.'
         }
         alPresionar={() => router.push('/cobros' as never)}
       />
@@ -729,7 +721,7 @@ function Vigila() {
         titulo="Lo que te cobra el banco"
         subtitulo={
           esCero(anio.total)
-            ? 'Comisiones, intereses, mora e impuestos.'
+            ? 'Comisiones e intereses.'
             : `${formato(anio.total)} en lo que va de año`
         }
         alPresionar={() => router.push('/costos' as never)}
@@ -746,13 +738,13 @@ function Herramientas() {
       <Fila
         icono="calculator"
         titulo="Sueldo neto"
-        subtitulo="Cuánto te llega después de AFP, SFS e ISR."
+        subtitulo="Con AFP, SFS e ISR."
         alPresionar={() => router.push('/herramientas/sueldo')}
       />
       <Fila
         icono="confetti"
         titulo="Regalía pascual"
-        subtitulo="Cuánto te toca de doble sueldo en diciembre."
+        subtitulo="Tu doble sueldo."
         alPresionar={() => router.push('/herramientas/regalia')}
       />
     </Seccion>

@@ -68,7 +68,7 @@ export default function Cobros() {
   const cabecera = (
     <Cabecera
       titulo="Cobros fijos"
-      subtitulo="Lo que se repite en tus cuentas"
+
       volver={() => (router.canGoBack() ? router.back() : router.replace('/analisis'))}
     />
   );
@@ -115,8 +115,8 @@ export default function Cobros() {
         {cabecera}
         <EstadoVacio
           icono="repeat"
-          titulo="Todavía no vemos cobros que se repitan"
-          texto="Hace falta que un cobro llegue dos o tres veces. Si importas los estados de los últimos meses, salen de inmediato."
+          titulo="Nada que se repita todavía"
+          texto="Importa tus últimos estados y salen de una vez."
           accion={{
             etiqueta: 'Importar del banco',
             icono: 'upload',
@@ -339,7 +339,7 @@ function DetalleCobro({
         <Monto valor={c.monto} moneda={moneda} rol="cifraGrande" />
         <Texto tono="suave">
           {[
-            c.variable ? 'El último. Cambia de una vez a otra.' : `${CADA[c.frecuencia]}.`,
+            c.variable ? 'El último. Cambia cada vez.' : `${CADA[c.frecuencia]}.`,
             anual && c.frecuencia !== 'anual' ? `Son ${formato(anual)} al año.` : null,
           ]
             .filter(Boolean)
@@ -351,7 +351,7 @@ function DetalleCobro({
           tono={diferencia > 0n ? 'aviso' : 'exito'}
           titulo={`${diferencia > 0n ? 'Subió' : 'Bajó'} ${textoMonto(deCentavos(diferencia < 0n ? -diferencia : diferencia), moneda)}`}
         >
-          {`Antes te cobraba ${textoMonto(cambio.antes, moneda)} y desde el ${fechas.corta(cambio.fecha, hoy)} te cobra ${textoMonto(cambio.ahora, moneda)}.`}
+          {`De ${textoMonto(cambio.antes, moneda)} a ${textoMonto(cambio.ahora, moneda)} desde el ${fechas.corta(cambio.fecha, hoy)}.`}
         </Aviso>
       ) : null}
       <Seccion>
@@ -372,11 +372,11 @@ function DetalleCobro({
       </Seccion>
       {c.programado ? (
         <Aviso tono="exito" titulo="Ya está programado">
-          Koontar lo cuenta en lo que viene y te avisa antes.
+          Te avisamos antes de que llegue.
         </Aviso>
       ) : c.parado ? null : (
         <Texto rol="nota" tono="suave">
-          Al programarlo, Koontar lo descuenta de lo disponible y te avisa antes de que llegue.
+          Te avisamos antes y se aparta de lo que puedes gastar.
         </Texto>
       )}
       {sePuedeQuitar ? (
