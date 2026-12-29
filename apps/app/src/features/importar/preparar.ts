@@ -57,6 +57,12 @@ function resumen(texto: string): string {
   return [a, b ^ a, c ^ a, d ^ a].map((n) => (n >>> 0).toString(16).padStart(8, '0')).join('');
 }
 
+/** El mismo texto da siempre el mismo identificador, con forma de UUID versión 8. */
+export function solicitudDe(clave: string): string {
+  const h = resumen(clave);
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
 /**
  * Un identificador por línea que sale igual cada vez que se lee el mismo estado para la misma
  * cuenta. Dos líneas idénticas el mismo día (dos cafés) se distinguen por su turno.
@@ -69,9 +75,7 @@ export function solicitudes(cuentaId: string, lineas: readonly LineaEstado[]): s
     );
     const turno = (vistas.get(clave) ?? 0) + 1;
     vistas.set(clave, turno);
-    const h = resumen(`${clave}|${turno}`);
-    // Forma de UUID versión 8 (contenido propio).
-    return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+    return solicitudDe(`${clave}|${turno}`);
   });
 }
 

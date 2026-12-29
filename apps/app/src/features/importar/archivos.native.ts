@@ -3,7 +3,7 @@ import { File } from 'expo-file-system';
 
 export type ArchivoElegido = { nombre: string; bytes: Uint8Array };
 
-export async function elegirArchivos(): Promise<ArchivoElegido[]> {
+export async function elegirArchivos(_acepta?: string): Promise<ArchivoElegido[]> {
   const r = await DocumentPicker.getDocumentAsync({ multiple: true, copyToCacheDirectory: true });
   if (r.canceled) return [];
   return Promise.all(

@@ -15,6 +15,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 
+import { categoriaPara } from '@/features/anotar/borrador';
+import { useContextoAnotar } from '@/features/anotar/datos';
 import {
   aCuerpo,
   ordenarPorUso,
@@ -231,6 +233,17 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   const [verFecha, setVerFecha] = useState(false);
   const [f, setF] = useState<Formulario>(inicial);
   const cambiar = (c: Partial<Formulario>) => setF((x) => ({ ...x, ...c }));
+  // Sin categoría elegida, la que la persona suele ponerle a ese comercio.
+  const ctx = useContextoAnotar();
+  const sugerida =
+    ctx &&
+    !params.id &&
+    !f.categoriaId &&
+    f.divisiones.length === 0 &&
+    (f.tipo === 'gasto' || f.tipo === 'ingreso') &&
+    f.descripcion.trim().length >= 3
+      ? categoriaPara(f.descripcion, f.tipo, ctx)
+      : null;
   // Una fecha que no es hoy, ayer ni anteayer se muestra en su propio campo.
   const fechaPropia = ![hoy, fechas.sumarDias(hoy, -1), fechas.sumarDias(hoy, -2)].includes(
     f.fecha,
@@ -243,8 +256,12 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     const lista = (categorias.data ?? []).filter(
       (c) => c.tipo === tipoCat && !c.archivada_en && !c.padre_id && c.sistema !== 'intereses',
     );
-    return ordenarPorUso(lista, leerUsos());
-  }, [categorias.data, f.tipo]);
+    const orden = ordenarPorUso(lista, leerUsos());
+    // La sugerida va de primera para que se vea sin buscarla.
+    return sugerida
+      ? [...orden.filter((c) => c.id === sugerida), ...orden.filter((c) => c.id !== sugerida)]
+      : orden;
+  }, [categorias.data, f.tipo, sugerida]);
 
   // Pago de préstamo: el interés del mes con la tasa de la cuenta, como sugerencia.
   const montoLeido = leerEntrada(f.monto);
@@ -275,8 +292,11 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     if (!a || !b || Number(b) <= 0) return null;
     return multiplicar(montoLeido, (Number(a) / Number(b)).toFixed(10));
   })();
+  const conCategoria: Formulario = sugerida ? { ...f, categoriaId: sugerida } : f;
   const fEnvio: Formulario =
-    estimadoDestino && !f.montoDestino.trim() ? { ...f, montoDestino: estimadoDestino } : f;
+    estimadoDestino && !f.montoDestino.trim()
+      ? { ...conCategoria, montoDestino: estimadoDestino }
+      : conCategoria;
 
   const interesMes =
     f.tipo === 'pago_deuda' && destino?.tipo === 'prestamo' && destino.tasa_anual
@@ -302,7 +322,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         emergente(`${NOMBRES[f.tipo]} actualizado`);
       } else {
         const r = await registrar(cuerpo as Parameters<typeof registrar>[0]);
-        if (f.categoriaId) contarUso(f.categoriaId);
+        if (fEnvio.categoriaId) contarUso(fEnvio.categoriaId);
         const texto = `${NOMBRES[f.tipo]} de ${textoMonto(leerEntrada(f.monto) ?? '0', cuenta?.moneda ?? moneda)}`;
         if (r.estado === 'en_cola') {
           emergente(`${texto} guardado sin conexión. Se enviará al volver la red.`);
@@ -363,9 +383,20 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
           etiqueta="Cerrar"
           alPresionar={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         />
-        <Texto rol="encabezado" rolAccesible="header">
-          {params.id ? 'Editar movimiento' : 'Registrar'}
-        </Texto>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Texto rol="encabezado" rolAccesible="header">
+            {params.id ? 'Editar movimiento' : 'Registrar'}
+          </Texto>
+        </View>
+        {params.id ? null : (
+          <Boton
+            variante="secundario"
+            tamano="sm"
+            icono="note-pencil"
+            etiqueta="Anótalo por mí"
+            alPresionar={() => router.replace('/anotar' as never)}
+          />
+        )}
       </View>
 
       <Segmentado
@@ -438,7 +469,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
       {(f.tipo === 'gasto' || f.tipo === 'ingreso') && f.divisiones.length === 0 ? (
         <View style={{ gap: 8 }}>
           <Texto rol="etiqueta" tono="suave">
-            Categoría
+            {sugerida ? 'Categoría, elegida por el nombre' : 'Categoría'}
           </Texto>
           <View
             style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
@@ -446,7 +477,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             accessibilityLabel="Categoría"
           >
             {cats.slice(0, completa ? 24 : 12).map((c) => {
-              const activa = f.categoriaId === c.id;
+              const activa = (f.categoriaId ?? sugerida) === c.id;
               return (
                 <Pressable
                   key={c.id}
@@ -454,7 +485,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                   accessibilityState={{ checked: activa }}
                   onPress={() => {
                     hapticos.toque();
-                    cambiar({ categoriaId: activa ? null : c.id });
+                    cambiar({ categoriaId: f.categoriaId === c.id ? null : c.id });
                   }}
                   style={{
                     // Tres por fila en teléfono y cuatro en pantallas mayores, llenando el ancho.

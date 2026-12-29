@@ -498,7 +498,11 @@ export function FilaInterruptor({
           }}
           accessibilityLabel={titulo}
           trackColor={{ true: t.c.primario, false: t.c.bordeFuerte }}
-          thumbColor={Platform.OS === 'android' ? t.c.superficie : undefined}
+          thumbColor={
+            Platform.OS === 'ios' ? undefined : valor ? t.c.sobrePrimario : t.c.superficie
+          }
+          // En la web, react-native-web pinta el botón encendido de verde si no se le dice.
+          {...(Platform.OS === 'web' ? { activeThumbColor: t.c.sobrePrimario } : null)}
         />
       }
     />

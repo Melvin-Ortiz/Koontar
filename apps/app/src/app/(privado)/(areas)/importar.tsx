@@ -3,9 +3,10 @@
 // La lectura del archivo vive en features/importar/lectura y corre en el equipo de la persona.
 import { aMensaje, fechas, restar } from '@koontar/core';
 import { router } from 'expo-router';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { recoger } from '@/features/anotar/compartido';
 import { marcarDuplicados } from '@/features/movimientos/csv';
 import { useCatalogos } from '@/features/movimientos/FilaMovimiento';
 import { montoEnCuenta } from '@/features/movimientos/logica';
@@ -15,6 +16,7 @@ import {
   useDeshacer,
   useHistorial,
   useImportaciones,
+  guardarCorte,
   useImportar,
   useMovimientosDe,
   type Importacion,
@@ -73,7 +75,20 @@ export default function Importar() {
   const imp = useImportador();
   const anteriores = useImportaciones();
   const encima = useSoltar(imp.agregar);
+  const [llegado] = useState(() => recoger('importar'));
   const [pegando, setPegando] = useState<{ inicial: string | null } | null>(null);
+  const { agregar, pegar: pegarTexto } = imp;
+  const entrada = useRef(false);
+  useEffect(() => {
+    // Lo que se eligió en "Anótalo por mí" o se compartió desde otra app.
+    if (entrada.current || !llegado) return;
+    entrada.current = true;
+    const { texto, archivos } = llegado;
+    void Promise.resolve().then(() => {
+      if (archivos.length > 0) agregar(archivos);
+      if (texto && pegarTexto(texto) !== null) setPegando({ inicial: texto });
+    });
+  }, [llegado, agregar, pegarTexto]);
 
   const vacio = imp.archivos.length === 0;
   const { hoy } = useEspacio();
@@ -372,6 +387,10 @@ function Revision({
           filaParaEnviar(f.linea, f.eleccion, cual, ids[posicion.get(f.linea.numero)!]!),
         ),
       });
+      // El corte de una tarjeta: hasta cuándo pagar y cuánto, como lo dice el banco.
+      if (tipo === 'tarjeta' && original.producto === 'tarjeta') {
+        await guardarCorte(id, estado).catch(() => {});
+      }
       cambiar(() => ({ resultado }));
       if (resultado.errores.length === 0) hapticos.exito();
       else hapticos.aviso();

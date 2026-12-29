@@ -1,14 +1,16 @@
 // Lecturas y escrituras de la importación.
 import { useQuery } from '@tanstack/react-query';
 
-import { fechas, type Fecha, type TextoMonto } from '@koontar/core';
+import { aCentavos, deCentavos, fechas, type Fecha, type TextoMonto } from '@koontar/core';
 
 import { registrar } from '@/lib/cola';
+import { clienteConsultas } from '@/lib/consultas';
 import { useAccion } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { rpc, supabase } from '@/lib/supabase';
 import type { MovimientoFila, PaginaMovimientos } from '@/lib/tipos';
 
+import type { Estado } from './lectura/tipos';
 import { enTandas } from './tandas';
 import { hacerHistorial, type Historial } from './preparar';
 
@@ -26,7 +28,7 @@ export type Importacion = {
 const CLAVE = 'importaciones';
 
 /** ¿Falta la función o la tabla en el servidor? (la app se publicó antes que la base). */
-function faltaEnServidor(e: unknown): boolean {
+export function faltaEnServidor(e: unknown): boolean {
   const codigo = (e as { code?: string } | null)?.code ?? '';
   return ['PGRST202', 'PGRST205', '42P01', '42883'].includes(codigo);
 }
@@ -149,6 +151,30 @@ type RespuestaServidor = {
   saldo_banco: TextoMonto | null;
   historia: boolean;
 };
+
+/** Guarda la fecha límite, el mínimo y la deuda que imprime el estado de una tarjeta. */
+export async function guardarCorte(cuentaId: string, e: Estado): Promise<void> {
+  if (!e.hasta || (!e.tarjeta && e.saldoFinal === null)) return;
+  const deuda = e.saldoFinal === null ? null : aCentavos(e.saldoFinal);
+  try {
+    await rpc('guardar_corte', {
+      p: {
+        cuenta_id: cuentaId,
+        corte: e.hasta,
+        fecha_limite: e.tarjeta?.fechaLimite ?? null,
+        // En Koontar lo que se debe va en negativo.
+        deuda: deuda === null ? null : deCentavos(deuda < 0n ? -deuda : 0n),
+        pago_minimo: e.tarjeta?.pagoMinimo ?? null,
+        limite: e.tarjeta?.limite ?? null,
+      },
+    });
+    for (const k of ['tarjeta', 'eventos', 'inicio', 'cuentas']) {
+      void clienteConsultas.invalidateQueries({ queryKey: [k] });
+    }
+  } catch (x) {
+    if (!faltaEnServidor(x)) throw x;
+  }
+}
 
 export function useImportar() {
   const { espacio } = useEspacio();

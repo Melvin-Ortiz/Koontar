@@ -15,7 +15,14 @@ import { EstadoError, EstadoVacio, useEmergente } from '@/ui/estructura';
 import { Icono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 
-import { useBorrar, useConfirmar, useHistorial, usePartidas, useRestaurar } from './datos';
+import {
+  useBorrar,
+  useConfirmar,
+  useFactura,
+  useHistorial,
+  usePartidas,
+  useRestaurar,
+} from './datos';
 import { iconoMovimiento, tituloMovimiento, useCatalogos } from './FilaMovimiento';
 import { NOMBRE_TIPO, resumir } from './logica';
 
@@ -73,6 +80,7 @@ export function DetalleMovimiento({
   const { completa, hoy, moneda: base, espacio } = useEspacio();
   const q = useMovimiento(id);
   const partidas = usePartidas(id);
+  const factura = useFactura(id);
   const historial = useHistorial(id, completa);
   const cat = useCatalogos();
   const confirmar = useConfirmar();
@@ -307,6 +315,27 @@ export function DetalleMovimiento({
         ) : null}
         {m.descripcion && m.descripcion !== titulo ? (
           <Fila icono="note" titulo="Descripción" subtitulo={m.descripcion} />
+        ) : null}
+        {factura.data ? (
+          <Fila
+            icono="receipt"
+            titulo="Factura"
+            subtitulo={
+              [
+                factura.data.ncf ? `NCF ${factura.data.ncf}` : null,
+                factura.data.rnc ? `RNC ${factura.data.rnc}` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ') ||
+              (factura.data.comercio ?? 'Leída de la foto')
+            }
+            valor={
+              factura.data.itbis ? (
+                <Monto valor={factura.data.itbis} moneda={moneda} tipo="suave" />
+              ) : undefined
+            }
+            valorSub={factura.data.itbis ? 'ITBIS' : undefined}
+          />
         ) : null}
         {m.etiquetas.length > 0 ? (
           <Fila

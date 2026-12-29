@@ -30,6 +30,33 @@ export function usePartidas(id: string) {
   });
 }
 
+export type DatosFactura = {
+  comercio: string | null;
+  rnc: string | null;
+  ncf: string | null;
+  itbis: string | null;
+};
+
+/** Los datos de la factura con la que se anotó, si hubo. */
+export function useFactura(id: string) {
+  return useQuery({
+    queryKey: ['movimiento', id, 'factura'],
+    enabled: id !== '',
+    staleTime: 5 * 60_000,
+    retry: false,
+    queryFn: async (): Promise<DatosFactura | null> => {
+      const { data, error } = await supabase
+        .from('facturas')
+        .select('comercio, rnc, ncf, itbis::text')
+        .eq('movimiento_id', id)
+        .maybeSingle();
+      // Es un dato de más: si el servidor no lo tiene, el movimiento se ve igual.
+      if (error) return null;
+      return data as unknown as DatosFactura | null;
+    },
+  });
+}
+
 export type EntradaHistorial = { id: number; accion: string; creado_en: string };
 
 /** Lo que se hizo con un movimiento (editar, borrar, restaurar), de la bitácora. */

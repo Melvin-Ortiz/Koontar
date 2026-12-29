@@ -4,7 +4,12 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: { alias: { '@': new URL('./apps/app/src', import.meta.url).pathname } },
   test: {
-    include: ['packages/*/src/**/*.test.ts', 'apps/app/src/**/*.test.ts'],
+    include: [
+      'packages/*/src/**/*.test.ts',
+      'apps/app/src/**/*.test.ts',
+      'supabase/functions/**/*.test.ts',
+      'api/**/*.test.mjs',
+    ],
     environment: 'node',
   },
 });

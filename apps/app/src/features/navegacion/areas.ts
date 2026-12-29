@@ -17,7 +17,7 @@ export const AREAS: {
 /** El área a la que pertenece una ruta de detalle (para marcarla en la navegación). */
 export function areaDeRuta(nombre: string): string {
   if (nombre === 'index' || nombre === 'avisos') return 'index';
-  if (nombre.startsWith('movimiento') || nombre === 'importar' || nombre === 'recurrentes')
+  if (nombre.startsWith('movimiento') || ['importar', 'recurrentes', 'anotar'].includes(nombre))
     return 'movimientos';
   if (
     nombre.startsWith('meta') ||
@@ -30,7 +30,10 @@ export function areaDeRuta(nombre: string): string {
     return 'plan';
   if (nombre.startsWith('cuenta') || nombre.startsWith('deuda') || nombre === 'patrimonio')
     return 'patrimonio';
-  if (nombre === 'analisis' || nombre === 'salud' || nombre.startsWith('herramientas'))
+  if (
+    ['analisis', 'salud', 'cobros', 'costos'].includes(nombre) ||
+    nombre.startsWith('herramientas')
+  )
     return 'analisis';
   return '';
 }

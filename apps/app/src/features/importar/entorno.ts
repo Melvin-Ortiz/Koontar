@@ -42,9 +42,16 @@ type Bloque = {
   }[];
 };
 
+type Punto = { data: string } | null;
+type DetectorQr = new (o: { formats: string[] }) => {
+  detect(i: HTMLCanvasElement): Promise<{ rawValue: string }[]>;
+};
+
 declare global {
   var koontarPdfjs: Pdfjs | undefined;
   var Tesseract: Tesseract | undefined;
+  var jsQR: ((d: Uint8ClampedArray, ancho: number, alto: number, o?: object) => Punto) | undefined;
+  var BarcodeDetector: DetectorQr | undefined;
 }
 
 const base = () => `${window.location.origin}/lector`;
@@ -164,6 +171,66 @@ async function reconocer(
   }
 }
 
+async function abrirImagen(bytes: Uint8Array, tipo: string): Promise<ImageBitmap> {
+  try {
+    return await createImageBitmap(new Blob([bytes.slice()], { type: tipo }), {
+      imageOrientation: 'from-image',
+    });
+  } catch {
+    throw new FalloLectura(tipo === 'image/heic' ? 'foto_heic' : 'danado');
+  }
+}
+
+/**
+ * El texto de los códigos QR de una foto. Usa el lector del navegador si lo tiene; si no, el
+ * de la app. El código de una factura es pequeño: se busca en la foto entera y por partes.
+ */
+export async function leerQr(bytes: Uint8Array, tipo: string): Promise<string[]> {
+  const mapa = await abrirImagen(bytes, tipo);
+  try {
+    const cortes: [number, number, number, number][] = [
+      [0, 0, 1, 1],
+      // Casi siempre está abajo; después, el resto.
+      [0, 0.5, 1, 0.5],
+      [0, 0.25, 1, 0.5],
+      [0, 0, 1, 0.5],
+    ];
+    const detector =
+      typeof globalThis.BarcodeDetector === 'function'
+        ? new globalThis.BarcodeDetector({ formats: ['qr_code'] })
+        : null;
+    for (const [x, y, w, h] of cortes) {
+      const escala = Math.min(1, 1600 / Math.max(mapa.width * w, mapa.height * h));
+      const { c, ctx } = lienzo(mapa.width * w * escala, mapa.height * h * escala);
+      ctx.drawImage(
+        mapa,
+        mapa.width * x,
+        mapa.height * y,
+        mapa.width * w,
+        mapa.height * h,
+        0,
+        0,
+        c.width,
+        c.height,
+      );
+      if (detector) {
+        const vistos = await detector.detect(c).catch(() => []);
+        if (vistos.length > 0) return vistos.map((v) => v.rawValue);
+      }
+      if (!globalThis.jsQR) await cargarGuion(`${base()}/qr.js`, false).catch(() => {});
+      const p = globalThis.jsQR?.(
+        ctx.getImageData(0, 0, c.width, c.height).data,
+        c.width,
+        c.height,
+      );
+      if (p?.data) return [p.data];
+    }
+    return [];
+  } finally {
+    mapa.close();
+  }
+}
+
 export const entorno: Entorno = {
   abrirPdf,
 
@@ -177,14 +244,7 @@ export const entorno: Entorno = {
   },
 
   async mirarImagen(bytes, tipo, avance) {
-    let mapa: ImageBitmap;
-    try {
-      mapa = await createImageBitmap(new Blob([bytes.slice()], { type: tipo }), {
-        imageOrientation: 'from-image',
-      });
-    } catch {
-      throw new FalloLectura(tipo === 'image/heic' ? 'foto_heic' : 'danado');
-    }
+    const mapa = await abrirImagen(bytes, tipo);
     const escala = ANCHO_OCR / mapa.width;
     const { c, ctx } = lienzo(ANCHO_OCR, Math.min(mapa.height * escala, 6000));
     ctx.drawImage(mapa, 0, 0, ANCHO_OCR, mapa.height * escala);

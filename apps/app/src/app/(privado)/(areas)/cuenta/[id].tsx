@@ -76,6 +76,7 @@ import { Monto, simbolo, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { usePreferencias } from '@/ui/preferencias';
 import { hapticos } from '@/ui/hapticos';
+import { Icono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -372,10 +373,28 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
             <Kpi
               etiqueta="Pago mínimo"
               valor={<Monto valor={monto(e.pago_minimo)} moneda={c.moneda} rol="cifraGrande" />}
-              nota="Pagar solo esto genera intereses."
+              nota={
+                esCero(monto(e.pago_minimo)) && !esCero(sinIntereses)
+                  ? 'Ya lo cubriste. Lo que falta genera intereses.'
+                  : 'Pagar solo esto genera intereses.'
+              }
             />
           </View>
         )}
+        {e.del_banco && e.ultimo_corte ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
+            <Icono nombre="seal-check" tamano={18} color={t.c.exito} />
+            <View style={{ flex: 1 }}>
+              <Texto rol="nota" tono="suave">
+                {`Son las cifras de tu estado del ${fechas.corta(e.ultimo_corte, hoy)}, menos lo que has pagado.`}
+              </Texto>
+            </View>
+          </View>
+        ) : !e.sin_corte ? (
+          <Texto rol="nota" tono="tenue">
+            Es un cálculo de Koontar. Importa tu estado de tarjeta y verás las cifras de tu banco.
+          </Texto>
+        ) : null}
         {limite ? (
           <View style={{ gap: t.esp.sm }}>
             <View
