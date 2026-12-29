@@ -12,8 +12,8 @@ Todo lo que no exige pagar ni abrir cuentas ya está hecho:
   Koontar", la ayuda de soporte, el aviso de seguridad y el pie legal, y se ven bien en
   teléfono y escritorio, en claro y oscuro.
 - El logo de los correos vive en `apps/app/public/correo/` (`logo-claro.png` y
-  `logo-oscuro.png`) y se sirve desde `https://koontar.com/correo/`. Para cambiar el logo, se
-  reemplazan esos dos archivos con el mismo nombre; si cambia el nombre o el dominio, se edita
+  `logo-oscuro.png`) y se sirve desde `https://koontar.com/correo/`. Para cambiar el logo se
+  usa `npm run marca -- <version>`; si cambia el nombre o el dominio, se edita
   solo `MARCA` en `scripts/correos.mjs` y se corre `npm run correos`.
 - La CI falla si alguien edita un HTML a mano sin pasar por el generador.
 - `supabase/config.toml` los usa en local, con sus asuntos.

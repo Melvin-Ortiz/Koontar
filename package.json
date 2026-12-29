@@ -19,6 +19,7 @@
     "guardas": "node scripts/guardas.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "marca": "node scripts/marca.mjs",
     "correos": "node scripts/correos.mjs"
   },
   "devDependencies": {

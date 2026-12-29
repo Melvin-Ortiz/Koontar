@@ -21,7 +21,7 @@ const MARCA = {
     claro: 'https://koontar.com/correo/logo-claro.png',
     oscuro: 'https://koontar.com/correo/logo-oscuro.png',
     ancho: 168,
-    alto: 54,
+    alto: 43,
   },
   soporte: 'soporte@koontar.com',
   empresa: 'Quisoft One',
