@@ -26,6 +26,7 @@ import type { CuentaConSaldo, Recurrente } from '@/lib/tipos';
 import {
   Aviso,
   Boton,
+  BotonIcono,
   Campo,
   Chips,
   Divisor,
@@ -189,11 +190,15 @@ export default function Recurrentes() {
       volver={() => (router.canGoBack() ? router.back() : router.replace('/movimientos' as never))}
       acciones={
         q.data && q.data.length > 0 ? (
-          <Boton
-            etiqueta={v.amplia ? 'Agregar' : 'Nuevo'}
-            icono="plus"
-            alPresionar={() => setAbierto('nuevo')}
-          />
+          v.amplia ? (
+            <Boton etiqueta="Agregar" icono="plus" alPresionar={() => setAbierto('nuevo')} />
+          ) : (
+            <BotonIcono
+              etiqueta="Agregar un pago programado"
+              icono="plus"
+              alPresionar={() => setAbierto('nuevo')}
+            />
+          )
         ) : undefined
       }
     />

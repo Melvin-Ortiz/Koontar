@@ -23,7 +23,6 @@ import {
   deudasDelPlan,
   ICONO_TIPO,
   monto,
-  NOMBRE_TIPO,
   numero,
   textoMeses,
 } from '@/features/patrimonio/logica';
@@ -277,7 +276,6 @@ export default function Deudas() {
                   d.tieneMinimo
                     ? `mínimo ${textoMonto(d.minimo, moneda, { decimales: false })}`
                     : 'sin pago mensual',
-                  NOMBRE_TIPO[d.tipo],
                 ].join(' · ')}
                 valor={<Monto valor={d.saldo} moneda={moneda} decimales={false} />}
                 valorSub={

@@ -1,4 +1,5 @@
 // El bloqueo de la app: PIN, huella, intentos y cuándo se cierra sola.
+import { ErrorParaPersona } from '@koontar/core';
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 
@@ -131,7 +132,7 @@ const guardar = (g: Guardado) => caja.poner(CLAVE, JSON.stringify(g));
 export async function ponerPin(pin: string): Promise<void> {
   const usuario = usuarioActual();
   const mal = falloDePin(pin);
-  if (!usuario || mal) throw new Error(mal ?? 'Entra otra vez.');
+  if (!usuario || mal) throw new ErrorParaPersona(mal ?? 'Entra otra vez.');
   const antes = leer();
   const sal = await salNueva();
   guardar({

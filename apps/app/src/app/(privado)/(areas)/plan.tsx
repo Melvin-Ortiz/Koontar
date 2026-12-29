@@ -184,6 +184,9 @@ function BloquePresupuesto({
   const emergente = useEmergente();
   const { espacio, completa, moneda, hoy, cambiarVista } = useEspacio();
   const q = usePresupuesto(inicioPeriodo(periodo));
+  // Sin presupuesto el mes pasado no hay nada que copiar: el botón sería un callejón.
+  const antes = usePresupuesto(inicioPeriodo(moverPeriodo(periodo, -1)));
+  const hayAnterior = antes.data ? !esCero(antes.data.planificado) : false;
   const cats = useCategorias();
   const [edicion, setEdicion] = useState<Edicion | null>(null);
   const [ingresoAbierto, setIngresoAbierto] = useState(false);
@@ -209,6 +212,9 @@ function BloquePresupuesto({
       emergente(aMensaje(e), { error: true });
     }
   }
+
+  const agregar = () =>
+    setEdicion({ categoriaId: null, monto: '', arrastre: false, nueva: true, antes: null });
 
   const navegador = (
     <NavegadorMes
@@ -264,7 +270,7 @@ function BloquePresupuesto({
           d={d}
           sinPlan={sinPlan}
           copiando={copiar.isPending}
-          alCopiar={() => void copiarAnterior()}
+          alCopiar={hayAnterior ? () => void copiarAnterior() : undefined}
           alEditar={(l) =>
             setEdicion({
               categoriaId: l.categoria_id,
@@ -277,9 +283,7 @@ function BloquePresupuesto({
                   : { monto: l.planificado, arrastre: l.tiene_arrastre },
             })
           }
-          alAgregar={() =>
-            setEdicion({ categoriaId: null, monto: '', arrastre: false, nueva: true, antes: null })
-          }
+          alAgregar={agregar}
           alEditarIngreso={() => setIngresoAbierto(true)}
           categorias={cats.data ?? []}
         />
@@ -288,7 +292,8 @@ function BloquePresupuesto({
           d={d}
           sinPlan={sinPlan}
           copiando={copiar.isPending}
-          alCopiar={() => void copiarAnterior()}
+          alCopiar={hayAnterior ? () => void copiarAnterior() : undefined}
+          alAgregar={agregar}
           alVerCategorias={() => cambiarVista('completa')}
         />
       )}
@@ -319,12 +324,15 @@ function PresupuestoSencillo({
   sinPlan,
   copiando,
   alCopiar,
+  alAgregar,
   alVerCategorias,
 }: {
   d: PresupuestoMes;
   sinPlan: boolean;
   copiando: boolean;
-  alCopiar: () => void;
+  /** Falta si el mes pasado no tuvo presupuesto. */
+  alCopiar?: () => void;
+  alAgregar: () => void;
   alVerCategorias: () => void;
 }) {
   const t = useTema();
@@ -348,12 +356,16 @@ function PresupuestoSencillo({
               Todavía sin presupuesto.
             </Texto>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
-              <Boton
-                icono="copy"
-                etiqueta="Copiar del mes anterior"
-                cargando={copiando}
-                alPresionar={alCopiar}
-              />
+              {alCopiar ? (
+                <Boton
+                  icono="copy"
+                  etiqueta="Copiar del mes anterior"
+                  cargando={copiando}
+                  alPresionar={alCopiar}
+                />
+              ) : (
+                <Boton icono="plus" etiqueta="Poner un límite" alPresionar={alAgregar} />
+              )}
             </View>
           </>
         ) : (
@@ -408,7 +420,8 @@ function PresupuestoCompleto({
   d: PresupuestoMes;
   sinPlan: boolean;
   copiando: boolean;
-  alCopiar: () => void;
+  /** Falta si el mes pasado no tuvo presupuesto. */
+  alCopiar?: () => void;
   alEditar: (l: LineaPresupuesto) => void;
   alAgregar: () => void;
   alEditarIngreso: () => void;
@@ -490,13 +503,15 @@ function PresupuestoCompleto({
       {d.lineas.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
           <Boton icono="plus" etiqueta="Asignar a una categoría" alPresionar={alAgregar} />
-          <Boton
-            variante="secundario"
-            icono="copy"
-            etiqueta="Copiar del mes anterior"
-            cargando={copiando}
-            alPresionar={alCopiar}
-          />
+          {alCopiar ? (
+            <Boton
+              variante="secundario"
+              icono="copy"
+              etiqueta="Copiar del mes anterior"
+              cargando={copiando}
+              alPresionar={alCopiar}
+            />
+          ) : null}
         </View>
       ) : null}
 
@@ -509,10 +524,14 @@ function PresupuestoCompleto({
             titulo={sinPlan ? 'Este mes no tiene presupuesto' : 'Nada que mostrar'}
             texto="Ponle un límite a cada categoría."
             accion={{ etiqueta: 'Asignar a una categoría', icono: 'plus', alPresionar: alAgregar }}
-            secundaria={{
-              etiqueta: copiando ? 'Copiando…' : 'Copiar del mes anterior',
-              alPresionar: alCopiar,
-            }}
+            secundaria={
+              alCopiar
+                ? {
+                    etiqueta: copiando ? 'Copiando…' : 'Copiar del mes anterior',
+                    alPresionar: alCopiar,
+                  }
+                : undefined
+            }
           />
         </Tarjeta>
       ) : (

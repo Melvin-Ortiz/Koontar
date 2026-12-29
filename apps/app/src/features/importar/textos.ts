@@ -51,11 +51,11 @@ export const NOMBRE_MONEDA: Record<MonedaEstado, string> = {
 };
 
 /** Qué se le dice sobre la lectura de su banco. Sin adornar lo que no se ha comprobado. */
-export function estadoDeLectura(b: Banco): { etiqueta: string; comprobado: boolean } {
+export function estadoDeLectura(b: Banco): { detalle?: string; comprobado: boolean } {
   return b.nivel === 'comprobado'
-    ? { etiqueta: 'Comprobado. Tarjetas en pruebas.', comprobado: true }
+    ? { detalle: 'Las tarjetas, en pruebas.', comprobado: true }
     : {
-        etiqueta: b.nivel === 'conocido' ? 'En pruebas' : 'En pruebas, por columnas',
+        detalle: b.nivel === 'conocido' ? undefined : 'Eliges tú las columnas.',
         comprobado: false,
       };
 }

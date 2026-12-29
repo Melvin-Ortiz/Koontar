@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { useCategorias, useCuentas, useEtiquetas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import type { Categoria, CuentaConSaldo, Etiqueta, MovimientoFila } from '@/lib/tipos';
-import { Boton, Fila } from '@/ui/componentes';
+import { Boton, BotonIcono, Fila } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import type { NombreIcono } from '@/ui/iconos';
 import { usePreferencias } from '@/ui/preferencias';
@@ -138,7 +138,17 @@ export function FilaMovimiento({
       etiquetaAccesible={etiqueta}
       finTocable={!!accion}
       fin={
-        accion ? (
+        // En el teléfono, con la palabra entera no cabría el nombre del movimiento.
+        accion?.icono && !v.amplia ? (
+          <BotonIcono
+            icono={accion.icono}
+            etiqueta={`${accion.etiqueta}: ${titulo}`}
+            activo
+            alPresionar={() => {
+              if (!accion.cargando) accion.alPresionar();
+            }}
+          />
+        ) : accion ? (
           <View>
             <Boton
               variante="secundario"

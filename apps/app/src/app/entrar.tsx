@@ -1,6 +1,6 @@
 // Entrar o crear cuenta. Por defecto, con un código de 6 dígitos al correo (sin contraseña);
-// también con contraseña (10 o más caracteres; Supabase rechaza las filtradas) o con Google y Apple cuando el proyecto los tiene encendidos.
-import { aMensaje } from '@koontar/core';
+// también con contraseña (8 o más caracteres, con letras y números, igual que en Supabase) o con Google y Apple cuando el proyecto los tiene encendidos.
+import { aMensaje, ErrorParaPersona } from '@koontar/core';
 import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
@@ -8,6 +8,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 
+import { validarContrasena } from '@/features/ajustes/logica';
 import { VERSION_LEGAL } from '@/features/legal/documentos';
 import { proveedoresActivos, supabase } from '@/lib/supabase';
 import { Boton, Campo, Divisor, Enlace, MensajeError, Texto } from '@/ui/componentes';
@@ -71,8 +72,9 @@ export default function Entrar() {
 
   const pedirCodigo = () =>
     ejecutar(async () => {
-      if (!correoValido) throw new Error('Escribe un correo válido.');
-      if (!acepta) throw new Error('Para seguir, acepta los términos y la política de privacidad.');
+      if (!correoValido) throw new ErrorParaPersona('Escribe un correo válido.');
+      if (!acepta)
+        throw new ErrorParaPersona('Para seguir, acepta los términos y la política de privacidad.');
       const { error: e } = await supabase.auth.signInWithOtp({
         email: correo.trim().toLowerCase(),
         options: { shouldCreateUser: true, emailRedirectTo: Linking.createURL('/') },
@@ -94,11 +96,14 @@ export default function Entrar() {
 
   const conClave = () =>
     ejecutar(async () => {
-      if (!correoValido) throw new Error('Escribe un correo válido.');
+      if (!correoValido) throw new ErrorParaPersona('Escribe un correo válido.');
       if (nueva) {
-        if (clave.length < 10) throw new Error('La contraseña debe tener al menos 10 caracteres.');
+        const debil = validarContrasena(clave, clave);
+        if (debil) throw new ErrorParaPersona(debil);
         if (!acepta)
-          throw new Error('Para seguir, acepta los términos y la política de privacidad.');
+          throw new ErrorParaPersona(
+            'Para seguir, acepta los términos y la política de privacidad.',
+          );
         const { data, error: e } = await supabase.auth.signUp({
           email: correo.trim().toLowerCase(),
           password: clave,
@@ -120,7 +125,8 @@ export default function Entrar() {
 
   const conProveedor = (proveedor: 'google' | 'apple') =>
     ejecutar(async () => {
-      if (!acepta) throw new Error('Para seguir, acepta los términos y la política de privacidad.');
+      if (!acepta)
+        throw new ErrorParaPersona('Para seguir, acepta los términos y la política de privacidad.');
       const redirectTo = Linking.createURL('/');
       if (Platform.OS === 'web') {
         const { error: e } = await supabase.auth.signInWithOAuth({
@@ -207,7 +213,7 @@ export default function Entrar() {
               secureTextEntry
               autoComplete={nueva ? 'new-password' : 'current-password'}
               textContentType={nueva ? 'newPassword' : 'password'}
-              ayuda={nueva ? 'Al menos 10 caracteres.' : undefined}
+              ayuda={nueva ? 'Al menos 8 caracteres, con letras y números.' : undefined}
               onSubmitEditing={conClave}
             />
           ) : null}
