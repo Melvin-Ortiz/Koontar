@@ -85,6 +85,9 @@ function esFalloDeRed(mensaje: string): boolean {
   return FALLOS_DE_RED.some((x) => mensaje.includes(x));
 }
 
+/** Lo que se dice cuando no se sabe qué pasó. */
+export const ERROR_SIN_FRASE = 'Algo salió mal. Vuelve a intentarlo.';
+
 export function aMensaje(error: unknown): string {
   const raw = texto(error);
   const codigo = raw.split(':')[0]?.trim() ?? '';
@@ -120,7 +123,7 @@ export function aMensaje(error: unknown): string {
     return 'La conexión tardó demasiado. Vuelve a intentarlo.';
   if (esFalloDeRed(m)) return 'Sin conexión. Revisa tu internet.';
   if (m.includes(SERVIDOR_CAIDO)) return 'El servicio no responde. Vuelve a intentarlo en un rato.';
-  return 'Algo salió mal. Vuelve a intentarlo.';
+  return ERROR_SIN_FRASE;
 }
 
 export type TipoError = 'sin_conexion' | 'sesion' | 'permiso' | 'servidor' | 'otro';

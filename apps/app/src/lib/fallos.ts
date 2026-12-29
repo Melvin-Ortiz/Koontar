@@ -1,6 +1,6 @@
 // Avisa al servidor de Koontar cuando algo se rompe, sin decir a quién ni con qué cifras.
 // Nada sale hacia un tercero. Los iguales se cuentan una vez por sesión.
-import { tipoError } from '@koontar/core';
+import { aMensaje, ERROR_SIN_FRASE, tipoError } from '@koontar/core';
 import { Platform } from 'react-native';
 
 import { esTrozoPerdido } from './appSinRed';
@@ -32,6 +32,11 @@ export function anotarFallo(error: unknown) {
       () => {},
       () => {},
     );
+}
+
+/** Un error de una lectura o de un envío que no tiene su propia frase. */
+export function anotarInesperado(error: unknown) {
+  if (aMensaje(error) === ERROR_SIN_FRASE) anotarFallo(error);
 }
 
 /** Lo que se rompe fuera de una pantalla: un toque, un temporizador, una promesa sin atender. */
