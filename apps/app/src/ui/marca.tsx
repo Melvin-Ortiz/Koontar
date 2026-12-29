@@ -1,26 +1,26 @@
-// La marca de Koontar: el logo real de Branding/, nunca redibujado.
-// Las piezas salen de los originales con un recorte exacto (sin margen vacío) y fondo
-// transparente, en assets/marca/:
-//   - logo-claro.webp: texto oscuro, para fondos claros.
-//   - logo-oscuro.webp: texto plateado, para fondos oscuros.
-//   - simbolo.webp: solo la K con su flecha, para espacios pequeños.
+// La marca de Koontar. Sus piezas viven en Branding/ (una carpeta por versión) y las pone
+// `npm run marca -- <version>`; aquí nunca se redibuja.
+//   - logo-claro.webp y simbolo-claro.webp, para fondos claros.
+//   - logo-oscuro.webp y simbolo-oscuro.webp, para fondos oscuros.
 import { Image } from 'expo-image';
 
 import { useTema } from './tema';
 
 const LOGO_CLARO = require('../../assets/marca/logo-claro.webp');
 const LOGO_OSCURO = require('../../assets/marca/logo-oscuro.webp');
-const SIMBOLO = require('../../assets/marca/simbolo.webp');
+const SIMBOLO_CLARO = require('../../assets/marca/simbolo-claro.webp');
+const SIMBOLO_OSCURO = require('../../assets/marca/simbolo-oscuro.webp');
 
 // Proporciones de las piezas recortadas (ancho / alto).
-const PROPORCION_LOGO = 720 / 230;
-const PROPORCION_SIMBOLO = 256 / 276;
+const PROPORCION_LOGO = 1440 / 367;
+const PROPORCION_SIMBOLO = 352 / 384;
 
 /** La K de Koontar. `tamano` es el alto en puntos. */
 export function Simbolo({ tamano = 32 }: { tamano?: number }) {
+  const t = useTema();
   return (
     <Image
-      source={SIMBOLO}
+      source={t.esquema === 'oscuro' ? SIMBOLO_OSCURO : SIMBOLO_CLARO}
       style={{ width: Math.round(tamano * PROPORCION_SIMBOLO), height: tamano }}
       contentFit="contain"
       accessibilityLabel="Koontar"
