@@ -10,6 +10,8 @@ import type {
   TipoMovimiento,
 } from '@/lib/tipos';
 
+import { RE_IMPUESTO_TRANSFERENCIA } from '../costos/impuesto';
+
 import type { Estado, LineaEstado } from './lectura/tipos';
 import { normal } from './lectura/valores';
 
@@ -99,9 +101,10 @@ export function comercioDe(descripcion: string): string {
 
 /** Nombre de categoría por defecto → comercios y textos que se ven en estados dominicanos. */
 const COMERCIOS: [string, RegExp][] = [
+  ['Intereses y cargos', RE_IMPUESTO_TRANSFERENCIA],
   [
     'Intereses y cargos',
-    /impuesto art|imp\.? art|reten\.? ?ley|\.15 ?%|comision|cargo (?:mes|mensual|por|servicio|serv)|com\.? servicio|\bmora\b|sobregiro|interes(?:es)? (?:corriente|mora|financ)|imp\.? (?:transf|0\.15)|0\.15|impuesto.*(?:cheque|transf)|cobro art|avance de efectivo/,
+    /impuesto art|imp\.? art|reten\.? ?ley|ley 30-26|comision|cargo (?:mes|mensual|por|servicio|serv)|com\.? servicio|\bmora\b|sobregiro|interes(?:es)? (?:corriente|mora|financ)|imp\.? transf|impuesto.*(?:cheque|transf)|cobro art|avance de efectivo/,
   ],
   [
     'Marbete e impuestos',

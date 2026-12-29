@@ -9,6 +9,12 @@ describe('qué cobra el banco', () => {
     ['CARGO MENSUAL MANEJO DE CUENTA', 'comision'],
     ['IMPUESTO 0.15% LEY 288-04', 'impuesto'],
     ['COBRO IMP. TRANSF. DGII', 'impuesto'],
+    ['COBRO 0.20%', 'impuesto'],
+    ['0.20% DGII', 'impuesto'],
+    ['COBRO .20 %', 'impuesto'],
+    ['IMP 0.2% TRANSFERENCIA', 'impuesto'],
+    ['COBRO 0,20% LEY 30-26', 'impuesto'],
+    ['0.15% DGII', 'impuesto'],
     ['CARGO POR MORA', 'mora'],
     ['INTERESES POR FINANCIAMIENTO', 'interes'],
     ['SEGURO PROTECCION TARJETA', 'seguro'],
@@ -20,6 +26,11 @@ describe('qué cobra el banco', () => {
     'AMORA RESTAURANT BAR',
     'SUPERMERCADO NACIONAL',
     'CARGO EXPRESS COURIER',
+    // Montos y medidas que terminan en .15 o .20 no son el impuesto.
+    'PIZZERIA 3.15',
+    'PARADA KM 10.20',
+    'GASOLINA 5.20 GALONES',
+    'OFERTA 20% TIENDA',
   ])('%s es una compra', (texto) => expect(tipoDeCosto(texto)).toBeNull());
 
   const h = (x: Partial<Hecho>): Hecho => ({

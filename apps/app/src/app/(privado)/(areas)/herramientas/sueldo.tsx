@@ -1,7 +1,7 @@
 // Calculadora de sueldo neto en República Dominicana: del bruto mensual se descuentan AFP,
 // SFS e ISR con las tasas del año (public.parametros_fiscales). Muestra el neto del mes y
 // de cada quincena. Las tasas se revisan cada año.
-import { aCentavos, deCentavos, fechas, leerEntrada, proporcion } from '@koontar/core';
+import { aCentavos, comparar, deCentavos, fechas, leerEntrada, proporcion } from '@koontar/core';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -126,6 +126,12 @@ export default function CalculadoraSueldo() {
     </View>
   );
 
+  /** Solo aparece si el sueldo pasa del tope: ahí el descuento deja de subir. */
+  const notaTope = (tope: string | null) =>
+    bruto && tope && comparar(bruto, tope) > 0
+      ? `Se calcula hasta ${formato(tope)}, el tope de la TSS.`
+      : undefined;
+
   const resultado = r ? (
     <View style={{ gap: t.esp.lg }}>
       <Tarjeta tono="tinta" estilo={{ gap: t.esp.sm, padding: t.esp.xl }}>
@@ -145,11 +151,17 @@ export default function CalculadoraSueldo() {
       </Tarjeta>
       <Seccion titulo="Descuentos del mes" sinCaja>
         <Tarjeta estilo={{ gap: t.esp.md }}>
-          <Descuento nombre={`AFP (pensión), ${parametros.afp} %`} valor={r.afp} bruto={r.bruto} />
+          <Descuento
+            nombre={`AFP (pensión), ${parametros.afp} %`}
+            valor={r.afp}
+            bruto={r.bruto}
+            nota={notaTope(parametros.topes.afp)}
+          />
           <Descuento
             nombre={`SFS (seguro de salud), ${parametros.sfs} %`}
             valor={r.sfs}
             bruto={r.bruto}
+            nota={notaTope(parametros.topes.sfs)}
           />
           <Descuento
             nombre="ISR (impuesto sobre la renta)"

@@ -124,21 +124,35 @@ export function regalia(sueldoMensual: TextoMonto, mesesTrabajados = 12): TextoM
   return t((c(sueldoMensual) * m) / 12);
 }
 
+/** De cada parámetro, el del año más nuevo; `anio` es el de la escala del ISR. */
+export function parametrosDelAnio<F extends { anio: number; clave: string }>(filas: readonly F[]) {
+  const por = new Map<string, F>();
+  for (const f of filas) {
+    if ((por.get(f.clave)?.anio ?? -1) < f.anio) por.set(f.clave, f);
+  }
+  return { anio: por.get('isr_escala')?.anio ?? null, filas: [...por.values()] };
+}
+
 export type TramoIsr = { desde: string; hasta: string | null; fijo: string; tasa: string };
 
+/** Sueldo hasta donde se cotiza: 20 salarios mínimos en AFP y 10 en SFS. Null: sin tope. */
+export type TopesTss = { afp: TextoMonto | null; sfs: TextoMonto | null };
+
 /**
- * Sueldo bruto mensual → neto, con AFP, SFS e ISR (escala anual del año). Los porcentajes
- * y la escala vienen de public.parametros_fiscales, nunca del código.
+ * Sueldo bruto mensual → neto, con AFP, SFS e ISR (escala anual del año). Los porcentajes,
+ * los topes y la escala vienen de public.parametros_fiscales, nunca del código.
  */
 export function sueldoNeto(
   brutoMensual: TextoMonto,
   escala: readonly TramoIsr[],
   afpPct: number,
   sfsPct: number,
+  topes: TopesTss = { afp: null, sfs: null },
 ) {
   const bruto = c(brutoMensual);
-  const afp = Math.round((bruto * afpPct) / 100);
-  const sfs = Math.round((bruto * sfsPct) / 100);
+  const cotiza = (tope: TextoMonto | null) => (tope === null ? bruto : Math.min(bruto, c(tope)));
+  const afp = Math.round((cotiza(topes.afp) * afpPct) / 100);
+  const sfs = Math.round((cotiza(topes.sfs) * sfsPct) / 100);
   const anual = (bruto - afp - sfs) * 12;
   let isrAnual = 0;
   for (const tr of escala) {
