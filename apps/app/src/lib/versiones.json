@@ -1,5 +1,19 @@
 [
   {
+    "id": "2.4.0",
+    "titulo": "Más clara, más segura y sin internet",
+    "fecha": "2026-12-29",
+    "cambios": [
+      "Los dos temas de nuevo: el oscuro ya no es negro y cada categoría tiene su color.",
+      "Abre sin internet con lo último que viste, y lo que anotes se envía al volver.",
+      "Protégela con un PIN y tu huella o tu rostro, en Ajustes › Seguridad.",
+      "Esconde tus montos con un toque en el ojo.",
+      "Desliza un movimiento para borrarlo o duplicarlo.",
+      "Tus categorías se ordenan según la hora en que anotas."
+    ],
+    "avisar": true
+  },
+  {
     "id": "2.3.0",
     "titulo": "Koontar te avisa",
     "fecha": "2026-12-29",

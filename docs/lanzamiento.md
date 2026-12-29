@@ -12,6 +12,9 @@ escribe en el chat ni en el repositorio. Estado al 29 de diciembre de 2026.
 | Crear la cuenta de Resend y pegar su clave en Supabase                        | Melvin  | 3 y 4                                        |
 | Poner los siete correos en español. Supabase no deja antes de tener Resend    | Técnico | 5                                            |
 | Direcciones de la app en Supabase                                             | Técnico | 6                                            |
+| Endurecer las contraseñas en Supabase                                         | Técnico | Abajo                                        |
+| Pasar Supabase a Pro (US$25 al mes)                                           | Melvin  | [decisiones.md](decisiones.md) 20            |
+| Vercel Pro (US$20 al mes) o mudar la web a Cloudflare (gratis)                | Melvin  | [decisiones.md](decisiones.md) 20            |
 | Que `soporte@koontar.com` reciba                                              | Melvin  | 7                                            |
 | Cambiar el dominio en `apps/app/public/index.html` y en `notificar/logica.ts` | Técnico | Buscar `koontar.vercel.app`                  |
 | Revisar términos y privacidad con un abogado dominicano                       | Melvin  | `apps/app/src/features/legal/documentos.ts`  |
@@ -19,6 +22,10 @@ escribe en el chat ni en el repositorio. Estado al 29 de diciembre de 2026.
 
 Hasta el paso de los correos, crear una cuenta casi nunca funciona: Supabase manda muy pocos
 correos por hora y suelen caer en spam.
+
+Contraseñas, en Authentication > Sign In / Providers > Email: mínimo 8, con letras y números, y
+«Secure password change» encendido. La app ya pide lo mismo y ya sabe pedir el código. Con Pro,
+encender también «Prevent use of leaked passwords».
 
 Para el abogado: Koontar guarda nombres de otras personas (Me deben, SAN), los datos viven en
 Estados Unidos y la tasa del Banco Central pide permiso para uso comercial. Falta decidir la
@@ -91,7 +98,6 @@ Después de Android, con lo aprendido.
 
 ## 5. Después de abrir
 
-- Mirar a diario `select * from public.ejecuciones where errores > 0;` la primera semana.
+- Mirar a diario `select * from public.ejecuciones where errores > 0;` y
+  `select * from public.fallos_app order by ultima desc;` la primera semana.
 - Los avisos del banco por correo se encienden con [avisos-por-correo.md](avisos-por-correo.md).
-- El plan gratis de Supabase se pausa tras una semana sin uso y no guarda copias de seguridad:
-  antes de tener personas reales conviene pasar al de pago.

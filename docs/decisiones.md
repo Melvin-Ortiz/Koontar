@@ -157,3 +157,63 @@ reemplazada y se enlaza con la que la sustituye.
   los entrega no puede leerlos, y no hay otra empresa en el medio ni otra cuenta que pagar.
 - **Costo:** en iPhone solo funciona con Koontar en la pantalla de inicio (iOS 16.4 o más). La
   versión de tienda necesitará además el envío nativo. Ver [lanzamiento.md](lanzamiento.md).
+
+## 17. La app se abre sin internet
+
+- **Decisión:** al exportar la web, `scripts/sin-red.mjs` arma `app-sw.js` con la lista de archivos
+  de esa versión y el navegador los guarda. Lo último que vio cada persona queda en su equipo
+  (IndexedDB, 7 días, una persona a la vez) y se borra al cerrar sesión.
+- **Por qué:** la señal falla justo donde se gasta: el colmado, la guagua, el parqueo.
+- **Costo:** una versión nueva espera a que la persona toque «Actualizar» o cierre la app. Cada
+  archivo nuevo de la app entra solo; los del lector de PDF se guardan al usarlos.
+
+## 18. El bloqueo es del equipo, no de la cuenta
+
+- **Decisión:** PIN de 6 a 8 números, y huella o rostro del propio equipo, comprobados sin
+  servidor. Diez fallos seguidos cierran la sesión en ese equipo. El PIN no se guarda: se guarda
+  una huella suya hecha con PBKDF2 (web) o dentro del llavero del sistema (teléfono).
+- **Por qué:** el riesgo de todos los días es que alguien tome el teléfono abierto, no un ataque.
+- **Costo:** no protege de quien tenga el equipo desbloqueado y herramientas para leerlo. Quien lo
+  olvida entra otra vez con su cuenta.
+
+## 19. Los fallos se cuentan sin decir a quién
+
+- **Decisión:** cuando algo se rompe, la app anota versión, pantalla y mensaje técnico limpio en
+  `fallos_app`, junto con los iguales. No hay persona, hora ni cifras, y no se usa un servicio de
+  terceros.
+- **Por qué:** sin esto, un fallo solo se conoce si alguien escribe a soporte.
+- **Costo:** no se puede preguntar «¿a quién le pasó?». Se mira con
+  `select * from public.fallos_app order by ultima desc, veces desc;`.
+
+## 20. Revisión del stack (29 de diciembre de 2026)
+
+Una pieza se cambia solo si la otra gana con diferencia en costo, seguridad o condiciones de uso.
+Precios vistos ese día en la página de cada proveedor.
+
+| Pieza                       | Veredicto               | Por qué                                                                                                   |
+| --------------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------- |
+| Expo, React Native, Router  | Se queda                | Un solo código para web, Android e iPhone. Rehacerlo en Next o Flutter serían meses para lo mismo.        |
+| Supabase (base y acceso)    | Se queda; Pro al abrir  | La seguridad vive en Postgres (RLS y funciones), con sus pruebas. Pro: US$25 al mes.                      |
+| Vercel (alojamiento)        | Cambiar antes de crecer | El plan gratis es solo para uso personal o no comercial. Pro cuesta US$20 al mes por persona que publica. |
+| TanStack Query              | Se queda                | Reintentos, caché y lo guardado sin conexión ya salen de ahí.                                             |
+| Web Push propio             | Se queda                | Sin costo ni terceros que lean los avisos.                                                                |
+| Lector de estados en equipo | Se queda                | El documento del banco nunca sale del equipo.                                                             |
+| Resend (correo)             | Se queda                | Hace falta para los códigos: Supabase solo manda 2 correos por hora.                                      |
+
+**Supabase frente a otros.** Neon da Postgres con acceso y reglas parecidas y cobra por uso, pero
+habría que mudar las reglas, el acceso, las tareas de cada hora y las notificaciones para quedar
+igual. Firebase cobra por lectura y no es relacional: el libro con partidas y sus sumas exactas
+habría que hacerlos a mano. Ninguna gana con diferencia. Lo que sí falta es pasar a **Pro antes de
+tener personas reales**: el plan gratis no guarda copias, se pausa tras una semana sin uso y no
+revisa contraseñas filtradas.
+
+**Vercel frente a otros.** La web de Koontar son archivos fijos y una función pequeña
+(`api/tasa`). En **Cloudflare Workers** los archivos fijos son gratis y sin límite de visitas, y
+esa función cabe en sus 100,000 pedidos diarios gratis. Antes de mudarla, confirmar en sus
+condiciones el uso comercial del plan gratis. Mudarla son tres cosas: las cabeceras y reglas de
+`vercel.json`, `api/tasa.mjs` y a dónde apunta el dominio. El dominio puede comprarse en
+cualquiera de los dos y apuntarse al otro.
+
+**Dependencias.** `npm audit` marca 7 avisos, todos en piezas que leen estilos o archivos nuestros
+al compilar o al dibujar un icono; ninguno recibe algo que escriba una persona. Se arreglan con la
+próxima versión de Expo, no antes: forzarlas baja Expo seis versiones.
