@@ -9,6 +9,7 @@ export default defineConfig({
       'apps/app/src/**/*.test.ts',
       'supabase/functions/**/*.test.ts',
       'api/**/*.test.mjs',
+      'cloudflare/**/*.test.mjs',
     ],
     environment: 'node',
   },
