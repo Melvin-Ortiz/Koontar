@@ -1,13 +1,15 @@
 import { router, Stack, useSegments } from 'expo-router';
-import { useEffect } from 'react';
+import { Fragment, useEffect, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 
 import { useAtenderNotificaciones } from '@/features/ajustes/notificaciones';
 import { useTasaDelDia } from '@/features/ajustes/tasa';
 import { prepararCompartir } from '@/features/anotar/compartido';
+import { estaBloqueada } from '@/features/bloqueo/bloqueo';
 import { Navegacion } from '@/features/navegacion/Navegacion';
 import { BandaSinConexion } from '@/ui/estructura';
 import { PantallaFallo } from '@/ui/fallo';
+import { usePreferencias } from '@/ui/preferencias';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -17,6 +19,7 @@ function useAtajos() {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     let g = false;
     const tecla = (e: KeyboardEvent) => {
+      if (estaBloqueada()) return;
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable))
         return;
@@ -41,6 +44,17 @@ function useAtajos() {
   }, []);
 }
 
+/**
+ * Al esconder o mostrar los montos, cada pantalla abierta se dibuja otra vez. Las cifras que van
+ * dentro de una frase ("RD$ 500 por día") no se enteraban solas y seguían a la vista al volver.
+ * Apariencia, donde está el interruptor, no se redibuja: perdería el sitio donde vas.
+ */
+function Capa({ ruta, children }: { ruta: string; children: ReactNode }) {
+  const { ocultarMontos } = usePreferencias();
+  const clave = ruta !== 'ajustes/apariencia' && ocultarMontos ? 'ocultos' : 'visibles';
+  return <Fragment key={clave}>{children}</Fragment>;
+}
+
 export default function Areas() {
   const t = useTema();
   const v = useVentana();
@@ -59,6 +73,7 @@ export default function Areas() {
         {v.amplia ? <Navegacion actual={actual} /> : null}
         <View style={{ flex: 1 }}>
           <Stack
+            screenLayout={({ children, route }) => <Capa ruta={route.name}>{children}</Capa>}
             screenOptions={{
               headerShown: false,
               contentStyle: { backgroundColor: t.c.fondo },

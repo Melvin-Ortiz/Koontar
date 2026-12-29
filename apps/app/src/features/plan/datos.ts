@@ -1,11 +1,11 @@
 // Lecturas propias del área Plan (meta con sus aportes y cierres de mes). Las sumas de dinero
 // salen del servidor (apartado_meta, resumen_periodo); aquí no se suma nada.
-import { useQuery } from '@tanstack/react-query';
 
 import { clienteConsultas } from '@/lib/consultas';
 import { useEspacio } from '@/lib/espacio';
 import { rpc, supabase } from '@/lib/supabase';
 import type { Meta } from '@/lib/tipos';
+import { useQuery } from '@/lib/lectura';
 
 export const clavesPlan = {
   meta: (id: string) => ['metas', 'detalle', id] as const,

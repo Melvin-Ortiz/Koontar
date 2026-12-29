@@ -2,11 +2,11 @@
 // se repite, lo que cobra el banco y lo que se salió de lo normal. Se lee una vez y la usan
 // Cobros fijos, Lo que te cobra el banco y Para ti.
 import { fechas, type Fecha, type TextoMonto } from '@koontar/core';
-import { useQuery } from '@tanstack/react-query';
 
 import { useEspacio } from '@/lib/espacio';
 import { supabase } from '@/lib/supabase';
 import type { TipoMovimiento } from '@/lib/tipos';
+import { useQuery } from '@/lib/lectura';
 
 export type Hecho = {
   id: string;

@@ -64,7 +64,7 @@ export default function SaludFinanciera() {
     <Pantalla alRefrescar={() => void ind.refetch()} refrescando={ind.isRefetching}>
       {cabecera}
       <Tarjeta tono="tinta" estilo={{ gap: t.esp.md, padding: v.amplia ? t.esp.xxl : t.esp.xl }}>
-        <Texto rol="etiqueta" tono="sobreTinta" estilo={{ opacity: 0.8 }}>
+        <Texto rol="etiqueta" tono="sobreTintaSuave">
           Tu puntaje
         </Texto>
         {s.confianza === 'baja' ? (
@@ -92,7 +92,7 @@ export default function SaludFinanciera() {
                 ? `${s.siguientePaso.nombre}: ${s.siguientePaso.maximo - s.siguientePaso.puntos} puntos por ganar`
                 : 'Tienes todos los puntos.'}
             </Texto>
-            <Texto rol="nota" tono="sobreTinta" estilo={{ opacity: 0.75 }}>
+            <Texto rol="nota" tono="sobreTintaSuave">
               {TEXTO_CONFIANZA[s.confianza]}
             </Texto>
           </>

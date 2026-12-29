@@ -1,6 +1,5 @@
 // Lecturas y escrituras propias del área Patrimonio. Toda escritura de dinero va por RPC;
 // cuentas se edita por las columnas del grant y valoraciones directo (sin dinero del libro).
-import { useQuery } from '@tanstack/react-query';
 
 import { almacen } from '@/lib/almacen';
 import { claves } from '@/lib/consultas';
@@ -10,6 +9,7 @@ import { rpc, supabase } from '@/lib/supabase';
 import type { Saldo } from '@/lib/tipos';
 
 import { aTexto, monto } from './logica';
+import { useQuery } from '@/lib/lectura';
 
 export const claveValoraciones = (cuenta: string) => ['valoraciones', cuenta] as const;
 

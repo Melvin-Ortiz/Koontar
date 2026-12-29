@@ -366,7 +366,7 @@ function BarraLateral({ area, actual }: { area: string; actual: string }) {
         <View
           style={{
             flexDirection: 'row',
-            backgroundColor: t.c.superficieAlt,
+            backgroundColor: t.c.control,
             borderRadius: t.radio.md,
             padding: 3,
           }}
@@ -385,7 +385,7 @@ function BarraLateral({ area, actual }: { area: string; actual: string }) {
                 borderRadius: t.radio.md - 2,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: vista === op ? t.c.superficie : 'transparent',
+                backgroundColor: vista === op ? t.c.controlActivo : 'transparent',
               }}
             >
               <Texto rol="etiqueta" tono={vista === op ? 'normal' : 'suave'}>

@@ -1,6 +1,6 @@
 // Calculadora de regalía pascual (salario de Navidad) según el Código de Trabajo dominicano:
 // la doceava parte del salario ordinario ganado en el año, pagada a más tardar el 20 de diciembre.
-import { comparar, fechas, leerEntrada, regalia } from '@koontar/core';
+import { comparar, fechas, leerEntrada, regalia, type TextoMonto } from '@koontar/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -160,7 +160,7 @@ export default function Regalia() {
 
   const resultadoTarjeta = (
     <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}>
-      <Texto rol="etiqueta" tono="sobreTinta" estilo={{ opacity: 0.8 }}>
+      <Texto rol="etiqueta" tono="sobreTintaSuave">
         Tu regalía pascual de {anio}
       </Texto>
       {resultado ? (
@@ -229,14 +229,14 @@ export default function Regalia() {
           </View>
           <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
             {resultadoTarjeta}
-            <Acciones />
+            <Acciones monto={resultado} />
           </View>
         </View>
       ) : (
         <>
           {resultadoTarjeta}
           {formulario}
-          <Acciones />
+          <Acciones monto={resultado} />
           {ley}
         </>
       )}
@@ -244,19 +244,30 @@ export default function Regalia() {
   );
 }
 
-function Acciones() {
+/** Mientras no hay cálculo, lo principal es escribir el salario: nada compite con eso. */
+function Acciones({ monto }: { monto: TextoMonto | null }) {
   const t = useTema();
   return (
     <View style={{ gap: t.esp.md }}>
       <Aviso titulo="¿Ya la recibiste?">Anótala como ingreso.</Aviso>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
         <Boton
+          variante={monto ? 'primario' : 'secundario'}
           icono="plus-circle"
           etiqueta="Registrar la regalía"
-          alPresionar={() => router.push({ pathname: '/registrar', params: { tipo: 'ingreso' } })}
+          alPresionar={() =>
+            router.push({
+              pathname: '/registrar',
+              params: {
+                tipo: 'ingreso',
+                descripcion: 'Regalía pascual',
+                ...(monto ? { monto } : {}),
+              },
+            })
+          }
         />
         <Boton
-          variante="secundario"
+          variante="fantasma"
           icono="target"
           etiqueta="Ver mis metas"
           alPresionar={() => router.push('/plan')}

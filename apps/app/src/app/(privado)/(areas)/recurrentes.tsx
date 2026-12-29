@@ -252,6 +252,7 @@ export default function Recurrentes() {
       <View key={r.id}>
         {k > 0 ? <Divisor sangria={t.esp.lg} /> : null}
         <Fila
+          deCategoria
           icono={
             categoria?.icono ??
             (r.tipo === 'transferencia'

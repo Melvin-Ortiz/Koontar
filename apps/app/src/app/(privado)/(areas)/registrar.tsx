@@ -20,6 +20,7 @@ import { useContextoAnotar } from '@/features/anotar/datos';
 import {
   aCuerpo,
   cobroEnCuenta,
+  momentoDe,
   ordenarPorUso,
   teclear,
   validar,
@@ -54,15 +55,18 @@ import {
   Segmentado,
   Texto,
   CampoFecha,
+  IconoCategoria,
 } from '@/ui/componentes';
 import { simbolo, textoMonto } from '@/ui/dinero';
 import { Pantalla, useEmergente } from '@/ui/estructura';
+import { TecladoNumerico } from '@/ui/teclado';
 import { hapticos } from '@/ui/hapticos';
 import { Icono, type NombreIcono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
 const USOS = 'koontar.usos.v1';
+const ahora = () => momentoDe(new Date().getHours(), new Date().getDay());
 function leerUsos(): Record<string, number> {
   try {
     return JSON.parse(almacen.getItem(USOS) ?? '{}') as Record<string, number>;
@@ -72,7 +76,7 @@ function leerUsos(): Record<string, number> {
 }
 function contarUso(id: string) {
   const u = leerUsos();
-  u[id] = (u[id] ?? 0) + 1;
+  for (const k of [id, `${id}@${ahora()}`]) u[k] = (u[k] ?? 0) + 1;
   try {
     almacen.setItem(USOS, JSON.stringify(u));
   } catch {
@@ -286,7 +290,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     const lista = (categorias.data ?? []).filter(
       (c) => c.tipo === tipoCat && !c.archivada_en && !c.padre_id && c.sistema !== 'intereses',
     );
-    const orden = ordenarPorUso(lista, leerUsos());
+    const orden = ordenarPorUso(lista, leerUsos(), ahora());
     // La sugerida va de primera para que se vea sin buscarla.
     return sugerida
       ? [...orden.filter((c) => c.id === sugerida), ...orden.filter((c) => c.id !== sugerida)]
@@ -596,16 +600,12 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                     borderWidth: 2,
                     borderColor: activa ? t.c.primario : 'transparent',
                     boxShadow: activa ? undefined : t.sombra.control,
-                    backgroundColor: activa ? t.c.primarioSuave : t.c.superficie,
+                    backgroundColor: activa ? t.c.primarioSuave : t.c.elevada,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <Icono
-                    nombre={c.icono}
-                    tamano={22}
-                    color={activa ? t.c.primario : t.c.textoSuave}
-                  />
+                  <IconoCategoria nombre={c.icono} tamano={26} />
                   <Texto
                     rol="nota"
                     alinear="center"
@@ -855,50 +855,6 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         }}
       />
     </Pantalla>
-  );
-}
-
-function TecladoNumerico({ alTeclear }: { alTeclear: (k: string) => void }) {
-  const t = useTema();
-  const filas = [
-    ['1', '2', '3'],
-    ['4', '5', '6'],
-    ['7', '8', '9'],
-    ['.', '0', 'borrar'],
-  ];
-  return (
-    <View style={{ gap: 8 }} accessibilityLabel="Teclado numérico">
-      {filas.map((fila) => (
-        <View key={fila.join()} style={{ flexDirection: 'row', gap: 8 }}>
-          {fila.map((k) => (
-            <Pressable
-              key={k}
-              accessibilityRole="button"
-              accessibilityLabel={k === 'borrar' ? 'Borrar' : k === '.' ? 'Punto decimal' : k}
-              onPress={() => {
-                hapticos.toque();
-                alTeclear(k);
-              }}
-              onLongPress={k === 'borrar' ? () => alTeclear('limpiar') : undefined}
-              style={({ pressed }) => ({
-                flex: 1,
-                height: 52,
-                borderRadius: t.radio.md,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: pressed ? t.c.borde : t.c.superficieAlt,
-              })}
-            >
-              {k === 'borrar' ? (
-                <Icono nombre="caret-left" tamano={24} color={t.c.texto} />
-              ) : (
-                <Texto rol="cifraGrande">{k}</Texto>
-              )}
-            </Pressable>
-          ))}
-        </View>
-      ))}
-    </View>
   );
 }
 

@@ -84,7 +84,7 @@ export default function Acerca() {
         <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
           {`Versión ${instalada}`}
         </Texto>
-        <Texto rol="nota" tono="sobreTinta" estilo={{ opacity: 0.75 }}>
+        <Texto rol="nota" tono="sobreTintaSuave">
           {`Finanzas personales hechas para República Dominicana. Un producto de ${RESPONSABLE}.`}
         </Texto>
       </Tarjeta>

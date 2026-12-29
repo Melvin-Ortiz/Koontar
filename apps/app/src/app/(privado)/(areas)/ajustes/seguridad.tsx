@@ -1,5 +1,5 @@
 // Seguridad: cambiar el correo o la contraseña, cerrar sesión (aquí o en todos tus
-// dispositivos) y, en la app instalada, el bloqueo con PIN o huella.
+// dispositivos) y bloquear la app con PIN o huella.
 import { aMensaje } from '@koontar/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -8,6 +8,7 @@ import { View } from 'react-native';
 import { usePendientes } from '@/lib/cola';
 import { validarContrasena, validarCorreo } from '@/features/ajustes/logica';
 import { dejarDeRecibir } from '@/features/ajustes/notificaciones';
+import { AjusteBloqueo } from '@/features/bloqueo/AjusteBloqueo';
 import { useEspacio } from '@/lib/espacio';
 import { useSesion } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
@@ -31,6 +32,8 @@ export default function Seguridad() {
   const [nuevoCorreo, setNuevoCorreo] = useState('');
   const [clave, setClave] = useState('');
   const [repetida, setRepetida] = useState('');
+  const [codigo, setCodigo] = useState('');
+  const [pideCodigo, setPideCodigo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
 
@@ -39,6 +42,8 @@ export default function Seguridad() {
     setNuevoCorreo('');
     setClave('');
     setRepetida('');
+    setCodigo('');
+    setPideCodigo(false);
     setPanel(p);
   };
 
@@ -67,7 +72,18 @@ export default function Seguridad() {
     setCargando(true);
     setError(null);
     try {
-      const { error: x } = await supabase.auth.updateUser({ password: clave });
+      const { error: x } = await supabase.auth.updateUser({
+        password: clave,
+        ...(pideCodigo ? { nonce: codigo.trim() } : {}),
+      });
+      // Entró hace más de un día: antes de cambiarla, un código al correo confirma que es la
+      // persona y no alguien que encontró la sesión abierta.
+      if (x && 'code' in x && x.code === 'reauthentication_needed') {
+        const { error: y } = await supabase.auth.reauthenticate();
+        if (y) throw y;
+        setPideCodigo(true);
+        return;
+      }
       if (x) throw x;
       setPanel(null);
       emergente('Contraseña cambiada');
@@ -117,15 +133,7 @@ export default function Seguridad() {
     </Seccion>
   );
 
-  const bloqueo = (
-    <Seccion titulo="Bloqueo de la app">
-      <Fila
-        icono="fingerprint"
-        titulo="PIN o huella"
-        subtitulo="Con la app instalada en tu teléfono."
-      />
-    </Seccion>
-  );
+  const bloqueo = <AjusteBloqueo />;
 
   const sesionSeccion = (
     <Seccion titulo="Sesión">
@@ -219,6 +227,16 @@ export default function Seguridad() {
           autoCapitalize="none"
           autoComplete="new-password"
         />
+        {pideCodigo ? (
+          <Campo
+            etiqueta={`Código que enviamos a ${correo}`}
+            value={codigo}
+            onChangeText={setCodigo}
+            keyboardType="number-pad"
+            autoComplete="one-time-code"
+            autoFocus
+          />
+        ) : null}
         <MensajeError>{error}</MensajeError>
       </Hoja>
 

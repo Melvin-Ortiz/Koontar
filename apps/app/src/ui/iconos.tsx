@@ -1,6 +1,7 @@
 // Iconos de Phosphor, importados uno a uno (el paquete entero pesa demasiado).
 // El nombre se guarda en la base (categorías) y se resuelve aquí. Regla: un icono no se
 // repite en la misma pantalla para cosas distintas (docs/sistema-de-diseno.md).
+import type { Tinte } from '@koontar/tokens';
 import type { IconProps, Icon as PhosphorIcon } from 'phosphor-react-native';
 
 import { BasketIcon } from 'phosphor-react-native/src/icons/Basket';
@@ -279,6 +280,52 @@ export function Icono({
 } & Omit<IconProps, 'size' | 'color' | 'weight'>) {
   const C = esIcono(nombre) ? MAPA[nombre] : MAPA.tag;
   return <C size={tamano} color={color} weight={peso} {...resto} />;
+}
+
+const TINTES: Partial<Record<NombreIcono, Tinte>> = {
+  basket: 'verde',
+  'shopping-cart': 'verde',
+  'fork-knife': 'naranja',
+  coffee: 'naranja',
+  bus: 'azul',
+  car: 'azul',
+  'gas-pump': 'azul',
+  airplane: 'azul',
+  'shield-check': 'azul',
+  house: 'violeta',
+  couch: 'violeta',
+  hammer: 'violeta',
+  't-shirt': 'violeta',
+  rocket: 'violeta',
+  'graduation-cap': 'violeta',
+  'book-open': 'violeta',
+  lightning: 'ambar',
+  confetti: 'ambar',
+  trophy: 'ambar',
+  receipt: 'ambar',
+  drop: 'cian',
+  'wifi-high': 'cian',
+  'device-mobile': 'cian',
+  laptop: 'cian',
+  'globe-hemisphere-west': 'cian',
+  'first-aid': 'rosa',
+  pill: 'rosa',
+  'hand-heart': 'rosa',
+  gift: 'rosa',
+  'play-circle': 'rosa',
+  'paw-print': 'naranja',
+  plant: 'verde',
+  leaf: 'verde',
+  briefcase: 'verde',
+  storefront: 'verde',
+  'chart-line-up': 'verde',
+  'piggy-bank': 'verde',
+  target: 'azul',
+};
+
+/** El color de la familia de una categoría, por su icono. Sin familia, va en gris. */
+export function tinteDe(nombre: string): Tinte | undefined {
+  return TINTES[nombre as NombreIcono];
 }
 
 /** Iconos que se pueden elegir para una categoría o una meta. */

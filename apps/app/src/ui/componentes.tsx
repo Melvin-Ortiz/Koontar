@@ -21,7 +21,7 @@ import {
 
 import { RelieveTinta } from './cinta';
 import { hapticos } from './hapticos';
-import { Icono, type NombreIcono } from './iconos';
+import { Icono, tinteDe, type NombreIcono } from './iconos';
 import { Tocable, useSuave } from './movimiento';
 import { crearEstilos, useTema } from './tema';
 import { useVentana } from './ventana';
@@ -39,6 +39,7 @@ export type Tono =
   | 'exito'
   | 'sobrePrimario'
   | 'sobreTinta'
+  | 'sobreTintaSuave'
   | 'acento';
 
 export function Texto({
@@ -74,6 +75,7 @@ export function Texto({
     exito: t.c.exito,
     sobrePrimario: t.c.sobrePrimario,
     sobreTinta: t.c.sobreTinta,
+    sobreTintaSuave: t.c.sobreTintaSuave,
     acento: t.c.acento,
   };
   return (
@@ -233,14 +235,15 @@ export function Boton({
   const off = deshabilitado || cargando;
   const [fondo, presionado, texto] = {
     primario: [t.c.accion, t.c.accionPresionada, t.c.sobreAccion],
-    tinta: [t.c.accion, t.c.accionPresionada, t.c.sobreAccion],
+    // Dentro del panel oscuro: se ve que se toca sin robarle la vista a la cifra.
+    tinta: [t.c.tintaLinea, t.c.tintaLinea, t.c.sobreTinta],
     secundario: [t.c.control, t.c.controlPresionado, t.c.texto],
     fantasma: ['transparent', t.c.primarioSuave, t.c.primario],
     peligro: [t.c.peligro, t.c.peligro, t.c.sobrePeligro],
     // Borrar algo que se puede deshacer: en rojo, sin gritar.
     borrar: ['transparent', t.c.peligroSuave, t.c.peligro],
   }[variante];
-  const alto = { sm: 40, md: 48, lg: 56 }[tamano];
+  const alto = { sm: tactilMinimo, md: 48, lg: 56 }[tamano];
   return (
     <Tocable
       accessibilityRole="button"
@@ -326,7 +329,7 @@ export function BotonIcono({
           backgroundColor: activo
             ? t.c.primarioSuave
             : relieve
-              ? t.c.superficie
+              ? t.c.elevada
               : hovered || pressed
                 ? t.c.superficieAlt
                 : 'transparent',
@@ -359,7 +362,9 @@ export function Enlace({
       onPress={alPresionar}
       hitSlop={10}
       style={({ pressed }) => [
-        { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 },
+        { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: tactilMinimo },
+        // La zona que se toca crece; el sitio que ocupa, no.
+        { marginVertical: -6 },
         pressed && { opacity: 0.6 },
       ]}
     >
@@ -373,11 +378,15 @@ export function Enlace({
 
 // ------------------------------------------------------------------ filas
 
-/** Fila de lista. El icono va limpio, sin cuadrado de color detrás (patrón prohibido). */
+/**
+ * Fila de lista. El icono va en gris; si es el de una categoría (`deCategoria`), lleva el color
+ * de su familia, para encontrarla de un vistazo.
+ */
 export function Fila({
   titulo,
   subtitulo,
   icono,
+  deCategoria,
   inicio,
   valor,
   valorSub,
@@ -392,6 +401,7 @@ export function Fila({
   titulo: string;
   subtitulo?: string;
   icono?: NombreIcono | string;
+  deCategoria?: boolean;
   inicio?: ReactNode;
   valor?: ReactNode;
   valorSub?: string;
@@ -412,17 +422,18 @@ export function Fila({
   const v = useVentana();
   const sinIcono = !v.amplia && t.escalaLetra > 1.15 && valor !== undefined;
   const finFuera = !!alPresionar && !!fin && !!finTocable;
+  const tinte = deCategoria && icono ? tinteDe(icono) : undefined;
+  const [fondoIcono, colorIcono] = destructiva
+    ? [t.c.peligroSuave, t.c.peligro]
+    : tinte
+      ? t.c.tintes[tinte]
+      : [t.c.superficieAlt, t.c.texto];
   const contenido = (
     <>
       {inicio ??
         (icono && !sinIcono ? (
-          <View
-            style={[
-              s.filaIcono,
-              { backgroundColor: destructiva ? t.c.peligroSuave : t.c.superficieAlt },
-            ]}
-          >
-            <Icono nombre={icono} tamano={21} color={destructiva ? t.c.peligro : t.c.texto} />
+          <View style={[s.filaIcono, { backgroundColor: fondoIcono }]}>
+            <Icono nombre={icono} tamano={22} color={colorIcono} />
           </View>
         ) : null)}
       <View style={s.filaTexto}>
@@ -850,7 +861,7 @@ export function Segmentado<T extends string>({
       accessibilityLabel={etiqueta}
       style={{
         flexDirection: 'row',
-        backgroundColor: t.c.superficieAlt,
+        backgroundColor: t.c.control,
         borderRadius: t.radio.md,
         padding: 4,
         gap: 2,
@@ -872,18 +883,14 @@ export function Segmentado<T extends string>({
             }}
             style={{
               flexGrow: ancho ? 1 : 0,
-              minHeight: 40,
+              minHeight: tactilMinimo,
               paddingHorizontal: ancho ? 6 : 16,
               borderRadius: t.radio.md - 4,
               alignItems: 'center',
               justifyContent: 'center',
               flexDirection: 'row',
               gap: 6,
-              backgroundColor: activo
-                ? t.esquema === 'oscuro'
-                  ? t.c.controlPresionado
-                  : t.c.superficie
-                : 'transparent',
+              backgroundColor: activo ? t.c.controlActivo : 'transparent',
               boxShadow: activo ? t.sombra.control : undefined,
             }}
           >
@@ -961,10 +968,10 @@ export function Chips<T extends string>({
         }}
         hundir={0.94}
         estilo={{
-          minHeight: 42,
+          minHeight: tactilMinimo,
           paddingHorizontal: 16,
           borderRadius: t.radio.pildora,
-          backgroundColor: activo ? t.c.accion : t.c.superficie,
+          backgroundColor: activo ? t.c.accion : t.c.elevada,
           boxShadow: activo ? undefined : t.sombra.control,
           flexDirection: 'row',
           alignItems: 'center',
@@ -1178,6 +1185,15 @@ export function Insignia({
   );
 }
 
+/** El icono de una categoría o una meta, con el color de su familia y sin caja. */
+export function IconoCategoria({ nombre, tamano = 22 }: { nombre: string; tamano?: number }) {
+  const t = useTema();
+  const tinte = tinteDe(nombre);
+  return (
+    <Icono nombre={nombre} tamano={tamano} color={tinte ? t.c.tintes[tinte][1] : t.c.textoSuave} />
+  );
+}
+
 /** Un símbolo corto (RD$, €) en el lugar del icono de una fila. */
 export function Sello({ texto }: { texto: string }) {
   const s = useEstilosBase();
@@ -1306,6 +1322,8 @@ export function Acciones({
         deshabilitado?: boolean;
         /** Borra algo: va en rojo. */
         borra?: boolean;
+        /** El icono es de una categoría: lleva su color. */
+        deCategoria?: boolean;
       }
     | null
     | false
@@ -1335,6 +1353,15 @@ export function Acciones({
     <View style={{ flexDirection: 'row', justifyContent: 'space-evenly', gap: t.esp.sm }}>
       {vivas.map((o, k) => {
         const i = iguales ? 1 : k;
+        const tinte = o.deCategoria ? tinteDe(o.icono) : undefined;
+        const colorIcono =
+          i === 0
+            ? t.c.sobreAccion
+            : o.borra
+              ? t.c.peligro
+              : tinte
+                ? t.c.tintes[tinte][1]
+                : t.c.texto;
         return (
           <Tocable
             key={o.etiqueta}
@@ -1356,7 +1383,7 @@ export function Acciones({
                 borderRadius: 20,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: i === 0 ? t.c.accion : t.c.superficie,
+                backgroundColor: i === 0 ? t.c.accion : t.c.elevada,
                 boxShadow: i === 0 ? t.sombra.control : t.sombra.tarjeta,
               }}
             >
@@ -1366,7 +1393,7 @@ export function Acciones({
                 <Icono
                   nombre={o.icono}
                   tamano={25}
-                  color={i === 0 ? t.c.sobreAccion : o.borra ? t.c.peligro : t.c.texto}
+                  color={colorIcono}
                   peso={i === 0 ? 'bold' : 'regular'}
                 />
               )}

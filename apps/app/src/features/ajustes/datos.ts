@@ -1,12 +1,13 @@
 // Lecturas y escrituras propias de Avisos y Ajustes. Lo que no es dinero se escribe directo
 // en las tablas que lo permiten (ver los grants en supabase/migrations).
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 
 import { claves, clienteConsultas, invalidarDinero } from '@/lib/consultas';
 import { useEspacio } from '@/lib/espacio';
 import { useUsuario } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
 import type { Aviso, Espacio } from '@/lib/tipos';
+import { useQuery } from '@/lib/lectura';
 
 // ------------------------------------------------------------------ avisos
 

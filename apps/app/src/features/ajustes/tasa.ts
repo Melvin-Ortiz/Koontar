@@ -1,6 +1,5 @@
 // La tasa del día: la app la pide a su propio servidor (api/tasa.mjs) y la guarda para las
 // monedas que la persona usa, si no apagó la automática. Las demás sirven para convertir.
-import { useQuery } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { Platform } from 'react-native';
 
@@ -11,6 +10,7 @@ import { useEspacio } from '@/lib/espacio';
 import { rpc, supabase } from '@/lib/supabase';
 
 import { leerOficiales, leerRespuestaTasa } from './tasaDelDia';
+import { useQuery } from '@/lib/lectura';
 
 const SITIO = 'https://koontar.vercel.app';
 const ULTIMAS = 'koontar.tasas.v1';

@@ -1,13 +1,34 @@
 import type { ErrorBoundaryProps } from 'expo-router';
-import { View } from 'react-native';
+import { useEffect } from 'react';
+import { Platform, View } from 'react-native';
+
+import { esTrozoPerdido } from '@/lib/appSinRed';
+import { anotarFallo } from '@/lib/fallos';
 
 import { Boton, Texto } from './componentes';
 import { Ilustracion } from './ilustraciones';
 import { useTema } from './tema';
 
+const RECARGA = 'koontar.recarga';
+
 /** Pantalla de fallo total: algo se rompió al dibujar; se puede reintentar sin cerrar la app. */
-export function PantallaFallo({ retry }: ErrorBoundaryProps) {
+export function PantallaFallo({ error, retry }: ErrorBoundaryProps) {
   const t = useTema();
+  // Salió una versión nueva con esta página abierta y su trozo ya no está: se carga la nueva.
+  // Una sola vez, para no dar vueltas si el problema es otro.
+  const perdido = Platform.OS === 'web' && esTrozoPerdido(error);
+  useEffect(() => anotarFallo(error), [error]);
+  useEffect(() => {
+    if (!perdido) return;
+    try {
+      const ultima = Number(sessionStorage.getItem(RECARGA) ?? 0);
+      if (Date.now() - ultima < 60_000) return;
+      sessionStorage.setItem(RECARGA, String(Date.now()));
+    } catch {
+      return;
+    }
+    window.location.reload();
+  }, [perdido]);
   return (
     <View
       accessibilityRole="alert"

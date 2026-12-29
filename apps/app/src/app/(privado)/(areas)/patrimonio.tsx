@@ -36,7 +36,7 @@ import {
   Tarjeta,
   Texto,
 } from '@/ui/componentes';
-import { Monto, simbolo, textoMonto } from '@/ui/dinero';
+import { Monto, simbolo, textoMonto, TituloConOjo } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
 import { GraficoLinea } from '@/ui/graficos';
 import { Icono } from '@/ui/iconos';
@@ -196,9 +196,7 @@ function Heroe({ ind }: { ind: ReturnType<typeof useIndicadores> }) {
   const cambio = conDatos.length >= 2 ? variacion(conDatos) : null;
   return (
     <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}>
-      <Texto rol="etiqueta" tono="sobreTinta" estilo={{ opacity: 0.8 }}>
-        Tu patrimonio neto
-      </Texto>
+      <TituloConOjo>Tu patrimonio neto</TituloConOjo>
       <Monto
         valor={neto}
         moneda={moneda}
@@ -245,7 +243,7 @@ function Desglose({
 }) {
   return (
     <View style={{ gap: 2 }}>
-      <Texto rol="nota" tono="sobreTinta" estilo={{ opacity: 0.75 }}>
+      <Texto rol="nota" tono="sobreTintaSuave">
         {etiqueta}
       </Texto>
       <Texto rol="cifra" tono="sobreTinta">

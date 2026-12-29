@@ -117,7 +117,7 @@ export default function DetalleViaje() {
         }
       />
       <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}>
-        <Texto rol="etiqueta" tono="sobreTinta" estilo={{ opacity: 0.8 }}>
+        <Texto rol="etiqueta" tono="sobreTintaSuave">
           {!e.queda ? 'Llevas gastado' : e.pasado ? 'Te pasaste por' : 'Te quedan'}
         </Texto>
         <Monto
@@ -159,6 +159,7 @@ export default function DetalleViaje() {
               <View key={c.categoria_id}>
                 {i > 0 ? <Divisor sangria={52} /> : null}
                 <Fila
+                  deCategoria
                   icono={k?.icono ?? 'tag'}
                   titulo={k?.nombre ?? 'Categoría'}
                   valor={<Monto valor={c.total} moneda={x.moneda} />}
@@ -236,7 +237,7 @@ export default function DetalleViaje() {
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
     <View style={{ gap: 2 }}>
-      <Texto rol="nota" tono="sobreTinta" estilo={{ opacity: 0.75 }}>
+      <Texto rol="nota" tono="sobreTintaSuave">
         {etiqueta}
       </Texto>
       <Texto rol="cifra" tono="sobreTinta">

@@ -45,8 +45,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     name: 'Koontar',
     shortName: 'Koontar',
     lang: 'es',
-    themeColor: '#0A1024',
-    backgroundColor: '#EFF1F5',
+    backgroundColor: '#ECF0F7',
   },
   plugins: [
     'expo-router',
@@ -61,10 +60,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#EFF1F5',
+        backgroundColor: '#ECF0F7',
         image: './assets/images/marca-splash.png',
         imageWidth: 180,
-        dark: { backgroundColor: '#070A12', image: './assets/images/marca-splash-oscura.png' },
+        dark: { backgroundColor: '#0F1626', image: './assets/images/marca-splash-oscura.png' },
       },
     ],
   ],

@@ -1,6 +1,7 @@
 import { MutationCache, QueryCache, QueryClient, focusManager } from '@tanstack/react-query';
 import { AppState, Platform } from 'react-native';
 
+import { anotarInesperado } from './fallos';
 import { conectarRed, debeReintentar, esperaReintento } from './red';
 
 if (Platform.OS !== 'web') {
@@ -12,8 +13,9 @@ if (Platform.OS !== 'web') {
 conectarRed();
 
 export const clienteConsultas = new QueryClient({
-  queryCache: new QueryCache(),
-  mutationCache: new MutationCache(),
+  // Un error que la app no sabe explicar es un fallo suyo: se cuenta para arreglarlo.
+  queryCache: new QueryCache({ onError: (e) => anotarInesperado(e) }),
+  mutationCache: new MutationCache({ onError: (e) => anotarInesperado(e) }),
   defaultOptions: {
     queries: { retry: debeReintentar, retryDelay: esperaReintento, staleTime: 30_000 },
     mutations: { retry: false },

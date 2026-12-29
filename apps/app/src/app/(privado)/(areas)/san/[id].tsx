@@ -194,14 +194,21 @@ export default function DetalleSan() {
                 alPresionar={() => setHoja({ tipo: 'pagar', ronda: porPagar })}
               />
             ) : null}
-            {!san.recibido_en ? (
+            {/* Antes de tu turno es la excepción: no compite con pagar la cuota. */}
+            {san.recibido_en ? null : miRonda && miRonda.fecha <= hoy ? (
               <Boton
-                variante={miRonda && miRonda.fecha <= hoy ? 'primario' : 'secundario'}
                 icono="arrow-down"
                 etiqueta="Recibir el SAN"
                 alPresionar={() => setHoja({ tipo: 'recibir' })}
               />
-            ) : null}
+            ) : (
+              <Boton
+                variante="fantasma"
+                icono="arrow-down"
+                etiqueta="Recibir el SAN"
+                alPresionar={() => setHoja({ tipo: 'recibir' })}
+              />
+            )}
           </View>
         ) : null}
       </View>

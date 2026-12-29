@@ -30,7 +30,7 @@ import {
   Tarjeta,
   Texto,
 } from '@/ui/componentes';
-import { Monto, textoMonto } from '@/ui/dinero';
+import { Monto, textoMonto, TituloConOjo } from '@/ui/dinero';
 import { Cabecera, EstadoError, Pantalla } from '@/ui/estructura';
 import { GraficoBarras } from '@/ui/graficos';
 import { Icono, type NombreIcono } from '@/ui/iconos';
@@ -132,9 +132,7 @@ export default function Inicio() {
 
   const heroe = (
     <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}>
-      <Texto rol="etiqueta" tono="sobreTinta" estilo={{ opacity: 0.8 }}>
-        {d.proximo_cobro ? 'Puedes gastar' : 'Puedes gastar'}
-      </Texto>
+      <TituloConOjo>Puedes gastar</TituloConOjo>
       <Monto
         valor={d.disponible}
         moneda={moneda}
@@ -242,6 +240,7 @@ export default function Inicio() {
         {d.metas.map((m) => (
           <Fila
             key={m.id}
+            deCategoria
             icono={m.icono}
             titulo={m.nombre}
             subtitulo={`${textoMonto(m.apartado, moneda, { decimales: false })} de ${textoMonto(m.objetivo, moneda, { decimales: false })}`}
@@ -299,7 +298,7 @@ export default function Inicio() {
                   tipo={comparar(d.mes.neto, '0') < 0 ? 'peligro' : 'neutro'}
                 />
               }
-              nota={`${d.mes.movimientos} movimientos`}
+              nota={d.mes.movimientos === 1 ? '1 movimiento' : `${d.mes.movimientos} movimientos`}
             />
           ) : null}
         </View>
@@ -387,7 +386,7 @@ function Desglose({
 }) {
   return (
     <View style={{ gap: 2 }}>
-      <Texto rol="nota" tono="sobreTinta" estilo={{ opacity: 0.75 }}>
+      <Texto rol="nota" tono="sobreTintaSuave">
         {etiqueta}
       </Texto>
       <Texto rol="cifra" tono="sobreTinta">
@@ -410,6 +409,7 @@ function Favoritos() {
         return {
           etiqueta: x.nombre,
           icono: (c?.icono as NombreIcono) ?? 'tag',
+          deCategoria: true,
           alPresionar: () => router.push({ pathname: '/registrar', params: { favorito: x.id } }),
         };
       })}

@@ -23,7 +23,13 @@ La paleta tiene tres capas:
 | Semántica | `fondo`, `superficie`, `superficieAlt`, `elevada`, `texto`, `textoSuave`, `textoTenue`, `borde`, `bordeFuerte`, `divisor`, `exito`, `aviso`, `peligro` (cada uno con su `*Suave`), `sobrePeligro`, `velo`, `foco`                                                                                                            |
 | Dinero    | `entrada` y `entradaSuave` (verde azulado), `salida` (el color del texto), `proyectado`                                                                                                                                                                                                                                      |
 
-Además, `series` da seis colores para gráficos, en orden de uso.
+Además, `series` da seis colores para gráficos, en orden de uso, y `tintes` da siete parejas (fondo e
+icono) para las categorías: azul, cian, verde, ámbar, naranja, rosa y violeta. `tinteDe(icono)`
+dice cuál le toca, y es el mismo en la fila, en la cuadrícula y en la barra.
+
+El oscuro no es negro: el fondo es un azul gris profundo y cada capa sube aclarándose (`fondo`,
+`superficie`, `superficieAlt`, `elevada`, `control`). El claro tampoco es blanco: el fondo es gris
+azulado y el blanco queda para las tarjetas.
 
 Reglas de color:
 
@@ -33,6 +39,8 @@ Reglas de color:
 - **Contraste probado.** Cada par texto/fondo pasa WCAG AA en claro y en oscuro, y `entrada`
   frente a `peligro` se distingue con deuteranopía. Lo prueban `packages/tokens/src/index.test.ts`
   con `contraste()` y `deuteranopia()`.
+- **Las capas se distinguen.** Los bordes de campos pasan 3:1 y ninguna capa se confunde con la de
+  al lado, en los dos temas. También lo prueba `index.test.ts`.
 - **El color nunca es la única pista.** Los montos llevan signo; los gráficos, patrón y una frase
   que los resume; los avisos, icono y texto.
 
@@ -114,20 +122,22 @@ Catálogo cerrado en `apps/app/src/ui/`. Cada componente lee el tema, tiene sus 
 (presionado, deshabilitado, cargando, error) y su accesibilidad. Está previsto verlos todos juntos en
 una ruta `/sistema` (aún no existe).
 
-| Archivo             | Componentes                                                                                                                                                                                                                                                                                                                                |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `componentes.tsx`   | `Texto`, `Titulo`, `Tarjeta`, `Seccion`, `Divisor`, `Boton` (primario, secundario, fantasma, peligro, tinta), `BotonIcono`, `Enlace`, `Fila`, `FilaInterruptor`, `Campo`, `MensajeError`, `Aviso` (info, aviso, éxito, peligro), `Segmentado`, `Chips`, `Barra`, `Kpi`, `Esqueleto`, `Cargando`, `Insignia`, `Sello`, `Avatar`, `Acciones` |
-| `estructura.tsx`    | `Pantalla`, `Cabecera`, `EstadoVacio`, `EstadoError`, `BandaSinConexion`, `Hoja` (hoja abajo en teléfono, panel lateral en pantallas grandes), `ProveedorEmergente` y `useEmergente` (aviso emergente con Deshacer)                                                                                                                        |
-| `dinero.tsx`        | `Monto` y `textoMonto`: cómo se dibuja el dinero, con "ocultar montos"                                                                                                                                                                                                                                                                     |
-| `graficos.tsx`      | `GraficoBarras`, `GraficoLinea`, `BarrasHorizontales`, `Leyenda`, en SVG propio                                                                                                                                                                                                                                                            |
-| `iconos.tsx`        | `Icono`: iconos de Phosphor importados uno a uno; el nombre se guarda en la base para las categorías                                                                                                                                                                                                                                       |
-| `ilustraciones.tsx` | `Ilustracion`: piezas propias con versión clara y oscura (ver [ilustracion.md](ilustracion.md))                                                                                                                                                                                                                                            |
-| `marca.tsx`         | `Simbolo` y `Marca`: el logo de Branding/; se cambia con `npm run marca`                                                                                                                                                                                                                                                                   |
-| `cinta.tsx`         | `RelieveTinta`, `FondoCinta`, `Desvanecido`: el degradado del logo                                                                                                                                                                                                                                                                         |
-| `movimiento.tsx`    | `Tocable`, `Aparece`, `useSuave`                                                                                                                                                                                                                                                                                                           |
-| `tema.tsx`          | `ProveedorTema`, `useTema`, `crearEstilos`                                                                                                                                                                                                                                                                                                 |
-| `fallo.tsx`         | `PantallaFallo`: algo se rompió al dibujar y se puede reintentar                                                                                                                                                                                                                                                                           |
-| `hapticos.ts`       | Vibraciones cortas (toque, impacto, éxito, aviso), solo en el teléfono y si la persona las tiene activas                                                                                                                                                                                                                                   |
+| Archivo             | Componentes                                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `componentes.tsx`   | `Texto`, `Titulo`, `Tarjeta`, `Seccion`, `Divisor`, `Boton` (primario, secundario, fantasma, peligro, borrar, tinta: dentro del panel oscuro), `BotonIcono`, `Enlace`, `Fila`, `FilaInterruptor`, `Campo`, `MensajeError`, `Aviso` (info, aviso, éxito, peligro), `Segmentado`, `Chips`, `Barra`, `Kpi`, `Esqueleto`, `Cargando`, `Insignia`, `Sello`, `Avatar`, `Acciones` |
+| `estructura.tsx`    | `Pantalla`, `Cabecera`, `EstadoVacio`, `EstadoError`, `BandaSinConexion`, `Hoja` (hoja abajo en teléfono, panel lateral en pantallas grandes), `ProveedorEmergente` y `useEmergente` (aviso emergente con Deshacer)                                                                                                                                                         |
+| `dinero.tsx`        | `Monto`, `textoMonto` y `TituloConOjo`: cómo se dibuja el dinero, con "ocultar montos" a un toque                                                                                                                                                                                                                                                                           |
+| `graficos.tsx`      | `GraficoBarras`, `GraficoLinea`, `BarrasHorizontales`, `Leyenda`, en SVG propio                                                                                                                                                                                                                                                                                             |
+| `iconos.tsx`        | `Icono`: iconos de Phosphor importados uno a uno; el nombre se guarda en la base para las categorías                                                                                                                                                                                                                                                                        |
+| `ilustraciones.tsx` | `Ilustracion`: piezas propias con versión clara y oscura (ver [ilustracion.md](ilustracion.md))                                                                                                                                                                                                                                                                             |
+| `marca.tsx`         | `Simbolo` y `Marca`: el logo de Branding/; se cambia con `npm run marca`                                                                                                                                                                                                                                                                                                    |
+| `cinta.tsx`         | `RelieveTinta`, `FondoCinta`, `Desvanecido`: el degradado del logo                                                                                                                                                                                                                                                                                                          |
+| `movimiento.tsx`    | `Tocable`, `Aparece`, `useSuave`                                                                                                                                                                                                                                                                                                                                            |
+| `tema.tsx`          | `ProveedorTema`, `useTema`, `crearEstilos`                                                                                                                                                                                                                                                                                                                                  |
+| `deslizar.tsx`      | `Deslizar`: una fila que se desliza para borrar o duplicar; siempre un atajo de algo escrito                                                                                                                                                                                                                                                                                |
+| `teclado.tsx`       | `TecladoNumerico`: el de registrar y el del PIN                                                                                                                                                                                                                                                                                                                             |
+| `fallo.tsx`         | `PantallaFallo`: algo se rompió al dibujar y se puede reintentar                                                                                                                                                                                                                                                                                                            |
+| `hapticos.ts`       | Vibraciones cortas (toque, impacto, éxito, aviso), si la persona las tiene activas; en la web, solo éxito y aviso, en Android                                                                                                                                                                                                                                               |
 
 Si una pantalla necesita algo que no está en el catálogo, se añade al catálogo (con sus estados y
 su accesibilidad) y después se usa; no se arma a mano en la pantalla.
@@ -139,6 +149,11 @@ const useEstilos = crearEstilos((t) => ({
   caja: { gap: t.esp.md, padding: t.esp.lg, backgroundColor: t.c.superficie },
 }));
 ```
+
+## Qué se ve primero
+
+Cada pantalla tiene un punto focal y un solo botón principal. La lista, pantalla por pantalla, y
+cómo revisarlo están en [jerarquia-visual.md](jerarquia-visual.md).
 
 ## Textos
 
@@ -159,6 +174,7 @@ botones redondos con su nombre en el teléfono, botones normales en lo ancho.
 ## Iconos
 
 - Phosphor, un solo estilo en toda la app.
+- El icono de una fila va en gris; el de una categoría (`deCategoria`) lleva su color.
 - Un icono no se repite en la misma pantalla para cosas distintas.
 - Un botón solo con icono lleva etiqueta accesible (`BotonIcono`).
 

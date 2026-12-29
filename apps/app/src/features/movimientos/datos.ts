@@ -1,12 +1,12 @@
 // Lecturas y escrituras propias del área Movimientos. Las claves empiezan por 'movimiento'
 // o 'movimientos' para que invalidarDinero las vuelva a leer tras cualquier escritura.
-import { useQuery } from '@tanstack/react-query';
 
 import { useAccion } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { claves, clienteConsultas } from '@/lib/consultas';
 import { rpc, supabase } from '@/lib/supabase';
 import type { Recurrente } from '@/lib/tipos';
+import { useQuery } from '@/lib/lectura';
 
 /** Partidas con su tasa (buscar_movimientos no la trae). Importes y tasa como texto. */
 export function usePartidas(id: string) {

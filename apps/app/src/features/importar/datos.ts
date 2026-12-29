@@ -1,5 +1,4 @@
 // Lecturas y escrituras de la importación.
-import { useQuery } from '@tanstack/react-query';
 
 import { aCentavos, deCentavos, fechas, type Fecha, type TextoMonto } from '@koontar/core';
 
@@ -13,6 +12,7 @@ import type { MovimientoFila, PaginaMovimientos } from '@/lib/tipos';
 import type { Estado } from './lectura/tipos';
 import { enTandas } from './tandas';
 import { hacerHistorial, type Historial } from './preparar';
+import { useQuery } from '@/lib/lectura';
 
 export type Importacion = {
   id: string;

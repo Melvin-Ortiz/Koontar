@@ -229,7 +229,7 @@ export default function DetalleMeta() {
             ) : null}
             {!esCero(apartado) ? (
               <Boton
-                variante="secundario"
+                variante="fantasma"
                 icono="transfer"
                 etiqueta="Mover a otra meta"
                 alPresionar={() => setHoja('mover')}

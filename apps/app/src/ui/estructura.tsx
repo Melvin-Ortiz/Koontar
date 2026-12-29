@@ -1,6 +1,6 @@
 // Estructura de pantalla: contenedor, cabecera, estados (vacío, error, sin conexión),
 // hoja o panel lateral, y el aviso emergente con Deshacer.
-import { anchoFormulario, anchoLectura, claro, oscuro } from '@koontar/tokens';
+import { anchoFormulario, anchoLectura, oscuro } from '@koontar/tokens';
 import { aMensaje, tipoError } from '@koontar/core';
 import { router } from 'expo-router';
 import {
@@ -375,7 +375,7 @@ export function BandaSinConexion() {
     >
       <Icono nombre="wifi-slash" tamano={18} color={t.c.sobreTinta} />
       <Texto rol="nota" tono="sobreTinta">
-        Sin conexión. Lo que registres se guarda y se envía cuando vuelva la red.
+        Sin conexión. Ves lo último guardado; lo que anotes se envía al volver.
       </Texto>
     </View>
   );
@@ -535,12 +535,18 @@ export function Hoja({
 type Emergente = {
   id: number;
   texto: string;
-  deshacer?: () => void | Promise<void>;
+  /** Deshacer, o lo que se pueda hacer con el aviso. */
+  accion?: { etiqueta: string; alPresionar: () => void | Promise<void> };
   tono: 'normal' | 'error';
 };
-const ContextoEmergente = createContext<
-  (texto: string, opciones?: { deshacer?: () => void | Promise<void>; error?: boolean }) => void
->(() => {});
+type OpcionesEmergente = {
+  deshacer?: () => void | Promise<void>;
+  accion?: { etiqueta: string; alPresionar: () => void | Promise<void> };
+  error?: boolean;
+};
+const ContextoEmergente = createContext<(texto: string, opciones?: OpcionesEmergente) => void>(
+  () => {},
+);
 
 /** Aviso breve abajo ("Gasto guardado" · Deshacer). Las acciones que borran ofrecen Deshacer en vez de pedir confirmación. */
 export function ProveedorEmergente({ children }: { children: ReactNode }) {
@@ -551,12 +557,13 @@ export function ProveedorEmergente({ children }: { children: ReactNode }) {
   const [op] = useState(() => new Animated.Value(0));
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mostrar = useCallback(
-    (texto: string, o?: { deshacer?: () => void | Promise<void>; error?: boolean }) => {
+    (texto: string, o?: OpcionesEmergente) => {
+      const accion = o?.deshacer ? { etiqueta: 'Deshacer', alPresionar: o.deshacer } : o?.accion;
       if (temporizador.current) clearTimeout(temporizador.current);
       setActual({
         id: Date.now(),
         texto,
-        deshacer: o?.deshacer,
+        accion,
         tono: o?.error ? 'error' : 'normal',
       });
       Animated.timing(op, {
@@ -572,7 +579,7 @@ export function ProveedorEmergente({ children }: { children: ReactNode }) {
             useNativeDriver: Platform.OS !== 'web',
           }).start(() => setActual(null));
         },
-        o?.deshacer ? 6000 : 3500,
+        o?.accion ? 15_000 : accion ? 6000 : 3500,
       );
     },
     [op, t.mov.medio, t.movimientoReducido],
@@ -609,21 +616,21 @@ export function ProveedorEmergente({ children }: { children: ReactNode }) {
               {actual.texto}
             </Texto>
           </View>
-          {actual.deshacer ? (
+          {actual.accion ? (
             <Pressable
               accessibilityRole="button"
               onPress={async () => {
-                const d = actual.deshacer;
+                const { accion } = actual;
                 setActual(null);
-                await d?.();
+                await accion?.alPresionar();
               }}
               hitSlop={10}
             >
               <Texto
                 rol="cuerpoFuerte"
-                color={t.esquema === 'oscuro' ? claro.primario : oscuro.primario}
+                color={actual.tono === 'error' ? t.c.sobrePeligro : oscuro.primario}
               >
-                Deshacer
+                {actual.accion.etiqueta}
               </Texto>
             </Pressable>
           ) : null}

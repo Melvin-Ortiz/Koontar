@@ -2,11 +2,12 @@
 // Cada gráfico lleva una frase que lo resume (para lector de pantalla y para quien no
 // quiera leer el gráfico) y no usa el color como única pista.
 import { aCentavos, formatearCompacto, type TextoMonto } from '@koontar/core';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Pressable, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 
-import { Texto } from './componentes';
+import { IconoCategoria, Texto } from './componentes';
+import { tinteDe } from './iconos';
 import { useTema } from './tema';
 
 const num = (m: TextoMonto) => Number(aCentavos(m)) / 100;
@@ -69,7 +70,7 @@ export function GraficoBarras({
             key={f}
             x={izq - 6}
             y={12 + alturaUtil * (1 - f)}
-            fontSize={11}
+            fontSize={13}
             fill={t.c.textoTenue}
             textAnchor="end"
             fontFamily={t.fuente('normal')}
@@ -111,7 +112,7 @@ export function GraficoBarras({
               <SvgText
                 x={izq + grupo * i + grupo / 2}
                 y={alto - 6}
-                fontSize={11}
+                fontSize={13}
                 fill={seleccion === i ? t.c.texto : t.c.textoTenue}
                 textAnchor="middle"
                 fontFamily={t.fuente('media')}
@@ -224,9 +225,9 @@ export function GraficoLinea({
           i % cada === 0 || i === etiquetas.length - 1 ? (
             <SvgText
               key={e + i}
-              x={Math.min(Math.max(x(i), 16), ancho - 16)}
+              x={Math.min(Math.max(x(i), 18), ancho - 18)}
               y={alto - 4}
-              fontSize={11}
+              fontSize={13}
               fill={t.c.textoTenue}
               textAnchor="middle"
               fontFamily={t.fuente('media')}
@@ -247,7 +248,14 @@ export function BarrasHorizontales({
   formato,
   maximo,
 }: {
-  filas: { clave: string; nombre: string; valor: TextoMonto; icono?: ReactNode; nota?: string }[];
+  /** `categoria` es el icono de la categoría: la barra toma su color, igual en toda la app. */
+  filas: {
+    clave: string;
+    nombre: string;
+    valor: TextoMonto;
+    categoria?: string;
+    nota?: string;
+  }[];
   moneda: string;
   formato: (m: TextoMonto) => string;
   maximo?: number;
@@ -256,6 +264,10 @@ export function BarrasHorizontales({
   const max = Math.max(1, ...filas.map((f) => num(f.valor)));
   const visibles = maximo ? filas.slice(0, maximo) : filas;
   void moneda;
+  const colorDe = (icono: string) => {
+    const tinte = tinteDe(icono);
+    return tinte ? t.c.tintes[tinte][1] : t.c.bordeFuerte;
+  };
   return (
     <View style={{ gap: 14 }}>
       {visibles.map((f, i) => (
@@ -265,7 +277,7 @@ export function BarrasHorizontales({
           accessibilityLabel={`${f.nombre}: ${formato(f.valor)}`}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            {f.icono}
+            {f.categoria ? <IconoCategoria nombre={f.categoria} tamano={20} /> : null}
             <View style={{ flex: 1 }}>
               <Texto rol="etiqueta" lineas={1}>
                 {f.nombre}
@@ -279,7 +291,7 @@ export function BarrasHorizontales({
                 width: `${(num(f.valor) / max) * 100}%`,
                 height: 6,
                 borderRadius: 3,
-                backgroundColor: t.c.series[i % 6],
+                backgroundColor: f.categoria ? colorDe(f.categoria) : t.c.series[i % 6],
               }}
             />
           </View>

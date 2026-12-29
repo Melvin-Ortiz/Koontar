@@ -1,7 +1,6 @@
 // Lo que "Anótalo por mí" lee y escribe: el contexto para adivinar bien, guardar cada
 // movimiento con su factura, y los avisos del banco que llegaron por correo.
 import { tipoError } from '@koontar/core';
-import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { registrar } from '@/lib/cola';
@@ -16,6 +15,7 @@ import { faltaEnServidor, useImportaciones } from '../importar/datos';
 import { hacerHistorial, type CuentaConocida } from '../importar/preparar';
 
 import { aEnvio, type Borrador, type ContextoAnotar, type TasaDe } from './borrador';
+import { useQuery } from '@/lib/lectura';
 
 /** Los números de cuenta que la app ya aprendió de quién son. */
 function useNumeros() {

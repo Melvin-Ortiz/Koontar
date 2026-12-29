@@ -69,6 +69,7 @@ export function paramsDuplicar(m: MovimientoFila): Record<string, string> {
 }
 
 const EDITABLES = new Set(['gasto', 'ingreso', 'transferencia', 'pago_deuda']);
+export const esEditable = (m: MovimientoFila) => EDITABLES.has(m.tipo);
 
 export function DetalleMovimiento({
   id,
@@ -378,6 +379,7 @@ export function DetalleMovimiento({
             return (
               <Fila
                 key={c.categoria_id}
+                deCategoria
                 icono={k?.icono ?? 'tag'}
                 titulo={
                   k?.sistema === 'intereses' ? 'Intereses y cargos' : (k?.nombre ?? 'Categoría')

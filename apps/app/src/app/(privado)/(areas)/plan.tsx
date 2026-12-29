@@ -45,11 +45,12 @@ import {
   Seccion,
   Tarjeta,
   Texto,
+  IconoCategoria,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
-import { esIcono, Icono } from '@/ui/iconos';
+import { esIcono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -348,7 +349,6 @@ function PresupuestoSencillo({
             </Texto>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
               <Boton
-                variante="secundario"
                 icono="copy"
                 etiqueta="Copiar del mes anterior"
                 cargando={copiando}
@@ -586,7 +586,7 @@ function LineaFila({
       ]}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
-        <Icono nombre={categoria?.icono ?? 'tag'} tamano={22} color={t.c.textoSuave} />
+        <IconoCategoria nombre={categoria?.icono ?? 'tag'} />
         <View style={{ flex: 1, gap: 2 }}>
           <Texto rol="cuerpo" lineas={1}>
             {nombre}
