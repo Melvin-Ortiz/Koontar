@@ -3,6 +3,7 @@
 import { aMensaje, fechas } from '@koontar/core';
 import { useMemo, useState } from 'react';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { leerTasa } from '@/features/ajustes/logica';
 import { actualizarTasas, ponerAutomatica } from '@/features/ajustes/tasa';
 import { claves } from '@/lib/consultas';
@@ -271,6 +272,7 @@ export default function Monedas() {
       </Hoja>
 
       <Hoja
+        corta
         visible={!!editando}
         alCerrar={() => setEditando(null)}
         titulo={editando ? `Tasa de ${nombreDe(editando).toLowerCase()}` : 'Tasa'}
@@ -287,7 +289,10 @@ export default function Monedas() {
         {editando ? (
           <>
             <Campo
-              etiqueta={`Cuántos ${simbolo(moneda)} vale 1 ${editando}`}
+              etiqueta={`Cuánto vale 1 ${editando}`}
+              moneda={moneda}
+              obligatorio
+              guia={GUIAS.tasaCambio}
               value={valor}
               onChangeText={setValor}
               keyboardType="decimal-pad"

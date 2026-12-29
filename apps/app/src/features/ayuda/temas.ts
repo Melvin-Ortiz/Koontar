@@ -1,0 +1,257 @@
+// Las preguntas de Ayuda: cómo se hace cada cosa, en dos o tres pasos, y un botón que lleva al
+// sitio. Las palabras son otras formas de preguntar lo mismo, para que el buscador las encuentre.
+import type { NombreIcono } from '@/ui/iconos';
+
+export type Tema = {
+  id: string;
+  icono: NombreIcono;
+  pregunta: string;
+  pasos: string[];
+  ir?: { etiqueta: string; ruta: string };
+  palabras?: string;
+};
+
+export const TEMAS: { titulo: string; temas: Tema[] }[] = [
+  {
+    titulo: 'Anotar',
+    temas: [
+      {
+        id: 'gasto',
+        icono: 'note-pencil',
+        pregunta: '¿Cómo anoto un gasto?',
+        pasos: [
+          'Toca el botón azul con el signo de más.',
+          'Escribe el monto y elige la categoría.',
+          'Toca Guardar gasto.',
+        ],
+        ir: { etiqueta: 'Anotar uno', ruta: '/registrar' },
+        palabras: 'registrar compra pagar agregar movimiento',
+      },
+      {
+        id: 'escribir',
+        icono: 'microphone',
+        pregunta: '¿Y si no quiero llenar nada?',
+        pasos: [
+          'En Inicio, escribe o dicta algo como "500 de comida y 200 de pasaje".',
+          'También puedes tomarle una foto a la factura o pegar el SMS del banco.',
+          'Revisa lo que entendimos y guarda.',
+        ],
+        ir: { etiqueta: 'Probarlo', ruta: '/anotar' },
+        palabras: 'voz dictar foto factura sms rapido',
+      },
+      {
+        id: 'corregir',
+        icono: 'pencil',
+        pregunta: '¿Cómo corrijo o borro algo?',
+        pasos: [
+          'Entra a Movimientos y toca el que quieres cambiar.',
+          'Usa el lápiz para corregirlo o el zafacón para borrarlo.',
+          'Lo borrado espera 30 días en la papelera.',
+        ],
+        ir: { etiqueta: 'Ver movimientos', ruta: '/movimientos' },
+        palabras: 'editar eliminar equivocacion papelera recuperar',
+      },
+      {
+        id: 'transferir',
+        icono: 'transfer',
+        pregunta: 'Pasé dinero entre cuentas',
+        pasos: [
+          'En Registrar, elige Transferir.',
+          'Di de dónde sale y a dónde va.',
+          'No cuenta como gasto: sigue siendo tuyo.',
+        ],
+        ir: { etiqueta: 'Anotar la transferencia', ruta: '/registrar?tipo=transferencia' },
+        palabras: 'mover cajero retiro deposito',
+      },
+      {
+        id: 'banco',
+        icono: 'bank',
+        pregunta: '¿Cómo importo mi banco?',
+        pasos: [
+          'Descarga tu estado de cuenta desde la página del banco.',
+          'Súbelo en Importar. Se lee en tu equipo, no se envía.',
+          'Marca lo que quieres guardar.',
+        ],
+        ir: { etiqueta: 'Importar un estado', ruta: '/importar' },
+        palabras: 'pdf excel csv estado de cuenta importar bhd popular banreservas',
+      },
+    ],
+  },
+  {
+    titulo: 'Tus cuentas',
+    temas: [
+      {
+        id: 'cuadrar',
+        icono: 'scales',
+        pregunta: 'Mi saldo no coincide',
+        pasos: [
+          'Abre la cuenta en Patrimonio y toca Cuadrar.',
+          'Escribe lo que hay de verdad.',
+          'Koontar anota la diferencia como un ajuste, no como un gasto.',
+        ],
+        ir: { etiqueta: 'Ver mis cuentas', ruta: '/patrimonio' },
+        palabras: 'saldo mal ajuste diferencia no cuadra',
+      },
+      {
+        id: 'tarjeta',
+        icono: 'credit-card',
+        pregunta: '¿Cómo llevo mi tarjeta?',
+        pasos: [
+          'Agrégala con su día de corte y su día de pago.',
+          'Lo que compras con ella se anota como gasto ese día.',
+          'Cuando la pagas, usa Pagar deuda: no se cuenta dos veces.',
+        ],
+        ir: { etiqueta: 'Agregar una cuenta', ruta: '/cuenta/nueva' },
+        palabras: 'credito corte minimo intereses visa mastercard',
+      },
+      {
+        id: 'me-deben',
+        icono: 'hand-coins',
+        pregunta: 'Le presté dinero a alguien',
+        pasos: [
+          'En Me deben, toca Anotar y escribe el nombre y el monto.',
+          'Si dividieron una cuenta, usa Pagué por varios.',
+          'Cuando te pague, tócalo y elige Me pagó.',
+        ],
+        ir: { etiqueta: 'Ir a Me deben', ruta: '/me-deben' },
+        palabras: 'prestamo amigo dividir cuenta cobrar',
+      },
+      {
+        id: 'dolares',
+        icono: 'currency-dollar',
+        pregunta: 'También tengo dólares',
+        pasos: [
+          'Crea una cuenta y elige su moneda.',
+          'La tasa del día se pone sola; puedes usar la de tu banco.',
+          'El total siempre sale en tu moneda.',
+        ],
+        ir: { etiqueta: 'Monedas y tasas', ruta: '/ajustes/monedas' },
+        palabras: 'moneda euro tasa cambio usd',
+      },
+    ],
+  },
+  {
+    titulo: 'Planear',
+    temas: [
+      {
+        id: 'puedes',
+        icono: 'gauge',
+        pregunta: '¿Qué es "Puedes gastar"?',
+        pasos: [
+          'Sumamos lo que hay en tus cuentas del día a día.',
+          'Restamos los pagos que vienen antes de que cobres y lo apartado en metas.',
+          'Lo que queda, dividido entre los días, es lo que puedes gastar hoy.',
+        ],
+        palabras: 'disponible por dia comprometido inicio',
+      },
+      {
+        id: 'limite',
+        icono: 'chart-pie',
+        pregunta: '¿Cómo limito mis gastos?',
+        pasos: [
+          'En Plan, escribe cuánto quieres gastar en total.',
+          'Si quieres más control, repártelo por categorías.',
+          'Te avisamos cuando llegues al 80 %.',
+        ],
+        ir: { etiqueta: 'Ir a Plan', ruta: '/plan' },
+        palabras: 'presupuesto tope control',
+      },
+      {
+        id: 'san',
+        icono: 'users-three',
+        pregunta: '¿Cómo anoto un SAN?',
+        pasos: [
+          'En Plan, toca Nuevo SAN.',
+          'Pon la cuota, cuántos son y en qué ronda te toca.',
+          'Te avisamos cada cuota y el día que recibes.',
+        ],
+        ir: { etiqueta: 'Crear un SAN', ruta: '/san/nuevo' },
+        palabras: 'ahorro grupo tanda sociedad cuota turno',
+      },
+      {
+        id: 'fijos',
+        icono: 'repeat',
+        pregunta: '¿Cómo anoto un pago fijo?',
+        pasos: [
+          'Agrega cada uno con su monto y su fecha.',
+          'El día que toca, llega para que lo confirmes.',
+          'Ya se resta de lo que puedes gastar.',
+        ],
+        ir: { etiqueta: 'Pagos programados', ruta: '/recurrentes' },
+        palabras: 'luz agua internet alquiler suscripcion netflix recurrente',
+      },
+    ],
+  },
+  {
+    titulo: 'Privacidad y equipo',
+    temas: [
+      {
+        id: 'ocultar',
+        icono: 'eye-slash',
+        pregunta: '¿Cómo escondo mis montos?',
+        pasos: [
+          'Toca el ojo al lado de la cifra grande: todo se cambia por puntos.',
+          'Para que nadie abra la app, pon un PIN en Seguridad.',
+        ],
+        ir: { etiqueta: 'Poner un PIN', ruta: '/ajustes/seguridad' },
+        palabras: 'esconder huella rostro bloqueo clave',
+      },
+      {
+        id: 'instalar',
+        icono: 'device-mobile',
+        pregunta: '¿Cómo la instalo?',
+        pasos: [
+          'En iPhone: abre Koontar en Safari, toca Compartir y luego Agregar a inicio.',
+          'En Android: abre Koontar en Chrome, toca los tres puntos y luego Instalar app.',
+        ],
+        palabras: 'instalar pantalla inicio icono descargar app',
+      },
+      {
+        id: 'sin-internet',
+        icono: 'wifi-slash',
+        pregunta: '¿Funciona sin internet?',
+        pasos: [
+          'Sí: ves lo último que cargó y puedes anotar.',
+          'Lo anotado se envía solo cuando vuelve la conexión.',
+        ],
+        palabras: 'conexion offline datos',
+      },
+      {
+        id: 'datos',
+        icono: 'shield-check',
+        pregunta: '¿Quién ve mis datos?',
+        pasos: [
+          'Solo tú. No los vendemos ni nos conectamos a tu banco.',
+          'Puedes descargarlos o borrarlos cuando quieras.',
+        ],
+        ir: { etiqueta: 'Tus datos', ruta: '/ajustes/datos' },
+        palabras: 'seguridad privacidad borrar cuenta exportar',
+      },
+    ],
+  },
+];
+
+export const GLOSARIO: { palabra: string; dice: string }[] = [
+  { palabra: 'Corte', dice: 'El día en que el banco cierra tu estado de la tarjeta.' },
+  { palabra: 'Patrimonio', dice: 'Todo lo que tienes menos todo lo que debes.' },
+  { palabra: 'Comprometido', dice: 'Dinero que tienes, pero ya le toca a un pago que viene.' },
+  { palabra: 'Apartado', dice: 'Dinero que reservaste para una meta. Sigue en tu cuenta.' },
+  { palabra: 'Ajuste', dice: 'La diferencia entre lo anotado y lo que hay de verdad.' },
+  { palabra: 'Rédito', dice: 'El interés de un préstamo informal, casi siempre al mes.' },
+];
+
+const plano = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+/** Las preguntas que tienen todas las palabras buscadas, en su título, sus pasos o sus otras formas. */
+export function buscarTemas(texto: string): Tema[] {
+  const partes = plano(texto).split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return [];
+  return TEMAS.flatMap((g) => g.temas).filter((x) => {
+    const todo = plano([x.pregunta, ...x.pasos, x.palabras ?? ''].join(' '));
+    return partes.every((p) => todo.includes(p));
+  });
+}

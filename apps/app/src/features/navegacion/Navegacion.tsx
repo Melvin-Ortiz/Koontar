@@ -6,13 +6,13 @@ import { Platform, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useEspacio } from '@/lib/espacio';
-import { useAvisos } from '@/lib/datos';
+import { useAvisos, useInicio } from '@/lib/datos';
 import { Avatar, Boton, Texto } from '@/ui/componentes';
 import { Desvanecido, FondoCinta } from '@/ui/cinta';
 import { hapticos } from '@/ui/hapticos';
 import { Icono } from '@/ui/iconos';
 import { Marca, Simbolo } from '@/ui/marca';
-import { Tocable } from '@/ui/movimiento';
+import { Brinca, Onda, Tocable } from '@/ui/movimiento';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -41,6 +41,7 @@ function irA(ruta: string) {
 /** El botón de registrar: el único que lleva la cinta del logo. */
 function BotonRegistrar({ lado, radio }: { lado: number; radio: number }) {
   const t = useTema();
+  const inicio = useInicio();
   return (
     <Tocable
       accessibilityRole="button"
@@ -57,6 +58,9 @@ function BotonRegistrar({ lado, radio }: { lado: number; radio: number }) {
         boxShadow: t.sombra.cinta,
       }}
     >
+      {inicio.data && !inicio.data.tiene_movimientos ? (
+        <Onda radio={radio} color={t.c.cinta[2]} />
+      ) : null}
       <FondoCinta radio={radio} />
       <View style={{ zIndex: 1 }}>
         <Icono nombre="plus" tamano={26} color={t.c.sobreCinta} peso="bold" />
@@ -99,12 +103,9 @@ function BarraInferior({ area }: { area: string }) {
           minHeight: 64,
         }}
       >
-        <Icono
-          nombre={a.icono}
-          tamano={25}
-          color={activa ? t.c.primario : color}
-          peso={activa ? 'fill' : 'regular'}
-        />
+        <Brinca activo={activa}>
+          <Icono nombre={a.icono} tamano={25} color={activa ? t.c.primario : color} />
+        </Brinca>
         <Texto rol="rotulo" color={color} lineas={1} estilo={rotulo}>
           {a.etiqueta}
         </Texto>
@@ -188,7 +189,6 @@ function Riel({ area, actual }: { area: string; actual: string }) {
                   nombre={a.icono}
                   tamano={22}
                   color={activa ? t.c.primario : t.c.textoSuave}
-                  peso={activa ? 'fill' : 'regular'}
                 />
               </View>
               <Texto rol="rotulo" color={activa ? t.c.primario : t.c.textoSuave} lineas={1}>
@@ -209,8 +209,22 @@ function Riel({ area, actual }: { area: string; actual: string }) {
           nombre="bell"
           tamano={24}
           color={actual === 'avisos' ? t.c.primario : t.c.textoSuave}
-          peso={sinLeer ? 'fill' : 'regular'}
         />
+        {sinLeer ? (
+          <View
+            style={{
+              position: 'absolute',
+              top: 9,
+              right: 9,
+              width: 11,
+              height: 11,
+              borderRadius: 6,
+              borderWidth: 2,
+              borderColor: t.c.superficie,
+              backgroundColor: t.c.peligro,
+            }}
+          />
+        ) : null}
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -307,12 +321,7 @@ function BarraLateral({ area, actual }: { area: string; actual: string }) {
                 hovered && !activa && { backgroundColor: t.c.superficieAlt },
               ]}
             >
-              <Icono
-                nombre={a.icono}
-                tamano={22}
-                color={activa ? t.c.primario : t.c.textoSuave}
-                peso={activa ? 'fill' : 'regular'}
-              />
+              <Icono nombre={a.icono} tamano={22} color={activa ? t.c.primario : t.c.textoSuave} />
               <Texto rol="cuerpoFuerte" color={activa ? t.c.primario : t.c.texto}>
                 {a.etiqueta}
               </Texto>
@@ -350,6 +359,18 @@ function BarraLateral({ area, actual }: { area: string; actual: string }) {
             </Texto>
           </View>
         ) : null}
+      </Pressable>
+      <Pressable
+        onPress={() => irA('/ayuda')}
+        accessibilityRole="button"
+        style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
+          item(actual === 'ayuda'),
+          { marginTop: -12 },
+          hovered && { backgroundColor: t.c.superficieAlt },
+        ]}
+      >
+        <Icono nombre="lifebuoy" tamano={22} color={t.c.textoSuave} />
+        <Texto rol="cuerpo">Ayuda</Texto>
       </Pressable>
       <View style={{ flex: 1 }} />
       <View

@@ -16,7 +16,8 @@ más contraste. Lo que se puede tocar son los **puntos calientes**, y uno solo e
 4. **Lo frecuente cerca del pulgar.** En el teléfono, registrar está en el centro de la barra de
    abajo y guardar siempre queda fijo al pie. Arriba quedan leer y volver.
 5. **Todo lo que se toca mide al menos 44 px**, aunque se vea más pequeño.
-6. **La primera pantalla vacía enseña el camino**, con una sola acción.
+6. **La primera pantalla vacía enseña el camino**, con una sola acción. Después, los primeros pasos
+   llevan de uno en uno.
 7. **Nada importante depende de un gesto escondido.** Deslizar una fila es un atajo: lo mismo está
    escrito al abrirla.
 
@@ -36,7 +37,7 @@ más contraste. Lo que se puede tocar son los **puntos calientes**, y uno solo e
 | SAN                         | ¿Cuándo y cuánto recibo?    | Lo que se recibe                  | Pagar la cuota; al llegar el turno, recibir                     |
 | SAN nuevo                   | ¿Cómo es mi SAN?            | Cuota y participantes             | Guardar SAN fijo al pie                                         |
 | Patrimonio                  | ¿Cuánto tengo de verdad?    | El patrimonio neto                | Cuentas, deudas, nueva cuenta, ojo                              |
-| Cuenta                      | ¿Cuánto hay aquí?           | El saldo                          | Registrar, movimientos                                          |
+| Cuenta                      | ¿Cuánto hay aquí?           | El saldo                          | Registrar, cuadrar, los últimos 30 días, movimientos            |
 | Tarjeta                     | ¿Cuánto debo y cuándo pago? | La deuda                          | Pagar, corte y fecha límite                                     |
 | Cuenta nueva                | ¿Qué cuenta es?             | El tipo de cuenta                 | Los tipos, en dos grupos                                        |
 | Salir de deudas             | ¿Cuándo quedo libre?        | El mes en que se sale             | Estrategia, extra mensual, pagar                                |
@@ -58,6 +59,7 @@ más contraste. Lo que se puede tocar son los **puntos calientes**, y uno solo e
 | Ajustes                     | ¿Dónde se cambia?           | Tu perfil y los grupos            | Cada grupo                                                      |
 | Perfil, categorías, monedas | Cambiar un dato             | El campo o la lista               | Guardar o agregar                                               |
 | Apariencia                  | ¿Cómo la quiero ver?        | El tema, con el cambio a la vista | Claro, oscuro, sistema; tamaño de letra                         |
+| Ayuda                       | ¿Cómo hago esto?            | El buscador                       | Una pregunta y el botón que lleva a hacerlo                     |
 | Avisos (ajustes)            | ¿De qué me avisan?          | El interruptor general            | Interruptores                                                   |
 | Seguridad                   | ¿Está protegida?            | «Pedir PIN al abrir»              | PIN, huella, cerrar sesión                                      |
 | Tus datos                   | ¿Son míos?                  | «Descargar mis datos»             | Descargar; borrar la cuenta, abajo y aparte                     |

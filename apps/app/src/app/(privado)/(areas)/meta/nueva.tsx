@@ -5,11 +5,21 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { escribir, useAccion, useCuentas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { nuevaSolicitud } from '@/lib/ids';
 import { rpc, supabase } from '@/lib/supabase';
-import { Aviso, Boton, Campo, Chips, MensajeError, Texto, CampoFecha } from '@/ui/componentes';
+import {
+  Aviso,
+  Boton,
+  Campo,
+  Chips,
+  MensajeError,
+  Texto,
+  CampoFecha,
+  Etiqueta,
+} from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
@@ -153,9 +163,7 @@ export default function NuevaMeta() {
       <Cabecera titulo="Nueva meta" volver />
 
       <View style={{ gap: 8 }}>
-        <Texto rol="etiqueta" tono="suave">
-          ¿Para qué es?
-        </Texto>
+        <Etiqueta>¿Para qué es?</Etiqueta>
         <Chips
           etiqueta="Tipo de meta"
           opciones={TIPOS_META.map((x) => ({
@@ -173,6 +181,7 @@ export default function NuevaMeta() {
 
       <Campo
         etiqueta="Nombre"
+        obligatorio
         value={nombre}
         onChangeText={setNombre}
         maxLength={40}
@@ -181,7 +190,10 @@ export default function NuevaMeta() {
       />
 
       <Campo
-        etiqueta={`Cuánto quieres juntar (${moneda})`}
+        etiqueta="Cuánto quieres juntar"
+        moneda={moneda}
+        obligatorio
+        guia={GUIAS.objetivo}
         value={objetivo}
         onChangeText={setObjetivo}
         keyboardType="decimal-pad"
@@ -195,9 +207,7 @@ export default function NuevaMeta() {
       />
 
       <View style={{ gap: 8 }}>
-        <Texto rol="etiqueta" tono="suave">
-          ¿Para cuándo?
-        </Texto>
+        <Etiqueta guia={GUIAS.paraCuando}>¿Para cuándo?</Etiqueta>
         <Chips
           etiqueta="¿Para cuándo?"
           opciones={[
@@ -240,9 +250,7 @@ export default function NuevaMeta() {
       ) : null}
 
       <View style={{ gap: 8 }}>
-        <Texto rol="etiqueta" tono="suave">
-          ¿Dónde guardas este dinero?
-        </Texto>
+        <Etiqueta guia={GUIAS.dondeGuardas}>¿Dónde guardas este dinero?</Etiqueta>
         <Chips
           etiqueta="Cuenta donde se guarda"
           opciones={[
@@ -265,6 +273,8 @@ export default function NuevaMeta() {
 
       <Campo
         etiqueta="Apartar algo ahora (opcional)"
+        moneda={moneda}
+        guia={GUIAS.apartarAhora}
         value={inicial}
         onChangeText={setInicial}
         keyboardType="decimal-pad"

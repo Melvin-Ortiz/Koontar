@@ -108,7 +108,7 @@ export function Deslizar({
             paddingHorizontal: t.esp.lg,
           }}
         >
-          <Icono nombre={a.icono} tamano={22} color={tinta} peso={lista ? 'fill' : 'regular'} />
+          <Icono nombre={a.icono} tamano={22} color={tinta} />
           {lista ? (
             <Texto rol="etiqueta" color={tinta}>
               {a.etiqueta}

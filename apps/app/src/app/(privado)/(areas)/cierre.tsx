@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { Balance } from '@/features/analisis/Balance';
 import { useAccion, useCategorias, usePresupuesto, useResumen } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { rpc } from '@/lib/supabase';
@@ -122,7 +123,6 @@ export default function Cierre() {
   }
   const r = resumen.data;
   const c = cierre.data;
-  const neto = comparar(r.neto, '0');
 
   const estado = (
     <Tarjeta tono={c ? 'suave' : 'superficie'}>
@@ -135,11 +135,7 @@ export default function Cierre() {
           />
           <View style={{ flex: 1 }}>
             <Texto rol="cuerpoFuerte">
-              {c
-                ? `${nombre} está cerrado`
-                : terminado
-                  ? `${nombre} está listo para cerrar`
-                  : `${nombre} todavía no termina`}
+              {c ? 'Mes cerrado' : terminado ? 'Listo para cerrar' : 'Todavía no termina'}
             </Texto>
           </View>
           <Insignia etiqueta={c ? 'Cerrado' : 'Abierto'} tono={c ? 'exito' : 'neutro'} />
@@ -198,37 +194,7 @@ export default function Cierre() {
     <Seccion titulo={`Resumen de ${nombre.toLowerCase()}`} sinCaja>
       <Tarjeta>
         <View style={{ gap: t.esp.lg }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
-            <Kpi
-              etiqueta="Entró"
-              valor={
-                <Monto
-                  valor={r.ingresos}
-                  moneda={moneda}
-                  tipo="entrada"
-                  signo={false}
-                  rol="cifraGrande"
-                  decimales={false}
-                />
-              }
-            />
-            <Kpi
-              etiqueta="Gastaste"
-              valor={<Monto valor={r.gastos} moneda={moneda} rol="cifraGrande" decimales={false} />}
-            />
-            <Kpi
-              etiqueta={neto < 0 ? 'Gastaste de más' : 'Te quedó'}
-              valor={
-                <Monto
-                  valor={r.neto}
-                  moneda={moneda}
-                  rol="cifraGrande"
-                  decimales={false}
-                  tipo={neto < 0 ? 'peligro' : 'neutro'}
-                />
-              }
-            />
-          </View>
+          <Balance entro={r.ingresos} salio={r.gastos} moneda={moneda} />
           {completa ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
               <Kpi
@@ -256,14 +222,10 @@ export default function Cierre() {
     <Seccion titulo="Antes de cerrar">
       {r.por_confirmar > 0 ? (
         <Fila
-          icono="warning"
-          titulo={
-            r.por_confirmar === 1
-              ? '1 movimiento por confirmar'
-              : `${r.por_confirmar} movimientos por confirmar`
-          }
-          subtitulo="Confírmalos para que cuenten este mes."
-          fin={<Insignia etiqueta="Pendiente" tono="aviso" />}
+          icono="check-circle"
+          pendiente
+          titulo={`${r.por_confirmar} por confirmar`}
+          subtitulo="No cuentan hasta que los confirmes."
           alPresionar={() =>
             router.push({ pathname: '/movimientos', params: { por_confirmar: '1' } })
           }
@@ -271,17 +233,16 @@ export default function Cierre() {
       ) : (
         <Fila icono="check-circle" titulo="Nada por confirmar" />
       )}
-      <Divisor sangria={52} />
+      <Divisor sangria={70} />
       <Fila
         icono="bank"
-        titulo="Compara tus saldos con el banco"
-
+        titulo="Compara tus saldos"
         alPresionar={() => router.push('/patrimonio')}
       />
-      <Divisor sangria={52} />
+      <Divisor sangria={70} />
       <Fila
         icono="list"
-        titulo={`Revisa los movimientos de ${nombre.toLowerCase()}`}
+        titulo="Repasa tus movimientos"
         alPresionar={() => router.push({ pathname: '/movimientos', params: { desde, hasta } })}
       />
     </Seccion>
@@ -397,7 +358,6 @@ function Categorias({
       <Seccion titulo="En qué se fue" sinCaja>
         <Tarjeta>
           <BarrasHorizontales
-            moneda={moneda}
             formato={(m) => textoMonto(m, moneda, { decimales: false })}
             filas={gastos.map((g) => ({
               clave: g.categoria_id,
@@ -412,9 +372,8 @@ function Categorias({
         <Seccion titulo="Se pasaron del presupuesto">
           {pasadas.map((l, i) => (
             <View key={l.categoria_id}>
-              {i > 0 ? <Divisor sangria={52} /> : null}
+              {i > 0 ? <Divisor sangria={70} /> : null}
               <Fila
-                deCategoria
                 icono={porId.get(l.categoria_id)?.icono ?? 'tag'}
                 titulo={porId.get(l.categoria_id)?.nombre ?? 'Categoría'}
                 subtitulo={`Asignaste ${textoMonto(l.planificado, moneda, { decimales: false })} y gastaste ${textoMonto(l.gastado, moneda, { decimales: false })}`}
@@ -438,7 +397,7 @@ function MesesCerrados({ alElegir }: { alElegir: (periodo: string) => void }) {
     <Seccion titulo="Meses cerrados">
       {q.data.slice(0, 12).map((c, i) => (
         <View key={c.periodo}>
-          {i > 0 ? <Divisor sangria={52} /> : null}
+          {i > 0 ? <Divisor sangria={70} /> : null}
           <Fila
             icono="lock"
             titulo={nombrePeriodo(periodoDe(c.periodo))}

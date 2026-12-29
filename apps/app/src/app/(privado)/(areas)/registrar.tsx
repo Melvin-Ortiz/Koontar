@@ -15,6 +15,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 
+import { nombreConMoneda } from '@/features/patrimonio/logica';
+import { GUIAS } from '@/features/ayuda/guias';
 import { categoriaPara } from '@/features/anotar/borrador';
 import { useContextoAnotar } from '@/features/anotar/datos';
 import {
@@ -407,9 +409,421 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   const montoMostrado = conMiles(f.monto);
   const err = mostrarErrores ? errores : {};
 
+  const dosColumnas =
+    v.grande && (f.tipo === 'gasto' || f.tipo === 'ingreso') && f.divisiones.length === 0;
+  const bloqueMonto = (
+    <>
+      {/* Monto */}
+      <View style={{ alignItems: 'center', gap: 4, paddingVertical: 8 }}>
+        {tecladoPropio ? (
+          <Texto
+            rol="cifraHeroe"
+            tono={f.tipo === 'ingreso' ? 'entrada' : 'normal'}
+            rolAccesible="summary"
+            estilo={tamCifra(`${simbolo(monedaMonto)} ${montoMostrado}`)}
+          >
+            {simbolo(monedaMonto)} {montoMostrado}
+          </Texto>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Texto rol="cifraGrande" tono="suave">
+              {simbolo(monedaMonto)}
+            </Texto>
+            <TextInput
+              autoFocus
+              value={f.monto ? montoMostrado : ''}
+              // La coma del final es un decimal que se está escribiendo; las demás separan miles.
+              onChangeText={(x) =>
+                ponerMonto(
+                  x
+                    .replace(/[^\d.,]/g, '')
+                    .replace(/,$/, '.')
+                    .replace(/,/g, ''),
+                )
+              }
+              keyboardType="decimal-pad"
+              placeholder="0.00"
+              placeholderTextColor={t.c.textoTenue}
+              accessibilityLabel="Monto"
+              onSubmitEditing={() => void guardar()}
+              style={[
+                t.texto('cifraHeroe'),
+                {
+                  color: f.tipo === 'ingreso' ? t.c.entrada : t.c.texto,
+                  // El ancho sigue a la cifra para que el símbolo quede pegado a ella.
+                  width: Math.max(4, (f.monto ? montoMostrado : '0.00').length + 1) * 27,
+                  maxWidth: '80%',
+                  textAlign: 'left',
+                  ...(Platform.OS === 'web'
+                    ? ({ outlineStyle: 'none' } as unknown as object)
+                    : null),
+                },
+              ]}
+            />
+          </View>
+        )}
+        {err.monto ? (
+          <Texto rol="nota" tono="peligro">
+            {err.monto}
+          </Texto>
+        ) : null}
+        {conMoneda ? (
+          <View style={{ alignSelf: 'center', marginTop: 8 }}>
+            <Boton
+              variante="secundario"
+              tamano="sm"
+              icono="coins"
+              etiqueta={monedaMonto}
+              etiquetaAccesible={`Moneda del monto: ${monedaMonto}. Cambiar`}
+              alPresionar={() => setEligiendoMoneda(true)}
+            />
+          </View>
+        ) : null}
+        {cobro && !corrigiendo && cobro.estimado ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`En ${cuenta?.nombre}: ${textoMonto(cobro.estimado, monedaCuenta)}. Corregir`}
+            onPress={() => {
+              setCorrigiendo(true);
+              cambiar({ montoCuenta: cobro.estimado ?? '' });
+            }}
+            style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+          >
+            <Texto rol="cuerpo" tono="suave">
+              {`${textoMonto(cobro.estimado, monedaCuenta)} en ${cuenta?.nombre}`}
+            </Texto>
+            <Icono nombre="pencil" tamano={16} color={t.c.textoTenue} />
+          </Pressable>
+        ) : null}
+      </View>
+      {cobro && montoLeido && (corrigiendo || !cobro.estimado) ? (
+        <Campo
+          etiqueta={
+            f.tipo === 'ingreso'
+              ? `Cuánto entró en ${monedaCuenta}`
+              : `Cuánto te cobraron en ${monedaCuenta}`
+          }
+          value={f.montoCuenta}
+          onChangeText={(x) => cambiar({ montoCuenta: x })}
+          keyboardType="decimal-pad"
+          placeholder={cobro.estimado ?? '0.00'}
+          error={err.montoCuenta}
+        />
+      ) : null}
+      {tecladoPropio ? (
+        <TecladoNumerico alTeclear={(k) => ponerMonto(teclear(f.monto, k))} />
+      ) : null}
+    </>
+  );
+  const bloqueCategoria = (
+    <>
+      {/* Categoría (gasto e ingreso) */}
+      {(f.tipo === 'gasto' || f.tipo === 'ingreso') && f.divisiones.length === 0 ? (
+        <View style={{ gap: 8 }}>
+          <Texto rol="etiqueta" tono="suave">
+            {sugerida ? 'Categoría, elegida por el nombre' : 'Categoría'}
+          </Texto>
+          <View
+            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Categoría"
+          >
+            {cats.slice(0, completa ? 24 : 12).map((c) => {
+              const activa = (f.categoriaId ?? sugerida) === c.id;
+              return (
+                <Pressable
+                  key={c.id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: activa }}
+                  onPress={() => {
+                    hapticos.toque();
+                    cambiar({ categoriaId: f.categoriaId === c.id ? null : c.id });
+                  }}
+                  style={{
+                    // Tres por fila en teléfono y cuatro en pantallas mayores, llenando el ancho.
+                    width:
+                      v.clase === 'telefono'
+                        ? Platform.OS === 'web'
+                          ? ('calc((100% - 16px) / 3)' as unknown as number)
+                          : '31%'
+                        : Platform.OS === 'web'
+                          ? ('calc((100% - 24px) / 4)' as unknown as number)
+                          : '23%',
+                    minHeight: 88,
+                    paddingVertical: 8,
+                    paddingHorizontal: 4,
+                    gap: 4,
+                    borderRadius: t.radio.md,
+                    borderWidth: 2,
+                    borderColor: activa ? t.c.primario : 'transparent',
+                    boxShadow: activa ? undefined : t.sombra.control,
+                    backgroundColor: activa ? t.c.primarioSuave : t.c.elevada,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <IconoCategoria nombre={c.icono} tamano={26} />
+                  <View style={{ height: 40, justifyContent: 'center' }}>
+                    <Texto
+                      rol="nota"
+                      alinear="center"
+                      lineas={2}
+                      tono={activa ? 'primario' : 'normal'}
+                    >
+                      {c.nombre}
+                    </Texto>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
+    </>
+  );
+  const bloqueCuenta = (
+    <>
+      {/* Cuenta de origen */}
+      <View style={{ gap: 8 }}>
+        <Texto rol="etiqueta" tono="suave">
+          {f.tipo === 'ingreso' ? 'Entra a' : 'Sale de'}
+        </Texto>
+        <Chips
+          etiqueta={f.tipo === 'ingreso' ? 'Cuenta donde entra' : 'Cuenta de donde sale'}
+          opciones={origenes.map((c) => ({
+            valor: c.id,
+            etiqueta: nombreConMoneda(c, moneda),
+            icono: iconoCuenta(c),
+          }))}
+          activos={f.cuentaId ? [f.cuentaId] : []}
+          alCambiar={(id) => cambiar({ cuentaId: id })}
+        />
+        {err.cuenta ? (
+          <Texto rol="nota" tono="peligro">
+            {err.cuenta}
+          </Texto>
+        ) : quedaria ? (
+          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
+            <Icono nombre="warning" tamano={16} color={t.c.aviso} />
+            <Texto rol="nota" tono="aviso">
+              {`${cuenta?.nombre} quedaría en ${textoMonto(quedaria, cuenta?.moneda ?? moneda)}.`}
+            </Texto>
+          </View>
+        ) : null}
+      </View>
+
+      {/* Destino */}
+      {f.tipo === 'transferencia' || f.tipo === 'pago_deuda' ? (
+        <View style={{ gap: 8 }}>
+          <Texto rol="etiqueta" tono="suave">
+            {f.tipo === 'pago_deuda' ? 'Qué pagas' : 'Va a'}
+          </Texto>
+          {destinos.length === 0 ? (
+            <Enlace
+              etiqueta={
+                f.tipo === 'pago_deuda' ? 'Agregar una tarjeta o préstamo' : 'Agregar otra cuenta'
+              }
+              alPresionar={() => router.push('/cuenta/nueva')}
+            />
+          ) : (
+            <Chips
+              etiqueta={f.tipo === 'pago_deuda' ? 'Deuda que pagas' : 'Cuenta destino'}
+              opciones={destinos.map((c) => ({
+                valor: c.id,
+                etiqueta: nombreConMoneda(c, moneda),
+                icono: iconoCuenta(c),
+              }))}
+              activos={f.destinoId ? [f.destinoId] : []}
+              alCambiar={(id) => cambiar({ destinoId: id })}
+            />
+          )}
+          {err.destino ? (
+            <Texto rol="nota" tono="peligro">
+              {err.destino}
+            </Texto>
+          ) : null}
+          {cuenta && destino && cuenta.moneda !== destino.moneda ? (
+            <Campo
+              etiqueta="Cuánto llega"
+              moneda={destino.moneda}
+              obligatorio
+              value={f.montoDestino}
+              onChangeText={(x) => cambiar({ montoDestino: x })}
+              keyboardType="decimal-pad"
+              placeholder={estimadoDestino ?? '0.00'}
+              error={err.montoDestino}
+              ayuda={
+                estimadoDestino
+                  ? `Con tu tasa llegan ${textoMonto(estimadoDestino, destino.moneda)}.`
+                  : 'Lo que dice tu banco.'
+              }
+            />
+          ) : null}
+          {f.tipo === 'pago_deuda' ? (
+            <Campo
+              etiqueta="De eso, intereses y cargos (opcional)"
+              moneda={moneda}
+              guia={GUIAS.intereses}
+              value={f.interes}
+              onChangeText={(x) => cambiar({ interes: x })}
+              keyboardType="decimal-pad"
+              error={err.interes}
+              ayuda={
+                interesSugerido && !f.interes
+                  ? interesMes && montoLeido && comparar(montoLeido, interesMes) <= 0
+                    ? `No cubre los intereses del mes: ${textoMonto(interesMes, destino?.moneda ?? moneda)}.`
+                    : `Unos ${textoMonto(interesSugerido, destino?.moneda ?? moneda)} según la tasa.`
+                  : 'El resto baja lo que debes.'
+              }
+            />
+          ) : null}
+        </View>
+      ) : null}
+
+      {viajesDeEseDia.length > 0 && f.tipo === 'gasto' ? (
+        <View style={{ gap: 8 }}>
+          <Texto rol="etiqueta" tono="suave">
+            Viaje
+          </Texto>
+          <Chips
+            etiqueta="Viaje"
+            opciones={viajesDeEseDia.map((x) => ({
+              valor: x.id,
+              etiqueta: x.nombre,
+              icono: 'airplane' as const,
+            }))}
+            activos={f.viajeId ? [f.viajeId] : []}
+            alCambiar={(id) => cambiar({ viajeId: f.viajeId === id ? null : id })}
+          />
+        </View>
+      ) : null}
+    </>
+  );
+  const bloqueFecha = (
+    <>
+      {/* Fecha */}
+      <View style={{ gap: 8 }}>
+        <Texto rol="etiqueta" tono="suave">
+          Fecha
+        </Texto>
+        <Chips
+          etiqueta="Fecha"
+          opciones={[
+            { valor: hoy, etiqueta: 'Hoy' },
+            { valor: fechas.sumarDias(hoy, -1), etiqueta: 'Ayer' },
+            { valor: fechas.sumarDias(hoy, -2), etiqueta: fechas.corta(fechas.sumarDias(hoy, -2)) },
+            {
+              valor: OTRA_FECHA,
+              etiqueta: fechaPropia ? fechas.corta(f.fecha, hoy) : 'Otra fecha',
+              icono: 'calendar' as NombreIcono,
+            },
+          ]}
+          activos={[fechaPropia || verFecha ? OTRA_FECHA : f.fecha]}
+          alCambiar={(x) => {
+            if (x === OTRA_FECHA) setVerFecha(true);
+            else {
+              setVerFecha(false);
+              cambiar({ fecha: x });
+            }
+          }}
+        />
+        {verFecha || fechaPropia ? (
+          <CampoFecha
+            etiqueta="¿Qué día fue?"
+            value={f.fecha}
+            onChangeText={(x) => cambiar({ fecha: x })}
+          />
+        ) : null}
+      </View>
+    </>
+  );
+  const bloqueResto = (
+    <>
+      <Campo
+        etiqueta="Descripción o comercio (opcional)"
+        guia={GUIAS.descripcion}
+        value={f.descripcion}
+        onChangeText={(x) => cambiar({ descripcion: x })}
+        placeholder={
+          f.tipo === 'gasto' ? 'Colmado Don Pedro' : f.tipo === 'ingreso' ? 'Quincena' : ''
+        }
+        maxLength={80}
+      />
+
+      {completa || mas ? (
+        <View style={{ gap: 16 }}>
+          <Campo
+            etiqueta="Nota (opcional)"
+            guia={GUIAS.nota}
+            value={f.nota}
+            onChangeText={(x) => cambiar({ nota: x })}
+            multiline
+            maxLength={500}
+          />
+          {(etiquetas.data ?? []).length > 0 ? (
+            <View style={{ gap: 8 }}>
+              <Texto rol="etiqueta" tono="suave">
+                Etiquetas
+              </Texto>
+              <Chips
+                etiqueta="Etiquetas"
+                opciones={(etiquetas.data ?? []).map((e) => ({
+                  valor: e.id,
+                  etiqueta: e.nombre,
+                  icono: 'hash' as const,
+                }))}
+                activos={f.etiquetas}
+                alCambiar={(id) =>
+                  cambiar({
+                    etiquetas: f.etiquetas.includes(id)
+                      ? f.etiquetas.filter((x) => x !== id)
+                      : [...f.etiquetas, id],
+                  })
+                }
+              />
+            </View>
+          ) : null}
+          {cuenta && cuenta.moneda !== moneda && f.tipo !== 'transferencia' ? (
+            <Campo
+              etiqueta={`Cuántos ${simbolo(moneda)} por 1 ${cuenta.moneda} (opcional)`}
+              guia={GUIAS.tasaCambio}
+              value={f.tasa}
+              onChangeText={(x) => cambiar({ tasa: x })}
+              keyboardType="decimal-pad"
+              ayuda="Vacía: se usa la de Ajustes."
+            />
+          ) : null}
+          {f.tipo === 'gasto' || f.tipo === 'ingreso' ? (
+            <Division f={f} cambiar={cambiar} error={err.division} />
+          ) : null}
+        </View>
+      ) : (
+        <Enlace etiqueta="Más opciones" alPresionar={() => setMas(true)} icono="caret-down" />
+      )}
+      {f.tipo === 'gasto' && !params.id ? (
+        <Enlace
+          etiqueta="Pagué por varios"
+          icono="users-three"
+          alPresionar={() =>
+            router.push({
+              pathname: '/me-deben/nuevo',
+              params: {
+                modo: 'dividir',
+                monto: montoReal ?? '',
+                cuenta: f.cuentaId ?? '',
+                categoria: conCategoria.categoriaId ?? '',
+                descripcion: f.descripcion,
+              },
+            } as never)
+          }
+        />
+      ) : null}
+    </>
+  );
+
   return (
     <Pantalla
-      ancho="formulario"
+      ancho={dosColumnas ? 'completo' : 'formulario'}
       pie={
         <View style={{ gap: 8 }}>
           <MensajeError>{error}</MensajeError>
@@ -467,382 +881,28 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         ]}
       />
 
-      {/* Monto */}
-      <View style={{ alignItems: 'center', gap: 4, paddingVertical: 8 }}>
-        {tecladoPropio ? (
-          <Texto
-            rol="cifraHeroe"
-            tono={f.tipo === 'ingreso' ? 'entrada' : 'normal'}
-            rolAccesible="summary"
-            estilo={tamCifra(`${simbolo(monedaMonto)} ${montoMostrado}`)}
-          >
-            {simbolo(monedaMonto)} {montoMostrado}
-          </Texto>
-        ) : (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Texto rol="cifraGrande" tono="suave">
-              {simbolo(monedaMonto)}
-            </Texto>
-            <TextInput
-              autoFocus
-              value={f.monto}
-              onChangeText={(x) => ponerMonto(x.replace(/[^\d.,]/g, ''))}
-              keyboardType="decimal-pad"
-              placeholder="0.00"
-              placeholderTextColor={t.c.textoTenue}
-              accessibilityLabel="Monto"
-              onSubmitEditing={() => void guardar()}
-              style={[
-                t.texto('cifraHeroe'),
-                {
-                  color: f.tipo === 'ingreso' ? t.c.entrada : t.c.texto,
-                  // El ancho sigue a la cifra para que el símbolo quede pegado a ella.
-                  width: Math.max(4, (f.monto || '0.00').length + 1) * 27,
-                  maxWidth: '80%',
-                  textAlign: 'left',
-                  ...(Platform.OS === 'web'
-                    ? ({ outlineStyle: 'none' } as unknown as object)
-                    : null),
-                },
-              ]}
-            />
+      {dosColumnas ? (
+        // En PC, el dinero a la izquierda y en qué fue a la derecha: todo se ve sin bajar.
+        <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
+          <View style={{ flex: 1, minWidth: 0, gap: t.esp.xl }}>
+            {bloqueMonto}
+            {bloqueCuenta}
+            {bloqueFecha}
           </View>
-        )}
-        {err.monto ? (
-          <Texto rol="nota" tono="peligro">
-            {err.monto}
-          </Texto>
-        ) : null}
-        {conMoneda ? (
-          <View style={{ alignSelf: 'center' }}>
-            <Boton
-              variante="secundario"
-              tamano="sm"
-              icono="coins"
-              etiqueta={monedaMonto}
-              etiquetaAccesible={`Moneda del monto: ${monedaMonto}. Cambiar`}
-              alPresionar={() => setEligiendoMoneda(true)}
-            />
+          <View style={{ flex: 1, minWidth: 0, gap: t.esp.xl }}>
+            {bloqueCategoria}
+            {bloqueResto}
           </View>
-        ) : null}
-        {cobro && !corrigiendo && cobro.estimado ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`En ${cuenta?.nombre}: ${textoMonto(cobro.estimado, monedaCuenta)}. Corregir`}
-            onPress={() => {
-              setCorrigiendo(true);
-              cambiar({ montoCuenta: cobro.estimado ?? '' });
-            }}
-            style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}
-          >
-            <Texto rol="cuerpo" tono="suave">
-              {`${textoMonto(cobro.estimado, monedaCuenta)} en ${cuenta?.nombre}`}
-            </Texto>
-            <Icono nombre="pencil" tamano={16} color={t.c.textoTenue} />
-          </Pressable>
-        ) : null}
-      </View>
-      {cobro && montoLeido && (corrigiendo || !cobro.estimado) ? (
-        <Campo
-          etiqueta={
-            f.tipo === 'ingreso'
-              ? `Cuánto entró en ${monedaCuenta}`
-              : `Cuánto te cobraron en ${monedaCuenta}`
-          }
-          value={f.montoCuenta}
-          onChangeText={(x) => cambiar({ montoCuenta: x })}
-          keyboardType="decimal-pad"
-          placeholder={cobro.estimado ?? '0.00'}
-          error={err.montoCuenta}
-        />
-      ) : null}
-      {tecladoPropio ? (
-        <TecladoNumerico alTeclear={(k) => ponerMonto(teclear(f.monto, k))} />
-      ) : null}
-
-      {/* Categoría (gasto e ingreso) */}
-      {(f.tipo === 'gasto' || f.tipo === 'ingreso') && f.divisiones.length === 0 ? (
-        <View style={{ gap: 8 }}>
-          <Texto rol="etiqueta" tono="suave">
-            {sugerida ? 'Categoría, elegida por el nombre' : 'Categoría'}
-          </Texto>
-          <View
-            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
-            accessibilityRole="radiogroup"
-            accessibilityLabel="Categoría"
-          >
-            {cats.slice(0, completa ? 24 : 12).map((c) => {
-              const activa = (f.categoriaId ?? sugerida) === c.id;
-              return (
-                <Pressable
-                  key={c.id}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: activa }}
-                  onPress={() => {
-                    hapticos.toque();
-                    cambiar({ categoriaId: f.categoriaId === c.id ? null : c.id });
-                  }}
-                  style={{
-                    // Tres por fila en teléfono y cuatro en pantallas mayores, llenando el ancho.
-                    width:
-                      v.clase === 'telefono'
-                        ? Platform.OS === 'web'
-                          ? ('calc((100% - 16px) / 3)' as unknown as number)
-                          : '31%'
-                        : Platform.OS === 'web'
-                          ? ('calc((100% - 24px) / 4)' as unknown as number)
-                          : '23%',
-                    minHeight: 72,
-                    paddingVertical: 8,
-                    paddingHorizontal: 4,
-                    gap: 4,
-                    borderRadius: t.radio.md,
-                    borderWidth: 2,
-                    borderColor: activa ? t.c.primario : 'transparent',
-                    boxShadow: activa ? undefined : t.sombra.control,
-                    backgroundColor: activa ? t.c.primarioSuave : t.c.elevada,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <IconoCategoria nombre={c.icono} tamano={26} />
-                  <Texto
-                    rol="nota"
-                    alinear="center"
-                    lineas={2}
-                    tono={activa ? 'primario' : 'normal'}
-                  >
-                    {c.nombre}
-                  </Texto>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-      ) : null}
-
-      {/* Cuenta de origen */}
-      <View style={{ gap: 8 }}>
-        <Texto rol="etiqueta" tono="suave">
-          {f.tipo === 'ingreso' ? 'Entra a' : 'Sale de'}
-        </Texto>
-        <Chips
-          etiqueta={f.tipo === 'ingreso' ? 'Cuenta donde entra' : 'Cuenta de donde sale'}
-          opciones={origenes.map((c) => ({
-            valor: c.id,
-            etiqueta: c.moneda !== moneda ? `${c.nombre} (${c.moneda})` : c.nombre,
-            icono: iconoCuenta(c),
-          }))}
-          activos={f.cuentaId ? [f.cuentaId] : []}
-          alCambiar={(id) => cambiar({ cuentaId: id })}
-        />
-        {err.cuenta ? (
-          <Texto rol="nota" tono="peligro">
-            {err.cuenta}
-          </Texto>
-        ) : quedaria ? (
-          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
-            <Icono nombre="warning" tamano={16} color={t.c.aviso} />
-            <Texto rol="nota" tono="aviso">
-              {`${cuenta?.nombre} quedaría en ${textoMonto(quedaria, cuenta?.moneda ?? moneda)}.`}
-            </Texto>
-          </View>
-        ) : null}
-      </View>
-
-      {/* Destino */}
-      {f.tipo === 'transferencia' || f.tipo === 'pago_deuda' ? (
-        <View style={{ gap: 8 }}>
-          <Texto rol="etiqueta" tono="suave">
-            {f.tipo === 'pago_deuda' ? 'Qué pagas' : 'Va a'}
-          </Texto>
-          {destinos.length === 0 ? (
-            <Enlace
-              etiqueta={
-                f.tipo === 'pago_deuda' ? 'Agregar una tarjeta o préstamo' : 'Agregar otra cuenta'
-              }
-              alPresionar={() => router.push('/cuenta/nueva')}
-            />
-          ) : (
-            <Chips
-              etiqueta={f.tipo === 'pago_deuda' ? 'Deuda que pagas' : 'Cuenta destino'}
-              opciones={destinos.map((c) => ({
-                valor: c.id,
-                etiqueta: c.moneda !== moneda ? `${c.nombre} (${c.moneda})` : c.nombre,
-                icono: iconoCuenta(c),
-              }))}
-              activos={f.destinoId ? [f.destinoId] : []}
-              alCambiar={(id) => cambiar({ destinoId: id })}
-            />
-          )}
-          {err.destino ? (
-            <Texto rol="nota" tono="peligro">
-              {err.destino}
-            </Texto>
-          ) : null}
-          {cuenta && destino && cuenta.moneda !== destino.moneda ? (
-            <Campo
-              etiqueta={`Cuánto llega en ${destino.moneda}`}
-              value={f.montoDestino}
-              onChangeText={(x) => cambiar({ montoDestino: x })}
-              keyboardType="decimal-pad"
-              placeholder={estimadoDestino ?? '0.00'}
-              error={err.montoDestino}
-              ayuda={
-                estimadoDestino
-                  ? `Con tu tasa llegan ${textoMonto(estimadoDestino, destino.moneda)}.`
-                  : 'Lo que dice tu banco.'
-              }
-            />
-          ) : null}
-          {f.tipo === 'pago_deuda' ? (
-            <Campo
-              etiqueta="De eso, intereses y cargos (opcional)"
-              value={f.interes}
-              onChangeText={(x) => cambiar({ interes: x })}
-              keyboardType="decimal-pad"
-              error={err.interes}
-              ayuda={
-                interesSugerido && !f.interes
-                  ? interesMes && montoLeido && comparar(montoLeido, interesMes) <= 0
-                    ? `No cubre los intereses del mes: ${textoMonto(interesMes, destino?.moneda ?? moneda)}.`
-                    : `Unos ${textoMonto(interesSugerido, destino?.moneda ?? moneda)} según la tasa.`
-                  : 'El resto baja lo que debes.'
-              }
-            />
-          ) : null}
-        </View>
-      ) : null}
-
-      {viajesDeEseDia.length > 0 && f.tipo === 'gasto' ? (
-        <View style={{ gap: 8 }}>
-          <Texto rol="etiqueta" tono="suave">
-            Viaje
-          </Texto>
-          <Chips
-            etiqueta="Viaje"
-            opciones={viajesDeEseDia.map((x) => ({
-              valor: x.id,
-              etiqueta: x.nombre,
-              icono: 'airplane' as const,
-            }))}
-            activos={f.viajeId ? [f.viajeId] : []}
-            alCambiar={(id) => cambiar({ viajeId: f.viajeId === id ? null : id })}
-          />
-        </View>
-      ) : null}
-
-      {/* Fecha */}
-      <View style={{ gap: 8 }}>
-        <Texto rol="etiqueta" tono="suave">
-          Fecha
-        </Texto>
-        <Chips
-          etiqueta="Fecha"
-          opciones={[
-            { valor: hoy, etiqueta: 'Hoy' },
-            { valor: fechas.sumarDias(hoy, -1), etiqueta: 'Ayer' },
-            { valor: fechas.sumarDias(hoy, -2), etiqueta: fechas.corta(fechas.sumarDias(hoy, -2)) },
-            {
-              valor: OTRA_FECHA,
-              etiqueta: fechaPropia ? fechas.corta(f.fecha, hoy) : 'Otra fecha',
-              icono: 'calendar' as NombreIcono,
-            },
-          ]}
-          activos={[fechaPropia || verFecha ? OTRA_FECHA : f.fecha]}
-          alCambiar={(x) => {
-            if (x === OTRA_FECHA) setVerFecha(true);
-            else {
-              setVerFecha(false);
-              cambiar({ fecha: x });
-            }
-          }}
-        />
-        {verFecha || fechaPropia ? (
-          <CampoFecha
-            etiqueta="¿Qué día fue?"
-            value={f.fecha}
-            onChangeText={(x) => cambiar({ fecha: x })}
-          />
-        ) : null}
-      </View>
-
-      <Campo
-        etiqueta="Descripción o comercio (opcional)"
-        value={f.descripcion}
-        onChangeText={(x) => cambiar({ descripcion: x })}
-        placeholder={
-          f.tipo === 'gasto' ? 'Colmado Don Pedro' : f.tipo === 'ingreso' ? 'Quincena' : ''
-        }
-        maxLength={80}
-      />
-
-      {completa || mas ? (
-        <View style={{ gap: 16 }}>
-          <Campo
-            etiqueta="Nota"
-            value={f.nota}
-            onChangeText={(x) => cambiar({ nota: x })}
-            multiline
-            maxLength={500}
-          />
-          {(etiquetas.data ?? []).length > 0 ? (
-            <View style={{ gap: 8 }}>
-              <Texto rol="etiqueta" tono="suave">
-                Etiquetas
-              </Texto>
-              <Chips
-                etiqueta="Etiquetas"
-                opciones={(etiquetas.data ?? []).map((e) => ({
-                  valor: e.id,
-                  etiqueta: e.nombre,
-                  icono: 'hash' as const,
-                }))}
-                activos={f.etiquetas}
-                alCambiar={(id) =>
-                  cambiar({
-                    etiquetas: f.etiquetas.includes(id)
-                      ? f.etiquetas.filter((x) => x !== id)
-                      : [...f.etiquetas, id],
-                  })
-                }
-              />
-            </View>
-          ) : null}
-          {cuenta && cuenta.moneda !== moneda && f.tipo !== 'transferencia' ? (
-            <Campo
-              etiqueta={`Tasa de este movimiento (${moneda} por 1 ${cuenta.moneda}, opcional)`}
-              value={f.tasa}
-              onChangeText={(x) => cambiar({ tasa: x })}
-              keyboardType="decimal-pad"
-              ayuda="Vacía: se usa la de Ajustes."
-            />
-          ) : null}
-          {f.tipo === 'gasto' || f.tipo === 'ingreso' ? (
-            <Division f={f} cambiar={cambiar} error={err.division} />
-          ) : null}
         </View>
       ) : (
-        <Enlace etiqueta="Más opciones" alPresionar={() => setMas(true)} icono="caret-down" />
+        <>
+          {bloqueMonto}
+          {bloqueCategoria}
+          {bloqueCuenta}
+          {bloqueFecha}
+          {bloqueResto}
+        </>
       )}
-      {f.tipo === 'gasto' && !params.id ? (
-        <Enlace
-          etiqueta="Pagué por varios"
-          icono="users-three"
-          alPresionar={() =>
-            router.push({
-              pathname: '/me-deben/nuevo',
-              params: {
-                modo: 'dividir',
-                monto: montoReal ?? '',
-                cuenta: f.cuentaId ?? '',
-                categoria: conCategoria.categoriaId ?? '',
-                descripcion: f.descripcion,
-              },
-            } as never)
-          }
-        />
-      ) : null}
       <ElegirMoneda
         visible={eligiendoMoneda}
         alCerrar={() => setEligiendoMoneda(false)}

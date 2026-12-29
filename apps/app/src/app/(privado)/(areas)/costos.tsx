@@ -1,5 +1,6 @@
 // Lo que te cobra el banco: comisiones, intereses, mora, seguros e impuestos a las
 // transferencias, sacados de los movimientos. Cuánto suman, en qué, en qué cuenta y qué hacer.
+import type { NombreIcono } from '@/ui/iconos';
 import { comparar, esCero, fechas } from '@koontar/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -15,7 +16,6 @@ import { Boton, Esqueleto, Fila, Seccion, Segmentado, Tarjeta, Texto } from '@/u
 import { Monto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
 import { BarrasHorizontales, GraficoBarras } from '@/ui/graficos';
-import { Icono, type NombreIcono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -124,6 +124,8 @@ export default function Costos() {
         <Tarjeta>
           <GraficoBarras
             etiquetas={meses.map((m) => fechas.nombreMesCorto(m))}
+            largas={meses.map((m) => fechas.nombreMes(m))}
+            formato={(m) => formato(m)}
             series={[{ nombre: 'Te cobró', color: t.c.primario }]}
             valores={[r.porMes.map((x) => (comparar(x.total, '0') > 0 ? x.total : '0'))]}
             resumen={`Lo que cobró el banco cada mes. En total, ${formato(r.total)}.`}
@@ -137,8 +139,7 @@ export default function Costos() {
       <Seccion titulo="En qué" sinCaja>
         <Tarjeta>
           <BarrasHorizontales
-            moneda={moneda}
-            formato={formato}
+            formato={(m) => formato(m)}
             filas={r.porTipo
               .filter((x) => comparar(x.total, '0') > 0)
               .map((x) => ({
@@ -146,7 +147,7 @@ export default function Costos() {
                 nombre: NOMBRE_COSTO[x.tipo],
                 valor: x.total,
                 nota: x.veces === 1 ? '1 vez' : `${x.veces} veces`,
-                icono: <Icono nombre={ICONO[x.tipo]} tamano={18} color={t.c.textoSuave} />,
+                categoria: ICONO[x.tipo],
               }))}
           />
         </Tarjeta>

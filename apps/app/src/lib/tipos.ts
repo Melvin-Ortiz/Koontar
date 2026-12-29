@@ -30,6 +30,8 @@ export type Espacio = {
   proximo_cobro: Fecha | null;
   metodo_presupuesto: 'sencillo' | 'categorias' | 'base_cero';
   salario_mensual: TextoMonto | null;
+  /** Lo que dijo que quería lograr al registrarse: ordena los primeros pasos. */
+  objetivo?: 'controlar' | 'ahorrar' | 'deudas' | 'todo' | null;
   /** Pone sola la tasa del Banco Central. Falta si el servidor es de antes. */
   tasa_automatica?: boolean;
 };

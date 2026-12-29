@@ -12,6 +12,10 @@ export type TipoColumna =
   | 'monto'
   | 'saldo'
   | 'tipo'
+  /** La moneda de cada movimiento, cuando va en su propia columna. */
+  | 'moneda'
+  /** Si el banco lo aplicó o no (históricos de banca en línea). */
+  | 'estatus'
   | 'otra';
 
 export type Columna = {
@@ -49,6 +53,8 @@ export function tipoDeEncabezado(texto: string): TipoColumna | null {
   }
   if (deb && cre) return 'monto';
   if (/\b(balance|saldo)\b/.test(t)) return 'saldo';
+  if (/^(estatus|estado|status)$/.test(t)) return 'estatus';
+  if (/^(?:tipo de )?moneda$/.test(t)) return 'moneda';
   if (/^(tipo|d\/c|db\/cr|naturaleza|signo)\b/.test(t)) return 'tipo';
   if (
     /^(ref|referencia|id de trans|no\.? ?(de )?(ref|doc|cheque|serial|trans|aut)|numero de (ref|doc|cheque|trans|aut)|num\.?|cheque|documento|serial|autorizacion|secuencia)/.test(

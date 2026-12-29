@@ -2,10 +2,14 @@
 // viene en 7 días, avisos, metas y el mes. La vista completa añade tendencia y cuentas.
 import { comparar, esCero, fechas, negar, proporcion } from '@koontar/core';
 import { AtajoAnotar, ParaTi } from '@/features/parati/ParaTi';
-import { rutaAviso } from '@/features/ajustes/logica';
+import { montoPorCobro } from '@/features/analisis/logica';
+import { Balance } from '@/features/analisis/Balance';
+import { ICONO_AVISO, rutaAviso, textoAviso } from '@/features/ajustes/logica';
+import { AvisoNovedades } from '@/features/ayuda/Novedades';
+import { PrimerosPasos } from '@/features/ayuda/PrimerosPasos';
 import { TarjetaViaje } from '@/features/viajes/TarjetaViaje';
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   useAvisos,
@@ -24,8 +28,8 @@ import {
   Barra,
   BotonIcono,
   Esqueleto,
+  FichaIcono,
   Fila,
-  Kpi,
   Seccion,
   Tarjeta,
   Texto,
@@ -74,12 +78,13 @@ function saludo(nombre: string | null): string {
 export default function Inicio() {
   const t = useTema();
   const v = useVentana();
-  const { perfil, completa, moneda, hoy } = useEspacio();
+  const { perfil, espacio, completa, moneda, hoy } = useEspacio();
   const q = useInicio();
   const avisos = useAvisos();
   const viajes = useViajes();
   const deViaje = (viajes.data ?? []).filter((x) => x.desde <= hoy && hoy <= x.hasta);
 
+  const hayNuevos = (avisos.data ?? []).some((a) => !a.leido_en);
   const cabecera = (
     <Cabecera
       titulo={saludo(perfil.nombre)}
@@ -90,7 +95,8 @@ export default function Inicio() {
             <BotonIcono
               relieve
               icono="bell"
-              etiqueta="Avisos"
+              etiqueta={hayNuevos ? 'Avisos, hay nuevos' : 'Avisos'}
+              punto={hayNuevos}
               alPresionar={() => router.push('/avisos')}
             />
             <Tocable
@@ -131,13 +137,18 @@ export default function Inicio() {
   const negativo = comparar(d.disponible, '0') < 0;
 
   const heroe = (
-    <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}>
+    <Tarjeta
+      tono="tinta"
+      panel="inicio"
+      estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}
+    >
       <TituloConOjo>Puedes gastar</TituloConOjo>
       <Monto
         valor={d.disponible}
         moneda={moneda}
         rol="cifraHeroe"
         ajustar
+        corre
         estilo={{ color: negativo ? t.c.peligroSobreTinta : t.c.sobreTinta }}
         decimales={false}
       />
@@ -145,7 +156,9 @@ export default function Inicio() {
         <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
           {negativo
             ? 'Te falta para lo que viene'
-            : `${d.dias_hasta_cobro > 1 ? `${textoMonto(d.por_dia, moneda, { decimales: false })} por día. ` : ''}Cobras ${fechas.plazo(d.proximo_cobro, d.hoy)}.`}
+            : esCero(d.saldo_disponible)
+              ? 'Di cuánto tienes hoy y lo calculamos.'
+              : `${d.dias_hasta_cobro > 1 ? `${textoMonto(d.por_dia, moneda, { decimales: false })} por día. ` : ''}Cobras ${fechas.plazo(d.proximo_cobro, d.hoy)}.`}
         </Texto>
       ) : null}
       {completa || !esCero(d.comprometido) || !esCero(d.apartado_metas) ? (
@@ -189,6 +202,7 @@ export default function Inicio() {
       </Tarjeta>
     ) : null;
 
+  const porCobro = montoPorCobro(espacio.salario_mensual, espacio.frecuencia_cobro);
   const proximos = (
     <Seccion
       titulo="Próximos 7 días"
@@ -207,19 +221,22 @@ export default function Inicio() {
         />
       ) : (
         d.proximos.slice(0, completa ? 8 : 5).map((e, k) => {
-          const ruta = rutaEvento(e);
+          // El cobro no trae monto: con el sueldo puesto se estima; sin él, al tocarlo se pone.
+          const cobro = e.tipo === 'cobro' && !e.monto;
+          const valor = cobro ? porCobro : e.monto;
+          const ruta = cobro ? '/ajustes/perfil?ver=cobro' : rutaEvento(e);
           return (
             <Fila
               key={`${e.tipo}-${e.ref_id}-${e.fecha}-${k}`}
               icono={ICONO_EVENTO[e.tipo]}
-              titulo={e.titulo}
-              subtitulo={fechas.relativa(e.fecha, d.hoy)}
+              titulo={e.titulo.replace(/^Cuota (· |de )/, '')}
+              subtitulo={`${/^Cuota (· |de )/.test(e.titulo) ? 'Cuota · ' : ''}${fechas.relativa(e.fecha, d.hoy)}${cobro ? (valor ? ' · estimado' : ' · di cuánto ganas') : ''}`}
               valor={
-                e.monto ? (
+                valor ? (
                   <Monto
-                    valor={e.monto}
+                    valor={valor}
                     moneda={e.moneda}
-                    tipo={comparar(e.monto, '0') > 0 ? 'entrada' : 'salida'}
+                    tipo={comparar(valor, '0') > 0 ? 'entrada' : 'salida'}
                   />
                 ) : undefined
               }
@@ -237,25 +254,44 @@ export default function Inicio() {
         titulo="Metas"
         accion={{ etiqueta: 'Ver todas', alPresionar: () => router.push('/plan') }}
       >
-        {d.metas.map((m) => (
-          <Fila
-            key={m.id}
-            deCategoria
-            icono={m.icono}
-            titulo={m.nombre}
-            subtitulo={`${textoMonto(m.apartado, moneda, { decimales: false })} de ${textoMonto(m.objetivo, moneda, { decimales: false })}`}
-            fin={
-              <View style={{ width: 80 }}>
+        {d.metas.map((m) => {
+          const parte = proporcion(m.apartado, m.objetivo);
+          return (
+            <Pressable
+              key={m.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${m.nombre}: ${Math.round(parte * 100)} %`}
+              onPress={() => router.push(`/meta/${m.id}`)}
+              style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: t.esp.md,
+                paddingHorizontal: t.esp.lg,
+                paddingVertical: 12,
+                backgroundColor: pressed || hovered ? t.c.superficieAlt : 'transparent',
+              })}
+            >
+              <FichaIcono nombre={m.icono} />
+              <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Texto lineas={1}>{m.nombre}</Texto>
+                  </View>
+                  <Texto rol="cifra">{`${Math.round(parte * 100)} %`}</Texto>
+                </View>
                 <Barra
-                  valor={proporcion(m.apartado, m.objetivo)}
+                  valor={parte}
                   tono="entrada"
-                  etiqueta={`${m.nombre}: ${Math.round(proporcion(m.apartado, m.objetivo) * 100)} %`}
+                  motiva
+                  etiqueta={`${m.nombre}: ${Math.round(parte * 100)} %`}
                 />
+                <Texto rol="nota" tono="tenue" lineas={1}>
+                  {`${textoMonto(m.apartado, moneda, { decimales: false })} de ${textoMonto(m.objetivo, moneda, { decimales: false })}`}
+                </Texto>
               </View>
-            }
-            alPresionar={() => router.push(`/meta/${m.id}`)}
-          />
-        ))}
+            </Pressable>
+          );
+        })}
       </Seccion>
     ) : null;
 
@@ -266,42 +302,7 @@ export default function Inicio() {
       sinCaja
     >
       <Tarjeta>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
-          <Kpi
-            etiqueta="Entró"
-            valor={
-              <Monto
-                valor={d.mes.ingresos}
-                moneda={moneda}
-                tipo="entrada"
-                signo={false}
-                rol="cifraGrande"
-                decimales={false}
-              />
-            }
-          />
-          <Kpi
-            etiqueta="Gastaste"
-            valor={
-              <Monto valor={d.mes.gastos} moneda={moneda} rol="cifraGrande" decimales={false} />
-            }
-          />
-          {completa ? (
-            <Kpi
-              etiqueta="Te quedó"
-              valor={
-                <Monto
-                  valor={d.mes.neto}
-                  moneda={moneda}
-                  rol="cifraGrande"
-                  decimales={false}
-                  tipo={comparar(d.mes.neto, '0') < 0 ? 'peligro' : 'neutro'}
-                />
-              }
-              nota={d.mes.movimientos === 1 ? '1 movimiento' : `${d.mes.movimientos} movimientos`}
-            />
-          ) : null}
-        </View>
+        <Balance entro={d.mes.ingresos} salio={d.mes.gastos} moneda={moneda} />
       </Tarjeta>
     </Seccion>
   );
@@ -315,9 +316,9 @@ export default function Inicio() {
         {sinLeer.map((a) => (
           <Fila
             key={a.id}
-            icono="bell"
-            titulo={a.titulo}
-            subtitulo={a.cuerpo}
+            icono={ICONO_AVISO[a.tipo as keyof typeof ICONO_AVISO] ?? 'bell'}
+            titulo={textoAviso(a).titulo}
+            subtitulo={textoAviso(a).cuerpo}
             alPresionar={() => router.push((rutaAviso(a.ruta) ?? '/avisos') as never)}
           />
         ))}
@@ -327,6 +328,7 @@ export default function Inicio() {
   const columnaPrincipal = (
     <View style={{ gap: t.esp.xl, flex: v.grande ? 7 : undefined, minWidth: 0 }}>
       {heroe}
+      {d.tiene_movimientos ? null : <PrimerosPasos />}
       {deViaje.map((x) => (
         <TarjetaViaje key={x.id} v={x} />
       ))}
@@ -335,11 +337,13 @@ export default function Inicio() {
         {d.tiene_movimientos ? <Favoritos /> : null}
       </View>
       {porConfirmar}
-      {!d.tiene_movimientos ? <PrimerosPasos /> : v.grande ? null : <ParaTi />}
+      {d.tiene_movimientos ? <PrimerosPasos /> : null}
+      {d.tiene_movimientos ? <AvisoNovedades /> : null}
+      {!d.tiene_movimientos || v.grande ? null : <ParaTi />}
       {proximos}
       {v.grande ? null : avisosSeccion}
       {v.grande ? null : metas}
-      {mes}
+      {esCero(d.mes.ingresos) && esCero(d.mes.gastos) ? null : mes}
       {completa ? <PanelCompleto /> : null}
     </View>
   );
@@ -417,38 +421,6 @@ function Favoritos() {
   );
 }
 
-/** Primeros pasos: desaparece cuando hay movimientos. */
-function PrimerosPasos() {
-  return (
-    <Seccion titulo="Primeros pasos">
-      <Fila
-        icono="plus-circle"
-        titulo="Anota tu primer gasto"
-        subtitulo="Toma tres toques."
-        alPresionar={() => router.push('/registrar')}
-      />
-      <Fila
-        icono="target"
-        titulo="Empieza tu fondo de emergencia"
-        subtitulo="La primera meta que recomendamos."
-        alPresionar={() => router.push({ pathname: '/meta/nueva', params: { tipo: 'emergencia' } })}
-      />
-      <Fila
-        icono="repeat"
-        titulo="Agrega tus pagos fijos"
-        subtitulo="Luz, internet, alquiler"
-        alPresionar={() => router.push('/recurrentes')}
-      />
-      <Fila
-        icono="bell"
-        titulo="Activa los avisos"
-
-        alPresionar={() => router.push('/ajustes/avisos')}
-      />
-    </Seccion>
-  );
-}
-
 /** Vista completa: tendencia de 6 meses. */
 function PanelCompleto() {
   const t = useTema();
@@ -460,9 +432,12 @@ function PanelCompleto() {
       <Tarjeta>
         <GraficoBarras
           etiquetas={s.data.map((x) => fechas.nombreMesCorto(x.mes))}
+          largas={s.data.map((x) => fechas.nombreMes(x.mes))}
+          formato={(m) => textoMonto(m, moneda, { decimales: false })}
+          diferencia={{ positiva: 'Te quedó', negativa: 'De más' }}
           series={[
             { nombre: 'Entró', color: t.c.entrada },
-            { nombre: 'Gastaste', color: t.c.textoTenue },
+            { nombre: 'Gastaste', color: t.c.series[0], patron: 'rayado' },
           ]}
           valores={[s.data.map((x) => x.ingresos), s.data.map((x) => x.gastos)]}
           resumen={`Ingresos y gastos de los últimos 6 meses en ${moneda}.`}

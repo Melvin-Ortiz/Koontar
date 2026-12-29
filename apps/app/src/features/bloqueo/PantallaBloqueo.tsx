@@ -129,7 +129,7 @@ export function PantallaBloqueo() {
         </View>
       </View>
 
-      <Hoja visible={olvido} alCerrar={() => setOlvido(false)} titulo="¿Olvidaste tu PIN?">
+      <Hoja corta visible={olvido} alCerrar={() => setOlvido(false)} titulo="¿Olvidaste tu PIN?">
         <Texto tono="suave">
           Cierras la sesión en este equipo y entras otra vez con tu cuenta. Tu dinero y tus
           movimientos siguen ahí.

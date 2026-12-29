@@ -3,8 +3,10 @@
 // presupuesto y las archivadas, que se pueden restaurar.
 import { aMensaje } from '@koontar/core';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
+import { CuadriculaIconos } from '@/ui/cuadricula';
 import { validarNombre } from '@/features/ajustes/logica';
 import { escribir, useAccion, useCategorias } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
@@ -21,10 +23,9 @@ import {
   Seccion,
   Segmentado,
   Texto,
+  Etiqueta,
 } from '@/ui/componentes';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
-import { hapticos } from '@/ui/hapticos';
-import { ICONOS_CATEGORIA, Icono, type NombreIcono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -197,7 +198,6 @@ export default function Categorias() {
   const fila = (c: Categoria, sangria = false) => (
     <Fila
       key={c.id}
-      deCategoria
       icono={c.icono}
       titulo={c.nombre}
       subtitulo={
@@ -250,7 +250,7 @@ export default function Categorias() {
         <Seccion titulo={`${activas.length} ${activas.length === 1 ? 'categoría' : 'categorías'}`}>
           {principales.map((c, k) => (
             <View key={c.id}>
-              {k > 0 ? <Divisor sangria={52} /> : null}
+              {k > 0 ? <Divisor sangria={70} /> : null}
               {fila(c)}
               {hijas(c.id).map((h) => (
                 <View key={h.id} style={{ paddingLeft: t.esp.xl }}>
@@ -337,6 +337,7 @@ export default function Categorias() {
             ) : (
               <Campo
                 etiqueta="Nombre"
+                obligatorio
                 value={borrador.nombre}
                 onChangeText={(x) => setBorrador({ ...borrador, nombre: x })}
                 maxLength={40}
@@ -350,9 +351,7 @@ export default function Categorias() {
             )}
             {borrador.tipo === 'gasto' && !borrador.sistema ? (
               <View style={{ gap: t.esp.sm }}>
-                <Texto rol="etiqueta" tono="suave">
-                  Tipo de gasto
-                </Texto>
+                <Etiqueta guia={GUIAS.tipoGasto}>Tipo de gasto</Etiqueta>
                 <Segmentado
                   etiqueta="Tipo de gasto"
                   ancho
@@ -360,76 +359,20 @@ export default function Categorias() {
                   alCambiar={(x) => setBorrador({ ...borrador, grupo: x })}
                   opciones={GRUPOS}
                 />
-                <Texto rol="nota" tono="tenue">
-                  Fijo: el mismo monto cada mes.
-                </Texto>
               </View>
             ) : null}
             <View style={{ gap: t.esp.sm }}>
-              <Texto rol="etiqueta" tono="suave">
-                Ícono
-              </Texto>
-              <View
-                accessibilityRole="radiogroup"
-                accessibilityLabel="Ícono de la categoría"
-                style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xs }}
-              >
-                {ICONOS_CATEGORIA.map((i) => (
-                  <OpcionIcono
-                    key={i}
-                    icono={i}
-                    activo={borrador.icono === i}
-                    alElegir={() => setBorrador({ ...borrador, icono: i })}
-                  />
-                ))}
-              </View>
+              <Etiqueta>Ícono</Etiqueta>
+              <CuadriculaIconos
+                etiqueta="Ícono de la categoría"
+                valor={borrador.icono}
+                alCambiar={(x) => setBorrador({ ...borrador, icono: x })}
+              />
             </View>
             <MensajeError>{error}</MensajeError>
           </>
         ) : null}
       </Hoja>
     </Pantalla>
-  );
-}
-
-function OpcionIcono({
-  icono,
-  activo,
-  alElegir,
-}: {
-  icono: NombreIcono;
-  activo: boolean;
-  alElegir: () => void;
-}) {
-  const t = useTema();
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: activo }}
-      accessibilityLabel={`Ícono ${icono.replace(/-/g, ' ')}`}
-      onPress={() => {
-        hapticos.toque();
-        alElegir();
-      }}
-      style={({ pressed }) => ({
-        width: 48,
-        height: 48,
-        borderRadius: t.radio.md,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderWidth: 2,
-        borderColor: activo ? t.c.primario : 'transparent',
-        boxShadow: activo ? undefined : t.sombra.control,
-        backgroundColor: activo ? t.c.primarioSuave : t.c.superficie,
-        opacity: pressed ? 0.7 : 1,
-      })}
-    >
-      <Icono
-        nombre={icono}
-        tamano={22}
-        color={activo ? t.c.primario : t.c.textoSuave}
-        peso={activo ? 'bold' : 'regular'}
-      />
-    </Pressable>
   );
 }

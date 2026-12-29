@@ -5,8 +5,7 @@
     "noUncheckedIndexedAccess": false,
     "paths": {
       "@/*": ["./src/*"],
-      "@/assets/*": ["./assets/*"],
-      "phosphor-react-native/src/icons/*": ["./src/ui/phosphor.d.ts"]
+      "@/assets/*": ["./assets/*"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],

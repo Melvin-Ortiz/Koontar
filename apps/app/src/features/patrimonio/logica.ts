@@ -71,7 +71,7 @@ export function numero(x: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-const abs = (m: TextoMonto): TextoMonto => (m.startsWith('-') ? m.slice(1) : m);
+export const abs = (m: TextoMonto): TextoMonto => (m.startsWith('-') ? m.slice(1) : m);
 
 // ------------------------------------------------------------------ tipos de cuenta
 
@@ -737,4 +737,38 @@ export function validarValoracion(
   if (!fechas.esFecha(fecha.trim())) e.fecha = 'Escribe la fecha como AAAA-MM-DD.';
   else if (fecha.trim() > hoy) e.fecha = 'La fecha no puede ser futura.';
   return e;
+}
+
+/** El nombre de una cuenta, con su moneda cuando no es la principal y el nombre no la dice ya. */
+export function nombreConMoneda(c: { nombre: string; moneda: string }, base: string): string {
+  return c.moneda === base || c.nombre.toUpperCase().includes(c.moneda)
+    ? c.nombre
+    : `${c.nombre} (${c.moneda})`;
+}
+
+/**
+ * El saldo de una cuenta al cierre de cada día, contado hacia atrás desde el de hoy. Lo que falta
+ * por confirmar no cuenta, igual que en el saldo; lo fechado después de hoy se descuenta primero.
+ */
+export function saldoPorDia(
+  saldo: TextoMonto,
+  movimientos: readonly { fecha: string; estado: string; importe: TextoMonto }[],
+  hoy: string,
+  dias: number,
+): { fecha: string; saldo: TextoMonto }[] {
+  const delDia = new Map<string, bigint>();
+  let actual = aCentavos(saldo);
+  for (const m of movimientos) {
+    if (m.estado !== 'confirmado') continue;
+    const x = aCentavos(m.importe);
+    if (m.fecha > hoy) actual -= x;
+    else delDia.set(m.fecha, (delDia.get(m.fecha) ?? 0n) + x);
+  }
+  const salida: { fecha: string; saldo: TextoMonto }[] = [];
+  for (let i = 0; i < dias; i++) {
+    const fecha = fechas.sumarDias(hoy, -i);
+    salida.unshift({ fecha, saldo: deCentavos(actual) });
+    actual -= delDia.get(fecha) ?? 0n;
+  }
+  return salida;
 }

@@ -14,6 +14,7 @@ import {
   monto,
   patrimonioNeto,
   rendimientoCertificado,
+  saldoPorDia,
   textoMeses,
   validarCuenta,
   validarValoracion,
@@ -348,5 +349,38 @@ describe('validarCuenta: certificados', () => {
       { creando: true, monedaBase: 'DOP', hoy: '2026-12-28' },
     );
     expect(e).toEqual({});
+  });
+});
+
+describe('saldo por día', () => {
+  const mov = (fecha: string, importe: string, estado = 'confirmado') => ({
+    fecha,
+    importe,
+    estado,
+  });
+
+  it('va hacia atrás desde el saldo de hoy', () => {
+    const r = saldoPorDia(
+      '900.00',
+      [mov('2026-12-29', '-100.00'), mov('2026-12-27', '-50.00'), mov('2026-12-27', '1000.00')],
+      '2026-12-29',
+      4,
+    );
+    expect(r).toEqual([
+      { fecha: '2026-12-26', saldo: '50.00' },
+      { fecha: '2026-12-27', saldo: '1000.00' },
+      { fecha: '2026-12-28', saldo: '1000.00' },
+      { fecha: '2026-12-29', saldo: '900.00' },
+    ]);
+  });
+
+  it('no cuenta lo que falta por confirmar y descuenta lo fechado después', () => {
+    const r = saldoPorDia(
+      '900.00',
+      [mov('2026-12-28', '-500.00', 'por_confirmar'), mov('2026-12-31', '-100.00')],
+      '2026-12-29',
+      2,
+    );
+    expect(r.map((x) => x.saldo)).toEqual(['1000.00', '1000.00']);
   });
 });

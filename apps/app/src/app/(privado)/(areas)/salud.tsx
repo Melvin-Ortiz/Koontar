@@ -5,24 +5,25 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { Medidor } from '@/ui/graficos';
 import { useFormato } from '@/features/analisis/formato';
 import { estaBien, GUIA_SALUD, TEXTO_CONFIANZA, TEXTO_NIVEL } from '@/features/analisis/salud';
 import { useIndicadores } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import {
-  Aviso,
   Barra,
   Boton,
   Esqueleto,
-  Insignia,
   Kpi,
   Seccion,
   Tarjeta,
   Texto,
+  FichaIcono,
+  Divisor,
+  Fila,
 } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
 import { Cabecera, EstadoError, Pantalla } from '@/ui/estructura';
-import { Icono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { rejilla, useVentana } from '@/ui/ventana';
 
@@ -79,20 +80,25 @@ export default function SaludFinanciera() {
           </>
         ) : (
           <>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: t.esp.md }}>
+            <Medidor
+              valor={s.score}
+              color={t.c.cinta[2]}
+              pista={t.c.tinta}
+              etiqueta={`Puntaje ${s.score} de 100, ${nivel.titulo}`}
+            >
               <Texto rol="cifraHeroe" tono="sobreTinta">
                 {String(s.score)}
               </Texto>
-              <Texto tono="sobreTinta" estilo={{ paddingBottom: 8, opacity: 0.9 }}>
-                {`de 100 · ${nivel.titulo}`}
+              <Texto rol="etiqueta" tono="sobreTinta">
+                {nivel.titulo}
               </Texto>
-            </View>
-            <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
+            </Medidor>
+            <Texto tono="sobreTinta" alinear="center" equilibrado>
               {s.siguientePaso
                 ? `${s.siguientePaso.nombre}: ${s.siguientePaso.maximo - s.siguientePaso.puntos} puntos por ganar`
                 : 'Tienes todos los puntos.'}
             </Texto>
-            <Texto rol="nota" tono="sobreTintaSuave">
+            <Texto rol="nota" tono="sobreTintaSuave" alinear="center">
               {TEXTO_CONFIANZA[s.confianza]}
             </Texto>
           </>
@@ -100,27 +106,53 @@ export default function SaludFinanciera() {
       </Tarjeta>
 
       {s.confianza === 'baja' ? (
-        <Aviso
-          tono="info"
-          titulo="Cómo se calcula"
-          accion={{ etiqueta: 'Anotar un gasto', alPresionar: () => router.push('/registrar') }}
+        // Sin datos, "0 de 30" y "Bien" serían inventados: se dice qué se va a medir.
+        <>
+          <Boton
+            etiqueta="Anotar un gasto"
+            icono="plus"
+            tamano="lg"
+            ancho={!v.amplia}
+            llamado
+            alPresionar={() => router.push('/registrar')}
+          />
+          <Seccion titulo="Qué vamos a medir" pie="Suman 100 puntos.">
+            {s.dimensiones.map((dim, k) => (
+              <View key={dim.clave}>
+                {k > 0 ? <Divisor sangria={70} /> : null}
+                <Fila
+                  icono={GUIA_SALUD[dim.clave].icono}
+                  titulo={dim.nombre}
+                  subtitulo={GUIA_SALUD[dim.clave].explicacion}
+                  valor={String(dim.maximo)}
+                />
+              </View>
+            ))}
+          </Seccion>
+        </>
+      ) : (
+        <View
+          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.lg }}
+          onLayout={(e) => setAncho(e.nativeEvent.layout.width)}
         >
-          Mientras más anotes, más preciso.
-        </Aviso>
-      ) : null}
+          {orden.map((dim, k) => (
+            <View
+              key={dim.clave}
+              // Si queda una sola en la última fila, la llena.
+              style={{
+                width:
+                  columnas > 1 && ancho > 0 && !(k === orden.length - 1 && k % columnas === 0)
+                    ? celda
+                    : '100%',
+              }}
+            >
+              <TarjetaDimension d={dim} />
+            </View>
+          ))}
+        </View>
+      )}
 
-      <View
-        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.lg }}
-        onLayout={(e) => setAncho(e.nativeEvent.layout.width)}
-      >
-        {orden.map((dim) => (
-          <View key={dim.clave} style={{ width: columnas > 1 && ancho > 0 ? celda : '100%' }}>
-            <TarjetaDimension d={dim} />
-          </View>
-        ))}
-      </View>
-
-      {completa ? (
+      {completa && s.confianza !== 'baja' ? (
         <Seccion titulo="De dónde salen las cifras" sinCaja pie="Promedio de tres meses.">
           <Tarjeta>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
@@ -166,54 +198,48 @@ export default function SaludFinanciera() {
   );
 }
 
+/** Lo que está bien se resume en una línea; lo que puede subir trae qué hacer y su botón. */
 function TarjetaDimension({ d }: { d: Dimension }) {
   const t = useTema();
   const g = GUIA_SALUD[d.clave];
   const bien = estaBien(d);
-  const proporcion = d.maximo > 0 ? d.puntos / d.maximo : 0;
+  const ir = () =>
+    router.push(
+      (g.accion.params
+        ? { pathname: g.accion.ruta, params: g.accion.params }
+        : g.accion.ruta) as never,
+    );
   return (
     <Tarjeta estilo={{ gap: t.esp.md, height: '100%' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
-        <Icono nombre={g.icono} tamano={24} color={t.c.textoSuave} />
-        <View style={{ flex: 1 }}>
-          <Texto rol="subtitulo" rolAccesible="header">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
+        <FichaIcono nombre={g.icono} tono={bien ? 'exito' : 'aviso'} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Texto rol="cuerpoFuerte" rolAccesible="header" lineas={1}>
             {d.nombre}
           </Texto>
-        </View>
-        <Insignia etiqueta={bien ? 'Bien' : 'Por mejorar'} tono={bien ? 'exito' : 'aviso'} />
-      </View>
-      <View style={{ gap: 6 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Texto rol="etiqueta" tono="suave">
-            Puntos
+          <Texto rol="nota" tono={bien ? 'exito' : 'aviso'}>
+            {bien ? 'Bien' : 'Puede subir'}
           </Texto>
-          <Texto rol="cifra">{`${d.puntos} de ${d.maximo}`}</Texto>
         </View>
-        <Barra
-          valor={proporcion}
-          tono={bien ? 'exito' : 'aviso'}
-          etiqueta={`${d.nombre}: ${d.puntos} de ${d.maximo} puntos`}
-        />
+        <Texto rol="cifra">{`${d.puntos} de ${d.maximo}`}</Texto>
       </View>
-      <Texto rol="cuerpoFuerte">{d.frase}</Texto>
-      <Texto tono="suave">{g.explicacion}</Texto>
-      <View style={{ gap: 4 }}>
-        <Texto rol="etiqueta">{bien ? 'Para mantenerlo' : 'Qué hacer'}</Texto>
-        <Texto tono="suave">{bien ? g.bien : g.mejorar}</Texto>
-      </View>
-      <Boton
-        variante={bien ? 'secundario' : 'primario'}
-        tamano="sm"
-        etiqueta={g.accion.etiqueta}
-        icono="arrow-right"
-        alPresionar={() =>
-          router.push(
-            (g.accion.params
-              ? { pathname: g.accion.ruta, params: g.accion.params }
-              : g.accion.ruta) as never,
-          )
-        }
+      <Barra
+        valor={d.maximo > 0 ? d.puntos / d.maximo : 0}
+        tono={bien ? 'exito' : 'aviso'}
+        motiva
+        etiqueta={`${d.nombre}: ${d.puntos} de ${d.maximo} puntos`}
       />
+      <Texto rol="etiqueta" tono={bien ? 'suave' : 'normal'}>
+        {d.frase}
+      </Texto>
+      {bien ? null : (
+        <>
+          <Texto rol="etiqueta" tono="suave">
+            {g.mejorar}
+          </Texto>
+          <Boton tamano="sm" etiqueta={g.accion.etiqueta} llamado alPresionar={ir} />
+        </>
+      )}
     </Tarjeta>
   );
 }

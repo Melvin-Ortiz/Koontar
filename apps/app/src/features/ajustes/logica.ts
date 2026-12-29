@@ -135,6 +135,27 @@ export function rutaAviso(ruta: string | null | undefined): string | null {
   return `${camino}${sufijo}`;
 }
 
+/**
+ * El texto de un aviso, a la medida de una fila: el servidor lo escribe para que se entienda en una
+ * notificación, sola y sin contexto; aquí ya se ve el icono y el día.
+ */
+export function textoAviso(a: { tipo: string; titulo: string; cuerpo: string }): {
+  titulo: string;
+  cuerpo: string;
+} {
+  if (a.tipo === 'presupuesto_80') {
+    const m = /^(.*): vas por el (\d+) ?%$/.exec(a.titulo);
+    if (m) return { titulo: m[1]!, cuerpo: `Ya usaste el ${m[2]} % de lo planificado.` };
+  }
+  if (a.tipo === 'cuota_san' || a.tipo === 'cuota_prestamo') {
+    const titulo = a.titulo.replace(/^Cuota (· |de )/, '');
+    if (titulo !== a.titulo)
+      return { titulo, cuerpo: a.cuerpo.replace(/^Es (hoy|mañana)\.?$/, 'La cuota es $1.') };
+  }
+  if (a.tipo === 'por_confirmar') return { titulo: a.titulo, cuerpo: 'Toca para revisarlos.' };
+  return { titulo: a.titulo, cuerpo: a.cuerpo };
+}
+
 /** Hora 0-23 → "8:00 a. m.", como se lee en RD. */
 export function textoHora(h: number): string {
   const sufijo = h < 12 ? 'a. m.' : 'p. m.';

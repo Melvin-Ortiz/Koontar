@@ -4,7 +4,7 @@
 //
 // `forma: 'conocida'` = la disposición se conoce. `forma: 'supuesta'` = no se ha visto un
 // estado de ese banco y se prueba con una disposición común (ver docs/importar-estados.md).
-import { strToU8, zipSync } from 'fflate';
+import { gunzipSync, strToU8, zipSync } from 'fflate';
 
 import type { IdBanco } from '../lectura/bancos';
 import type { MonedaEstado, Producto } from '../lectura/tipos';
@@ -128,6 +128,12 @@ function bhdCuenta(): Muestra {
       t.push({ x: 541, y, t: m(f.balance), derecha: true });
     });
     const y = 458 + parte.length * 12.3;
+    // La cabecera de cada página cierra con una nota: no es parte de ningún movimiento.
+    t.push({
+      x: 148,
+      y: 395,
+      t: 'revisar este estado de cuenta tiene dudas, llame al 000-000-0000',
+    });
     if (n === 0) t.push({ x: 240, y: y + 6, t: '<CONTINUA>' });
     else {
       const total = (s: 1 | -1) =>
@@ -228,6 +234,119 @@ function bhdTarjeta(): Muestra {
         cuadra: true,
         ultimos4: '5678',
         algunas: [[2, '2026-11-02', '8200.00', 'PAGO RECIBIDO']],
+      },
+      {
+        producto: 'tarjeta',
+        moneda: 'USD',
+        lineas: 3,
+        suma: '17.02',
+        inicial: '-45.00',
+        final: '-27.98',
+        cuadra: true,
+      },
+    ],
+  };
+}
+
+/** La tarjeta como la explica el BHD en "Cómo leer el estado de cuenta" (static.bhd.com.do). */
+function bhdTarjetaConCuotas(): Muestra {
+  const t: Texto[] = [
+    { x: 160, y: 60, t: 'ESTADO DE CUENTA DE: TARJETA DE CRÉDITO', tam: 11 },
+    { x: 60, y: 76, t: 'Banco Múltiple BHD, S.A. www.bhd.com.do' },
+    { x: 60, y: 100, t: 'Fecha de corte' },
+    { x: 60, y: 112, t: '20/11/2026' },
+    { x: 180, y: 100, t: 'Fecha límite de pago' },
+    { x: 180, y: 112, t: '15/12/2026' },
+    { x: 300, y: 100, t: 'Tarjeta' },
+    { x: 300, y: 112, t: '4000-XXXX-XXXX-5678' },
+    { x: 60, y: 130, t: 'Límite de crédito' },
+    { x: 180, y: 130, t: 'RD$ 50,000.00' },
+    { x: 300, y: 130, t: 'US$ 1,000.00' },
+    // La línea de cuotas va primero y usa las mismas palabras que la tarjeta.
+    { x: 60, y: 156, t: 'RESUMEN DE TU LÍNEA DE CRÉDITO CUOTAS BHD' },
+    { x: 330, y: 170, t: 'PESOS' },
+  ];
+  const resumen = (y0: number, filas: [string, string, string | null][]) =>
+    filas.forEach(([e, rd, us], i) => {
+      const y = y0 + i * 13;
+      t.push({ x: 60, y, t: e }, { x: 360, y, t: rd, derecha: true });
+      if (us) t.push({ x: 490, y, t: us, derecha: true });
+    });
+  resumen(184, [
+    ['Línea de crédito', '100,000.00', null],
+    ['Crédito disponible', '76,000.00', null],
+    ['Balance anterior', '26,000.00', null],
+    ['Cuota', '2,000.00', null],
+    ['Compras o avances del mes', '0.00', null],
+    ['Pagos', '2,000.00', null],
+    ['Balance al corte', '24,000.00', null],
+  ]);
+  t.push(
+    { x: 60, y: 290, t: 'RESUMEN DEL CORTE' },
+    { x: 330, y: 290, t: 'PESOS' },
+    { x: 450, y: 290, t: 'DÓLARES' },
+  );
+  resumen(304, [
+    ['Compras y débitos', '6,475.50', '27.98'],
+    ['Pagos y créditos', '8,200.00', '45.00'],
+    ['Balance anterior', '8,200.00', '45.00'],
+    ['Balance al corte', '6,475.50', '27.98'],
+  ]);
+  t.push(
+    { x: 60, y: 372, t: 'PAGO MÍNIMO DEL CORTE' },
+    { x: 330, y: 372, t: 'PESOS' },
+    { x: 450, y: 372, t: 'DÓLARES' },
+  );
+  resumen(386, [
+    ['Cuotas BHD', '2,000.00', null],
+    ['Tarjeta de crédito', '650.00', '5.00'],
+    ['Pago mínimo total', '2,650.00', '5.00'],
+  ]);
+  const tabla = (
+    y0: number,
+    titulo: string,
+    filas: [string, string, string | null, string | null][],
+  ) => {
+    t.push(
+      { x: 60, y: y0, t: titulo },
+      { x: 60, y: y0 + 18, t: 'Fecha' },
+      { x: 130, y: y0 + 18, t: 'Descripción' },
+      { x: 335, y: y0 + 18, t: 'RD$' },
+      { x: 465, y: y0 + 18, t: 'US$' },
+    );
+    filas.forEach(([f, d, rd, us], i) => {
+      const y = y0 + 34 + i * 13;
+      t.push({ x: 60, y, t: f }, { x: 130, y, t: d });
+      if (rd) t.push({ x: 360, y, t: rd, derecha: true });
+      if (us) t.push({ x: 490, y, t: us, derecha: true });
+    });
+  };
+  tabla(440, 'DETALLE DE TRANSACCIONES', [
+    ['25/10/2026', 'JUMBO LUPERON', '2,350.50', null],
+    ['28/10/2026', 'NETFLIX.COM', null, '12.99'],
+    ['02/11/2026', 'PAGO RECIBIDO GRACIAS', '-8,200.00', null],
+    ['03/11/2026', 'PAGO RECIBIDO GRACIAS', null, '-45.00'],
+    ['09/11/2026', 'TEXACO LINCOLN', '1,900.00', null],
+    ['12/11/2026', 'SPOTIFY', null, '14.99'],
+    ['18/11/2026', 'PLAZA LAMA', '2,225.00', null],
+  ]);
+  tabla(580, 'DETALLE DE CUOTAS BHD', [['20/11/2026', 'NEVERA CUOTA 3 DE 12', '2,000.00', null]]);
+  return {
+    archivo: 'bhd-tarjeta-cuotas.pdf',
+    banco: 'do-bhd',
+    forma: 'conocida',
+    bytes: pdfDePrueba([t]),
+    espera: [
+      {
+        producto: 'tarjeta',
+        moneda: 'DOP',
+        lineas: 4,
+        suma: '1724.50',
+        inicial: '-8200.00',
+        final: '-6475.50',
+        cuadra: true,
+        hasta: '2026-11-20',
+        ultimos4: '5678',
       },
       {
         producto: 'tarjeta',
@@ -505,6 +624,104 @@ function scotiaCuenta(): Muestra {
 }
 
 // ------------------------------------------------------------------ APAP
+
+/** La tarjeta como la publica Scotiabank RD en su guía (do.scotiabank.com, 12061.pdf). */
+function scotiaTarjeta(): Muestra {
+  const t: Texto[] = [
+    { x: 60, y: 50, t: 'Scotiabank', tam: 14 },
+    { x: 60, y: 66, t: 'Estado de Cuenta Tarjeta de Crédito  www.scotiabank.com.do' },
+    { x: 60, y: 90, t: 'Número de cuenta' },
+    { x: 200, y: 90, t: 'Fecha de corte' },
+    { x: 310, y: 90, t: 'Última fecha de pago' },
+    { x: 440, y: 90, t: 'Total pago mínimo' },
+    { x: 60, y: 104, t: '4000-xxxx-xxxx-2468' },
+    { x: 200, y: 104, t: '15/11/2026' },
+    { x: 310, y: 104, t: '08/12/2026' },
+    { x: 440, y: 104, t: '980.00' },
+    { x: 60, y: 130, t: 'Fecha de' },
+    { x: 60, y: 142, t: 'transacción' },
+    { x: 125, y: 130, t: 'Fecha de' },
+    { x: 125, y: 142, t: 'proceso' },
+    { x: 185, y: 142, t: 'Referencia' },
+    { x: 290, y: 142, t: 'Detalle de transacciones' },
+    { x: 510, y: 142, t: 'Monto' },
+  ];
+  const filas: [string, string, string, string, string][] = [
+    ['', '', '', 'SALDO ANTERIOR', '16,904.00'],
+    ['18/10/26', '19/10/26', '5554159AAAAAAAA01', 'SUPERMERCADO BRAVO', '4,310.75'],
+    ['25/10/26', '26/10/26', '5554159AAAAAAAA02', 'FARMACIA CAROL', '912.40'],
+    ['04/11/26', '04/11/26', '5554159AAAAAAAA03', 'PAGO RECIBIDO GRACIAS', '-16,904.00'],
+    ['09/11/26', '10/11/26', '5554159AAAAAAAA04', 'CINE CARIBBEAN', '1,150.00'],
+    ['15/11/26', '15/11/26', '', 'INTERES POR FINANCIAMIENTO', '.85'],
+  ];
+  filas.forEach(([a, b, r, d, x], i) => {
+    const y = 160 + i * 13;
+    if (a) t.push({ x: 60, y, t: a }, { x: 125, y, t: b });
+    if (r) t.push({ x: 185, y, t: r });
+    t.push({ x: 290, y, t: d }, { x: 540, y, t: x, derecha: true });
+  });
+  t.push(
+    { x: 290, y: 260, t: 'Saldo actual' },
+    { x: 540, y: 260, t: '6,374.00', derecha: true },
+    { x: 290, y: 274, t: 'Pago total' },
+    { x: 540, y: 274, t: '6,374.00', derecha: true },
+    { x: 60, y: 300, t: 'Crédito disponible al corte' },
+    { x: 250, y: 300, t: '43,626.00', derecha: true },
+    { x: 60, y: 314, t: 'Tasa de interés anual' },
+    { x: 250, y: 314, t: '60%', derecha: true },
+  );
+  return {
+    archivo: 'scotiabank-tarjeta.pdf',
+    banco: 'do-scotiabank',
+    forma: 'conocida',
+    bytes: pdfDePrueba([t]),
+    espera: [
+      {
+        producto: 'tarjeta',
+        moneda: null,
+        lineas: 5,
+        suma: '10530.00',
+        inicial: '-16904.00',
+        final: '-6374.00',
+        cuadra: true,
+        ultimos4: '2468',
+        hasta: '2026-11-15',
+        algunas: [
+          [1, '2026-10-18', '-4310.75', 'SUPERMERCADO BRAVO'],
+          [3, '2026-11-04', '16904.00', 'PAGO RECIBIDO'],
+        ],
+      },
+    ],
+  };
+}
+
+/** El histórico que APAP exporta a Excel, con las columnas de su guía de En Línea Empresas. */
+function apapHistorico(): Muestra {
+  const texto = [
+    'Asociación Popular de Ahorros y Préstamos',
+    'Fecha,Tipo,Descripción,Monto,Moneda,Registros,Ingresado por,Estatus,Acciones',
+    '03/11/2026,Transferencia a terceros,Pago suplidor inventado,"4,500.00",DOP,1,USUARIO,Aplicado,',
+    '05/11/2026,Pago de nómina,Nómina primera quincena,"60,000.00",DOP,8,USUARIO,Aplicado,',
+    '06/11/2026,Transferencia a terceros,Pago con la cuenta mal escrita,900.00,DOP,1,USUARIO,Fallido,',
+    '09/11/2026,Pago de servicio,Internet de la oficina,"3,200.00",DOP,1,USUARIO,En proceso,',
+  ].join('\r\n');
+  return {
+    archivo: 'apap-historico.csv',
+    banco: 'do-apap',
+    forma: 'conocida',
+    bytes: strToU8(texto),
+    espera: [
+      {
+        producto: null,
+        moneda: 'DOP',
+        lineas: 2,
+        suma: '-64500.00',
+        cuadra: null,
+        algunas: [[1, '2026-11-03', '-4500.00', 'Pago suplidor']],
+      },
+    ],
+  };
+}
 
 function apapAhorro(): Muestra {
   const t: Texto[] = [
@@ -846,6 +1063,41 @@ export function excelDePrueba(): Uint8Array {
   });
 }
 
+/** Los mismos movimientos en un .xls de 97 hecho por una hoja de cálculo de verdad (comprimido). */
+export function excelViejoDePrueba(): Uint8Array {
+  const datos = [
+    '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',
+    'Bu/P4m7/7P9fKn8CiL+89gAcAAA=',
+  ].join('');
+  return gunzipSync(Uint8Array.from(atob(datos), (x) => x.charCodeAt(0)));
+}
+
 export function htmlDePrueba(): Uint8Array {
   const filas = conBalance(MOVS, '100.00');
   return strToU8(
@@ -905,13 +1157,16 @@ export function muestras(): Muestra[] {
   return [
     bhdCuenta(),
     bhdTarjeta(),
+    bhdTarjetaConCuotas(),
     bhdCsv(),
     popularCuenta(),
     popularCsv(),
     banreservasCsv(),
     santaCruzCsv(),
     scotiaCuenta(),
+    scotiaTarjeta(),
     apapAhorro(),
+    apapHistorico(),
     qikTarjeta(),
     qikAhorro(),
     lafiseTarjeta(),
@@ -923,6 +1178,7 @@ export function muestras(): Muestra[] {
       espera: [ESPERA_COMUN],
     })),
     comun('cualquiera.xlsx', excelDePrueba(), { inicial: '100.00' }),
+    comun('cualquiera.xls', excelViejoDePrueba(), { inicial: '100.00' }),
     comun('banreservas-pagina.xls', htmlDePrueba(), { inicial: '100.00' }),
     comun('cualquiera.ofx', ofxDePrueba(), { moneda: 'DOP', cuadra: null, ultimos4: '4455' }),
     comun('cualquiera.txt', textoAlineadoDePrueba(), { moneda: 'DOP', inicial: '100.00' }),

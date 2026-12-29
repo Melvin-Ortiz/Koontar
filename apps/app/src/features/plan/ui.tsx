@@ -1,13 +1,21 @@
 // Piezas de interfaz del área Plan, hechas solo con la biblioteca de UI.
 import { estadoMeta, fechas, proporcion, type Fecha } from '@koontar/core';
 import { Children, useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { CuentaConSaldo, Meta } from '@/lib/tipos';
-import { Barra, BotonIcono, Insignia, Tarjeta, Texto, IconoCategoria } from '@/ui/componentes';
+import {
+  Barra,
+  BotonIcono,
+  Etiqueta,
+  FichaIcono,
+  Insignia,
+  Tarjeta,
+  Texto,
+} from '@/ui/componentes';
+import { CuadriculaIconos } from '@/ui/cuadricula';
 import { Monto, textoMonto } from '@/ui/dinero';
-import { hapticos } from '@/ui/hapticos';
-import { ICONOS_CATEGORIA, Icono, type NombreIcono } from '@/ui/iconos';
+import type { NombreIcono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { rejilla } from '@/ui/ventana';
 
@@ -106,18 +114,22 @@ export function TarjetaMeta({
     >
       <View style={{ gap: t.esp.sm }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
-          <IconoCategoria nombre={meta.icono} tamano={24} />
+          <FichaIcono nombre={meta.icono} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Texto rol="cuerpoFuerte" lineas={2}>
+            <Texto rol="cuerpoFuerte" lineas={1}>
               {meta.nombre}
             </Texto>
-            <Texto rol="nota" tono="tenue">
-              {meta.fecha_objetivo
-                ? `Para el ${fechaLarga(meta.fecha_objetivo)}`
-                : 'Sin fecha límite'}
-            </Texto>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
+              <View style={{ flex: 1 }}>
+                <Texto rol="nota" tono="tenue" lineas={1}>
+                  {meta.fecha_objetivo
+                    ? `Para ${fechas.nombreMes(meta.fecha_objetivo)}`
+                    : 'Sin fecha límite'}
+                </Texto>
+              </View>
+              <Insignia etiqueta={info.texto} tono={info.tono} />
+            </View>
           </View>
-          <Insignia etiqueta={info.texto} tono={info.tono} />
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
           <Monto valor={meta.apartado} moneda={moneda} rol="cifraGrande" decimales={false} />
@@ -128,12 +140,12 @@ export function TarjetaMeta({
         <Barra
           valor={proporcion(meta.apartado, meta.objetivo)}
           tono={e.estado === 'en_riesgo' ? 'aviso' : 'entrada'}
+          motiva
           etiqueta={`Progreso de ${meta.nombre}: ${pct} %`}
         />
         {completa && e.aportePorPeriodo ? (
           <Texto rol="nota" tono="suave">
-            Aparta unos {textoMonto(e.aportePorPeriodo, moneda, { decimales: false })} al mes para
-            llegar a tiempo.
+            Aparta {textoMonto(e.aportePorPeriodo, moneda, { decimales: false })} al mes y llegas.
           </Texto>
         ) : null}
       </View>
@@ -149,46 +161,10 @@ export function SelectorIcono({
   valor: string;
   alCambiar: (v: NombreIcono) => void;
 }) {
-  const t = useTema();
   return (
     <View style={{ gap: 8 }}>
-      <Texto rol="etiqueta" tono="suave">
-        Icono
-      </Texto>
-      <View
-        accessibilityRole="radiogroup"
-        accessibilityLabel="Icono de la meta"
-        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}
-      >
-        {ICONOS_CATEGORIA.map((n) => {
-          const activo = n === valor;
-          return (
-            <Pressable
-              key={n}
-              accessibilityRole="radio"
-              accessibilityLabel={n.replace(/-/g, ' ')}
-              accessibilityState={{ checked: activo }}
-              onPress={() => {
-                hapticos.toque();
-                alCambiar(n);
-              }}
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: t.radio.md,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderWidth: 2,
-                borderColor: activo ? t.c.primario : 'transparent',
-                boxShadow: activo ? undefined : t.sombra.control,
-                backgroundColor: activo ? t.c.primarioSuave : t.c.superficie,
-              }}
-            >
-              <Icono nombre={n} tamano={22} color={activo ? t.c.primario : t.c.textoSuave} />
-            </Pressable>
-          );
-        })}
-      </View>
+      <Etiqueta>Ícono</Etiqueta>
+      <CuadriculaIconos etiqueta="Ícono de la meta" valor={valor} alCambiar={alCambiar} />
     </View>
   );
 }

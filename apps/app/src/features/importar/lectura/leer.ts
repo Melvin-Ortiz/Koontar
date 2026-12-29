@@ -10,6 +10,7 @@ import {
   filasDeCsv,
   filasDeHtml,
   hojasDeExcel,
+  hojasDeXls,
   pareceTexto,
 } from './hojas';
 import { trozosDePdf, type DocumentoPdf } from './pdf';
@@ -84,7 +85,10 @@ export async function leerArchivo(p: Pedido, entorno: Entorno): Promise<Estado[]
     const hojas = hojasDeExcel(bytes);
     return exigir(hojas.flatMap((h) => leerRenglones(renglonesDeHoja(h), { hoja: true, hoy })));
   }
-  if (empieza(bytes, 0xd0, 0xcf, 0x11, 0xe0)) throw new FalloLectura('excel_viejo');
+  if (empieza(bytes, 0xd0, 0xcf, 0x11, 0xe0)) {
+    const hojas = hojasDeXls(bytes);
+    return exigir(hojas.flatMap((h) => leerRenglones(renglonesDeHoja(h), { hoja: true, hoy })));
+  }
 
   const texto = decodificar(bytes);
   if (texto.trim() === '') throw new FalloLectura('vacio');

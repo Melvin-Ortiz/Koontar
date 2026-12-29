@@ -6,12 +6,17 @@ import { router } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { Consejo } from '@/features/ayuda/Consejo';
+import { Balance } from '@/features/analisis/Balance';
 import { useFormato } from '@/features/analisis/formato';
 import {
   PERIODOS,
   compararCategorias,
+  faltaParaSaber,
+  cobrosPorMes,
   finDeMes,
   fraseVariacion,
+  gastoPorDia,
   ingresoEsperado,
   nombreAnterior,
   rango,
@@ -23,6 +28,7 @@ import { useCobros } from '@/features/cobros/datos';
 import { totalAlMes } from '@/features/cobros/logica';
 import { useCostos } from '@/features/costos/datos';
 import { resumir as resumirCostos } from '@/features/costos/logica';
+import { useHistoria } from '@/features/historia/datos';
 import { GUIA_SALUD, TEXTO_CONFIANZA, TEXTO_NIVEL } from '@/features/analisis/salud';
 import {
   useCategorias,
@@ -42,15 +48,22 @@ import {
   Esqueleto,
   Fila,
   Insignia,
-  Kpi,
   Seccion,
   Segmentado,
   Tarjeta,
   Texto,
+  FichaIcono,
 } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
-import { BarrasHorizontales, GraficoBarras, GraficoLinea } from '@/ui/graficos';
+import {
+  BarrasHorizontales,
+  GraficoBarras,
+  GraficoLinea,
+  MapaDeDias,
+  Medidor,
+  Rosca,
+} from '@/ui/graficos';
 import { Icono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
@@ -78,6 +91,7 @@ export default function Analisis() {
 
   const flujo = <IngresosGastos periodo={periodo} />;
   const categorias = <GastosPorCategoria periodo={periodo} />;
+  const dias = periodo === 'mes' ? <DiasDelMes /> : null;
   const fin = <LlegoAFinDeMes />;
   const salud = <SaludResumen />;
   const vigila = <Vigila />;
@@ -86,12 +100,14 @@ export default function Analisis() {
   return (
     <Pantalla>
       <Cabecera titulo="Análisis" subtitulo={subtitulo} volver={!v.amplia} />
+      <Consejo de={v.grande ? 'analisisPc' : 'analisis'} />
       {selector}
       {v.grande ? (
         <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
           <View style={{ flex: 7, gap: t.esp.xl, minWidth: 0 }}>
             {flujo}
             {categorias}
+            {dias}
           </View>
           <View style={{ flex: 5, gap: t.esp.xl, minWidth: 320 }}>
             {fin}
@@ -105,6 +121,7 @@ export default function Analisis() {
           {flujo}
           {fin}
           {categorias}
+          {dias}
           {vigila}
           {salud}
           {herramientas}
@@ -140,7 +157,8 @@ function IngresosGastos({ periodo }: { periodo: Periodo }) {
     );
   }
   const d = actual.data;
-  if (d.movimientos === 0 && esCero(d.ingresos) && esCero(d.gastos)) {
+  // Un ajuste o un pase entre cuentas no es ganar ni gastar: sin eso no hay nada que comparar.
+  if (esCero(d.ingresos) && esCero(d.gastos)) {
     return (
       <Seccion titulo="Lo que entró y lo que gastaste" sinCaja>
         <Tarjeta>
@@ -161,49 +179,19 @@ function IngresosGastos({ periodo }: { periodo: Periodo }) {
     );
   }
   const vg = anterior.data ? variacion(d.gastos, anterior.data.gastos) : null;
-  const negativo = comparar(d.neto, '0') < 0;
   return (
     <Seccion titulo="Lo que entró y lo que gastaste" sinCaja>
       <Tarjeta estilo={{ gap: t.esp.lg }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
-          <Kpi
-            etiqueta="Entró"
-            valor={
-              <Monto
-                valor={d.ingresos}
-                moneda={moneda}
-                tipo="entrada"
-                signo={false}
-                rol="cifraGrande"
-                decimales={false}
-              />
-            }
-          />
-          <Kpi
-            etiqueta="Gastaste"
-            valor={<Monto valor={d.gastos} moneda={moneda} rol="cifraGrande" decimales={false} />}
-            nota={vg ? fraseVariacion(vg, nombreAnterior(periodo)) : undefined}
-          />
-          <Kpi
-            etiqueta={negativo ? 'Gastaste de más' : 'Te quedó'}
-            valor={
-              <Monto
-                valor={d.neto}
-                moneda={moneda}
-                rol="cifraGrande"
-                decimales={false}
-                tipo={negativo ? 'peligro' : 'neutro'}
-              />
-            }
-            nota={
-              completa && !negativo
-                ? d.movimientos === 1
-                  ? '1 movimiento'
-                  : `${d.movimientos} movimientos`
-                : undefined
-            }
-          />
-        </View>
+        <Balance
+          entro={d.ingresos}
+          salio={d.gastos}
+          moneda={moneda}
+          nota={
+            vg && anterior.data && !esCero(anterior.data.gastos)
+              ? `Gastaste: ${fraseVariacion(vg, nombreAnterior(periodo)).replace(/^./, (c) => c.toLowerCase())}`
+              : undefined
+          }
+        />
         {completa && !esCero(d.gastos) ? (
           <View style={{ gap: t.esp.sm }}>
             <Texto rol="etiqueta" tono="suave">
@@ -229,9 +217,12 @@ function IngresosGastos({ periodo }: { periodo: Periodo }) {
         ) : serie.data.length < 2 ? null : (
           <GraficoBarras
             etiquetas={serie.data.map((x) => fechas.nombreMesCorto(x.mes))}
+            largas={serie.data.map((x) => fechas.nombreMes(x.mes))}
+            formato={(m) => formato(m)}
+            diferencia={{ positiva: 'Te quedó', negativa: 'De más' }}
             series={[
               { nombre: 'Entró', color: t.c.entrada },
-              { nombre: 'Gastaste', color: t.c.textoTenue, patron: 'rayado' },
+              { nombre: 'Gastaste', color: t.c.series[0], patron: 'rayado' },
             ]}
             valores={[serie.data.map((x) => x.ingresos), serie.data.map((x) => x.gastos)]}
             resumen={serie.data
@@ -251,6 +242,7 @@ function IngresosGastos({ periodo }: { periodo: Periodo }) {
 
 function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
   const t = useTema();
+  const v = useVentana();
   const { hoy, moneda, completa } = useEspacio();
   const r = rango(periodo, hoy);
   const actual = useResumen(r.desde, r.hasta);
@@ -293,19 +285,13 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
   if (filas.length === 0) {
     return (
       <Seccion titulo={titulo} sinCaja>
-        <Tarjeta>
-          <EstadoVacio
-            compacto
-            ilustracion="vacio-analisis"
-            icono="chart-pie"
-            titulo="Sin gastos en este periodo"
-            texto="Anota gastos con su categoría."
-            accion={{
-              etiqueta: 'Anotar un gasto',
-              icono: 'plus',
-              alPresionar: () => router.push('/registrar'),
-            }}
-          />
+        <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
+          <FichaIcono nombre="chart-pie" />
+          <View style={{ flex: 1 }}>
+            <Texto rol="etiqueta" tono="suave">
+              Con tu primer gasto, aquí ves en qué se va cada peso.
+            </Texto>
+          </View>
         </Tarjeta>
       </Seccion>
     );
@@ -313,6 +299,26 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
   const porId = new Map((cats.data ?? []).map((c) => [c.id, c]));
   const anteriorNombre = nombreAnterior(periodo);
   const maximo = completa ? undefined : 5;
+  const lista = filas.map((f) => {
+    const c = porId.get(f.categoria_id);
+    const vr = variacion(f.total, f.anterior);
+    return {
+      clave: f.categoria_id,
+      nombre: c?.nombre ?? 'Otra categoría',
+      valor: f.total,
+      categoria: c?.icono ?? 'tag',
+      cambio:
+        anterior.data && (vr.direccion === 'sube' || vr.direccion === 'baja')
+          ? { sube: vr.direccion === 'sube', texto: `${vr.pct} % contra ${anteriorNombre}` }
+          : undefined,
+      nota:
+        anterior.data && vr.direccion === 'nuevo'
+          ? 'Nuevo'
+          : anterior.data && vr.direccion === 'igual'
+            ? 'Igual que antes'
+            : undefined,
+    };
+  });
   return (
     <Seccion
       titulo={titulo}
@@ -326,27 +332,36 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
           } as never),
       }}
     >
-      <Tarjeta estilo={{ gap: t.esp.md }}>
-        <BarrasHorizontales
-          moneda={moneda}
-          formato={(m) => formato(m)}
-          maximo={maximo}
-          filas={filas.map((f) => {
-            const c = porId.get(f.categoria_id);
-            const vr = variacion(f.total, f.anterior);
-            return {
-              clave: f.categoria_id,
-              nombre: c?.nombre ?? 'Otra categoría',
-              valor: f.total,
-              categoria: c?.icono ?? 'tag',
-              nota: anterior.data
-                ? vr.direccion === 'sube' || vr.direccion === 'baja'
-                  ? `${vr.direccion === 'sube' ? 'Sube' : 'Baja'} ${vr.pct} % frente ${anteriorNombre.startsWith('el ') ? `al ${anteriorNombre.slice(3)}` : `a ${anteriorNombre}`} (${formato(f.anterior)}).`
-                  : fraseVariacion(vr, anteriorNombre)
-                : undefined,
-            };
-          })}
-        />
+      <Tarjeta estilo={{ gap: t.esp.lg }}>
+        <View
+          style={{
+            flexDirection: v.amplia ? 'row' : 'column',
+            alignItems: v.amplia ? 'center' : 'stretch',
+            gap: v.amplia ? t.esp.xl : t.esp.md,
+          }}
+        >
+          {filas.length > 1 ? (
+            <Rosca
+              titulo="Gastaste"
+              formato={(m) => formato(m)}
+              resumen={`Reparto de tus gastos. Lo mayor: ${lista[0]?.nombre}, ${formato(lista[0]?.valor)}.`}
+              filas={lista}
+            />
+          ) : null}
+          <View style={{ flex: v.amplia ? 1 : undefined, minWidth: 0 }}>
+            <BarrasHorizontales
+              formato={(m) => formato(m)}
+              maximo={maximo}
+              filas={lista}
+              alElegir={(id) =>
+                router.push({
+                  pathname: '/movimientos',
+                  params: { categoria: id, desde: r.desde, hasta: r.hasta },
+                } as never)
+              }
+            />
+          </View>
+        </View>
         {maximo && filas.length > maximo ? (
           <Texto rol="nota" tono="tenue">
             {filas.length - maximo === 1
@@ -359,18 +374,49 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
   );
 }
 
+// ------------------------------------------------------------------ día a día
+
+/** En qué días del mes se va el dinero. Solo aparece cuando hay gastos que enseñar. */
+function DiasDelMes() {
+  const t = useTema();
+  const { hoy, moneda } = useEspacio();
+  const { formato } = useFormato(moneda);
+  const historia = useHistoria();
+  const dias = useMemo(
+    () => gastoPorDia(historia.data ?? [], hoy).map((x) => ({ ...x, hoy: x.fecha === hoy })),
+    [historia.data, hoy],
+  );
+  if (!dias.some((d) => !esCero(d.valor))) return null;
+  return (
+    <Seccion titulo="Tus días" sinCaja>
+      <Tarjeta estilo={{ gap: t.esp.md }}>
+        <MapaDeDias
+          dias={dias}
+          formato={(m) => formato(m)}
+          alElegir={(f) =>
+            router.push({ pathname: '/movimientos', params: { desde: f, hasta: f } } as never)
+          }
+        />
+        <Texto rol="nota" tono="tenue">
+          Más color, más gastaste. Toca un día para leerlo y otra vez para abrirlo.
+        </Texto>
+      </Tarjeta>
+    </Seccion>
+  );
+}
+
 // ------------------------------------------------------------------ fin de mes
 
 function LlegoAFinDeMes() {
   const t = useTema();
-  const { hoy, moneda, completa, espacio } = useEspacio();
+  const { hoy, moneda, espacio } = useEspacio();
   const fin = fechas.finDeMes(hoy);
   const inicio = useInicio();
   const eventos = useEventos(hoy, fin);
   const ind = useIndicadores();
   const pres = usePresupuesto(fechas.inicioDeMes(hoy));
   const tasas = useTasas();
-  const { formato } = useFormato(moneda);
+  const { formato, oculto } = useFormato(moneda);
 
   const cargando = inicio.isPending || eventos.isPending || ind.isPending;
   const error = inicio.error ?? eventos.error ?? ind.error;
@@ -389,6 +435,7 @@ function LlegoAFinDeMes() {
       monedaBase: moneda,
       tasas: tasasVigentes(tasas.data ?? []),
       ingresoEsperadoMes: esperado.monto,
+      cobrosPorMes: cobrosPorMes(espacio.frecuencia_cobro),
       ingresosDelMes: inicio.data.mes.ingresos,
       gastoPromedio: ind.data.gasto_promedio,
       gastosDelMes: inicio.data.mes.gastos,
@@ -396,6 +443,13 @@ function LlegoAFinDeMes() {
     return {
       ...r,
       fuente: esperado.fuente,
+      falta: faltaParaSaber({
+        saldo: restar(String(inicio.data.saldo_disponible), String(inicio.data.apartado_metas)),
+        ingreso: esperado.monto,
+        gastoPromedio: ind.data.gasto_promedio,
+        gastosDelMes: inicio.data.mes.gastos,
+        comprometido: r.comprometido,
+      }),
       saldoHoy: restar(String(inicio.data.saldo_disponible), String(inicio.data.apartado_metas)),
     };
   }, [
@@ -404,6 +458,7 @@ function LlegoAFinDeMes() {
     ind.data,
     pres.data,
     tasas.data,
+    espacio.frecuencia_cobro,
     espacio.salario_mensual,
     hoy,
     moneda,
@@ -433,6 +488,43 @@ function LlegoAFinDeMes() {
     );
   }
   const r = resultado;
+  if (r.falta) {
+    // Sin saber qué entra y qué sale, un "sí" sería inventado: se dice qué falta y dónde ponerlo.
+    return (
+      <Seccion titulo={titulo}>
+        <View style={{ padding: 18, paddingBottom: t.esp.sm, gap: t.esp.xs }}>
+          <Texto rol="subtitulo">Todavía no lo sabemos</Texto>
+          <Texto rol="etiqueta" tono="suave" equilibrado>
+            Con estos datos te lo decimos día a día.
+          </Texto>
+        </View>
+        {(
+          [
+            ['ingreso', 'briefcase', 'Cuánto ganas', '/ajustes/perfil?ver=cobro'],
+            ['saldo', 'wallet', 'Cuánto tienes hoy', '/patrimonio'],
+            ['gastos', 'repeat', 'Tus pagos fijos o tus gastos', '/recurrentes'],
+          ] as const
+        ).map(([clave, icono, nombre, ruta]) =>
+          r.falta!.includes(clave) ? (
+            <Fila
+              key={clave}
+              icono={icono}
+              titulo={nombre}
+              subtitulo="Falta"
+              alPresionar={() => router.push(ruta as never)}
+            />
+          ) : (
+            <Fila
+              key={clave}
+              icono={icono}
+              titulo={nombre}
+              fin={<Insignia etiqueta="Listo" tono="exito" />}
+            />
+          ),
+        )}
+      </Seccion>
+    );
+  }
   const faltante = comparar(r.final, '0') < 0;
   const tono = faltante ? 'peligro' : r.quedaNegativo ? 'aviso' : 'exito';
   const encabezado = faltante
@@ -514,10 +606,13 @@ function LlegoAFinDeMes() {
             }
           />
         </View>
-        {completa && r.puntos.length > 1 ? (
+        {r.puntos.length > 2 && !oculto ? (
           <GraficoLinea
             puntos={r.puntos.map((p) => p.saldo)}
-            etiquetas={r.puntos.map((p) => fechas.corta(p.fecha, hoy))}
+            etiquetas={r.puntos.map((p) => String(fechas.partes(p.fecha).dia))}
+            largas={r.puntos.map((p) => fechas.relativa(p.fecha, hoy))}
+            nombre="Te quedaría"
+            formato={(m) => formato(m)}
             cero
             color={t.c.proyectado}
             marcas={
@@ -547,7 +642,7 @@ function LlegoAFinDeMes() {
             tamano="sm"
             icono="briefcase"
             etiqueta="Agregar mi salario"
-            alPresionar={() => router.push('/ajustes/perfil')}
+            alPresionar={() => router.push('/ajustes/perfil?ver=cobro' as never)}
           />
         ) : null}
       </Tarjeta>
@@ -638,23 +733,20 @@ function SaludResumen() {
         alPresionar={() => router.push('/salud')}
         etiqueta={`Salud financiera: ${s.score} de 100, ${nivel.titulo}. Ver detalle.`}
       >
-        <View
-          style={{ flexDirection: 'row', alignItems: 'flex-end', gap: t.esp.md, flexWrap: 'wrap' }}
+        <Medidor
+          valor={s.score}
+          color={
+            t.c[nivel.tono === 'peligro' ? 'peligro' : nivel.tono === 'aviso' ? 'aviso' : 'exito']
+          }
+          pista={t.c.superficieAlt}
+          etiqueta={`Puntaje ${s.score} de 100`}
         >
           <Texto rol="cifraHeroe">{String(s.score)}</Texto>
-          <View style={{ paddingBottom: 8, gap: 4 }}>
-            <Texto rol="etiqueta" tono="suave">
-              de 100
-            </Texto>
-            <Insignia etiqueta={nivel.titulo} tono={nivel.tono} />
-          </View>
-        </View>
-        <Barra
-          valor={s.score / 100}
-          tono={nivel.tono === 'peligro' ? 'peligro' : nivel.tono === 'aviso' ? 'aviso' : 'exito'}
-          etiqueta={`Puntaje ${s.score} de 100`}
-        />
-        <Texto rol="nota" tono="tenue">
+          <Texto rol="etiqueta" tono="suave">
+            {nivel.titulo}
+          </Texto>
+        </Medidor>
+        <Texto rol="nota" tono="tenue" alinear="center">
           {TEXTO_CONFIANZA[s.confianza]}
         </Texto>
         {s.siguientePaso ? (

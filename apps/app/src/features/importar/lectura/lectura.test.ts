@@ -93,6 +93,31 @@ describe('datos de tarjeta', () => {
   });
 });
 
+describe('cuotas aparte', () => {
+  it('no suma el plan de cuotas en el balance de la tarjeta, y lo dice', async () => {
+    const m = muestras().find((x) => x.archivo === 'bhd-tarjeta-cuotas.pdf')!;
+    const [dop] = await leerArchivo({ bytes: m.bytes, hoy: HOY }, entorno());
+    expect(dop!.omitidas.some((o) => /plan de cuotas/.test(o.motivo))).toBe(true);
+    expect(dop!.tarjeta).toEqual({
+      limite: '50000.00',
+      pagoMinimo: '2650.00',
+      fechaLimite: '2026-12-15',
+    });
+  });
+});
+
+it('la nota de una página no se pega al movimiento de la siguiente', async () => {
+  const m = muestras().find((x) => x.archivo === 'bhd-cuenta.pdf')!;
+  const [e] = await leerArchivo({ bytes: m.bytes, hoy: HOY }, entorno());
+  expect(e!.lineas.some((l) => /tiene dudas/.test(l.descripcion))).toBe(false);
+});
+
+it('lo que el banco dice que no se aplicó se deja fuera', async () => {
+  const m = muestras().find((x) => x.archivo === 'apap-historico.csv')!;
+  const [e] = await leerArchivo({ bytes: m.bytes, hoy: HOY }, entorno());
+  expect(e!.omitidas).toHaveLength(2);
+});
+
 describe('archivos con problemas', () => {
   const popular = muestras().find((x) => x.archivo === 'popular-cuenta.pdf')!;
 
@@ -111,7 +136,7 @@ describe('archivos con problemas', () => {
     expect(await leer(new Uint8Array())).toBe('vacio');
     expect(await leer(t.encode('%PDF-1.4\nesto no es un pdf'))).toBe('danado');
     expect(await leer(Uint8Array.from([0x50, 0x4b, 3, 4, 9, 9, 9]))).toBe('danado');
-    expect(await leer(Uint8Array.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1]))).toBe('excel_viejo');
+    expect(await leer(Uint8Array.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1]))).toBe('danado');
     expect(await leer(Uint8Array.from({ length: 400 }, (_, i) => (i * 7) % 23))).toBe(
       'formato_desconocido',
     );

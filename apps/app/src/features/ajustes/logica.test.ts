@@ -10,6 +10,7 @@ import {
   validarCobro,
   validarContrasena,
   validarCorreo,
+  textoAviso,
 } from './logica';
 
 describe('avisos', () => {
@@ -64,5 +65,20 @@ describe('tasas, borrado y acceso', () => {
     expect(validarContrasena('abcd1234', 'abcd1234')).toBeNull();
     expect(validarCorreo('ana@correo.com')).toBeNull();
     expect(validarCorreo('ana@correo')).not.toBeNull();
+  });
+});
+
+describe('avisos cortos', () => {
+  it('no repite en el cuerpo lo que ya dice el título', () => {
+    expect(
+      textoAviso({ tipo: 'presupuesto_80', titulo: 'Salidas: vas por el 84 %', cuerpo: 'x' }),
+    ).toEqual({ titulo: 'Salidas', cuerpo: 'Ya usaste el 84 % de lo planificado.' });
+    expect(
+      textoAviso({ tipo: 'cuota_san', titulo: 'Cuota · SAN del trabajo', cuerpo: 'Es mañana.' }),
+    ).toEqual({ titulo: 'SAN del trabajo', cuerpo: 'La cuota es mañana.' });
+  });
+  it('lo que no conoce lo deja igual', () => {
+    const a = { tipo: 'otro', titulo: 'Hola', cuerpo: 'Algo' };
+    expect(textoAviso(a)).toEqual({ titulo: 'Hola', cuerpo: 'Algo' });
   });
 });

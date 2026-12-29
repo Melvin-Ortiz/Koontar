@@ -4,13 +4,15 @@
 //
 // Niveles, sin adornos:
 // - comprobado: se leyó un estado real de ese banco y cuadró con sus saldos.
+// - oficial: la forma sale de la guía que publica el propio banco; aquí se prueba con copias
+//   inventadas de esa forma. Falta un estado real para llamarlo comprobado.
 // - conocido: se conoce la forma del archivo y se prueba con copias inventadas de esa forma,
 //   pero nadie ha comprobado aquí un estado real.
 // - general: se lee por las columnas (fecha, descripción, débito, crédito, balance), sin
 //   conocer el archivo de ese banco.
 // Al comprobar un banco con un estado real, se sube el nivel aquí y en docs/importar-estados.md.
 
-export type NivelLectura = 'comprobado' | 'conocido' | 'general';
+export type NivelLectura = 'comprobado' | 'oficial' | 'conocido' | 'general';
 
 export type Banco = {
   id: string;
@@ -55,7 +57,7 @@ export const BANCOS = [
   b(
     'do-scotiabank',
     'Scotiabank',
-    'conocido',
+    'oficial',
     /scotiabank\.com|bank of nova scotia|telescotia/,
     /\bscotiabank\b/,
   ),
@@ -70,7 +72,7 @@ export const BANCOS = [
   b(
     'do-apap',
     'Asociación Popular (APAP)',
-    'conocido',
+    'oficial',
     /apap\.com\.do|asociacion popular de ahorros/,
     /\bapap\b/,
   ),

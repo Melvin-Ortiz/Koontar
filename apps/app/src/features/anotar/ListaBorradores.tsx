@@ -318,7 +318,9 @@ function EditarBorrador({
         }
       />
       <Campo
-        etiqueta={`Monto en ${simbolo(listo.moneda)}`}
+        etiqueta="Monto"
+        moneda={listo.moneda}
+        obligatorio
         value={monto}
         onChangeText={setMonto}
         keyboardType="decimal-pad"
@@ -326,7 +328,7 @@ function EditarBorrador({
         placeholder="0.00"
       />
       <Campo
-        etiqueta="Descripción o comercio"
+        etiqueta="Descripción o comercio (opcional)"
         value={x.descripcion}
         onChangeText={(descripcion) => poner({ descripcion })}
         maxLength={80}
