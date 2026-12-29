@@ -58,6 +58,7 @@ import {
 } from '@/ui/componentes';
 import { simbolo, textoMonto } from '@/ui/dinero';
 import { Pantalla, useEmergente } from '@/ui/estructura';
+import { TecladoNumerico } from '@/ui/teclado';
 import { hapticos } from '@/ui/hapticos';
 import { Icono, type NombreIcono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
@@ -852,50 +853,6 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         }}
       />
     </Pantalla>
-  );
-}
-
-function TecladoNumerico({ alTeclear }: { alTeclear: (k: string) => void }) {
-  const t = useTema();
-  const filas = [
-    ['1', '2', '3'],
-    ['4', '5', '6'],
-    ['7', '8', '9'],
-    ['.', '0', 'borrar'],
-  ];
-  return (
-    <View style={{ gap: 8 }} accessibilityLabel="Teclado numérico">
-      {filas.map((fila) => (
-        <View key={fila.join()} style={{ flexDirection: 'row', gap: 8 }}>
-          {fila.map((k) => (
-            <Pressable
-              key={k}
-              accessibilityRole="button"
-              accessibilityLabel={k === 'borrar' ? 'Borrar' : k === '.' ? 'Punto decimal' : k}
-              onPress={() => {
-                hapticos.toque();
-                alTeclear(k);
-              }}
-              onLongPress={k === 'borrar' ? () => alTeclear('limpiar') : undefined}
-              style={({ pressed }) => ({
-                flex: 1,
-                height: 52,
-                borderRadius: t.radio.md,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: pressed ? t.c.borde : t.c.superficieAlt,
-              })}
-            >
-              {k === 'borrar' ? (
-                <Icono nombre="caret-left" tamano={24} color={t.c.texto} />
-              ) : (
-                <Texto rol="cifraGrande">{k}</Texto>
-              )}
-            </Pressable>
-          ))}
-        </View>
-      ))}
-    </View>
   );
 }
 

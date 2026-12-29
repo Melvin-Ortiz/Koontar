@@ -5,6 +5,7 @@ import { Platform, View } from 'react-native';
 import { useAtenderNotificaciones } from '@/features/ajustes/notificaciones';
 import { useTasaDelDia } from '@/features/ajustes/tasa';
 import { prepararCompartir } from '@/features/anotar/compartido';
+import { estaBloqueada } from '@/features/bloqueo/bloqueo';
 import { Navegacion } from '@/features/navegacion/Navegacion';
 import { BandaSinConexion } from '@/ui/estructura';
 import { PantallaFallo } from '@/ui/fallo';
@@ -18,6 +19,7 @@ function useAtajos() {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     let g = false;
     const tecla = (e: KeyboardEvent) => {
+      if (estaBloqueada()) return;
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable))
         return;

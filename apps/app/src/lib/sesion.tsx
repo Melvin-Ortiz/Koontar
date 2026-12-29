@@ -29,6 +29,21 @@ function sesionGuardada(): Session | null {
 }
 
 /**
+ * Cierra la sesión en este equipo aunque no haya red: lo guardado se borra igual. Sin red, el
+ * servidor no se entera hasta que el permiso venza solo.
+ */
+export async function cerrarAqui(): Promise<void> {
+  const { error } = await supabase.auth
+    .signOut({ scope: 'local' })
+    .catch((error: unknown) => ({ error }));
+  if (!error) return;
+  const { storageKey } = supabase.auth as unknown as { storageKey: string };
+  almacen.removeItem(storageKey);
+  alCerrar?.();
+}
+let alCerrar: (() => void) | null = null;
+
+/**
  * Con qué se abre la app: la sesión guardada, sin esperar a que el servidor la renueve. Sin red
  * o con una lenta esa espera dejaba la pantalla en blanco varios segundos. Los datos nuevos sí
  * esperan el permiso renovado: eso lo hace el cliente de Supabase antes de cada llamada.
@@ -50,16 +65,18 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
       ponerUsuario(sesion?.user.id ?? null);
       setEstado({ sesion, cargando: false });
     };
+    const salir = () => {
+      clienteConsultas.clear();
+      void borrarLecturas();
+      poner(null);
+    };
+    alCerrar = salir;
     void supabase.auth
       .getSession()
       .then(({ data }) => poner(data.session ?? sesionGuardada()))
       .catch(() => poner(sesionGuardada()));
     const { data } = supabase.auth.onAuthStateChange((evento, sesion) => {
-      if (evento === 'SIGNED_OUT') {
-        clienteConsultas.clear();
-        void borrarLecturas();
-        return poner(null);
-      }
+      if (evento === 'SIGNED_OUT') return salir();
       poner(sesion ?? sesionGuardada());
     });
     return () => {

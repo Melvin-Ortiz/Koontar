@@ -3,6 +3,7 @@ import { Slot } from 'expo-router';
 import { useMemo } from 'react';
 import { View } from 'react-native';
 
+import { Bloqueo } from '@/features/bloqueo/Bloqueo';
 import { Onboarding } from '@/features/onboarding/Onboarding';
 import { clienteConsultas } from '@/lib/consultas';
 import { ProveedorEspacio, usePerfilYEspacio } from '@/lib/espacio';
@@ -20,7 +21,9 @@ export default function Privado() {
   if (!opciones) return null;
   return (
     <PersistQueryClientProvider key={usuario} client={clienteConsultas} persistOptions={opciones}>
-      <Dentro />
+      <Bloqueo>
+        <Dentro />
+      </Bloqueo>
     </PersistQueryClientProvider>
   );
 }

@@ -24,7 +24,9 @@ vi.mock('./consultas', () => ({ invalidarDinero: vi.fn() }));
 vi.mock('./red', () => ({ alCambiarRed: () => () => {} }));
 vi.mock('./supabase', () => ({ rpc: servidor.rpc }));
 
+// eslint-disable-next-line import/first
 import { CLAVE_COLA, registrar, vaciarCola, type Pendiente } from './cola';
+// eslint-disable-next-line import/first
 import { ponerUsuario } from './usuario';
 
 const guardada = () => JSON.parse(caja.get(CLAVE_COLA) ?? '[]') as Pendiente[];

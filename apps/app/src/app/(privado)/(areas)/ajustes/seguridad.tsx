@@ -1,5 +1,5 @@
 // Seguridad: cambiar el correo o la contraseña, cerrar sesión (aquí o en todos tus
-// dispositivos) y, en la app instalada, el bloqueo con PIN o huella.
+// dispositivos) y bloquear la app con PIN o huella.
 import { aMensaje } from '@koontar/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -8,6 +8,7 @@ import { View } from 'react-native';
 import { usePendientes } from '@/lib/cola';
 import { validarContrasena, validarCorreo } from '@/features/ajustes/logica';
 import { dejarDeRecibir } from '@/features/ajustes/notificaciones';
+import { AjusteBloqueo } from '@/features/bloqueo/AjusteBloqueo';
 import { useEspacio } from '@/lib/espacio';
 import { useSesion } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
@@ -117,15 +118,7 @@ export default function Seguridad() {
     </Seccion>
   );
 
-  const bloqueo = (
-    <Seccion titulo="Bloqueo de la app">
-      <Fila
-        icono="fingerprint"
-        titulo="PIN o huella"
-        subtitulo="Con la app instalada en tu teléfono."
-      />
-    </Seccion>
-  );
+  const bloqueo = <AjusteBloqueo />;
 
   const sesionSeccion = (
     <Seccion titulo="Sesión">
