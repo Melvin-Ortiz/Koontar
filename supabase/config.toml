@@ -243,6 +243,28 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# Correos de acceso en español (los mismos se pegan en el panel de Supabase en producción;
+# ver docs/correo-y-dominio.md).
+[auth.email.template.magic_link]
+subject = "Tu código para entrar a Koontar"
+content_path = "./supabase/templates/acceso.html"
+
+[auth.email.template.confirmation]
+subject = "Confirma tu correo en Koontar"
+content_path = "./supabase/templates/confirmacion.html"
+
+[auth.email.template.email_change]
+subject = "Confirma tu nuevo correo en Koontar"
+content_path = "./supabase/templates/cambio-correo.html"
+
+[auth.email.template.recovery]
+subject = "Tu código para cambiar la contraseña de Koontar"
+content_path = "./supabase/templates/recuperar.html"
+
+[auth.email.template.reauthentication]
+subject = "Confirma que eres tú en Koontar"
+content_path = "./supabase/templates/reautenticacion.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"
