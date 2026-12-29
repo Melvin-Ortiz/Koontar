@@ -26,7 +26,9 @@ export default function NoEncontrada() {
       <Texto tono="suave" alinear="center" estilo={{ maxWidth: 420 }}>
         Puede que el enlace esté mal escrito o que la página se haya movido.
       </Texto>
-      <Boton etiqueta="Ir al inicio" icono="house" alPresionar={() => router.replace('/')} />
+      <View>
+        <Boton etiqueta="Ir al inicio" icono="house" alPresionar={() => router.replace('/')} />
+      </View>
     </View>
   );
 }
