@@ -4,7 +4,6 @@ import { DefaultTheme, SplashScreen, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
 import { Platform, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useVersionNueva } from '@/lib/appSinRed';
 import { vigilarCola } from '@/lib/cola';
@@ -14,6 +13,7 @@ import { faltaConfiguracion } from '@/lib/supabase';
 import { Texto } from '@/ui/componentes';
 import { PantallaFallo } from '@/ui/fallo';
 import { ProveedorEmergente, useEmergente } from '@/ui/estructura';
+import { Base } from '@/ui/base';
 import { useFuentes } from '@/ui/fuentes';
 import { ProveedorTema, useTema } from '@/ui/tema';
 
@@ -115,7 +115,7 @@ function BarraEstado() {
 
 export default function Raiz() {
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <Base style={{ flex: 1 }}>
       <ProveedorTema>
         <QueryClientProvider client={clienteConsultas}>
           <ProveedorEmergente>
@@ -131,7 +131,7 @@ export default function Raiz() {
           </ProveedorEmergente>
         </QueryClientProvider>
       </ProveedorTema>
-    </GestureHandlerRootView>
+    </Base>
   );
 }
 

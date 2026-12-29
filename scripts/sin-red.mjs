@@ -28,6 +28,10 @@ const lista = [...archivos(salida)]
   .filter((r) => SUELTOS.includes(r) || SI.some((x) => x.test(r)))
   .sort();
 
+for (const hace of ['index.html', 'tema.js', 'manifest.webmanifest'])
+  if (!lista.includes(hace)) throw new Error(`Falta ${hace} en ${salida}`);
+if (!lista.some((r) => r.includes('/js/web/entry'))) throw new Error('No hay app exportada');
+
 const huella = createHash('sha256');
 for (const r of lista) huella.update(r).update(readFileSync(join(salida, r)));
 const version = huella.digest('hex').slice(0, 12);
