@@ -211,7 +211,7 @@ function buscarFecha(s: string, hoy: Fecha): { fecha: Fecha; texto: RegExp } | n
 }
 
 const RE_INGRESO =
-  /\b(?:me (?:pagaron|depositaron|dieron|entraron|enviaron|mandaron|transfirieron|devolvieron|cayeron|cayo|llego|llegaron)|cobre|recibi|gane|ingreso|ingresaron|sueldo|quincena|nomina|remesa|vendi|propina recibida)\b/;
+  /\b(?:(?:me |nos )?devolvieron|reembolso|me (?:pagaron|depositaron|dieron|entraron|enviaron|mandaron|transfirieron|cayeron|cayo|llego|llegaron)|cobre|recibi|gane|ingreso|ingresaron|sueldo|quincena|nomina|remesa|vendi|propina recibida)\b/;
 const RE_PAGO_DEUDA = /\b(?:pague|pago|abone|abono)\b.*\b(?:tarjeta|prestamo|deuda)\b/;
 const RE_TRANSFERIR =
   /\b(?:pase|transferi|movi|mande|guarde|ahorre|aparte|saque|retire|deposite)\b/;
@@ -361,6 +361,7 @@ export function leerFrase(
         /^(?:me )?(?:pagaron|depositaron|dieron|entraron|enviaron|mandaron|transfirieron|cayeron|cobr[eé]|recib[ií]|gan[eé]|vend[ií])\s*(?:de |por |del |la |el )*/i,
         '',
       );
+      d = d.replace(/^(?:me |nos )?devolvieron\b/i, 'Devolución');
     }
     if (tipo === 'pago_deuda') d = otra ? `Pago de ${otra.nombre}` : d;
     if (tipo === 'transferencia') d = otra ? `A ${otra.nombre}` : d;

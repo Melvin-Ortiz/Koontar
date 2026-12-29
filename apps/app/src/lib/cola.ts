@@ -2,11 +2,11 @@
 // identificador de solicitud y se envía al volver la red. El servidor descarta repetidos
 // por ese identificador, así que reintentar nunca duplica.
 import { tipoError } from '@koontar/core';
-import NetInfo from '@react-native-community/netinfo';
 import { useSyncExternalStore } from 'react';
 
 import { almacen } from './almacen';
 import { invalidarDinero } from './consultas';
+import { alCambiarRed } from './red';
 import { rpc } from './supabase';
 
 export type Pendiente = {
@@ -112,7 +112,7 @@ export function descartarPendiente(solicitud: string) {
 /** Al volver la red, se vacía la cola. */
 export function vigilarCola() {
   void vaciarCola();
-  return NetInfo.addEventListener((s) => {
-    if (s.isConnected) void vaciarCola();
+  return alCambiarRed((conectado) => {
+    if (conectado) void vaciarCola();
   });
 }

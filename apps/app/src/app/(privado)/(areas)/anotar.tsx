@@ -266,7 +266,7 @@ export default function Anotar() {
     }
     hapticos.exito();
     emergente(
-      `${n === 1 ? 'Guardamos 1 movimiento' : `Guardamos ${n} movimientos`}${enCola > 0 ? '. Se envían al volver la red.' : ''}`,
+      `${n === 1 ? 'Guardamos 1 movimiento' : `Guardamos ${n} movimientos`}${enCola > 0 ? `. Se ${enCola === 1 ? 'envía' : 'envían'} al volver la red.` : ''}`,
       ids.length > 0
         ? {
             deshacer: async () => {

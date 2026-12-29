@@ -116,6 +116,11 @@ describe('lo que la persona escribe o dicta', () => {
   });
 
   it('ingresos, pases, pagos y retiros', () => {
+    expect(frase('devolvieron 500 de la tienda')[0]).toMatchObject({
+      tipo: 'ingreso',
+      monto: '500.00',
+      descripcion: 'Devolución de la tienda',
+    });
     expect(frase('me pagaron 25,000 de la quincena')[0]).toMatchObject({
       tipo: 'ingreso',
       monto: '25000.00',
