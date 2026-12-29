@@ -156,7 +156,7 @@ export default function Deudas() {
   const controles = (
     <View style={{ gap: t.esp.xl }}>
       <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}>
-        <Texto rol="etiqueta" tono="sobreTinta" estilo={{ opacity: 0.8 }}>
+        <Texto rol="etiqueta" tono="sobreTintaSuave">
           {elegido.libreEn ? 'Quedas libre de deudas en' : 'Con estos pagos'}
         </Texto>
         <Texto rol="cifraGrande" tono="sobreTinta">
@@ -170,7 +170,7 @@ export default function Deudas() {
             : 'Sube el extra mensual para salir.'}
         </Texto>
         {sinExtra && sinExtra.libreEn && elegido.libreEn ? (
-          <Texto rol="nota" tono="sobreTinta" estilo={{ opacity: 0.85 }}>
+          <Texto rol="nota" tono="sobreTintaSuave">
             {`El extra te ahorra ${textoMeses(Math.max(0, sinExtra.meses - elegido.meses))} y ${textoMonto(maximoCero(restar(sinExtra.intereses, elegido.intereses)), moneda, { decimales: false })}.`}
           </Texto>
         ) : null}

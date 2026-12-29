@@ -1047,6 +1047,7 @@ function Programados() {
             <View key={r.id}>
               {k > 0 ? <Divisor sangria={68} /> : null}
               <Fila
+                deCategoria
                 icono={
                   r.categoria_id
                     ? (cat.categorias.get(r.categoria_id)?.icono ?? 'repeat')

@@ -21,6 +21,7 @@ import {
   Seccion,
   Tarjeta,
   Texto,
+  IconoCategoria,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
@@ -381,7 +382,6 @@ function Categorias({
   periodo: string;
   categoriasResumen: { categoria_id: string; tipo: 'gasto' | 'ingreso'; total: string }[];
 }) {
-  const t = useTema();
   const { moneda } = useEspacio();
   const cats = useCategorias();
   const presupuesto = usePresupuesto(inicioPeriodo(periodo));
@@ -405,11 +405,7 @@ function Categorias({
               nombre: porId.get(g.categoria_id)?.nombre ?? 'Categoría',
               valor: g.total,
               icono: (
-                <Icono
-                  nombre={porId.get(g.categoria_id)?.icono ?? 'tag'}
-                  tamano={18}
-                  color={t.c.textoSuave}
-                />
+                <IconoCategoria nombre={porId.get(g.categoria_id)?.icono ?? 'tag'} tamano={20} />
               ),
             }))}
           />
@@ -421,6 +417,7 @@ function Categorias({
             <View key={l.categoria_id}>
               {i > 0 ? <Divisor sangria={52} /> : null}
               <Fila
+                deCategoria
                 icono={porId.get(l.categoria_id)?.icono ?? 'tag'}
                 titulo={porId.get(l.categoria_id)?.nombre ?? 'Categoría'}
                 subtitulo={`Asignaste ${textoMonto(l.planificado, moneda, { decimales: false })} y gastaste ${textoMonto(l.gastado, moneda, { decimales: false })}`}

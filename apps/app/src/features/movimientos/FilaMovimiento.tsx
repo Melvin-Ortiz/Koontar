@@ -119,6 +119,7 @@ export function FilaMovimiento({
       titulo={titulo}
       flecha={false}
       subtitulo={subtitulo || undefined}
+      deCategoria
       icono={iconoMovimiento(m, cat)}
       valor={
         <Monto

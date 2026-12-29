@@ -160,7 +160,7 @@ export default function Regalia() {
 
   const resultadoTarjeta = (
     <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}>
-      <Texto rol="etiqueta" tono="sobreTinta" estilo={{ opacity: 0.8 }}>
+      <Texto rol="etiqueta" tono="sobreTintaSuave">
         Tu regalía pascual de {anio}
       </Texto>
       {resultado ? (

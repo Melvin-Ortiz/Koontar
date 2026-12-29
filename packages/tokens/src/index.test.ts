@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { claseVentana, claro, contraste, deuteranopia, oscuro, tipo, type Paleta } from './index';
+import {
+  claseVentana,
+  claro,
+  contraste,
+  deuteranopia,
+  luminancia,
+  oscuro,
+  tipo,
+  type Paleta,
+} from './index';
 
 // Pares reales que usan los componentes: [texto, fondo, mínimo].
 function pares(p: Paleta): [string, string, string, string, number][] {
@@ -38,8 +47,14 @@ function pares(p: Paleta): [string, string, string, string, number][] {
   out.push(['aviso', p.aviso, 'avisoSuave', p.avisoSuave, 4.5]);
   out.push(['exito', p.exito, 'exitoSuave', p.exitoSuave, 4.5]);
   out.push(['texto', p.texto, 'primarioSuave', p.primarioSuave, 4.5]);
-  // Bordes de controles: 3:1 contra la superficie (WCAG 1.4.11).
-  out.push(['bordeFuerte', p.bordeFuerte, 'superficie', p.superficie, 3]);
+  // Lo que se toca va sobre cualquier fondo, y su texto se lee en todos.
+  for (const [tn, t] of textos) out.push([tn, t, 'control', p.control, 4.5]);
+  // Bordes de controles: 3:1 contra lo que tienen detrás (WCAG 1.4.11).
+  for (const [fn, f] of fondos) out.push(['bordeFuerte', p.bordeFuerte, fn, f, 3]);
+  for (const [n, [fondo, icono]] of Object.entries(p.tintes)) {
+    out.push([`tinte ${n}`, icono, 'su fondo', fondo, 4.5]);
+    out.push([`tinte ${n}`, icono, 'superficie', p.superficie, 4.5]);
+  }
   out.push(['foco', p.foco, 'superficie', p.superficie, 3]);
   return out;
 }
@@ -56,6 +71,20 @@ describe.each([
   });
   it('entrada y peligro se distinguen con daltonismo', () => {
     expect(contraste(deuteranopia(p.entrada), deuteranopia(p.peligro))).toBeGreaterThan(1.3);
+  });
+  // Los escalones del fondo a la tarjeta y de la tarjeta a un control: si se acercan, la
+  // pantalla se vuelve una sola mancha. Se midió en las 41 pantallas (docs/jerarquia-visual.md).
+  it('cada capa se distingue de la de atrás', () => {
+    expect(contraste(p.superficie, p.fondo)).toBeGreaterThanOrEqual(1.13);
+    expect(contraste(p.elevada, p.fondo)).toBeGreaterThanOrEqual(1.13);
+    expect(contraste(p.superficieAlt, p.superficie)).toBeGreaterThanOrEqual(1.2);
+    expect(contraste(p.control, p.superficie)).toBeGreaterThanOrEqual(1.24);
+    for (const [f] of Object.values(p.tintes))
+      expect(contraste(f, p.superficie)).toBeGreaterThanOrEqual(1.1);
+  });
+  it('el fondo no es negro ni blanco puro', () => {
+    expect(luminancia(p.fondo)).toBeGreaterThan(0.005);
+    expect(luminancia(p.fondo)).toBeLessThan(0.92);
   });
   it('el gasto no es rojo', () => {
     expect(p.salida).toBe(p.texto);

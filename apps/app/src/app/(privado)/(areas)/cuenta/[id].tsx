@@ -75,7 +75,7 @@ import {
   Texto,
   CampoFecha,
 } from '@/ui/componentes';
-import { Monto, simbolo, textoMonto } from '@/ui/dinero';
+import { Monto, simbolo, textoMonto, TituloConOjo } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { usePreferencias } from '@/ui/preferencias';
 import { hapticos } from '@/ui/hapticos';
@@ -298,9 +298,7 @@ function Heroe({ c, monedaBase }: { c: CuentaConSaldo; monedaBase: string }) {
     c.tipo === 'inversion' && comparar(valor, saldo) !== 0 ? restar(valor, saldo) : null;
   return (
     <Tarjeta tono="tinta" estilo={{ padding: t.esp.xl, gap: t.esp.sm }}>
-      <Texto rol="etiqueta" tono="sobreTinta" estilo={{ opacity: 0.8 }}>
-        {etiqueta}
-      </Texto>
+      <TituloConOjo>{etiqueta}</TituloConOjo>
       <Monto
         valor={mostrado}
         moneda={c.moneda}
@@ -309,12 +307,12 @@ function Heroe({ c, monedaBase }: { c: CuentaConSaldo; monedaBase: string }) {
         estilo={{ color: t.c.sobreTinta }}
       />
       {c.moneda !== monedaBase ? (
-        <Texto rol="nota" tono="sobreTinta" estilo={{ opacity: 0.85 }}>
+        <Texto rol="nota" tono="sobreTintaSuave">
           {base ? `Son ${textoMonto(abs(base), monedaBase)}` : `Falta la tasa de ${c.moneda}`}
         </Texto>
       ) : null}
       {ganancia ? (
-        <Texto rol="nota" tono="sobreTinta" estilo={{ opacity: 0.85 }}>
+        <Texto rol="nota" tono="sobreTintaSuave">
           {`${ganancia.startsWith('-') ? 'Pierdes' : 'Ganas'} ${textoMonto(abs(ganancia), c.moneda)}`}
         </Texto>
       ) : null}
@@ -964,6 +962,7 @@ function UltimosMovimientos({ c }: { c: CuentaConSaldo }) {
             <View key={m.id}>
               {i > 0 ? <Divisor sangria={16} /> : null}
               <Fila
+                deCategoria
                 icono={
                   cat?.icono ??
                   (m.tipo === 'transferencia'

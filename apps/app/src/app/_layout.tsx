@@ -1,9 +1,9 @@
 // Copyright © 2026 Quisoft One. Todos los derechos reservados.
 import { QueryClientProvider } from '@tanstack/react-query';
-import { SplashScreen, Stack } from 'expo-router';
+import { DefaultTheme, SplashScreen, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { View } from 'react-native';
+import { useEffect, useMemo } from 'react';
+import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { vigilarCola } from '@/lib/cola';
@@ -23,19 +23,37 @@ function Navegador() {
   const fuentes = useFuentes();
   const t = useTema();
   useEffect(() => vigilarCola(), []);
+  // Sin esto, la navegación pone su gris claro detrás de cada pantalla, también en oscuro.
+  const temaNavegacion = useMemo(
+    () => ({
+      ...DefaultTheme,
+      dark: t.esquema === 'oscuro',
+      colors: {
+        primary: t.c.primario,
+        background: t.c.fondo,
+        card: t.c.superficie,
+        text: t.c.texto,
+        border: t.c.borde,
+        notification: t.c.peligro,
+      },
+    }),
+    [t],
+  );
   if (cargando || !fuentes) return null;
   void SplashScreen.hideAsync().catch(() => {});
   const dentro = sesion !== null;
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.c.fondo } }}>
-      <Stack.Protected guard={!dentro}>
-        <Stack.Screen name="entrar" />
-      </Stack.Protected>
-      <Stack.Protected guard={dentro}>
-        <Stack.Screen name="(privado)" />
-      </Stack.Protected>
-      <Stack.Screen name="legal/[doc]" />
-    </Stack>
+    <ThemeProvider value={temaNavegacion}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.c.fondo } }}>
+        <Stack.Protected guard={!dentro}>
+          <Stack.Screen name="entrar" />
+        </Stack.Protected>
+        <Stack.Protected guard={dentro}>
+          <Stack.Screen name="(privado)" />
+        </Stack.Protected>
+        <Stack.Screen name="legal/[doc]" />
+      </Stack>
+    </ThemeProvider>
   );
 }
 
@@ -61,8 +79,21 @@ function FaltaConfiguracion() {
   );
 }
 
+function pintarNavegador(fondo: string, esquema: 'claro' | 'oscuro') {
+  document.documentElement.style.backgroundColor = fondo;
+  document.documentElement.style.colorScheme = esquema === 'oscuro' ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', fondo);
+}
+
 function BarraEstado() {
   const t = useTema();
+  // En la web, la barra del navegador y lo que se ve al estirar la página siguen al tema.
+  const { fondo } = t.c;
+  const { esquema } = t;
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    pintarNavegador(fondo, esquema);
+  }, [fondo, esquema]);
   return <StatusBar style={t.esquema === 'oscuro' ? 'light' : 'dark'} />;
 }
 

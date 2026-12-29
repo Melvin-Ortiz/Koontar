@@ -197,6 +197,7 @@ export default function Categorias() {
   const fila = (c: Categoria, sangria = false) => (
     <Fila
       key={c.id}
+      deCategoria
       icono={c.icono}
       titulo={c.nombre}
       subtitulo={

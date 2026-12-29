@@ -1,11 +1,14 @@
 // Cómo se dibuja el dinero. El gasto no es rojo: va en el color del texto con signo menos;
 // la entrada va en verde azulado con signo más. Con "ocultar montos", se ven puntos.
 import { formatear, type TextoMonto } from '@koontar/core';
-import type { RolTexto } from '@koontar/tokens';
+import { tactilMinimo, type RolTexto } from '@koontar/tokens';
 import { useState } from 'react';
 import { Text, View, type StyleProp, type TextStyle } from 'react-native';
 
-import { preferencias, usePreferencias } from './preferencias';
+import { hapticos } from './hapticos';
+import { Icono } from './iconos';
+import { Tocable } from './movimiento';
+import { cambiarPreferencias, preferencias, usePreferencias } from './preferencias';
 import { useTema } from './tema';
 
 const SIMBOLOS: Record<string, string> = {
@@ -131,6 +134,41 @@ export function Monto({
   return (
     <View style={{ width: '100%' }} onLayout={(e) => setAncho(e.nativeEvent.layout.width)}>
       {cifra}
+    </View>
+  );
+}
+
+/**
+ * El título de la cifra principal con el ojo que esconde todos los montos en un toque, para
+ * abrir Koontar delante de otra gente.
+ */
+export function TituloConOjo({ children }: { children: string }) {
+  const t = useTema();
+  const { ocultarMontos } = usePreferencias();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginVertical: -8 }}>
+      <Text style={[t.texto('etiqueta'), { color: t.c.sobreTintaSuave }]}>{children}</Text>
+      <Tocable
+        accessibilityRole="button"
+        accessibilityLabel={ocultarMontos ? 'Mostrar montos' : 'Ocultar montos'}
+        hundir={0.88}
+        onPress={() => {
+          hapticos.toque();
+          cambiarPreferencias({ ocultarMontos: !ocultarMontos });
+        }}
+        estilo={{
+          width: tactilMinimo,
+          height: tactilMinimo,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icono
+          nombre={ocultarMontos ? 'eye-slash' : 'eye'}
+          tamano={20}
+          color={t.c.sobreTintaSuave}
+        />
+      </Tocable>
     </View>
   );
 }

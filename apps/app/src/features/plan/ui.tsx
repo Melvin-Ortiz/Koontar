@@ -4,7 +4,7 @@ import { Children, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import type { CuentaConSaldo, Meta } from '@/lib/tipos';
-import { Barra, BotonIcono, Insignia, Tarjeta, Texto } from '@/ui/componentes';
+import { Barra, BotonIcono, Insignia, Tarjeta, Texto, IconoCategoria } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { hapticos } from '@/ui/hapticos';
 import { ICONOS_CATEGORIA, Icono, type NombreIcono } from '@/ui/iconos';
@@ -106,7 +106,7 @@ export function TarjetaMeta({
     >
       <View style={{ gap: t.esp.sm }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
-          <Icono nombre={meta.icono} tamano={24} color={t.c.textoSuave} />
+          <IconoCategoria nombre={meta.icono} tamano={24} />
           <View style={{ flex: 1, gap: 2 }}>
             <Texto rol="cuerpoFuerte" lineas={2}>
               {meta.nombre}

@@ -126,7 +126,7 @@ export default function CalculadoraSueldo() {
   const resultado = r ? (
     <View style={{ gap: t.esp.lg }}>
       <Tarjeta tono="tinta" estilo={{ gap: t.esp.sm, padding: t.esp.xl }}>
-        <Texto rol="etiqueta" tono="sobreTinta" estilo={{ opacity: 0.8 }}>
+        <Texto rol="etiqueta" tono="sobreTintaSuave">
           Te llega al mes
         </Texto>
         <Monto

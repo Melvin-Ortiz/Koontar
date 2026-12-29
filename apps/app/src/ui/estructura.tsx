@@ -1,6 +1,6 @@
 // Estructura de pantalla: contenedor, cabecera, estados (vacío, error, sin conexión),
 // hoja o panel lateral, y el aviso emergente con Deshacer.
-import { anchoFormulario, anchoLectura, claro, oscuro } from '@koontar/tokens';
+import { anchoFormulario, anchoLectura, oscuro } from '@koontar/tokens';
 import { aMensaje, tipoError } from '@koontar/core';
 import { router } from 'expo-router';
 import {
@@ -621,7 +621,7 @@ export function ProveedorEmergente({ children }: { children: ReactNode }) {
             >
               <Texto
                 rol="cuerpoFuerte"
-                color={t.esquema === 'oscuro' ? claro.primario : oscuro.primario}
+                color={actual.tono === 'error' ? t.c.sobrePeligro : oscuro.primario}
               >
                 Deshacer
               </Texto>

@@ -378,6 +378,7 @@ export function DetalleMovimiento({
             return (
               <Fila
                 key={c.categoria_id}
+                deCategoria
                 icono={k?.icono ?? 'tag'}
                 titulo={
                   k?.sistema === 'intereses' ? 'Intereses y cargos' : (k?.nombre ?? 'Categoría')

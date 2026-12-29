@@ -47,6 +47,7 @@ import {
   Segmentado,
   Tarjeta,
   Texto,
+  IconoCategoria,
 } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
@@ -332,7 +333,7 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
               clave: f.categoria_id,
               nombre: c?.nombre ?? 'Otra categoría',
               valor: f.total,
-              icono: <Icono nombre={c?.icono ?? 'tag'} tamano={20} color={t.c.textoSuave} />,
+              icono: <IconoCategoria nombre={c?.icono ?? 'tag'} tamano={20} />,
               nota: anterior.data
                 ? vr.direccion === 'sube' || vr.direccion === 'baja'
                   ? `${vr.direccion === 'sube' ? 'Sube' : 'Baja'} ${vr.pct} % frente a ${anteriorNombre} (${formato(f.anterior)}).`

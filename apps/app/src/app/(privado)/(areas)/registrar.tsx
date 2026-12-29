@@ -54,6 +54,7 @@ import {
   Segmentado,
   Texto,
   CampoFecha,
+  IconoCategoria,
 } from '@/ui/componentes';
 import { simbolo, textoMonto } from '@/ui/dinero';
 import { Pantalla, useEmergente } from '@/ui/estructura';
@@ -596,16 +597,12 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                     borderWidth: 2,
                     borderColor: activa ? t.c.primario : 'transparent',
                     boxShadow: activa ? undefined : t.sombra.control,
-                    backgroundColor: activa ? t.c.primarioSuave : t.c.superficie,
+                    backgroundColor: activa ? t.c.primarioSuave : t.c.elevada,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <Icono
-                    nombre={c.icono}
-                    tamano={22}
-                    color={activa ? t.c.primario : t.c.textoSuave}
-                  />
+                  <IconoCategoria nombre={c.icono} tamano={26} />
                   <Texto
                     rol="nota"
                     alinear="center"
