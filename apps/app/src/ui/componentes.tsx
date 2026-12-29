@@ -1,7 +1,7 @@
 // Catálogo cerrado de componentes de Koontar. Todas las pantallas se construyen con estos;
 // cada uno lee el tema activo, tiene sus estados (presionado, deshabilitado, cargando, error)
 // y su accesibilidad. Se ven todos juntos en /sistema.
-import { type RolTexto, tactilMinimo } from '@koontar/tokens';
+import { claro, type RolTexto, tactilMinimo } from '@koontar/tokens';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -498,11 +498,9 @@ export function FilaInterruptor({
           }}
           accessibilityLabel={titulo}
           trackColor={{ true: t.c.primario, false: t.c.bordeFuerte }}
-          thumbColor={
-            Platform.OS === 'ios' ? undefined : valor ? t.c.sobrePrimario : t.c.superficie
-          }
-          // En la web, react-native-web pinta el botón encendido de verde si no se le dice.
-          {...(Platform.OS === 'web' ? { activeThumbColor: t.c.sobrePrimario } : null)}
+          // Blanco en los dos temas, como en el teléfono. La web lo pinta de verde si no se dice.
+          thumbColor={Platform.OS === 'ios' ? undefined : claro.superficie}
+          {...(Platform.OS === 'web' ? { activeThumbColor: claro.superficie } : null)}
         />
       }
     />
