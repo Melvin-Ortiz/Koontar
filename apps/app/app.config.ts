@@ -25,6 +25,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     buildNumber: String(BUILD_NUMBER),
     supportsTablet: true,
     infoPlist: {
+      // Solo usa el cifrado normal de la red: Apple no pide papeles aparte.
+      ITSAppUsesNonExemptEncryption: false,
       NSFaceIDUsageDescription: 'Koontar usa Face ID para abrir la app sin escribir tu PIN.',
     },
   },

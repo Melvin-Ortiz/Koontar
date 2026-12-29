@@ -21,6 +21,29 @@
       "purpose": "maskable"
     }
   ],
+  "screenshots": [
+    {
+      "src": "/vitrina/1-inicio.jpg",
+      "sizes": "720x1280",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Lo que puedes gastar"
+    },
+    {
+      "src": "/vitrina/2-anotar.jpg",
+      "sizes": "720x1280",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Anótalo por mí"
+    },
+    {
+      "src": "/vitrina/4-patrimonio.jpg",
+      "sizes": "720x1280",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Tu patrimonio"
+    }
+  ],
   "shortcuts": [
     { "name": "Anótalo por mí", "short_name": "Anotar", "url": "/anotar" },
     { "name": "Dictar un gasto", "short_name": "Dictar", "url": "/anotar?con=voz" },
