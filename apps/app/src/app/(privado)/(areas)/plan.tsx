@@ -349,7 +349,6 @@ function PresupuestoSencillo({
             </Texto>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
               <Boton
-                variante="secundario"
                 icono="copy"
                 etiqueta="Copiar del mes anterior"
                 cargando={copiando}

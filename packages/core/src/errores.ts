@@ -112,7 +112,7 @@ export function aMensaje(error: unknown): string {
     return 'Esa contraseña apareció en una filtración. Elige otra.';
   if (m.includes('password should be') || m.includes('weak password'))
     return 'La contraseña es demasiado débil.';
-  if (m.includes('token has expired') || m.includes('otp'))
+  if (m.includes('token has expired') || m.includes('otp') || m.includes('nonce'))
     return 'El código no es válido o venció. Pide otro.';
   if (m.includes('rate limit') || m.includes('too many requests'))
     return 'Demasiados intentos. Espera un momento.';

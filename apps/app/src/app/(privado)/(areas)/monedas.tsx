@@ -96,7 +96,7 @@ export default function TusMonedas() {
         />
         <View style={{ flexDirection: 'row' }}>
           <Boton
-            variante="secundario"
+            variante="tinta"
             tamano="sm"
             icono="coins"
             etiqueta={`Ver en ${ver}`}

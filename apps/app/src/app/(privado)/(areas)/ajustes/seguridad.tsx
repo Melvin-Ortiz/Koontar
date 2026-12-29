@@ -32,6 +32,8 @@ export default function Seguridad() {
   const [nuevoCorreo, setNuevoCorreo] = useState('');
   const [clave, setClave] = useState('');
   const [repetida, setRepetida] = useState('');
+  const [codigo, setCodigo] = useState('');
+  const [pideCodigo, setPideCodigo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
 
@@ -40,6 +42,8 @@ export default function Seguridad() {
     setNuevoCorreo('');
     setClave('');
     setRepetida('');
+    setCodigo('');
+    setPideCodigo(false);
     setPanel(p);
   };
 
@@ -68,7 +72,18 @@ export default function Seguridad() {
     setCargando(true);
     setError(null);
     try {
-      const { error: x } = await supabase.auth.updateUser({ password: clave });
+      const { error: x } = await supabase.auth.updateUser({
+        password: clave,
+        ...(pideCodigo ? { nonce: codigo.trim() } : {}),
+      });
+      // Entró hace más de un día: antes de cambiarla, un código al correo confirma que es la
+      // persona y no alguien que encontró la sesión abierta.
+      if (x && 'code' in x && x.code === 'reauthentication_needed') {
+        const { error: y } = await supabase.auth.reauthenticate();
+        if (y) throw y;
+        setPideCodigo(true);
+        return;
+      }
       if (x) throw x;
       setPanel(null);
       emergente('Contraseña cambiada');
@@ -212,6 +227,16 @@ export default function Seguridad() {
           autoCapitalize="none"
           autoComplete="new-password"
         />
+        {pideCodigo ? (
+          <Campo
+            etiqueta={`Código que enviamos a ${correo}`}
+            value={codigo}
+            onChangeText={setCodigo}
+            keyboardType="number-pad"
+            autoComplete="one-time-code"
+            autoFocus
+          />
+        ) : null}
         <MensajeError>{error}</MensajeError>
       </Hoja>
 

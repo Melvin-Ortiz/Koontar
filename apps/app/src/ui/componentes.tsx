@@ -235,7 +235,8 @@ export function Boton({
   const off = deshabilitado || cargando;
   const [fondo, presionado, texto] = {
     primario: [t.c.accion, t.c.accionPresionada, t.c.sobreAccion],
-    tinta: [t.c.accion, t.c.accionPresionada, t.c.sobreAccion],
+    // Dentro del panel oscuro: se ve que se toca sin robarle la vista a la cifra.
+    tinta: [t.c.tintaLinea, t.c.tintaLinea, t.c.sobreTinta],
     secundario: [t.c.control, t.c.controlPresionado, t.c.texto],
     fantasma: ['transparent', t.c.primarioSuave, t.c.primario],
     peligro: [t.c.peligro, t.c.peligro, t.c.sobrePeligro],

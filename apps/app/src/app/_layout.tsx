@@ -8,6 +8,7 @@ import { Platform, View } from 'react-native';
 import { useVersionNueva } from '@/lib/appSinRed';
 import { vigilarCola } from '@/lib/cola';
 import { clienteConsultas } from '@/lib/consultas';
+import { vigilarFallos } from '@/lib/fallos';
 import { ProveedorSesion, useSesion } from '@/lib/sesion';
 import { faltaConfiguracion } from '@/lib/supabase';
 import { Texto } from '@/ui/componentes';
@@ -24,6 +25,7 @@ function Navegador() {
   const fuentes = useFuentes();
   const t = useTema();
   useEffect(() => vigilarCola(), []);
+  useEffect(() => vigilarFallos(), []);
   // Sin esto, la navegación pone su gris claro detrás de cada pantalla, también en oscuro.
   const temaNavegacion = useMemo(
     () => ({

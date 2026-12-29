@@ -21,7 +21,6 @@ import {
   Seccion,
   Tarjeta,
   Texto,
-  IconoCategoria,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
@@ -404,9 +403,7 @@ function Categorias({
               clave: g.categoria_id,
               nombre: porId.get(g.categoria_id)?.nombre ?? 'Categoría',
               valor: g.total,
-              icono: (
-                <IconoCategoria nombre={porId.get(g.categoria_id)?.icono ?? 'tag'} tamano={20} />
-              ),
+              categoria: porId.get(g.categoria_id)?.icono ?? 'tag',
             }))}
           />
         </Tarjeta>

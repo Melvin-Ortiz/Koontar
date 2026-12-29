@@ -58,7 +58,7 @@ export const DOCUMENTOS: Record<string, Documento> = {
       {
         titulo: 'Qué datos guardamos',
         texto:
-          'Tu correo, tu nombre si lo das, y lo que registras: cuentas, movimientos, presupuestos, metas, deudas y preferencias. No pedimos acceso a tus cuentas bancarias.',
+          'Tu correo, tu nombre si lo das, y lo que registras: cuentas, movimientos, presupuestos, metas, deudas y preferencias. No pedimos acceso a tus cuentas bancarias. Si la app falla, guardamos qué se rompió (la pantalla, la versión y el mensaje técnico), sin tu nombre ni tus cifras.',
       },
       {
         titulo: 'Para qué',
@@ -68,7 +68,7 @@ export const DOCUMENTOS: Record<string, Documento> = {
       {
         titulo: 'Dónde se guardan',
         texto:
-          'En servidores de Supabase en Estados Unidos. Al crear tu cuenta autorizas esta transferencia internacional, con las garantías de seguridad del proveedor (cifrado en tránsito y en reposo).',
+          'En servidores de Supabase en Estados Unidos. Al crear tu cuenta autorizas esta transferencia internacional, con las garantías de seguridad del proveedor (cifrado en tránsito y en reposo). En tu equipo queda una copia de lo último que viste, para abrir sin internet; se borra al cerrar sesión.',
       },
       {
         titulo: 'Quién más los ve',

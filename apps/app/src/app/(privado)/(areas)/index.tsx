@@ -298,7 +298,7 @@ export default function Inicio() {
                   tipo={comparar(d.mes.neto, '0') < 0 ? 'peligro' : 'neutro'}
                 />
               }
-              nota={`${d.mes.movimientos} movimientos`}
+              nota={d.mes.movimientos === 1 ? '1 movimiento' : `${d.mes.movimientos} movimientos`}
             />
           ) : null}
         </View>

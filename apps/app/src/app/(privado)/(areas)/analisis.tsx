@@ -47,7 +47,6 @@ import {
   Segmentado,
   Tarjeta,
   Texto,
-  IconoCategoria,
 } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
@@ -196,7 +195,13 @@ function IngresosGastos({ periodo }: { periodo: Periodo }) {
                 tipo={negativo ? 'peligro' : 'neutro'}
               />
             }
-            nota={completa && !negativo ? `${d.movimientos} movimientos` : undefined}
+            nota={
+              completa && !negativo
+                ? d.movimientos === 1
+                  ? '1 movimiento'
+                  : `${d.movimientos} movimientos`
+                : undefined
+            }
           />
         </View>
         {completa && !esCero(d.gastos) ? (
@@ -333,10 +338,10 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
               clave: f.categoria_id,
               nombre: c?.nombre ?? 'Otra categoría',
               valor: f.total,
-              icono: <IconoCategoria nombre={c?.icono ?? 'tag'} tamano={20} />,
+              categoria: c?.icono ?? 'tag',
               nota: anterior.data
                 ? vr.direccion === 'sube' || vr.direccion === 'baja'
-                  ? `${vr.direccion === 'sube' ? 'Sube' : 'Baja'} ${vr.pct} % frente a ${anteriorNombre} (${formato(f.anterior)}).`
+                  ? `${vr.direccion === 'sube' ? 'Sube' : 'Baja'} ${vr.pct} % frente ${anteriorNombre.startsWith('el ') ? `al ${anteriorNombre.slice(3)}` : `a ${anteriorNombre}`} (${formato(f.anterior)}).`
                   : fraseVariacion(vr, anteriorNombre)
                 : undefined,
             };
@@ -344,7 +349,9 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
         />
         {maximo && filas.length > maximo ? (
           <Texto rol="nota" tono="tenue">
-            {`Y ${filas.length - maximo} categorías más.`}
+            {filas.length - maximo === 1
+              ? 'Y 1 categoría más.'
+              : `Y ${filas.length - maximo} categorías más.`}
           </Texto>
         ) : null}
       </Tarjeta>

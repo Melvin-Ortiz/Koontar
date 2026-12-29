@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 
 import { esTrozoPerdido } from '@/lib/appSinRed';
+import { anotarFallo } from '@/lib/fallos';
 
 import { Boton, Texto } from './componentes';
 import { Ilustracion } from './ilustraciones';
@@ -16,6 +17,7 @@ export function PantallaFallo({ error, retry }: ErrorBoundaryProps) {
   // Salió una versión nueva con esta página abierta y su trozo ya no está: se carga la nueva.
   // Una sola vez, para no dar vueltas si el problema es otro.
   const perdido = Platform.OS === 'web' && esTrozoPerdido(error);
+  useEffect(() => anotarFallo(error), [error]);
   useEffect(() => {
     if (!perdido) return;
     try {
