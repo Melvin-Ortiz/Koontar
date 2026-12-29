@@ -18,7 +18,8 @@
     "lint": "npm run lint --workspace apps/app",
     "guardas": "node scripts/guardas.mjs",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "correos": "node scripts/correos.mjs"
   },
   "devDependencies": {
     "prettier": "^3.10.2",

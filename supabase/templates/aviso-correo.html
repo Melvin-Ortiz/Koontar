@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<title>Cambiaste el correo de Koontar</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  body { margin:0; padding:0; width:100% !important; -webkit-text-size-adjust:100%; }
+  img { border:0; outline:none; text-decoration:none; }
+  a { text-decoration:none; }
+  .kt-logo-oscuro { display:none; }
+  @media (max-width:520px) {
+    .kt-tarjeta { padding:28px 20px !important; }
+    .kt-titulo { font-size:22px !important; line-height:30px !important; }
+  }
+  @media (prefers-color-scheme: dark) {
+    .kt-fondo { background:#09101E !important; }
+    .kt-tarjeta { background:#101A2C !important; border-color:#25314A !important; }
+    .kt-texto, .kt-titulo { color:#EDF1F7 !important; }
+    .kt-suave { color:#A8B3C5 !important; }
+    .kt-borde { border-color:#25314A !important; }
+    .kt-codigo { background:#16264B !important; }
+    .kt-aviso { background:#2A1F0B !important; }
+    .kt-aviso-t { color:#F4B54A !important; }
+    .kt-enlace { color:#7AA2FF !important; }
+    .kt-logo-claro { display:none !important; }
+    .kt-logo-oscuro { display:block !important; }
+  }
+  [data-ogsc] .kt-fondo { background:#09101E !important; }
+  [data-ogsc] .kt-tarjeta { background:#101A2C !important; }
+  [data-ogsc] .kt-texto, [data-ogsc] .kt-titulo { color:#EDF1F7 !important; }
+  [data-ogsc] .kt-suave { color:#A8B3C5 !important; }
+</style>
+</head>
+<body class="kt-fondo" style="margin:0;padding:0;background:#F5F7FA;font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;color:#0D1626;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">El correo con el que entras a Koontar cambió.&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="kt-fondo" style="background:#F5F7FA;">
+  <tr>
+    <td align="center" style="padding:32px 12px 40px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+        <tr>
+          <td style="padding:0 8px 24px;">
+            <a href="https://koontar.com" target="_blank" style="display:inline-block;">
+              <img src="https://koontar.com/correo/logo-claro.png" width="168" height="54" alt="Koontar" class="kt-logo-claro" style="display:block;width:168px;height:auto;font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:22px;font-weight:700;color:#1A4FD6;">
+              <img src="https://koontar.com/correo/logo-oscuro.png" width="168" height="54" alt="Koontar" class="kt-logo-oscuro" style="width:168px;height:auto;font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;font-size:22px;font-weight:700;color:#7AA2FF;">
+            </a>
+          </td>
+        </tr>
+        <tr>
+          <td class="kt-tarjeta" style="background:#FFFFFF;border:1px solid #DCE2EA;border-radius:20px;padding:40px 36px;">
+            <h1 class="kt-titulo" style="margin:0 0 16px;font-size:24px;line-height:32px;font-weight:700;color:#0D1626;">El correo de tu cuenta cambió</h1>
+            <p class="kt-suave" style="margin:0 0 16px;font-size:16px;line-height:24px;color:#465366;">El correo con el que entras a Koontar se acaba de cambiar.</p>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 16px;border-top:1px solid #DCE2EA;" class="kt-borde">
+  <tr>
+    <td style="padding:12px 0;border-bottom:1px solid #DCE2EA;font-size:14px;line-height:20px;color:#5A6678;width:38%;" class="kt-borde kt-suave">Correo anterior</td>
+    <td style="padding:12px 0;border-bottom:1px solid #DCE2EA;font-size:14px;line-height:20px;color:#0D1626;font-weight:600;word-break:break-all;" class="kt-borde kt-texto">{{ .OldEmail }}</td>
+  </tr>
+  <tr>
+    <td style="padding:12px 0;border-bottom:1px solid #DCE2EA;font-size:14px;line-height:20px;color:#5A6678;width:38%;" class="kt-borde kt-suave">Correo nuevo</td>
+    <td style="padding:12px 0;border-bottom:1px solid #DCE2EA;font-size:14px;line-height:20px;color:#0D1626;font-weight:600;word-break:break-all;" class="kt-borde kt-texto">{{ .Email }}</td>
+  </tr>
+</table>
+<p class="kt-suave" style="margin:0 0 16px;font-size:16px;line-height:24px;color:#465366;">Si fuiste tú, no tienes que hacer nada.</p>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0;">
+  <tr>
+    <td class="kt-aviso" style="background:#FFF4E5;border-radius:12px;padding:16px 18px;">
+      <p style="margin:0 0 4px;font-size:14px;line-height:20px;font-weight:700;color:#8A4A00;" class="kt-aviso-t">¿No fuiste tú?</p>
+      <p style="margin:0;font-size:14px;line-height:20px;color:#465366;" class="kt-suave">Escríbenos enseguida a <a href="mailto:soporte@koontar.com" style="color:inherit;text-decoration:underline;">soporte@koontar.com</a> para recuperar tu cuenta.</p>
+    </td>
+  </tr>
+</table>
+            <p class="kt-suave" style="margin:28px 0 0;font-size:16px;line-height:24px;color:#465366;">Un saludo,</p>
+            <p class="kt-texto" style="margin:4px 0 0;font-size:16px;line-height:24px;font-weight:700;color:#0D1626;">El equipo de Koontar</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:24px 8px 0;">
+            <p class="kt-suave" style="margin:0 0 12px;font-size:14px;line-height:20px;color:#465366;">¿Tienes alguna duda? Escríbenos a <a href="mailto:soporte@koontar.com" class="kt-enlace" style="color:#1A4FD6;">soporte@koontar.com</a> y te respondemos.</p>
+            <p class="kt-suave" style="margin:0 0 12px;font-size:12px;line-height:18px;color:#5A6678;">Te enviamos este aviso porque cambió el correo de tu cuenta de Koontar. Por tu seguridad, Koontar nunca te pide tu contraseña ni códigos por teléfono, chat o redes sociales.</p>
+            <p class="kt-suave" style="margin:0 0 12px;font-size:12px;line-height:18px;color:#5A6678;">Koontar organiza tus finanzas personales. No es un banco: no guarda, mueve ni presta dinero.</p>
+            <p class="kt-suave" style="margin:0;font-size:12px;line-height:18px;color:#5A6678;">
+              <a href="https://koontar.com/legal/terminos" class="kt-enlace" style="color:#5A6678;text-decoration:underline;">Términos de uso</a>
+              &nbsp;·&nbsp;
+              <a href="https://koontar.com/legal/privacidad" class="kt-enlace" style="color:#5A6678;text-decoration:underline;">Privacidad</a>
+              <br>© 2026 Quisoft One. Koontar es un producto de Quisoft One.
+            </p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

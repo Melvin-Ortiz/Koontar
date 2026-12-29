@@ -7,10 +7,19 @@ registro con código todavía no sirve para personas reales.
 
 Todo lo que no exige pagar ni abrir cuentas ya está hecho:
 
-- Plantillas en español en `supabase/templates/` (acceso, confirmación, cambio de correo,
-  recuperar contraseña y confirmar que eres tú), con el código de 6 cifras grande y sin imágenes
-  externas, para que se vean bien aunque el correo bloquee imágenes.
-- `supabase/config.toml` las usa en local, con sus asuntos.
+- Siete correos en español en `supabase/templates/`, generados desde una sola plantilla con
+  `npm run correos` (`scripts/correos.mjs`). Llevan el logo, el cuerpo, la firma "El equipo de
+  Koontar", la ayuda de soporte, el aviso de seguridad y el pie legal, y se ven bien en
+  teléfono y escritorio, en claro y oscuro.
+- El logo de los correos vive en `apps/app/public/correo/` (`logo-claro.png` y
+  `logo-oscuro.png`) y se sirve desde `https://koontar.com/correo/`. Para cambiar el logo, se
+  reemplazan esos dos archivos con el mismo nombre; si cambia el nombre o el dominio, se edita
+  solo `MARCA` en `scripts/correos.mjs` y se corre `npm run correos`.
+- La CI falla si alguien edita un HTML a mano sin pasar por el generador.
+- `supabase/config.toml` los usa en local, con sus asuntos.
+
+Lo que todavía no lleva el pie porque no consta en ningún lado: dirección postal, teléfono, RNC
+o razón social. Si se agregan, van en `MARCA` y salen en todos los correos a la vez.
 
 ## Pasos el día de la compra
 
@@ -70,8 +79,17 @@ Authentication > Emails > Templates. En cada una, poner el asunto y pegar el HTM
 | Reset Password        | Tu código para cambiar la contraseña de Koontar | `supabase/templates/recuperar.html`       |
 | Reauthentication      | Confirma que eres tú en Koontar                 | `supabase/templates/reautenticacion.html` |
 
+Authentication > Emails > Security notifications (avisos de seguridad). Activar estos dos y
+pegar su HTML:
+
+| Aviso en Supabase     | Asunto                             | Archivo                                    |
+| --------------------- | ---------------------------------- | ------------------------------------------ |
+| Password changed      | Cambiaste la contraseña de Koontar | `supabase/templates/aviso-contrasena.html` |
+| Email address changed | Cambiaste el correo de Koontar     | `supabase/templates/aviso-correo.html`     |
+
 La app entra con el código (`{{ .Token }}`), no con un enlace. Solo el cambio de correo usa
-enlace (`{{ .ConfirmationURL }}`).
+enlace (`{{ .ConfirmationURL }}`). La plantilla "Invite user" no se usa: Koontar no invita por
+correo.
 
 ### 6. Supabase: direcciones de la app
 
