@@ -226,8 +226,9 @@ export default function DetalleCuenta() {
   return (
     <Pantalla alRefrescar={() => void q.refetch()} refrescando={q.isRefetching}>
       <Cabecera
-        titulo={c.nombre}
-        subtitulo={subtitulo}
+        // El lado en dólares se llama como la tarjeta: arriba ya se ve la moneda.
+        titulo={c.tarjeta_id ? c.nombre.replace(` ${c.moneda}`, '') : c.nombre}
+        subtitulo={c.tipo === 'por_cobrar' ? undefined : subtitulo}
         volver
         encima={c.principal ? <Insignia etiqueta="Cuenta principal" tono="primario" /> : undefined}
         acciones={
@@ -288,7 +289,9 @@ function Heroe({ c, monedaBase }: { c: CuentaConSaldo; monedaBase: string }) {
         : c.tipo === 'por_cobrar'
           ? saldo.startsWith('-')
             ? 'Te pagó de más'
-            : 'Te debe'
+            : esCero(saldo)
+              ? 'Al día'
+              : 'Te debe'
           : 'Saldo';
   const mostrado = pasivo || c.tipo === 'por_cobrar' ? abs(saldo) : valorado ? valor : saldo;
   const ganancia =

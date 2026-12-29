@@ -182,6 +182,7 @@ export default function NuevoMeDeben() {
             <View>
               <Boton
                 variante="secundario"
+                tamano="lg"
                 icono="plus"
                 etiqueta="Agregar"
                 deshabilitado={!nombre.trim()}

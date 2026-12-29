@@ -60,10 +60,12 @@ function crearTema(
       const hit = cache.get(rol);
       if (hit) return hit;
       const r = tipo[rol];
+      // Lo que ya es grande crece menos: con letra muy grande, un título no se parte en tres.
+      const escala = r.tamano >= 23 ? 1 + (escalaLetra - 1) * 0.4 : escalaLetra;
       const s: TextStyle = {
         fontFamily: (r.titular ? titular : fam)[r.peso],
-        fontSize: Math.round(r.tamano * escalaLetra),
-        lineHeight: Math.round(r.linea * escalaLetra),
+        fontSize: Math.round(r.tamano * escala),
+        lineHeight: Math.round(r.linea * escala),
         letterSpacing: r.espaciado,
         ...(rol.startsWith('cifra') ? { fontVariant: ['tabular-nums'] } : null),
       };

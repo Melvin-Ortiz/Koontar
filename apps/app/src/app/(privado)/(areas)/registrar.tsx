@@ -435,7 +435,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             variante="secundario"
             tamano="sm"
             icono="note-pencil"
-            etiqueta="Anótalo por mí"
+            etiqueta="Anótalo"
             alPresionar={() => router.replace('/anotar' as never)}
           />
         )}

@@ -275,7 +275,7 @@ export function Boton({
           <Texto
             rol={tamano === 'sm' ? 'etiqueta' : 'cuerpoFuerte'}
             color={texto}
-            estilo={tamano === 'sm' ? { fontFamily: t.fuente('seminegrita') } : undefined}
+            estilo={[s.botonTexto, tamano === 'sm' && { fontFamily: t.fuente('seminegrita') }]}
           >
             {etiqueta}
           </Texto>
@@ -408,11 +408,14 @@ export function Fila({
   const s = useEstilosBase();
   // Un botón dentro de una fila que también se toca serían dos botones anidados: inválido en
   // la web y confuso para un lector de pantalla. Entonces el final queda al lado, no dentro.
+  // Con letra grande en un teléfono, el icono le deja su sitio al nombre.
+  const v = useVentana();
+  const sinIcono = !v.amplia && t.escalaLetra > 1.15 && valor !== undefined;
   const finFuera = !!alPresionar && !!fin && !!finTocable;
   const contenido = (
     <>
       {inicio ??
-        (icono ? (
+        (icono && !sinIcono ? (
           <View
             style={[
               s.filaIcono,
@@ -851,8 +854,8 @@ export function Segmentado<T extends string>({
         borderRadius: t.radio.md,
         padding: 4,
         gap: 2,
-        // En una columna, crecer sería estirarse hacia abajo: se ensancha con alignSelf.
-        alignSelf: ancho ? 'stretch' : 'auto',
+        // Llena la fila si cabe; con letra grande o en un teléfono estrecho, se desplaza.
+        flexGrow: ancho ? 1 : 0,
       }}
     >
       {opciones.map((o) => {
@@ -900,7 +903,6 @@ export function Segmentado<T extends string>({
       })}
     </View>
   );
-  if (ancho) return contenido;
   // Fila desplazable que no crece en alto: en web, un ScrollView horizontal dentro de una
   // columna se estiraba hacia abajo y deformaba los botones.
   return (
@@ -908,7 +910,7 @@ export function Segmentado<T extends string>({
       horizontal
       showsHorizontalScrollIndicator={false}
       style={{ flexGrow: 0, flexShrink: 0 }}
-      contentContainerStyle={{ flexGrow: 0, alignItems: 'flex-start' }}
+      contentContainerStyle={{ flexGrow: ancho ? 1 : 0, alignItems: 'flex-start' }}
     >
       {contenido}
     </ScrollView>
@@ -1248,10 +1250,12 @@ const useEstilosBase = crearEstilos((t) => ({
   seccionCaja: { borderRadius: t.radio.lg, overflow: 'hidden' },
   seccionPie: { paddingHorizontal: 4 },
   boton: {
+    maxWidth: '100%',
     alignItems: 'center',
     justifyContent: 'center',
   },
   botonAncho: { alignSelf: 'stretch' },
+  botonTexto: { flexShrink: 1 },
   botonAjustado: { alignSelf: 'flex-start' },
   filaBase: {
     flexDirection: 'row',

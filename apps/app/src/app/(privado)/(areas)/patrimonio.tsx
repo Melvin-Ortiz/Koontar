@@ -339,8 +339,9 @@ function BloqueGrupo({ g }: { g: Grupo<CuentaConSaldo> }) {
           const base = montoONulo(c.valor_base);
           const institucion = inst.data?.find((x) => x.id === c.institucion_id)?.nombre;
           const sub = [
-            NOMBRE_TIPO[c.tipo],
-            institucion,
+            // En "Te deben", repetir "Te debe" en cada persona sobra.
+            c.tipo === 'por_cobrar' ? null : NOMBRE_TIPO[c.tipo],
+            c.tipo === 'tarjeta' ? null : institucion,
             deudas && !saldo.startsWith('-') && !esCero(saldo) ? 'saldo a favor' : null,
             c.principal ? 'principal' : null,
             lados.length ? [c, ...lados].map((x) => simbolo(x.moneda)).join(' y ') : null,
@@ -353,7 +354,7 @@ function BloqueGrupo({ g }: { g: Grupo<CuentaConSaldo> }) {
               <Fila
                 icono={ICONO_TIPO[c.tipo]}
                 titulo={c.nombre}
-                subtitulo={sub}
+                subtitulo={sub || undefined}
                 valor={<Monto valor={mostrado} moneda={c.moneda} />}
                 valorSub={
                   lados.length
