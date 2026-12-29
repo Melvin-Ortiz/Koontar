@@ -296,6 +296,11 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   // Pago de préstamo: el interés del mes con la tasa de la cuenta, como sugerencia.
   const montoLeido = leerEntrada(f.monto);
   const { tasaDe } = useCambio();
+  // Lo que cobró el banco era de otro monto: al cambiarlo se vuelve a calcular.
+  const ponerMonto = (monto: string) => {
+    setCorrigiendo(false);
+    cambiar({ monto, montoCuenta: '' });
+  };
   const conMoneda = f.tipo === 'gasto' || f.tipo === 'ingreso';
   const monedaCuenta = cuenta?.moneda ?? moneda;
   const monedaMonto = (conMoneda ? f.moneda : null) ?? monedaCuenta;
@@ -477,7 +482,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             <TextInput
               autoFocus
               value={f.monto}
-              onChangeText={(x) => cambiar({ monto: x.replace(/[^\d.,]/g, '') })}
+              onChangeText={(x) => ponerMonto(x.replace(/[^\d.,]/g, ''))}
               keyboardType="decimal-pad"
               placeholder="0.00"
               placeholderTextColor={t.c.textoTenue}
@@ -548,7 +553,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         />
       ) : null}
       {tecladoPropio ? (
-        <TecladoNumerico alTeclear={(k) => cambiar({ monto: teclear(f.monto, k) })} />
+        <TecladoNumerico alTeclear={(k) => ponerMonto(teclear(f.monto, k))} />
       ) : null}
 
       {/* Categoría (gasto e ingreso) */}

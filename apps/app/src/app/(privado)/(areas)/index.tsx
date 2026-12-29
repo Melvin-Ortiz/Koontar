@@ -136,7 +136,7 @@ export default function Inicio() {
         <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
           {negativo
             ? 'Lo comprometido supera lo que tienes. Revisa lo que viene.'
-            : `Unos ${textoMonto(d.por_dia, moneda, { decimales: false })} por día durante ${d.dias_hasta_cobro} ${d.dias_hasta_cobro === 1 ? 'día' : 'días'}. Cobras ${fechas.plazo(d.proximo_cobro, d.hoy)}.`}
+            : `${d.dias_hasta_cobro > 1 ? `${textoMonto(d.por_dia, moneda, { decimales: false })} por día. ` : ''}Cobras ${fechas.plazo(d.proximo_cobro, d.hoy)}.`}
         </Texto>
       ) : null}
       {completa || !esCero(d.comprometido) || !esCero(d.apartado_metas) ? (

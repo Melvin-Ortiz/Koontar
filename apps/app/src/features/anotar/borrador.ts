@@ -1,6 +1,6 @@
 // De lo que se entendió (una frase, un aviso del banco, una factura) a movimientos listos para
 // revisar y guardar. Aquí se decide la cuenta, la categoría y si ya estaba. Lógica pura.
-import { aCentavos, fechas, type Fecha, type TextoMonto } from '@koontar/core';
+import { aCentavos, convertir, fechas, type Fecha, type TextoMonto } from '@koontar/core';
 
 import type { Categoria, CuentaConSaldo } from '@/lib/tipos';
 
@@ -50,6 +50,10 @@ export type ContextoAnotar = {
   moneda: string;
   hoy: Fecha;
 };
+
+/** Cuánta moneda principal vale una unidad de cada moneda; null si no se sabe. */
+export type TasaDe = (moneda: string) => string | null;
+const SIN_TASAS: TasaDe = () => null;
 
 const vivas = (ctx: ContextoAnotar) => ctx.cuentas.filter((c) => !c.archivada_en);
 const operable = (c: CuentaConSaldo) => ['efectivo', 'banco', 'ahorro', 'tarjeta'].includes(c.tipo);
@@ -233,7 +237,9 @@ export function deFrase(
   const usados = new Set<string>();
   return leidas.map((x) => {
     const cuenta =
-      ctx.cuentas.find((c) => c.id === x.cuentaId) ?? cuentaHabitual(ctx, x.moneda ?? ctx.moneda);
+      ctx.cuentas.find((c) => c.id === x.cuentaId) ??
+      cuentaHabitual(ctx, x.moneda ?? ctx.moneda) ??
+      cuentaHabitual(ctx, ctx.moneda);
     return armar(
       {
         solicitud: solicitud(),
@@ -387,7 +393,7 @@ export function deAviso(a: AvisoBanco, ctx: ContextoAnotar, turno = 0): Borrador
 // ------------------------------------------------------------------ desde una factura
 
 export function deFactura(f: Factura, ctx: ContextoAnotar, solicitud: () => string): Borrador {
-  const cuenta = cuentaHabitual(ctx, f.moneda);
+  const cuenta = cuentaHabitual(ctx, f.moneda) ?? cuentaHabitual(ctx, ctx.moneda);
   return armar(
     {
       solicitud: f.rnc && f.ncf ? solicitudDe(`factura|${f.rnc}|${f.ncf}`) : solicitud(),
@@ -414,11 +420,17 @@ export function deFactura(f: Factura, ctx: ContextoAnotar, solicitud: () => stri
 export type FaltaBorrador = 'monto' | 'cuenta' | 'otra' | 'moneda';
 
 /** Lo que falta para poder guardarlo. */
-export function falta(b: Borrador, cuentas: readonly CuentaConSaldo[]): FaltaBorrador | null {
+export function falta(
+  b: Borrador,
+  cuentas: readonly CuentaConSaldo[],
+  tasaDe: TasaDe = SIN_TASAS,
+): FaltaBorrador | null {
   if (aCentavos(b.monto) <= 0n) return 'monto';
   const c = cuentas.find((x) => x.id === b.cuentaId);
   if (!c) return 'cuenta';
-  if (c.moneda !== b.moneda) return 'moneda';
+  const simple = b.tipo === 'gasto' || b.tipo === 'ingreso';
+  // Un gasto en dólares se puede pagar con la cuenta en pesos, si se sabe a cuánto.
+  if (c.moneda !== b.moneda && !(simple && tasaDe(b.moneda) && tasaDe(c.moneda))) return 'moneda';
   if (b.tipo === 'transferencia' || b.tipo === 'pago_deuda') {
     const o = cuentas.find((x) => x.id === b.otraCuentaId);
     if (!o || o.id === c.id) return 'otra';
@@ -428,15 +440,25 @@ export function falta(b: Borrador, cuentas: readonly CuentaConSaldo[]): FaltaBor
 }
 
 /** El cuerpo de registrar_movimiento. */
-export function aEnvio(b: Borrador, espacioId: string) {
+export function aEnvio(
+  b: Borrador,
+  espacioId: string,
+  cuentas: readonly CuentaConSaldo[] = [],
+  tasaDe: TasaDe = SIN_TASAS,
+) {
   const simple = b.tipo === 'gasto' || b.tipo === 'ingreso';
+  const cuenta = cuentas.find((c) => c.id === b.cuentaId);
+  const de = tasaDe(b.moneda);
+  const a = cuenta && tasaDe(cuenta.moneda);
+  const enOtra = simple && cuenta && cuenta.moneda !== b.moneda && de && a;
   return {
     espacio_id: espacioId,
     solicitud_id: b.solicitud,
     tipo: b.tipo,
     fecha: b.fecha,
     cuenta_id: b.cuentaId,
-    monto: b.monto,
+    monto: enOtra ? convertir(b.monto, de, a) : b.monto,
+    ...(enOtra ? { moneda_original: b.moneda, monto_original: b.monto } : null),
     descripcion: b.descripcion.trim() || null,
     ...(simple ? { categoria_id: b.categoriaId } : { cuenta_destino_id: b.otraCuentaId }),
   };

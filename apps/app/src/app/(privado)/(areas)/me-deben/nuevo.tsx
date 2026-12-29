@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import { useAnotarMeDeben, usePersonas } from '@/features/me-deben/datos';
 import { miParte, partesIguales, validarMeDeben, type Persona } from '@/features/me-deben/logica';
 import { ICONO_TIPO } from '@/features/patrimonio/logica';
-import { useCuentas } from '@/lib/datos';
+import { useCategorias, useCuentas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { nuevaSolicitud } from '@/lib/ids';
 import {
@@ -56,6 +56,8 @@ export default function NuevoMeDeben() {
   const [nombre, setNombre] = useState('');
   const [iguales, setIguales] = useState(true);
   const [fechaPago, setFechaPago] = useState('');
+  const [categoria, setCategoria] = useState<string | null>(params.categoria || null);
+  const categorias = useCategorias();
   const [verErrores, setVerErrores] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -99,7 +101,7 @@ export default function NuevoMeDeben() {
         moneda: enMoneda,
         total: leido,
         mi_parte: dividir ? mia : null,
-        categoria_id: dividir ? params.categoria || null : null,
+        categoria_id: dividir ? categoria : null,
         descripcion:
           descripcion.trim() || (dividir ? 'Cuenta dividida' : `Préstamo a ${lista[0]!.nombre}`),
         partes: lista.map((p) => ({
@@ -177,13 +179,15 @@ export default function NuevoMeDeben() {
             />
           </View>
           {dividir ? (
-            <Boton
-              variante="secundario"
-              icono="plus"
-              etiqueta="Agregar"
-              deshabilitado={!nombre.trim()}
-              alPresionar={() => agregar(nombre)}
-            />
+            <View>
+              <Boton
+                variante="secundario"
+                icono="plus"
+                etiqueta="Agregar"
+                deshabilitado={!nombre.trim()}
+                alPresionar={() => agregar(nombre)}
+              />
+            </View>
           ) : null}
         </View>
         {sugeridas.length > 0 ? (
@@ -276,6 +280,22 @@ export default function NuevoMeDeben() {
           </Texto>
         ) : null}
       </View>
+
+      {dividir ? (
+        <View style={{ gap: t.esp.sm }}>
+          <Texto rol="etiqueta" tono="suave">
+            Tu parte cuenta como
+          </Texto>
+          <Chips
+            etiqueta="Categoría de tu parte"
+            opciones={(categorias.data ?? [])
+              .filter((c) => c.tipo === 'gasto' && !c.archivada_en && !c.padre_id && !c.sistema)
+              .map((c) => ({ valor: c.id, etiqueta: c.nombre, icono: c.icono as NombreIcono }))}
+            activos={categoria ? [categoria] : []}
+            alCambiar={(id) => setCategoria(categoria === id ? null : id)}
+          />
+        </View>
+      ) : null}
 
       <Campo
         etiqueta="Por qué (opcional)"
