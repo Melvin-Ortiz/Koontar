@@ -16,6 +16,8 @@ const tesseract = carpeta('tesseract.js');
 const nucleo = carpeta('tesseract.js-core', createRequire(join(tesseract, 'package.json')));
 const datos = carpeta('@tesseract.js-data/spa');
 
+const qr = carpeta('jsqr');
+
 const salida = join(app, 'public/lector');
 rmSync(salida, { recursive: true, force: true });
 mkdirSync(salida, { recursive: true });
@@ -33,6 +35,9 @@ const copias = [
     join(nucleo, `tesseract-core${v}.wasm.js`),
     `nucleo/tesseract-core${v}.wasm.js`,
   ]),
+  // El código QR de las facturas, en navegadores que no lo leen solos (iPhone, Firefox).
+  [join(qr, 'dist/jsQR.js'), 'qr.js'],
+  [join(qr, 'LICENSE'), 'LICENCIA-qr.txt'],
   [join(pdf, 'LICENSE'), 'LICENCIA-pdfjs.txt'],
   [join(nucleo, 'LICENSE'), 'LICENCIA-tesseract.txt'],
   [join(datos, '4.0.0_best_int/spa.traineddata.gz'), 'idioma/spa.traineddata.gz'],

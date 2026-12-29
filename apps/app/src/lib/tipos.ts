@@ -30,6 +30,8 @@ export type Espacio = {
   proximo_cobro: Fecha | null;
   metodo_presupuesto: 'sencillo' | 'categorias' | 'base_cero';
   salario_mensual: TextoMonto | null;
+  /** Pone sola la tasa del Banco Central. Falta si el servidor es de antes. */
+  tasa_automatica?: boolean;
 };
 
 export type TipoCuenta =
@@ -245,6 +247,8 @@ export type EstadoTarjeta = {
   tasa_anual?: string | null;
   /** Se agregó después del último corte: aún no se sabe cuánto quedó al corte. */
   sin_corte?: boolean;
+  /** Las cifras vienen del estado del banco, no de una cuenta de Koontar. */
+  del_banco?: boolean;
 };
 
 export type San = {

@@ -10,3 +10,5 @@ const no = async (): Promise<never> => {
 };
 
 export const entorno: Entorno = { abrirPdf: no, mirarPagina: no, mirarImagen: no };
+
+export const leerQr: (bytes: Uint8Array, tipo: string) => Promise<string[]> = no;

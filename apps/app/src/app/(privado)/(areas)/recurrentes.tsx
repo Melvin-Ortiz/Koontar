@@ -2,7 +2,8 @@
 // tiene frecuencia y próxima fecha; en esa fecha llega a Movimientos "por confirmar" y no
 // cuenta hasta que la persona lo confirma. Aquí se crean, se editan, se pausan y se borran.
 //
-// Parámetros de la ruta: nuevo=1 abre el formulario vacío; id abre uno para editar.
+// Parámetros de la ruta: nuevo=1 abre el formulario (con descripcion, monto, cuenta, categoria,
+// frecuencia y proxima, ya lleno); id abre uno para editar.
 import { aMensaje, fechas, leerEntrada } from '@koontar/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -70,12 +71,23 @@ function iconoCuenta(c: CuentaConSaldo): NombreIcono {
   )[c.tipo];
 }
 
+type ParamsRecurrentes = {
+  nuevo?: string;
+  id?: string;
+  descripcion?: string;
+  monto?: string;
+  cuenta?: string;
+  categoria?: string;
+  frecuencia?: string;
+  proxima?: string;
+};
+
 export default function Recurrentes() {
   const t = useTema();
   const v = useVentana();
   const emergente = useEmergente();
   const { completa, hoy, moneda } = useEspacio();
-  const params = useLocalSearchParams<{ nuevo?: string; id?: string }>();
+  const params = useLocalSearchParams<ParamsRecurrentes>();
   const q = useRecurrentes();
   const cat = useCatalogos();
   const guardar = useGuardarRecurrente();
@@ -94,7 +106,17 @@ export default function Recurrentes() {
 
   const cerrar = () => {
     setAbierto(null);
-    if (params.nuevo || params.id) router.setParams({ nuevo: undefined, id: undefined } as never);
+    if (params.nuevo || params.id)
+      router.setParams({
+        nuevo: undefined,
+        id: undefined,
+        descripcion: undefined,
+        monto: undefined,
+        cuenta: undefined,
+        categoria: undefined,
+        frecuencia: undefined,
+        proxima: undefined,
+      } as never);
   };
 
   const grupos = useMemo(() => {
@@ -332,6 +354,7 @@ function Editor({
   const t = useTema();
   const emergente = useEmergente();
   const { hoy, moneda } = useEspacio();
+  const llega = useLocalSearchParams<ParamsRecurrentes>();
   const cat = useCatalogos();
   const guardar = useGuardarRecurrente();
   const [error, setError] = useState<string | null>(null);
@@ -353,13 +376,16 @@ function Editor({
         }
       : {
           tipo: 'gasto',
-          descripcion: '',
-          monto: '',
-          cuentaId: null,
+          descripcion: llega.descripcion ?? '',
+          monto: llega.monto ?? '',
+          cuentaId: llega.cuenta ?? null,
           destinoId: null,
-          categoriaId: null,
-          frecuencia: 'mensual',
-          proxima: hoy,
+          categoriaId: llega.categoria ?? null,
+          frecuencia:
+            llega.frecuencia && llega.frecuencia in NOMBRE_FRECUENCIA
+              ? (llega.frecuencia as Recurrente['frecuencia'])
+              : 'mensual',
+          proxima: llega.proxima && fechas.esFecha(llega.proxima) ? llega.proxima : hoy,
           hasta: '',
         },
   );

@@ -1,6 +1,7 @@
 // Inicio: un número protagonista (lo disponible para gastar hasta el próximo cobro), lo que
 // viene en 7 días, avisos, metas y el mes. La vista completa añade tendencia y cuentas.
 import { comparar, esCero, fechas, negar, proporcion } from '@koontar/core';
+import { AtajoAnotar, ParaTi } from '@/features/parati/ParaTi';
 import { rutaAviso } from '@/features/ajustes/logica';
 import { router } from 'expo-router';
 import { View } from 'react-native';
@@ -317,8 +318,12 @@ export default function Inicio() {
   const columnaPrincipal = (
     <View style={{ gap: t.esp.xl, flex: v.grande ? 7 : undefined, minWidth: 0 }}>
       {heroe}
+      <View style={{ gap: t.esp.lg }}>
+        <AtajoAnotar />
+        {d.tiene_movimientos ? <Favoritos /> : null}
+      </View>
       {porConfirmar}
-      {!d.tiene_movimientos ? <PrimerosPasos /> : <Favoritos />}
+      {!d.tiene_movimientos ? <PrimerosPasos /> : v.grande ? null : <ParaTi />}
       {proximos}
       {v.grande ? null : avisosSeccion}
       {v.grande ? null : metas}
@@ -334,6 +339,7 @@ export default function Inicio() {
         <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
           {columnaPrincipal}
           <View style={{ flex: 4, gap: t.esp.xl, minWidth: 300 }}>
+            {d.tiene_movimientos ? <ParaTi /> : null}
             {avisosSeccion}
             {metas ?? (
               <Seccion titulo="Metas">

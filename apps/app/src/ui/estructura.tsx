@@ -2,7 +2,6 @@
 // hoja o panel lateral, y el aviso emergente con Deshacer.
 import { anchoFormulario, anchoLectura, claro, oscuro } from '@koontar/tokens';
 import { aMensaje, tipoError } from '@koontar/core';
-import NetInfo from '@react-native-community/netinfo';
 import { router } from 'expo-router';
 import {
   createContext,
@@ -26,6 +25,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { alCambiarRed } from '@/lib/red';
 
 import { Boton, BotonIcono, Texto } from './componentes';
 import { Icono, type NombreIcono } from './iconos';
@@ -352,7 +353,7 @@ export function EstadoError({
 export function BandaSinConexion() {
   const t = useTema();
   const [sinRed, setSinRed] = useState(false);
-  useEffect(() => NetInfo.addEventListener((s) => setSinRed(s.isConnected === false)), []);
+  useEffect(() => alCambiarRed((conectado) => setSinRed(!conectado)), []);
   if (!sinRed) return null;
   return (
     <View

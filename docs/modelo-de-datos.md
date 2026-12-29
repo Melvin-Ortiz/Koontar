@@ -70,8 +70,12 @@ Lectura pública, sin espacio.
 | `etiquetas`, `movimiento_etiquetas` | Etiquetas libres por espacio y su relación con movimientos                                                                                                                                                                                                                                                                                   |
 | `favoritos`                         | Atajos para registrar en un toque: nombre, monto opcional, categoría y cuenta                                                                                                                                                                                                                                                                |
 | `recurrentes`                       | Gastos, ingresos, transferencias y pagos que se repiten (semanal, quincenal, mensual, anual); generan movimientos `por_confirmar`                                                                                                                                                                                                            |
-| `tasas_cambio`                      | Tasa de cada moneda frente a la base, por fecha                                                                                                                                                                                                                                                                                              |
+| `tasas_cambio`                      | Tasa de cada moneda frente a la base, por fecha, y si la puso la persona o es la del día (`origen`)                                                                                                                                                                                                                                          |
 | `valoraciones`                      | Valor de mercado de una inversión, bien o certificado a una fecha; el patrimonio usa la última                                                                                                                                                                                                                                               |
+| `cortes_tarjeta`                    | Lo que dice el estado de cada tarjeta: corte, fecha límite, mínimo y total                                                                                                                                                                                                                                                                   |
+| `facturas`                          | RNC, NCF, ITBIS y total de la factura de un movimiento; la foto no se guarda                                                                                                                                                                                                                                                                 |
+| `numeros_cuenta`                    | Los últimos cuatro con que el banco nombra una cuenta, aprendidos al guardar un aviso                                                                                                                                                                                                                                                        |
+| `cobros_ignorados`                  | Comercios que la persona quitó de Cobros fijos                                                                                                                                                                                                                                                                                               |
 | `cierres`                           | Meses cerrados con su resumen y reflexión; bloquean escrituras con fecha en ese mes                                                                                                                                                                                                                                                          |
 
 El saldo de una cuenta no se guarda: es la suma de sus partidas de movimientos confirmados y no
@@ -98,6 +102,8 @@ Planificar nunca mueve dinero: presupuestos y planes no tocan el libro.
 | `avisos`              | Avisos por espacio (factura próxima, corte o pago de tarjeta, cuota, meta en riesgo, ...), con una `clave` única por suceso |
 | `preferencias_avisos` | Qué tipos de aviso quiere cada usuario y si van como notificación                                                           |
 | `dispositivos`        | Tokens de notificación por usuario y plataforma                                                                             |
+| `buzones`             | La dirección secreta de cada espacio para reenviar avisos del banco                                                         |
+| `correos_banco`       | Avisos recibidos y sin revisar; se borran al revisarlos o a los 30 días                                                     |
 | `bitacora`            | Quién hizo qué en cada espacio (crear, editar, borrar, cerrar, reabrir)                                                     |
 | `ejecuciones`         | Registro de los trabajos programados (avisos, recurrentes, limpieza)                                                        |
 
@@ -115,6 +121,9 @@ Los trabajos `trabajo_recurrentes`, `trabajo_avisos` y `trabajo_limpieza` se pro
 
 **Importar:** `importar_movimientos` (en lote, sin duplicar, hasta 1500 filas) y
 `deshacer_importacion`.
+
+**Anotar solo:** `anotar_movimiento` (con su factura y el número aprendido), `guardar_corte`,
+`poner_tasa_del_dia`, `abrir_buzon`, `cerrar_buzon` y `recibir_correo` (solo la llave del servidor).
 
 **Lecturas** (los importes salen como texto decimal): `inicio`, `saldos`, `saldo_cuenta`,
 `resumen_periodo`, `serie_mensual`, `estado_tarjeta`, `eventos`, `buscar_movimientos`,

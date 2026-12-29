@@ -117,3 +117,33 @@ reemplazada y se enlaza con la que la sustituye.
 - **Por qué:** quien abre su cuenta con el saldo de hoy ya contó todo lo anterior; sumarlo otra
   vez daría un saldo falso. Y pasar dinero de la nómina al ahorro no es ganar ni gastar.
 - **Costo:** dos importaciones que comparten un pase se deshacen en orden, primero la más nueva.
+
+## 13. Lo que se entiende solo nunca se guarda solo
+
+- **Decisión:** "Anótalo por mí" (`features/anotar`) convierte una frase, un dictado, un aviso del
+  banco, una factura o lo compartido desde otra app en borradores. La persona los ve y toca
+  Guardar; hay Deshacer. Entender es lógica pura, sin servicio externo: la foto se lee en el
+  equipo y del código QR de la DGII se toman el RNC, el NCF y el total.
+- **Por qué:** casi todo automático no puede costar un gasto inventado. Y así no se manda el
+  dinero de nadie a un tercero para que lo lea.
+- **Costo:** al dictar, la voz la convierte en texto el servicio del navegador; se dice en la
+  pantalla.
+
+## 14. Los avisos del banco entran por reenvío, no por acceso al correo
+
+- **Decisión:** cada espacio puede crear una dirección secreta y reenviar allí los avisos de su
+  banco. Resend los recibe, la función `supabase/functions/correo` comprueba la firma y llama a
+  `recibir_correo` con la llave del servidor. Los correos con códigos de seguridad se descartan
+  sin guardarlos; los demás se borran al revisarlos o a los 30 días.
+- **Por qué:** entrar al correo de alguien pide un permiso enorme y la verificación de Google.
+- **Costo:** el aviso pasa por Resend y por el servidor de Koontar. La pantalla solo aparece con
+  `EXPO_PUBLIC_BUZON_DOMINIO`. Ver [avisos-por-correo.md](avisos-por-correo.md).
+
+## 15. La tasa del día viene del Banco Central
+
+- **Decisión:** `api/tasa` pide la tasa de referencia del Banco Central (por Frankfurter) y la app
+  la guarda en el espacio una vez al día, para las monedas que usa. Una tasa puesta a mano apaga
+  la automática.
+- **Por qué:** nadie se acuerda de cambiar la tasa, y con una vieja el patrimonio miente.
+- **Costo:** es la de referencia, no la de cada banco. El Banco Central permite el uso informativo
+  citando la fuente; un uso comercial pide su permiso.
