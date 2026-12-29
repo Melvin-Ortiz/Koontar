@@ -63,7 +63,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         backgroundColor: '#ECF0F7',
         image: './assets/images/marca-splash.png',
         imageWidth: 180,
-        dark: { backgroundColor: '#0F1626', image: './assets/images/marca-splash-oscura.png' },
+        dark: { backgroundColor: '#1A2236', image: './assets/images/marca-splash-oscura.png' },
       },
     ],
   ],

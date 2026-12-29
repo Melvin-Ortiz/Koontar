@@ -73,6 +73,8 @@ describe('qué es cada línea', () => {
     ['-342.18', 'UBER TRIP', 'gasto', 'Transporte'],
     ['-420.00', 'UBER EATS', 'gasto', 'Salidas'],
     ['-1295.00', 'CLARO:8090000000', 'gasto', 'Internet y teléfono'],
+    ['-500.00', 'DEBITO PIN PESOS', 'gasto', null],
+    ['-75.00', 'Cargo Mes VD-0000 FEB/2026', 'gasto', 'Intereses y cargos'],
     ['-2.25', 'Imp. transferencia o cheque', 'gasto', 'Intereses y cargos'],
     ['-1.50', 'Reten.ley 288-04 .15% DGII RD$', 'gasto', 'Intereses y cargos'],
     ['28350.50', 'Credito Nomina Empresarial', 'ingreso', 'Sueldo'],
@@ -127,6 +129,8 @@ describe('qué es cada línea', () => {
       null,
     );
     expect(comercioDe('COLMADO LA ESQUINA 0099')).toBe('colmado esquina');
+    // El código detrás del asterisco cambia en cada cobro: el comercio es el mismo.
+    expect(comercioDe('ANUNCIOS *AB12CD34')).toBe(comercioDe('ANUNCIOS *ZX98YW76'));
     expect(
       sugerir(linea(1, '-50.00', 'COLMADO LA ESQUINA 0099'), { ...ctx(banco), historial }),
     ).toMatchObject({ categoriaId: 'Salidas' });

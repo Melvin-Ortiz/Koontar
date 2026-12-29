@@ -121,6 +121,11 @@ export type EntradaFinDeMes = {
   tasas?: Record<string, string>;
   /** Lo que esperas que entre en el mes completo (presupuesto, salario o promedio). */
   ingresoEsperadoMes: TextoMonto | null;
+  /**
+   * Cuántas veces cobras en un mes, si se sabe. Lo que falta por entrar no pasa de los cobros que
+   * quedan: quien empieza el día 29 y cobra el 30 espera una quincena, no el sueldo entero.
+   */
+  cobrosPorMes?: number | null;
   /** Lo que ya entró este mes. */
   ingresosDelMes: TextoMonto;
   /** Gasto mensual promedio de los últimos meses. */
@@ -180,8 +185,12 @@ export function finDeMes(e: EntradaFinDeMes): FinDeMes {
   }
 
   const esperado = e.ingresoEsperadoMes ? aCentavos(e.ingresoEsperadoMes) : 0n;
-  const pendiente = max0(esperado - aCentavos(e.ingresosDelMes) - positivos);
   const cobros = delMes.filter((x) => x.tipo === 'cobro' && !x.monto);
+  const sinEntrar = max0(esperado - aCentavos(e.ingresosDelMes) - positivos);
+  const porCobrar = e.cobrosPorMes
+    ? (esperado * BigInt(cobros.length)) / BigInt(e.cobrosPorMes)
+    : sinEntrar;
+  const pendiente = porCobrar < sinEntrar ? porCobrar : sinEntrar;
 
   const eventos: EventoFlujo[] = delMes.filter((x) => !(x.tipo === 'cobro' && !x.monto));
   if (pendiente > 0n) {
@@ -226,6 +235,61 @@ export function finDeMes(e: EntradaFinDeMes): FinDeMes {
     gastoEstimado: deCentavos(diasRestantes > 0 ? variable : 0n),
     diasRestantes,
   };
+}
+
+/** Los cobros de un mes según cada cuánto se cobra; `null` cuando no hay un ritmo. */
+export function cobrosPorMes(frecuencia: string): number | null {
+  return { semanal: 4, quincenal: 2, mensual: 1 }[frecuencia] ?? null;
+}
+
+/** Lo que se espera en cada cobro, o `null` si no se sabe el sueldo o no hay un ritmo. */
+export function montoPorCobro(
+  salario: TextoMonto | null | undefined,
+  frecuencia: string,
+): TextoMonto | null {
+  const n = cobrosPorMes(frecuencia);
+  return salario && n ? deCentavos(aCentavos(String(salario)) / BigInt(n)) : null;
+}
+
+/**
+ * Qué falta para poder contestar "¿Llego a fin de mes?". Hace falta algo que entre o que ya esté, y
+ * alguna idea de lo que sale: sin eso, "sí, llegas" con todo en cero no significa nada.
+ */
+export function faltaParaSaber(d: {
+  saldo: TextoMonto;
+  ingreso: TextoMonto | null;
+  gastoPromedio: TextoMonto;
+  gastosDelMes: TextoMonto;
+  comprometido: TextoMonto;
+}): ('ingreso' | 'saldo' | 'gastos')[] | null {
+  const hay = (m: TextoMonto | null) => m !== null && aCentavos(m) !== 0n;
+  const conDinero = hay(d.saldo) || hay(d.ingreso);
+  const conGastos = hay(d.gastoPromedio) || hay(d.gastosDelMes) || hay(d.comprometido);
+  if (conDinero && conGastos) return null;
+  return [
+    ...(hay(d.ingreso) ? [] : (['ingreso'] as const)),
+    ...(hay(d.saldo) ? [] : (['saldo'] as const)),
+    ...(conGastos ? [] : (['gastos'] as const)),
+  ];
+}
+
+/** Lo gastado cada día del mes en curso, con los días que faltan marcados. */
+export function gastoPorDia(
+  historia: readonly { tipo: string; fecha: Fecha; base: TextoMonto }[],
+  hoy: Fecha,
+): { fecha: Fecha; valor: TextoMonto; futuro: boolean }[] {
+  const inicio = fechas.inicioDeMes(hoy);
+  const fin = fechas.finDeMes(hoy);
+  const suma = new Map<string, bigint>();
+  for (const h of historia) {
+    if (h.tipo !== 'gasto' || h.fecha < inicio || h.fecha > hoy) continue;
+    const c = aCentavos(h.base);
+    suma.set(h.fecha, (suma.get(h.fecha) ?? 0n) + (c < 0n ? -c : c));
+  }
+  const dias: { fecha: Fecha; valor: TextoMonto; futuro: boolean }[] = [];
+  for (let f = inicio; f <= fin; f = fechas.sumarDias(f, 1))
+    dias.push({ fecha: f, valor: deCentavos(suma.get(f) ?? 0n), futuro: f > hoy });
+  return dias;
 }
 
 /** Ingreso esperado del mes: lo del presupuesto, si no el salario, si no el promedio. */

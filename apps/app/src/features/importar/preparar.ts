@@ -86,7 +86,9 @@ const RUIDO =
 
 /** El comercio de una descripción, sin números, sucursal ni palabras del banco. */
 export function comercioDe(descripcion: string): string {
-  const limpio = normal(descripcion)
+  // "FACEBK *X9K2" y "PEDIDOSYA*PIZZERIA": lo de después del asterisco cambia en cada cobro.
+  const antes = descripcion.split('*')[0]!;
+  const limpio = normal(antes.replace(/[^a-z]/gi, '').length >= 4 ? antes : descripcion)
     .replace(/[^a-z\s]/g, ' ')
     .replace(RUIDO, ' ')
     .replace(/\b[a-z]\b/g, ' ')
@@ -99,16 +101,19 @@ export function comercioDe(descripcion: string): string {
 const COMERCIOS: [string, RegExp][] = [
   [
     'Intereses y cargos',
-    /impuesto art|imp\.? art|reten\.? ?ley|\.15 ?%|comision|cargo (?:mensual|por|servicio|serv)|com\.? servicio|\bmora\b|sobregiro|interes(?:es)? (?:corriente|mora|financ)|imp\.? (?:transf|0\.15)|0\.15|impuesto.*(?:cheque|transf)|cobro art|avance de efectivo/,
+    /impuesto art|imp\.? art|reten\.? ?ley|\.15 ?%|comision|cargo (?:mes|mensual|por|servicio|serv)|com\.? servicio|\bmora\b|sobregiro|interes(?:es)? (?:corriente|mora|financ)|imp\.? (?:transf|0\.15)|0\.15|impuesto.*(?:cheque|transf)|cobro art|avance de efectivo/,
   ],
-  ['Marbete e impuestos', /\bdgii\b|marbete|impuestos internos|\bintrant\b|\bamet\b|digesett/],
+  [
+    'Marbete e impuestos',
+    /\bdgii\b|marbete|impuestos internos|\bintrant\b|procuraduria|\bamet\b|digesett/,
+  ],
   [
     'Suscripciones',
-    /godaddy|github|hosting|netflix|spotify|disney|hbo|\bmax\.com|prime video|amazon prime|youtube|icloud|apple\.com|google (?:one|storage|play)|openai|chatgpt|microsoft|adobe|canva|crunchyroll|paramount|playstation|xbox|nintendo/,
+    /anthropic|claude|midjourney|dropbox|notion|godaddy|github|hosting|netflix|spotify|disney|hbo|\bmax\.com|prime video|amazon prime|youtube|icloud|apple\.com|google (?:one|storage|play)|openai|chatgpt|microsoft|adobe|canva|crunchyroll|paramount|playstation|xbox|nintendo/,
   ],
   [
     'Salidas',
-    /uber ?eats|pedidos ?ya|restaurant|pizz|burger|mcdonald|\bkfc\b|wendy|domino|taco bell|chili|sushi|\bcafe\b|cafeteria|starbucks|heladeria|helados bon|\bbar\b|lounge|\bcine|caribbean cinemas|palacio del cine|drink|parrilla|pollo|krispy/,
+    /uber ?eats|pedidos ?ya|restaurant|pizz|burger|mcdonald|\bkfc\b|wendy|domino|taco bell|chili|sushi|sazon|comedor|\bcafe\b|cafeteria|starbucks|heladeria|helados bon|\bbar\b|lounge|\bcine|caribbean cinemas|palacio del cine|drink|parrilla|pollo|krispy/,
   ],
   [
     'Transporte',
@@ -116,7 +121,7 @@ const COMERCIOS: [string, RegExp][] = [
   ],
   [
     'Combustible',
-    /\bshell\b|texaco|\besso\b|\bmobil\b|\bgulf\b|total ?energies|estacion|combustible|gasolin|\bsunix\b|nativa|petronan|next /,
+    /\bshell\b|texaco|\besso\b|\bmobil\b|\bgulf\b|total ?energies|^total\b|estacion|combustible|gasolin|\bsunix\b|nativa|petronan|next /,
   ],
   [
     'Supermercado',
@@ -129,8 +134,9 @@ const COMERCIOS: [string, RegExp][] = [
   ],
   ['Luz', /\bedesur\b|\bedenorte\b|\bedeeste\b|\bcepm\b|electric/],
   ['Agua', /\bcaasd\b|\bcoraasan\b|\binapa\b|\bcoraa/],
+  // "CLARO RECAR": una recarga, no la factura. El PIN Pesos del BHD es efectivo para alguien.
+  ['Recargas', /\brecar(?:ga|gas)?\b|\btopup\b/],
   ['Internet y teléfono', /\bclaro\b|\baltice\b|\bviva\b|\btricom\b|wind telecom|starlink|liberty/],
-  ['Recargas', /recarga|\btopup\b|pin pesos/],
   [
     'Colegio y estudios',
     /colegio|universidad|\butesa\b|\bunibe\b|\bintec\b|\bpucmm\b|\bapec\b|\binfotep\b|liceo|escuela|libreria|\blib\b|udemy|coursera|platzi/,

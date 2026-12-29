@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { useEspacio } from '@/lib/espacio';
 import {
   Aviso,
@@ -86,15 +87,18 @@ export default function Regalia() {
           alCambiar={setModo}
           opciones={[
             { valor: 'fijo', etiqueta: 'Todo el año' },
-            { valor: 'parcial', etiqueta: 'Entré o salí este año' },
-            { valor: 'variable', etiqueta: 'Mi sueldo cambia' },
+            { valor: 'parcial', etiqueta: 'Una parte' },
+            { valor: 'variable', etiqueta: 'Sueldo variable' },
           ]}
         />
       </View>
 
       {modo === 'variable' ? (
         <Campo
-          etiqueta={`Lo que ganaste en ${anio} (${moneda})`}
+          etiqueta={`Lo que ganaste en ${anio}`}
+          moneda={moneda}
+          obligatorio
+          guia={GUIAS.ganadoAnio}
           value={total}
           onChangeText={setTotal}
           keyboardType="decimal-pad"
@@ -104,12 +108,15 @@ export default function Regalia() {
         />
       ) : (
         <Campo
-          etiqueta={`Tu salario mensual (${moneda})`}
+          etiqueta="Tu salario mensual"
+          moneda={moneda}
+          obligatorio
+          guia={GUIAS.sueldo}
           value={salario}
           onChangeText={setSalario}
           keyboardType="decimal-pad"
           placeholder="0.00"
-          ayuda="Bruto. Si cobras por quincena, suma las dos."
+          ayuda="Antes de descuentos."
           error={salario.trim() !== '' && !s ? 'Ese monto no es válido.' : undefined}
         />
       )}
@@ -118,6 +125,7 @@ export default function Regalia() {
         <View style={{ gap: t.esp.md }}>
           <CampoFecha
             etiqueta="Fecha en que entraste"
+            obligatorio
             value={ingreso}
             onChangeText={setIngreso}
             ayuda={`Si entraste antes de ${anio}, deja el 1 de enero.`}
@@ -139,6 +147,7 @@ export default function Regalia() {
           {!sigo ? (
             <CampoFecha
               etiqueta="Fecha en que saliste"
+              obligatorio
               value={salida}
               onChangeText={setSalida}
               ayuda="También te toca si renunciaste o te despidieron."
@@ -200,7 +209,7 @@ export default function Regalia() {
           Qué dice la ley
         </Texto>
         <Texto rol="cuerpo">
-          La doceava parte de tu salario ordinario del año (Código de Trabajo, artículos 219 al
+          La doceava parte de lo que ganaste en el año, según el Código de Trabajo (artículos 219 al
           222).
         </Texto>
         <Texto rol="cuerpo">Si entraste o saliste en el año, te toca lo proporcional.</Texto>
@@ -247,11 +256,13 @@ export default function Regalia() {
 /** Mientras no hay cálculo, lo principal es escribir el salario: nada compite con eso. */
 function Acciones({ monto }: { monto: TextoMonto | null }) {
   const t = useTema();
+  const v = useVentana();
   return (
     <View style={{ gap: t.esp.md }}>
       <Aviso titulo="¿Ya la recibiste?">Anótala como ingreso.</Aviso>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
+      <View style={{ flexDirection: v.amplia ? 'row' : 'column', gap: t.esp.sm }}>
         <Boton
+          ancho={!v.amplia}
           variante={monto ? 'primario' : 'secundario'}
           icono="plus-circle"
           etiqueta="Registrar la regalía"
@@ -267,6 +278,7 @@ function Acciones({ monto }: { monto: TextoMonto | null }) {
           }
         />
         <Boton
+          ancho={!v.amplia}
           variante="fantasma"
           icono="target"
           etiqueta="Ver mis metas"

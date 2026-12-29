@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { useAccion } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { rpc } from '@/lib/supabase';
@@ -22,6 +23,7 @@ import {
   Segmentado,
   Texto,
   CampoFecha,
+  Etiqueta,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
@@ -103,6 +105,8 @@ export default function NuevoSan() {
     <View style={{ gap: t.esp.xl }}>
       <Campo
         etiqueta="Nombre del SAN"
+        obligatorio
+        guia={GUIAS.san}
         value={f.nombre}
         onChangeText={(x) => cambiar({ nombre: x })}
         maxLength={40}
@@ -110,7 +114,10 @@ export default function NuevoSan() {
         error={err.nombre}
       />
       <Campo
-        etiqueta={`Cuánto es cada cuota (${moneda})`}
+        etiqueta="Cuánto es cada cuota"
+        moneda={moneda}
+        obligatorio
+        guia={GUIAS.cuotaSan}
         value={f.cuota}
         onChangeText={(x) => cambiar({ cuota: x })}
         keyboardType="decimal-pad"
@@ -118,9 +125,7 @@ export default function NuevoSan() {
         error={err.cuota}
       />
       <View style={{ gap: 8 }}>
-        <Texto rol="etiqueta" tono="suave">
-          ¿Cada cuánto se paga?
-        </Texto>
+        <Etiqueta>¿Cada cuánto se paga?</Etiqueta>
         <Segmentado<FrecuenciaSan>
           etiqueta="Frecuencia del SAN"
           ancho
@@ -134,9 +139,7 @@ export default function NuevoSan() {
         />
       </View>
       <View style={{ gap: 8 }}>
-        <Texto rol="etiqueta" tono="suave">
-          Fecha de la primera ronda
-        </Texto>
+        <Etiqueta>Fecha de la primera ronda</Etiqueta>
         <Chips
           etiqueta="Fecha de la primera ronda"
           opciones={[
@@ -170,9 +173,7 @@ export default function NuevoSan() {
       </View>
 
       <View style={{ gap: 8 }}>
-        <Texto rol="etiqueta" tono="suave">
-          ¿Cuántos participantes?
-        </Texto>
+        <Etiqueta>¿Cuántos participantes?</Etiqueta>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
           <Boton
             variante="secundario"
@@ -222,9 +223,9 @@ export default function NuevoSan() {
       />
 
       <View style={{ gap: 8 }}>
-        <Texto rol="etiqueta" tono="suave">
+        <Etiqueta obligatorio guia={GUIAS.turno} listo={!!f.miTurno}>
           ¿Cuál es tu turno?
-        </Texto>
+        </Etiqueta>
         <Chips
           etiqueta="Tu turno"
           opciones={[
@@ -250,9 +251,7 @@ export default function NuevoSan() {
 
       {conNombres ? (
         <View style={{ gap: t.esp.md }}>
-          <Texto rol="etiqueta" tono="suave">
-            Nombres de los participantes (opcional)
-          </Texto>
+          <Etiqueta>Nombres de los participantes (opcional)</Etiqueta>
           {Array.from({ length: f.participantes }, (_, i) => i + 1).map((n) =>
             n === f.miTurno ? null : (
               <Campo
@@ -294,7 +293,7 @@ export default function NuevoSan() {
         <Seccion titulo="Calendario de turnos">
           {visibles.map((r, i) => (
             <View key={r.ronda}>
-              {i > 0 ? <Divisor sangria={52} /> : null}
+              {i > 0 ? <Divisor sangria={70} /> : null}
               <Fila
                 icono={r.recibe === f.miTurno ? 'hand-coins' : 'calendar'}
                 titulo={`Ronda ${r.ronda} · ${fechaLarga(r.fecha)}`}

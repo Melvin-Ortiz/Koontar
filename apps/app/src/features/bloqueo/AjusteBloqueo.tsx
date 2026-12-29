@@ -139,7 +139,7 @@ export function AjusteBloqueo() {
         </>
       ) : null}
 
-      <Hoja visible={paso !== null} alCerrar={() => ir(null)} titulo={titulo}>
+      <Hoja corta visible={paso !== null} alCerrar={() => ir(null)} titulo={titulo}>
         {paso?.que === 'nuevo' ? (
           <Texto tono="suave">{`De ${LARGO_MINIMO} a ${LARGO_MAXIMO} números. Si lo olvidas, entras otra vez con tu cuenta.`}</Texto>
         ) : null}

@@ -1,11 +1,12 @@
 // Patrimonio: lo que tienes menos lo que debes, en moneda base. Su evolución, las cuentas
 // agrupadas (disponible, deudas, ahorro e inversión, bienes) y un resumen del plan para
 // salir de deudas. En escritorio, dos columnas.
-import { esCero, fechas, leerEntrada, negar, sumar } from '@koontar/core';
+import { esCero, fechas, leerEntrada, sumar } from '@koontar/core';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { Consejo } from '@/features/ayuda/Consejo';
 import { Accesos } from '@/features/patrimonio/Accesos';
 import { leerPlanDeudas, useTasasCuentas } from '@/features/patrimonio/datos';
 import {
@@ -68,6 +69,7 @@ export default function Patrimonio() {
     />
   );
 
+  const hayArchivadas = !!useCuentas(true).data?.some((c) => c.archivada_en);
   const grupos = useMemo(() => agrupar(cuentas.data ?? []), [cuentas.data]);
 
   if (cuentas.isPending) {
@@ -112,6 +114,7 @@ export default function Patrimonio() {
   const izquierda = (
     <View style={{ gap: t.esp.xl, flex: v.grande ? 7 : undefined, minWidth: 0 }}>
       <Heroe ind={ind} />
+      <Consejo de="patrimonio" />
       <Accesos />
       {faltaTasa ? (
         <Aviso
@@ -125,7 +128,7 @@ export default function Patrimonio() {
       <Evolucion />
       {grupo('disponible') ? <BloqueGrupo g={grupo('disponible')!} /> : null}
       {grupo('ahorro') ? <BloqueGrupo g={grupo('ahorro')!} /> : null}
-      {grupo('te_deben') ? <BloqueGrupo g={grupo('te_deben')!} /> : null}
+      {!v.grande && grupo('te_deben') ? <BloqueGrupo g={grupo('te_deben')!} /> : null}
       {!v.grande && grupo('deudas') ? <BloqueGrupo g={grupo('deudas')!} /> : null}
       {!v.grande && grupo('deudas') ? <ResumenPlan /> : null}
       {!v.grande && grupo('bienes') ? <BloqueGrupo g={grupo('bienes')!} /> : null}
@@ -151,6 +154,7 @@ export default function Patrimonio() {
           />
         </Seccion>
       )}
+      {grupo('te_deben') ? <BloqueGrupo g={grupo('te_deben')!} /> : null}
       {grupo('bienes') ? <BloqueGrupo g={grupo('bienes')!} /> : null}
     </View>
   );
@@ -166,13 +170,15 @@ export default function Patrimonio() {
       ) : (
         izquierda
       )}
-      <View style={{ alignItems: 'flex-start' }}>
-        <Enlace
-          etiqueta={verArchivadas ? 'Ocultar cuentas archivadas' : 'Ver cuentas archivadas'}
-          icono={verArchivadas ? undefined : 'caret-down'}
-          alPresionar={() => setVerArchivadas((x) => !x)}
-        />
-      </View>
+      {hayArchivadas ? (
+        <View style={{ alignItems: 'flex-start' }}>
+          <Enlace
+            etiqueta={verArchivadas ? 'Ocultar cuentas archivadas' : 'Ver cuentas archivadas'}
+            icono={verArchivadas ? undefined : 'caret-down'}
+            alPresionar={() => setVerArchivadas((x) => !x)}
+          />
+        </View>
+      ) : null}
       {verArchivadas ? <Archivadas /> : null}
     </Pantalla>
   );
@@ -195,13 +201,18 @@ function Heroe({ ind }: { ind: ReturnType<typeof useIndicadores> }) {
   const conDatos = hist.data ? conHistoria(hist.data) : [];
   const cambio = conDatos.length >= 2 ? variacion(conDatos) : null;
   return (
-    <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}>
+    <Tarjeta
+      tono="tinta"
+      panel="patrimonio"
+      estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}
+    >
       <TituloConOjo>Tu patrimonio neto</TituloConOjo>
       <Monto
         valor={neto}
         moneda={moneda}
         rol="cifraHeroe"
         ajustar
+        corre
         decimales={false}
         estilo={{ color: negativo ? t.c.peligroSobreTinta : t.c.sobreTinta }}
       />
@@ -212,7 +223,7 @@ function Heroe({ ind }: { ind: ReturnType<typeof useIndicadores> }) {
       ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl, marginTop: t.esp.xs }}>
         <Desglose etiqueta="Lo que tienes" valor={activos} moneda={moneda} />
-        <Desglose etiqueta="Lo que debes" valor={pasivos} moneda={moneda} menos />
+        <Desglose etiqueta="Lo que debes" valor={pasivos} moneda={moneda} />
       </View>
       {cambio && !esCero(cambio.cambio) ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
@@ -234,12 +245,10 @@ function Desglose({
   etiqueta,
   valor,
   moneda,
-  menos,
 }: {
   etiqueta: string;
   valor: string;
   moneda: string;
-  menos?: boolean;
 }) {
   return (
     <View style={{ gap: 2 }}>
@@ -247,7 +256,7 @@ function Desglose({
         {etiqueta}
       </Texto>
       <Texto rol="cifra" tono="sobreTinta">
-        {textoMonto(menos && !esCero(valor) ? negar(valor) : valor, moneda, { decimales: false })}
+        {textoMonto(valor, moneda, { decimales: false })}
       </Texto>
     </View>
   );
@@ -291,7 +300,10 @@ function Evolucion() {
         <GraficoLinea
           puntos={puntos}
           etiquetas={serie.map((x) => fechas.nombreMesCorto(x.mes))}
+          largas={serie.map((x) => fechas.nombreMes(x.mes))}
           resumen={resumen}
+          nombre="Patrimonio"
+          formato={(m) => textoMonto(m, moneda, { decimales: false })}
           cero
         />
       </Tarjeta>
@@ -303,6 +315,7 @@ function Evolucion() {
 
 function BloqueGrupo({ g }: { g: Grupo<CuentaConSaldo> }) {
   const t = useTema();
+  const v = useVentana();
   const { moneda } = useEspacio();
   const inst = useInstituciones('DO');
   const deudas = g.clave === 'deudas';
@@ -311,7 +324,7 @@ function BloqueGrupo({ g }: { g: Grupo<CuentaConSaldo> }) {
       <View
         style={{
           flexDirection: 'row',
-          alignItems: 'flex-end',
+          alignItems: 'baseline',
           justifyContent: 'space-between',
           gap: t.esp.md,
           minHeight: 32,
@@ -322,15 +335,15 @@ function BloqueGrupo({ g }: { g: Grupo<CuentaConSaldo> }) {
             {g.titulo}
           </Texto>
         </View>
-        <View style={{ alignItems: 'flex-end' }}>
-          <Texto rol="nota" tono="tenue">
-            {deudas ? 'Debes en total' : 'Total'}
-          </Texto>
+        <View accessibilityLabel={`${deudas ? 'Debes en total' : 'Total'}`}>
           <Monto valor={deudas ? abs(g.total) : g.total} moneda={moneda} decimales={false} />
         </View>
       </View>
       <Seccion>
-        {juntarTarjetas(g.cuentas).map(({ cuenta: c, lados }, i) => {
+        {juntarTarjetas(
+          // Quien ya te pagó no te debe: sigue en Me deben, al día.
+          g.clave === 'te_deben' ? g.cuentas.filter((c) => !esCero(monto(c.saldo))) : g.cuentas,
+        ).map(({ cuenta: c, lados }, i) => {
           const saldo = monto(c.saldo);
           const valorado = c.tipo === 'bien' || c.tipo === 'inversion';
           const mostrado = deudas ? abs(saldo) : valorado ? monto(c.valor) : saldo;
@@ -338,17 +351,20 @@ function BloqueGrupo({ g }: { g: Grupo<CuentaConSaldo> }) {
           const institucion = inst.data?.find((x) => x.id === c.institucion_id)?.nombre;
           const sub = [
             // En "Te deben", repetir "Te debe" en cada persona sobra.
-            c.tipo === 'por_cobrar' ? null : NOMBRE_TIPO[c.tipo],
-            c.tipo === 'tarjeta' ? null : institucion,
+            // En el teléfono cabe una sola cosa: la que distingue a esta cuenta de las demás.
+            c.tipo === 'por_cobrar' ||
+            (!v.amplia && (lados.length || c.nombre === NOMBRE_TIPO[c.tipo]))
+              ? null
+              : NOMBRE_TIPO[c.tipo],
+            c.tipo === 'tarjeta' || !v.amplia ? null : institucion,
             deudas && !saldo.startsWith('-') && !esCero(saldo) ? 'saldo a favor' : null,
-            c.principal ? 'principal' : null,
             lados.length ? [c, ...lados].map((x) => simbolo(x.moneda)).join(' y ') : null,
           ]
             .filter(Boolean)
             .join(' · ');
           return (
             <View key={c.id}>
-              {i > 0 ? <Divisor sangria={16} /> : null}
+              {i > 0 ? <Divisor sangria={70} /> : null}
               <Fila
                 icono={ICONO_TIPO[c.tipo]}
                 titulo={c.nombre}
@@ -440,21 +456,17 @@ function Archivadas() {
   const lista = q.data.filter((c) => c.archivada_en);
   return (
     <Seccion titulo="Cuentas archivadas" pie="No cuentan en tu patrimonio.">
-      {lista.length === 0 ? (
-        <Fila icono="archive" titulo="No tienes cuentas archivadas" />
-      ) : (
-        lista.map((c, i) => (
-          <View key={c.id}>
-            {i > 0 ? <Divisor sangria={16} /> : null}
-            <Fila
-              icono={ICONO_TIPO[c.tipo]}
-              titulo={c.nombre}
-              subtitulo={NOMBRE_TIPO[c.tipo]}
-              alPresionar={() => router.push(`/cuenta/${c.id}`)}
-            />
-          </View>
-        ))
-      )}
+      {lista.map((c, i) => (
+        <View key={c.id}>
+          {i > 0 ? <Divisor sangria={70} /> : null}
+          <Fila
+            icono={ICONO_TIPO[c.tipo]}
+            titulo={c.nombre}
+            subtitulo={NOMBRE_TIPO[c.tipo]}
+            alPresionar={() => router.push(`/cuenta/${c.id}`)}
+          />
+        </View>
+      ))}
     </Seccion>
   );
 }

@@ -55,6 +55,12 @@ function pares(p: Paleta): [string, string, string, string, number][] {
     out.push([`tinte ${n}`, icono, 'su fondo', fondo, 4.5]);
     out.push([`tinte ${n}`, icono, 'superficie', p.superficie, 4.5]);
   }
+  for (const [n, [arriba, abajo, medio]] of Object.entries(p.paneles))
+    for (const fondo of [arriba, abajo, medio]) {
+      out.push(['sobreTinta', p.sobreTinta, `panel ${n}`, fondo, 4.5]);
+      out.push(['sobreTintaSuave', p.sobreTintaSuave, `panel ${n}`, fondo, 4.5]);
+      out.push(['peligroSobreTinta', p.peligroSobreTinta, `panel ${n}`, fondo, 4.5]);
+    }
   out.push(['foco', p.foco, 'superficie', p.superficie, 3]);
   return out;
 }
@@ -82,8 +88,15 @@ describe.each([
     for (const [f] of Object.values(p.tintes))
       expect(contraste(f, p.superficie)).toBeGreaterThanOrEqual(1.1);
   });
+  // Lo secundario se lee de un vistazo, no solo «cumple»: por encima de 7 sobre su tarjeta.
+  it('los textos grises se distinguen con claridad', () => {
+    for (const f of [p.fondo, p.superficie, p.elevada]) {
+      expect(contraste(p.textoSuave, f)).toBeGreaterThanOrEqual(7);
+      expect(contraste(p.textoTenue, f)).toBeGreaterThanOrEqual(p === oscuro ? 7 : 5.8);
+    }
+  });
   it('el fondo no es negro ni blanco puro', () => {
-    expect(luminancia(p.fondo)).toBeGreaterThan(0.005);
+    expect(luminancia(p.fondo)).toBeGreaterThan(0.014);
     expect(luminancia(p.fondo)).toBeLessThan(0.92);
   });
   it('el gasto no es rojo', () => {

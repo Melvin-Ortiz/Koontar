@@ -19,6 +19,8 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
+import { Aparece, Tocable } from '@/ui/movimiento';
 import { useInstituciones, usePaises } from '@/lib/datos';
 import { claves, clienteConsultas } from '@/lib/consultas';
 import { useSesion } from '@/lib/sesion';
@@ -35,6 +37,9 @@ import {
   Seccion,
   Texto,
   CampoFecha,
+  FichaIcono,
+  Fila,
+  Etiqueta,
 } from '@/ui/componentes';
 import { Pantalla } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
@@ -159,6 +164,7 @@ export function Onboarding() {
               etiqueta={paso === 'vista' ? 'Empezar' : 'Seguir'}
               ancho
               tamano="lg"
+              llamado={paso === 'vista'}
               cargando={enviando}
               alPresionar={() => void seguir()}
             />
@@ -173,7 +179,12 @@ export function Onboarding() {
           <Marca tamano={32} />
           <Enlace etiqueta="Salir" alPresionar={() => void supabase.auth.signOut()} />
         </View>
-        <Barra valor={progreso(paso)} etiqueta={`Paso ${i + 1} de ${PASOS.length}`} alto={6} />
+        <Barra
+          valor={progreso(paso)}
+          etiqueta={`Paso ${i + 1} de ${PASOS.length}`}
+          alto={8}
+          motiva
+        />
         <View style={{ gap: 6 }}>
           <Texto rol="titulo" rolAccesible="header">
             {TITULOS[paso].titulo}
@@ -239,9 +250,9 @@ function PasoDonde({ b, cambiar, errores }: PropsPaso) {
         placeholder="Tu nombre"
       />
       <View style={{ gap: 8 }}>
-        <Texto rol="etiqueta" tono="suave">
+        <Etiqueta obligatorio listo>
           País
-        </Texto>
+        </Etiqueta>
         <Chips
           etiqueta="País"
           opciones={opciones.map((p) => ({ valor: p.codigo, etiqueta: p.nombre }))}
@@ -273,7 +284,10 @@ function PasoDonde({ b, cambiar, errores }: PropsPaso) {
       ) : null}
       {b.usa_dolares && b.moneda !== 'USD' ? (
         <Campo
-          etiqueta={`¿A cuánto está el dólar? (${b.moneda} por 1 USD)`}
+          etiqueta="¿A cuánto está el dólar?"
+          moneda={b.moneda}
+          obligatorio
+          guia={GUIAS.tasaCambio}
           value={b.tasa_usd}
           onChangeText={(x) => cambiar({ tasa_usd: x })}
           keyboardType="decimal-pad"
@@ -315,12 +329,14 @@ function PasoCobro({ b, cambiar, errores }: PropsPaso) {
                 etiqueta={
                   b.frecuencia_cobro === 'quincenal'
                     ? k === 0
-                      ? 'Primer cobro, día'
-                      : 'Segundo cobro, día'
+                      ? 'Primer día'
+                      : 'Segundo día'
                     : 'Día de cobro'
                 }
                 value={String(d || '')}
                 keyboardType="number-pad"
+                obligatorio
+                guia={k === 0 ? GUIAS.diaCobro : undefined}
                 onChangeText={(x) => {
                   const n = Number(x.replace(/\D/g, '').slice(0, 2));
                   const dias = [...b.dias_cobro];
@@ -397,7 +413,7 @@ function PasoDinero({ b, cambiar, errores }: PropsPaso) {
             }}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Icono nombre={tipo.icono} tamano={22} color={t.c.textoSuave} />
+              <FichaIcono nombre={tipo.icono} tamano={38} />
               <View style={{ flex: 1 }}>
                 <Texto rol="cuerpoFuerte">{tipo.nombre}</Texto>
               </View>
@@ -412,9 +428,7 @@ function PasoDinero({ b, cambiar, errores }: PropsPaso) {
             </View>
             {c.tipo === 'banco' || c.tipo === 'tarjeta' || c.tipo === 'ahorro' ? (
               <View style={{ gap: 6 }}>
-                <Texto rol="etiqueta" tono="suave">
-                  Banco (opcional)
-                </Texto>
+                <Etiqueta>Banco (opcional)</Etiqueta>
                 <Chips
                   etiqueta="Banco"
                   opciones={(inst.data ?? [])
@@ -431,59 +445,62 @@ function PasoDinero({ b, cambiar, errores }: PropsPaso) {
                 />
               </View>
             ) : null}
-            <View style={{ flexDirection: 'row', gap: 12 }}>
-              <View style={{ flex: 1 }}>
-                <Campo
-                  etiqueta="Nombre"
-                  value={c.nombre}
-                  maxLength={40}
-                  onChangeText={(x) => actualizar(c.clave, { nombre: x })}
-                  error={errores[`nombre_${c.clave}`]}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Campo
-                  etiqueta={c.tipo === 'tarjeta' ? 'Lo que debes hoy' : 'Lo que tienes hoy'}
-                  value={c.saldo}
-                  onChangeText={(x) => actualizar(c.clave, { saldo: x })}
-                  keyboardType="decimal-pad"
-                  placeholder="0.00"
-                  error={errores[`saldo_${c.clave}`]}
-                />
-              </View>
-            </View>
+            <Campo
+              etiqueta={
+                c.tipo === 'tarjeta'
+                  ? 'Lo que debes hoy (opcional)'
+                  : 'Lo que tienes hoy (opcional)'
+              }
+              moneda={c.moneda ?? b.moneda}
+              guia={c.tipo === 'tarjeta' ? GUIAS.debesHoy : GUIAS.saldoHoy}
+              value={c.saldo}
+              onChangeText={(x) => actualizar(c.clave, { saldo: x })}
+              keyboardType="decimal-pad"
+              placeholder="0.00"
+              error={errores[`saldo_${c.clave}`]}
+            />
+            <Campo
+              etiqueta="Nombre"
+              obligatorio
+              guia={GUIAS.nombreCuenta}
+              value={c.nombre}
+              maxLength={40}
+              onChangeText={(x) => actualizar(c.clave, { nombre: x })}
+              error={errores[`nombre_${c.clave}`]}
+            />
             {c.tipo === 'tarjeta' ? (
-              <View style={{ flexDirection: 'row', gap: 12 }}>
-                <View style={{ flex: 1 }}>
-                  <Campo
-                    etiqueta="Límite"
-                    value={c.limite_credito ?? ''}
-                    onChangeText={(x) => actualizar(c.clave, { limite_credito: x })}
-                    keyboardType="decimal-pad"
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Campo
-                    etiqueta="Día de corte"
-                    value={c.dia_corte ?? ''}
-                    onChangeText={(x) =>
-                      actualizar(c.clave, { dia_corte: x.replace(/\D/g, '').slice(0, 2) })
-                    }
-                    keyboardType="number-pad"
-                    error={errores[`corte_${c.clave}`]}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Campo
-                    etiqueta="Día de pago"
-                    value={c.dia_pago ?? ''}
-                    onChangeText={(x) =>
-                      actualizar(c.clave, { dia_pago: x.replace(/\D/g, '').slice(0, 2) })
-                    }
-                    keyboardType="number-pad"
-                  />
-                </View>
-              </View>
+              <>
+                <Campo
+                  etiqueta="Límite (opcional)"
+                  moneda={c.moneda ?? b.moneda}
+                  guia={GUIAS.limite}
+                  placeholder="50,000"
+                  value={c.limite_credito ?? ''}
+                  onChangeText={(x) => actualizar(c.clave, { limite_credito: x })}
+                  keyboardType="decimal-pad"
+                />
+                <Campo
+                  etiqueta="Día de corte (opcional)"
+                  guia={GUIAS.corte}
+                  placeholder="20"
+                  value={c.dia_corte ?? ''}
+                  onChangeText={(x) =>
+                    actualizar(c.clave, { dia_corte: x.replace(/\D/g, '').slice(0, 2) })
+                  }
+                  keyboardType="number-pad"
+                  error={errores[`corte_${c.clave}`]}
+                />
+                <Campo
+                  etiqueta="Día límite de pago (opcional)"
+                  guia={GUIAS.pago}
+                  placeholder="15"
+                  value={c.dia_pago ?? ''}
+                  onChangeText={(x) =>
+                    actualizar(c.clave, { dia_pago: x.replace(/\D/g, '').slice(0, 2) })
+                  }
+                  keyboardType="number-pad"
+                />
+              </>
             ) : null}
             {b.usa_dolares && c.tipo !== 'efectivo' ? (
               <Segmentado
@@ -499,17 +516,17 @@ function PasoDinero({ b, cambiar, errores }: PropsPaso) {
           </View>
         );
       })}
-      <Texto rol="etiqueta" tono="suave">
-        Agregar
-      </Texto>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {TIPOS_CUENTA.map((x) => (
-          <Boton
+      <Seccion titulo="¿Tienes otra?">
+        {TIPOS_CUENTA.filter(
+          (x) => x.tipo !== 'efectivo' || !b.cuentas.some((c) => c.tipo === 'efectivo'),
+        ).map((x) => (
+          <Fila
             key={x.tipo}
-            tamano="sm"
-            variante="secundario"
-            icono="plus"
-            etiqueta={x.nombre}
+            icono={x.icono}
+            titulo={x.nombre}
+            flecha={false}
+            fin={<Icono nombre="plus" tamano={20} color={t.c.primario} />}
+            etiquetaAccesible={`Agregar ${x.nombre.toLowerCase()}`}
             alPresionar={() =>
               cambiar({
                 cuentas: [
@@ -520,36 +537,41 @@ function PasoDinero({ b, cambiar, errores }: PropsPaso) {
             }
           />
         ))}
-      </View>
+      </Seccion>
       {errores.cuentas ? <MensajeError>{errores.cuentas}</MensajeError> : null}
     </View>
   );
 }
 
+/** Una respuesta por fila, con su icono: todas miden igual aunque una diga más que otra. */
 function Opcion({
   titulo,
+  icono,
   activa,
   alPresionar,
 }: {
   titulo: string;
+  icono: NombreIcono;
   activa: boolean;
   alPresionar: () => void;
 }) {
   const t = useTema();
   return (
-    <Pressable
+    <Tocable
       accessibilityRole="radio"
       accessibilityState={{ checked: activa }}
+      accessibilityLabel={titulo}
+      hundir={0.985}
       onPress={() => {
         hapticos.toque();
         alPresionar();
       }}
-      style={{
-        flexGrow: 1,
-        flexBasis: 160,
-        padding: 16,
-        minHeight: 64,
-        justifyContent: 'center',
+      estilo={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        paddingHorizontal: 12,
+        minHeight: 62,
         borderRadius: t.radio.lg,
         borderWidth: 2,
         borderColor: activa ? t.c.primario : 'transparent',
@@ -557,8 +579,38 @@ function Opcion({
         backgroundColor: activa ? t.c.primarioSuave : t.c.superficie,
       }}
     >
-      <Texto rol="cuerpoFuerte">{titulo}</Texto>
-    </Pressable>
+      <FichaIcono nombre={icono} tamano={38} />
+      <View style={{ flex: 1 }}>
+        <Texto rol="cuerpoFuerte" lineas={1}>
+          {titulo}
+        </Texto>
+      </View>
+      <Marcada activa={activa} />
+    </Tocable>
+  );
+}
+
+/** El aro que se llena al elegir. */
+function Marcada({ activa }: { activa: boolean }) {
+  const t = useTema();
+  return (
+    <View
+      style={{
+        width: 24,
+        height: 24,
+        borderRadius: 12,
+        borderWidth: 2,
+        borderColor: activa ? t.c.primario : t.c.bordeFuerte,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {activa ? (
+        <Aparece sube={0}>
+          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: t.c.primario }} />
+        </Aparece>
+      ) : null}
+    </View>
   );
 }
 
@@ -641,32 +693,27 @@ function PasoVista({ b, cambiar, errores }: PropsPaso) {
   const t = useTema();
   const recomendada = recomendarVista(b.experiencia, b.objetivo);
   const elegida = b.vista ?? recomendada;
-  const experiencias: { valor: Experiencia; titulo: string }[] = [
-    {
-      valor: 'nueva',
-      titulo: 'Es mi primera vez',
-    },
-    { valor: 'algo', titulo: 'He probado alguna' },
-    {
-      valor: 'mucha',
-      titulo: 'Llevo todo al detalle',
-    },
+  const experiencias: { valor: Experiencia; titulo: string; icono: NombreIcono }[] = [
+    { valor: 'nueva', titulo: 'Es mi primera vez', icono: 'plant' },
+    { valor: 'algo', titulo: 'He probado alguna app', icono: 'note' },
+    { valor: 'mucha', titulo: 'Llevo todo al detalle', icono: 'chart-bar' },
   ];
-  const objetivos: { valor: Objetivo; titulo: string }[] = [
-    { valor: 'controlar', titulo: 'Saber en qué se me va' },
-    { valor: 'ahorrar', titulo: 'Ahorrar' },
-    { valor: 'deudas', titulo: 'Salir de deudas' },
-    { valor: 'todo', titulo: 'Control total' },
+  const objetivos: { valor: Objetivo; titulo: string; icono: NombreIcono }[] = [
+    { valor: 'controlar', titulo: 'Saber en qué se me va', icono: 'chart-pie' },
+    { valor: 'ahorrar', titulo: 'Ahorrar para algo', icono: 'piggy-bank' },
+    { valor: 'deudas', titulo: 'Salir de deudas', icono: 'flag' },
+    { valor: 'todo', titulo: 'Un poco de todo', icono: 'scales' },
   ];
   return (
     <View style={{ gap: 20 }}>
       <View style={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Tu experiencia">
-        <Texto rol="subtitulo">¿Qué tanto has llevado tus cuentas?</Texto>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        <Texto rol="subtitulo">¿Has llevado tus cuentas?</Texto>
+        <View style={{ gap: 10 }}>
           {experiencias.map((o) => (
             <Opcion
               key={o.valor}
               titulo={o.titulo}
+              icono={o.icono}
               activa={b.experiencia === o.valor}
               alPresionar={() => cambiar({ experiencia: o.valor, vista: null })}
             />
@@ -680,11 +727,12 @@ function PasoVista({ b, cambiar, errores }: PropsPaso) {
       </View>
       <View style={{ gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel="Tu objetivo">
         <Texto rol="subtitulo">¿Qué quieres lograr primero?</Texto>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        <View style={{ gap: 10 }}>
           {objetivos.map((o) => (
             <Opcion
               key={o.valor}
               titulo={o.titulo}
+              icono={o.icono}
               activa={b.objetivo === o.valor}
               alPresionar={() => cambiar({ objetivo: o.valor, vista: null })}
             />
@@ -739,7 +787,7 @@ function PasoVista({ b, cambiar, errores }: PropsPaso) {
   );
 }
 
-/** "Montos en pesos dominicanos y fechas con la hora de Santo Domingo." */
+/** "Montos en pesos dominicanos, hora de Santo Domingo." */
 function resumenLugar(moneda: string, zona: string): string {
   let nombre = moneda;
   try {
@@ -755,5 +803,5 @@ function resumenLugar(moneda: string, zona: string): string {
     // Sin nombres de moneda se queda el código.
   }
   const ciudad = (zona.split('/').pop() ?? zona).replace(/_/g, ' ');
-  return `Montos en ${nombre} y fechas con la hora de ${ciudad}.`;
+  return `Montos en ${nombre}, hora de ${ciudad}.`;
 }

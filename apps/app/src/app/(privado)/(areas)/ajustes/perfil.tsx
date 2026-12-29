@@ -1,10 +1,11 @@
 // Perfil y espacio: tu nombre, el nombre de tu espacio, país y moneda principal (solo
 // lectura), tu salario mensual y cómo cobras. Todo se guarda con un solo botón.
 import { aCentavos, aMensaje, fechas, leerEntrada } from '@koontar/core';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { useActualizarEspacio, type CambioEspacio } from '@/features/ajustes/datos';
 import {
   diasPorDefecto,
@@ -41,6 +42,8 @@ export default function Perfil() {
   const t = useTema();
   const v = useVentana();
   const emergente = useEmergente();
+  // Desde Ajustes y los primeros pasos se entra directo a lo que se pide; sin nada, sale todo.
+  const { ver } = useLocalSearchParams<{ ver?: 'cobro' | 'datos' }>();
   const { perfil, espacio, actualizarPerfil, hoy } = useEspacio();
   const paises = usePaises();
   const monedas = useMonedas();
@@ -71,7 +74,8 @@ export default function Perfil() {
   const guardar = async () => {
     const e: Record<string, string> = {};
     const en = validarNombre(nombre);
-    if (en) e.nombre = en;
+    // Un nombre que falta no se reclama donde no se ve.
+    if (en && ver !== 'cobro') e.nombre = en;
     const ee = validarNombre(nombreEspacio);
     if (ee) e.espacio = ee;
     const s = salario.trim() ? leerEntrada(salario) : null;
@@ -118,6 +122,7 @@ export default function Perfil() {
       <Seccion titulo="Tú" sinCaja>
         <Campo
           etiqueta="Tu nombre"
+          obligatorio
           value={nombre}
           onChangeText={setNombre}
           autoComplete="name"
@@ -129,6 +134,8 @@ export default function Perfil() {
       <Seccion titulo="Tu espacio" sinCaja>
         <Campo
           etiqueta="Nombre del espacio"
+          obligatorio
+          guia={GUIAS.espacio}
           value={nombreEspacio}
           onChangeText={setNombreEspacio}
           maxLength={60}
@@ -141,7 +148,9 @@ export default function Perfil() {
           icono="coins"
           titulo="Moneda principal"
           valor={
-            moneda ? `${moneda.nombre} (${simbolo(espacio.moneda_base)})` : espacio.moneda_base
+            moneda && v.amplia
+              ? `${moneda.nombre} (${simbolo(espacio.moneda_base)})`
+              : simbolo(espacio.moneda_base)
           }
         />
         <Fila
@@ -157,16 +166,18 @@ export default function Perfil() {
   const usaDias = frecuencia === 'quincenal' || frecuencia === 'mensual';
   const cobro = (
     <View style={{ gap: t.esp.xl }}>
-      <Seccion titulo="Tu sueldo" sinCaja>
+      <Seccion titulo={ver === 'cobro' ? undefined : 'Tu sueldo'} sinCaja>
         <Campo
-          etiqueta="Salario mensual"
+          autoFocus={ver === 'cobro' && !espacio.salario_mensual}
+          etiqueta="Salario mensual (opcional)"
+          moneda={espacio.moneda_base}
+          guia={GUIAS.sueldo}
           value={salario}
           onChangeText={setSalario}
           keyboardType="decimal-pad"
           inputMode="decimal"
-          placeholder="35,000"
+          placeholder="0.00"
           error={errores.salario}
-          sufijo={<Texto tono="tenue">{simbolo(espacio.moneda_base)}</Texto>}
           ayuda="Para estimar tu fin de mes, regalía y sueldo neto."
         />
       </Seccion>
@@ -236,7 +247,7 @@ export default function Perfil() {
 
   return (
     <Pantalla
-      ancho={v.grande ? 'completo' : 'formulario'}
+      ancho={v.grande && !ver ? 'completo' : 'formulario'}
       pie={
         <View style={{ gap: t.esp.sm }}>
           {error ? <MensajeError>{error}</MensajeError> : null}
@@ -250,8 +261,17 @@ export default function Perfil() {
         </View>
       }
     >
-      <Cabecera titulo="Perfil y espacio" volver />
-      {v.grande ? (
+      <Cabecera
+        titulo={
+          ver === 'cobro' ? 'Tu sueldo' : ver === 'datos' ? 'Nombre y espacio' : 'Perfil y espacio'
+        }
+        volver
+      />
+      {ver === 'cobro' ? (
+        cobro
+      ) : ver === 'datos' ? (
+        datos
+      ) : v.grande ? (
         <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
           <View style={{ flex: 1, minWidth: 0 }}>{datos}</View>
           <View style={{ flex: 1, minWidth: 0 }}>{cobro}</View>

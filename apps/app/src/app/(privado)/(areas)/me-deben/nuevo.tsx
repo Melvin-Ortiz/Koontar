@@ -4,9 +4,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { useAnotarMeDeben, usePersonas } from '@/features/me-deben/datos';
 import { miParte, partesIguales, validarMeDeben, type Persona } from '@/features/me-deben/logica';
-import { ICONO_TIPO } from '@/features/patrimonio/logica';
+import { ICONO_TIPO, nombreConMoneda } from '@/features/patrimonio/logica';
 import { useCategorias, useCuentas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { nuevaSolicitud } from '@/lib/ids';
@@ -157,7 +158,10 @@ export default function NuevoMeDeben() {
         ]}
       />
       <Campo
-        etiqueta={dividir ? `Total de la cuenta (${enMoneda})` : `Cuánto (${enMoneda})`}
+        etiqueta={dividir ? 'Total de la cuenta' : 'Cuánto'}
+        moneda={enMoneda}
+        obligatorio
+        guia={dividir ? GUIAS.totalCuenta : undefined}
         value={total}
         onChangeText={(x) => setTotal(x.replace(/[^\d.,]/g, ''))}
         keyboardType="decimal-pad"
@@ -170,6 +174,7 @@ export default function NuevoMeDeben() {
           <View style={{ flex: 1 }}>
             <Campo
               etiqueta={dividir ? 'Con quién' : 'A quién'}
+              guia={dividir ? GUIAS.conQuien : GUIAS.aQuien}
               value={nombre}
               onChangeText={setNombre}
               placeholder="Nombre"
@@ -212,7 +217,7 @@ export default function NuevoMeDeben() {
           />
           {lista.map((p, i) => (
             <View key={`${p.nombre}-${i}`}>
-              <Divisor sangria={16} />
+              <Divisor sangria={70} />
               <Fila
                 inicio={<Avatar nombre={p.nombre} tamano={28} />}
                 titulo={p.nombre}
@@ -225,6 +230,7 @@ export default function NuevoMeDeben() {
                     <View style={{ width: 128 }}>
                       <Campo
                         etiqueta={`Lo de ${p.nombre}`}
+                        moneda={enMoneda}
                         value={p.monto}
                         keyboardType="decimal-pad"
                         placeholder="0.00"
@@ -265,7 +271,7 @@ export default function NuevoMeDeben() {
           opciones={[
             ...mias.map((c) => ({
               valor: c.id,
-              etiqueta: c.moneda !== moneda ? `${c.nombre} (${c.moneda})` : c.nombre,
+              etiqueta: nombreConMoneda(c, moneda),
               icono: ICONO_TIPO[c.tipo] as NombreIcono,
             })),
             ...(dividir
@@ -307,6 +313,7 @@ export default function NuevoMeDeben() {
       />
       <CampoFecha
         etiqueta="Cuándo te paga (opcional)"
+        guia={GUIAS.cuandoPaga}
         value={fechaPago}
         onChangeText={setFechaPago}
         min={hoy}

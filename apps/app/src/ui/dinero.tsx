@@ -7,30 +7,12 @@ import { Text, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { hapticos } from './hapticos';
 import { Icono } from './iconos';
-import { Tocable } from './movimiento';
+import { Tocable, useConteo } from './movimiento';
 import { cambiarPreferencias, preferencias, usePreferencias } from './preferencias';
+import { simbolo } from './simbolo';
 import { useTema } from './tema';
 
-const SIMBOLOS: Record<string, string> = {
-  DOP: 'RD$',
-  USD: 'US$',
-  EUR: '€',
-  MXN: 'MX$',
-  COP: 'COL$',
-  PEN: 'S/',
-  CLP: 'CLP$',
-  ARS: 'AR$',
-  GTQ: 'Q',
-  HNL: 'L',
-  CRC: '₡',
-  PAB: 'B/.',
-  CAD: 'CA$',
-  GBP: '£',
-};
-
-export function simbolo(moneda: string): string {
-  return SIMBOLOS[moneda] ?? moneda;
-}
+export { simbolo };
 
 /** Texto de un monto, para lugares que no son componentes (etiquetas accesibles, avisos). */
 export function textoMonto(
@@ -56,6 +38,7 @@ export function Monto({
   estilo,
   ocultable = true,
   ajustar = false,
+  corre = false,
 }: {
   valor: TextoMonto | null | undefined;
   moneda: string;
@@ -68,11 +51,15 @@ export function Monto({
   ocultable?: boolean;
   /** Achica la cifra para que quepa en una línea del ancho disponible (solo en columnas). */
   ajustar?: boolean;
+  /** La cifra protagonista corre hasta su valor al aparecer o al cambiar. */
+  corre?: boolean;
 }) {
   const t = useTema();
   const [ancho, setAncho] = useState(0);
   const { ocultarMontos } = usePreferencias();
-  const v = String(valor ?? '0');
+  const real = String(valor ?? '0');
+  const conteo = useConteo(corre ? Number(real) || 0 : 0);
+  const v = corre && !conteo.quieto ? conteo.valor.toFixed(2) : real;
   const negativo = v.trim().startsWith('-');
   const abs = negativo ? v.trim().slice(1) : v;
   const mostrado =
@@ -99,15 +86,24 @@ export function Monto({
       : null;
   // En las cifras grandes manda el número: el símbolo y los centavos van más pequeños.
   const grande = rol === 'cifraHeroe' || rol === 'cifraGrande';
-  const partes = grande && !oculto ? /^([-+]?[^\d]*?\u00A0?)([\d,]+)(\.\d+)?$/.exec(texto) : null;
+  // En una fila, solo los centavos bajan de tamaño: el monto se lee de un golpe y ocupa menos.
+  const fila = rol === 'cifra';
+  const partes =
+    (grande || fila) && !oculto ? /^([-+]?[^\d]*?\u00A0?)([\d,]+)(\.\d+)?$/.exec(texto) : null;
   const chico = {
-    fontSize: Math.round((tam ?? Number(base.fontSize)) * (rol === 'cifraHeroe' ? 0.52 : 0.66)),
+    fontSize: Math.round(
+      (tam ?? Number(base.fontSize)) * (rol === 'cifraHeroe' ? 0.52 : fila ? 0.8 : 0.66),
+    ),
     letterSpacing: 0,
   };
   const cifra = (
     <Text
       accessibilityLabel={
-        oculto ? 'Monto oculto' : mostrado.replace('-', 'menos ').replace('+', 'más ')
+        oculto
+          ? 'Monto oculto'
+          : (corre ? formatear(real, { simbolo: simbolo(moneda), decimales, signo }) : mostrado)
+              .replace('-', 'menos ')
+              .replace('+', 'más ')
       }
       numberOfLines={ajustar ? 1 : undefined}
       style={[
@@ -121,7 +117,7 @@ export function Monto({
     >
       {partes ? (
         <>
-          <Text style={chico}>{partes[1]}</Text>
+          <Text style={fila ? undefined : chico}>{partes[1]}</Text>
           {partes[2]}
           {partes[3] ? <Text style={chico}>{partes[3]}</Text> : null}
         </>

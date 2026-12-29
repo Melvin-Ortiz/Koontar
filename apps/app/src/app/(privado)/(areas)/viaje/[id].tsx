@@ -134,8 +134,19 @@ export default function DetalleViaje() {
             etiqueta={`Usaste ${Math.round(e.uso * 100)} % del presupuesto`}
           />
         ) : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
-          {e.queda ? <Dato etiqueta="Gastado" valor={textoMonto(x.gastado, x.moneda)} /> : null}
+        <View
+          style={{
+            flexDirection: 'row',
+            gap: v.amplia ? t.esp.xxl : t.esp.md,
+            justifyContent: v.amplia ? 'flex-start' : 'space-between',
+          }}
+        >
+          {e.queda ? (
+            <Dato
+              etiqueta="Gastado"
+              valor={textoMonto(x.gastado, x.moneda, { decimales: false })}
+            />
+          ) : null}
           {e.porDia ? (
             <Dato
               etiqueta={e.dias === 1 && e.fase === 'durante' ? 'Para hoy' : 'Por día'}
@@ -157,14 +168,13 @@ export default function DetalleViaje() {
             const k = cat.categorias.get(c.categoria_id);
             return (
               <View key={c.categoria_id}>
-                {i > 0 ? <Divisor sangria={52} /> : null}
+                {i > 0 ? <Divisor sangria={70} /> : null}
                 <Fila
-                  deCategoria
                   icono={k?.icono ?? 'tag'}
                   titulo={k?.nombre ?? 'Categoría'}
                   valor={<Monto valor={c.total} moneda={x.moneda} />}
                 />
-                <View style={{ paddingLeft: 52, paddingRight: t.esp.lg, paddingBottom: t.esp.md }}>
+                <View style={{ paddingLeft: 70, paddingRight: t.esp.lg, paddingBottom: t.esp.md }}>
                   <Barra valor={proporcion(c.total, mayor)} alto={4} etiqueta={k?.nombre ?? ''} />
                 </View>
               </View>
@@ -179,7 +189,7 @@ export default function DetalleViaje() {
         ) : (
           filas.map((m, i) => (
             <View key={m.id}>
-              {i > 0 ? <Divisor sangria={52} /> : null}
+              {i > 0 ? <Divisor sangria={70} /> : null}
               <FilaMovimiento
                 m={m}
                 cat={cat}
@@ -207,6 +217,7 @@ export default function DetalleViaje() {
       </View>
 
       <Hoja
+        corta
         visible={borrando}
         alCerrar={() => setBorrando(false)}
         titulo={`Borrar ${x.nombre}`}

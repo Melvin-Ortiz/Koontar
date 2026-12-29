@@ -186,7 +186,8 @@ export function monedaDe(texto: string): MonedaEstado | null {
 
 /** Un monto impreso, con sus dos decimales. "1250" suelto no lo es: puede ser una referencia. */
 export function leerMontoImpreso(texto: string): MontoLeido | null {
-  const g = RE_MONTO.exec(texto.trim());
+  // Varios bancos escriben ".85" sin el cero.
+  const g = RE_MONTO.exec(texto.trim().replace(/^(\D*)(\.\d\d)(?!\d)/, '$10$2'));
   if (!g) return null;
   const valor = leerEntrada(g[5]!);
   if (valor === null) return null;

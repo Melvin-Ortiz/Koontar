@@ -94,7 +94,7 @@ export default function Apariencia() {
   );
 
   const privacidad = (
-    <Seccion titulo="Privacidad y tacto">
+    <Seccion titulo={Platform.OS === 'web' ? 'Privacidad' : 'Privacidad y tacto'}>
       <FilaInterruptor
         icono={prefs.ocultarMontos ? 'eye-slash' : 'eye'}
         titulo="Ocultar montos"

@@ -185,6 +185,7 @@ export default function TusDatos() {
       )}
 
       <Hoja
+        corta
         visible={borrando}
         alCerrar={() => setBorrando(false)}
         titulo="Borrar mi cuenta"

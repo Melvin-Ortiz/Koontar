@@ -67,7 +67,11 @@ export function iconoMovimiento(m: MovimientoFila, cat: Catalogos): NombreIcono 
 export function subtituloMovimiento(m: MovimientoFila, cat: Catalogos, corto = false): string {
   const r = resumir(m);
   const partes: string[] = [];
-  if (m.estado === 'por_confirmar') partes.push('Por confirmar');
+  if (m.estado === 'por_confirmar') {
+    // En el teléfono, el icono ya dice la categoría: lo que falta decir es que espera.
+    if (corto) return 'Por confirmar';
+    partes.push('Por confirmar');
+  }
   if (m.tipo === 'gasto' || m.tipo === 'ingreso') {
     if (m.categorias.length > 1) partes.push(`Dividido en ${m.categorias.length} categorías`);
     else if (m.descripcion || m.comercio) {
@@ -77,7 +81,8 @@ export function subtituloMovimiento(m: MovimientoFila, cat: Catalogos, corto = f
   }
   const origen = r.origen ? cat.cuentas.get(r.origen)?.nombre : undefined;
   const destino = r.destino ? cat.cuentas.get(r.destino)?.nombre : undefined;
-  if (origen && destino) partes.push(`${origen} a ${destino}`);
+  if (m.tipo === 'ajuste' || m.tipo === 'apertura') partes.push(origen ?? NOMBRE_TIPO[m.tipo]);
+  else if (origen && destino) partes.push(`${origen} a ${destino}`);
   else if (m.tipo !== 'gasto' && m.tipo !== 'ingreso' && (m.descripcion || m.comercio))
     partes.push(NOMBRE_TIPO[m.tipo]);
   // En el teléfono basta con la categoría: la cuenta se ve al abrirlo.
@@ -102,6 +107,8 @@ export function FilaMovimiento({
   const { moneda: base } = useEspacio();
   const { ocultarMontos } = usePreferencias();
   const r = resumir(m);
+  // Corregir un saldo no es ganar dinero: sin el verde de lo que entra.
+  const ajuste = m.tipo === 'ajuste' || m.tipo === 'apertura';
   const moneda = (r.origen ? cat.cuentas.get(r.origen)?.moneda : undefined) ?? base;
   const titulo = tituloMovimiento(m, cat);
   const subtitulo = subtituloMovimiento(m, cat, !v.amplia);
@@ -119,13 +126,14 @@ export function FilaMovimiento({
       titulo={titulo}
       flecha={false}
       subtitulo={subtitulo || undefined}
-      deCategoria
       icono={iconoMovimiento(m, cat)}
+      pendiente={m.estado === 'por_confirmar'}
       valor={
         <Monto
           valor={r.monto}
           moneda={moneda}
-          tipo={r.sentido === 'neutro' ? 'neutro' : r.sentido}
+          tipo={ajuste && r.sentido === 'entrada' ? 'neutro' : r.sentido}
+          signo={ajuste || undefined}
         />
       }
       valorSub={

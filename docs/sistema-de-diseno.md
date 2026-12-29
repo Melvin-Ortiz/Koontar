@@ -125,14 +125,15 @@ una ruta `/sistema` (aún no existe).
 | Archivo             | Componentes                                                                                                                                                                                                                                                                                                                                                                 |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `componentes.tsx`   | `Texto`, `Titulo`, `Tarjeta`, `Seccion`, `Divisor`, `Boton` (primario, secundario, fantasma, peligro, borrar, tinta: dentro del panel oscuro), `BotonIcono`, `Enlace`, `Fila`, `FilaInterruptor`, `Campo`, `MensajeError`, `Aviso` (info, aviso, éxito, peligro), `Segmentado`, `Chips`, `Barra`, `Kpi`, `Esqueleto`, `Cargando`, `Insignia`, `Sello`, `Avatar`, `Acciones` |
-| `estructura.tsx`    | `Pantalla`, `Cabecera`, `EstadoVacio`, `EstadoError`, `BandaSinConexion`, `Hoja` (hoja abajo en teléfono, panel lateral en pantallas grandes), `ProveedorEmergente` y `useEmergente` (aviso emergente con Deshacer)                                                                                                                                                         |
+| `estructura.tsx`    | `Pantalla`, `Cabecera`, `EstadoVacio`, `EstadoError`, `BandaSinConexion`, `Hoja` (hoja abajo en teléfono, panel lateral en pantallas grandes, o al centro si es `corta`), `ProveedorEmergente` y `useEmergente` (aviso emergente con Deshacer)                                                                                                                              |
 | `dinero.tsx`        | `Monto`, `textoMonto` y `TituloConOjo`: cómo se dibuja el dinero, con "ocultar montos" a un toque                                                                                                                                                                                                                                                                           |
-| `graficos.tsx`      | `GraficoBarras`, `GraficoLinea`, `BarrasHorizontales`, `Leyenda`, en SVG propio                                                                                                                                                                                                                                                                                             |
-| `iconos.tsx`        | `Icono`: iconos de Phosphor importados uno a uno; el nombre se guarda en la base para las categorías                                                                                                                                                                                                                                                                        |
+| `graficos.tsx`      | `GraficoBarras`, `GraficoLinea`, `BarrasHorizontales`, `Leyenda`, rosca, medidor y mapa de días, en SVG propio. Todos se tocan: arriba se lee la cifra de lo señalado                                                                                                                                                                                                       |
+| `iconos/`           | `Icono` y `tinteDe`: los dibujos propios de Koontar, en dos familias; el nombre se guarda en la base para las categorías                                                                                                                                                                                                                                                    |
 | `ilustraciones.tsx` | `Ilustracion`: piezas propias con versión clara y oscura (ver [ilustracion.md](ilustracion.md))                                                                                                                                                                                                                                                                             |
 | `marca.tsx`         | `Simbolo` y `Marca`: el logo de Branding/; se cambia con `npm run marca`                                                                                                                                                                                                                                                                                                    |
 | `cinta.tsx`         | `RelieveTinta`, `FondoCinta`, `Desvanecido`: el degradado del logo                                                                                                                                                                                                                                                                                                          |
-| `movimiento.tsx`    | `Tocable`, `Aparece`, `useSuave`                                                                                                                                                                                                                                                                                                                                            |
+| `movimiento.tsx`    | `Tocable`, `Aparece`, `Destello`, `Flota`, `useSuave`, `useEntrada`, `useConteo`. Todo se queda quieto si la persona pidió menos movimiento                                                                                                                                                                                                                                 |
+| `cuadricula.tsx`    | `CuadriculaIconos`: elegir un ícono, con las columnas que llenan el ancho                                                                                                                                                                                                                                                                                                   |
 | `tema.tsx`          | `ProveedorTema`, `useTema`, `crearEstilos`                                                                                                                                                                                                                                                                                                                                  |
 | `deslizar.tsx`      | `Deslizar`: una fila que se desliza para borrar o duplicar; siempre un atajo de algo escrito                                                                                                                                                                                                                                                                                |
 | `teclado.tsx`       | `TecladoNumerico`: el de registrar y el del PIN                                                                                                                                                                                                                                                                                                                             |
@@ -155,6 +156,22 @@ const useEstilos = crearEstilos((t) => ({
 Cada pantalla tiene un punto focal y un solo botón principal. La lista, pantalla por pantalla, y
 cómo revisarlo están en [jerarquia-visual.md](jerarquia-visual.md).
 
+## Ayudar a quien empieza
+
+- **Primeros pasos** (`features/ayuda/pasos.ts`): en Inicio, uno a la vez, con su porqué y un botón que
+  abre justo lo que pide. Un paso está hecho cuando los datos lo dicen, no cuando se toca.
+- **Cada campo** dice si es `Obligatorio` u `Opcional`, y al quedar bien pone un visto. El signo de
+  pregunta (`guia`) abre qué es y un ejemplo; funciona al tocar, sin depender del ratón.
+- **Sin datos no se afirma nada.** Un "sí", un puntaje o un "bien" con todo en cero es inventado: se dice
+  qué dato falta y dónde ponerlo.
+- **Un consejo por pantalla** (`Consejo`), la primera vez y en una frase. Se quita y no vuelve.
+
+## Movimiento
+
+- Lo que se llena por algo bueno (metas, primeros pasos, puntaje) lleva un destello en la dirección en que
+  crece. Una barra que se acerca a un límite no lo lleva: gastar más no se celebra.
+- Solo el botón que se espera que se toque late (`llamado`), y solo uno por pantalla.
+
 ## Textos
 
 La gente mira, no lee. En cada pantalla:
@@ -173,8 +190,11 @@ botones redondos con su nombre en el teléfono, botones normales en lo ancho.
 
 ## Iconos
 
-- Phosphor, un solo estilo en toda la app.
-- El icono de una fila va en gris; el de una categoría (`deCategoria`) lleva su color.
+- Dibujos propios, ninguno de catálogo, en dos familias:
+  - **Principal:** dos tonos del mismo color, cuerpo lleno y un detalle más claro. Dice de qué se
+    trata: navegación, categorías, cuentas, avisos.
+  - **Secundaria:** trazo de 2 px con puntas redondas. Dice qué hace: volver, cerrar, sumar, editar.
+- En una fila, el ícono va en su ficha (`FichaIcono`) con el tinte de su tema: siempre el mismo.
 - Un icono no se repite en la misma pantalla para cosas distintas.
 - Un botón solo con icono lleva etiqueta accesible (`BotonIcono`).
 

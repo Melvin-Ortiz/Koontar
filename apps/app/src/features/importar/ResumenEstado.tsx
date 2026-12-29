@@ -60,7 +60,6 @@ export function ResumenEstado({ estado: e, moneda }: { estado: Estado; moneda: s
   const tarjeta = e.producto === 'tarjeta';
   const entra = sumar(e.lineas.filter((l) => !l.monto.startsWith('-')).map((l) => l.monto));
   const sale = sumar(e.lineas.filter((l) => l.monto.startsWith('-')).map((l) => abs(l.monto)));
-  const banco = bancoPorId(e.banco);
   const c = e.comprobacion;
   const cifras: [string, string | null, 'neutro' | 'entrada'][] = [
     [tarjeta ? 'Debías' : 'Tenías', e.saldoInicial, 'neutro'],
@@ -98,9 +97,6 @@ export function ResumenEstado({ estado: e, moneda }: { estado: Estado; moneda: s
             tono={c.cuadra === true ? 'exito' : c.cuadra === false ? 'aviso' : 'neutro'}
           />
           {e.deImagen ? <Insignia etiqueta="Leído de una imagen" tono="aviso" /> : null}
-          {banco && banco.nivel !== 'comprobado' ? (
-            <Insignia etiqueta="Banco en pruebas" tono="neutro" />
-          ) : null}
         </View>
       </View>
 
@@ -232,6 +228,7 @@ export function ElegirCuenta({
         <Tarjeta estilo={{ gap: t.esp.md }}>
           <Campo
             etiqueta="Nombre de la cuenta"
+            obligatorio
             value={nueva.nombre}
             maxLength={40}
             onChangeText={(nombre) => alCambiarNueva({ nombre })}

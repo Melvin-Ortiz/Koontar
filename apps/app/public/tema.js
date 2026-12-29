@@ -2,7 +2,7 @@
 // blanco en oscuro. Los colores salen de packages/tokens (lo comprueba apps/app/src/ui/tema.test.ts).
 (function () {
   var claro = '#ECF0F7';
-  var oscuro = '#0F1626';
+  var oscuro = '#1A2236';
   var tema = 'sistema';
   try {
     tema = JSON.parse(localStorage.getItem('koontar.preferencias.v1') || '{}').tema || tema;

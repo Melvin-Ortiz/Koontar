@@ -47,6 +47,8 @@ type Cruda = {
   naturaleza: -1 | 0 | 1;
   montos: { tipo: TipoColumna; monto: MontoLeido; moneda: MonedaEstado | null }[];
   seccion: MonedaEstado | null;
+  /** Está en la lista de un plan de cuotas: no suma en el balance de la tarjeta. */
+  aparte: boolean;
 };
 
 const abs = (n: bigint) => (n < 0n ? -n : n);
@@ -68,6 +70,17 @@ const RE_CUENTA =
   /cuenta (?:de )?(?:ahorros?|corriente|nomina|digital)|cheques? en transito|depositos y (?:otros )?creditos|balance en transito|estado de cuenta (?:de )?(?:ahorro|corriente)/;
 const RE_PIE =
   /^(?:<? ?continua|(?:pagina|pag\.?|hoja) ?\d)|^total(?:es)?\b|^\*\*|^cantidad (?:de )?(?:debitos|creditos)|^sub ?total|^\d+ (?:debitos|creditos)|^(?:ultima linea|fin del? )/;
+
+/**
+ * Las compras a cuotas (crédito diferido) van en una lista aparte del balance de la tarjeta: lo
+ * manda el Reglamento de Tarjetas de Crédito de la Junta Monetaria (art. 13).
+ */
+const RE_CUOTAS =
+  /^(?:detalle |resumen |movimientos |transacciones )?(?:de |del |en )?(?:tus? |las? |los? |sus? )?(?:linea de credito )?(?:cuotas?\b(?! minima)|creditos? diferidos?|extra ?creditos?|planes? de (?:cuotas|pagos?)|financiamientos? (?:diferido|especial|en cuotas))/;
+const RE_TRANSACCIONES =
+  /^(?:detalle (?:de )?)?(?:las? |tus |sus )?(?:transacciones|movimientos|consumos)\b/;
+const RE_NO_APLICADO =
+  /^(?:fallid|rechazad|en proceso|pendiente|incomplet|nuev[oa]|cancelad|anulad|declinad|devuelt)/;
 
 // ------------------------------------------------------------------ filas
 
@@ -376,11 +389,12 @@ function leerFilas(
   f: FormatoFecha,
   salida: Lectura,
   secciones: (MonedaEstado | null)[],
+  aparte: readonly boolean[],
 ) {
   const { columnas, filas } = tabla;
   const deMonto = columnas.filter((c) => esDeMonto(c.tipo));
   const deTexto = columnas.filter((c) =>
-    ['referencia', 'descripcion', 'tipo', 'otra'].includes(c.tipo),
+    ['referencia', 'descripcion', 'tipo', 'moneda', 'estatus', 'otra'].includes(c.tipo),
   );
   const primerMonto = Math.min(...deMonto.map((c) => c.x));
   const leer = op.hoja ? leerMontoCelda : leerMontoImpreso;
@@ -456,13 +470,23 @@ function leerFilas(
     const descripcion: string[] = [];
     let referencia: string | null = null;
     let naturaleza: -1 | 0 | 1 = 0;
+    let seccion = secciones[p.i] ?? null;
     for (const c of [...p.previas, ...p.textos]) {
       const col = columnaDeTexto(c);
       if (p.previas.includes(c) && col?.tipo !== 'referencia') continue;
+      if (col?.tipo === 'estatus') continue;
+      if (col?.tipo === 'moneda') {
+        seccion = monedaDe(c.texto) ?? seccion;
+        continue;
+      }
       if (col?.tipo === 'tipo' || /^(?:db|dr|cr|d|c)$/i.test(c.texto)) {
         const t = normal(c.texto);
         if (/^(?:d|db|dr|deb|debito|cargo|retiro|-)\b|^-$/.test(t)) naturaleza = -1;
-        else if (/^(?:c|cr|cred|credito|abono|deposito|\+)\b|^\+$/.test(t)) naturaleza = 1;
+        else if (/^(?:pago de |transferencia (?:a|enviada)\b|envio )/.test(t)) {
+          // "Pago de nómina" en el histórico de una empresa sale; en una cuenta personal entra.
+          naturaleza = -1;
+          descripcion.push(c.texto);
+        } else if (/^(?:c|cr|cred|credito|abono|deposito|\+)\b|^\+$/.test(t)) naturaleza = 1;
         else descripcion.push(c.texto);
       } else if (col?.tipo === 'referencia' && (op.hoja || RE_CODIGO.test(c.texto))) {
         if (c.texto !== '0' && /\d/.test(c.texto)) referencia ??= c.texto;
@@ -476,7 +500,8 @@ function leerFilas(
       descripcion,
       referencia,
       naturaleza,
-      seccion: secciones[p.i] ?? null,
+      seccion,
+      aparte: aparte[p.i] ?? false,
       montos: p.montos.flatMap((c) => {
         const col = columnaDeMonto(c);
         const monto = leer(c.texto)!;
@@ -506,9 +531,17 @@ function leerFilas(
       continue;
     }
     if (p.fechas.length > 0 && p.montos.length > 0) {
+      const estatus = p.textos.find((c) => columnaDeTexto(c)?.tipo === 'estatus');
+      if (estatus && RE_NO_APLICADO.test(normal(estatus.texto))) {
+        salida.omitidas.push({ texto, motivo: 'El banco dice que no se aplicó' });
+        salida.usados.add(p.i);
+        ultima = null;
+        continue;
+      }
       ultima = crear(p, p.fechas);
       // Texto que quedó encima, más cerca de este movimiento que del anterior.
-      for (const c of colgados) if (r.y - c.r.y < em * 1.3) ultima.descripcion.unshift(c.texto);
+      for (const c of colgados)
+        if (c.r.pagina === r.pagina && r.y - c.r.y < em * 1.3) ultima.descripcion.unshift(c.texto);
       colgados.length = 0;
       salida.crudas.push(ultima);
       salida.usados.add(p.i);
@@ -702,6 +735,17 @@ export function leerRenglones(renglones: readonly Renglon[], op: OpcionesLectura
   let seccion: MonedaEstado | null = null;
   const secciones = renglones.map((r) => (seccion = monedaDeSeccion(r) ?? seccion));
 
+  // ¿Es la lista de la tarjeta o la de un plan de cuotas? Lo dice el título que tengan encima.
+  let enCuotas = false;
+  const aparte = renglones.map((r) => {
+    const t = normal(r.celdas.map((c) => c.texto).join(' '));
+    if (t.length < 60 && !/\d{2}/.test(t)) {
+      if (RE_CUOTAS.test(t)) enCuotas = true;
+      else if (RE_TRANSACCIONES.test(t)) enCuotas = false;
+    }
+    return enCuotas;
+  });
+
   const lectura: Lectura = {
     crudas: [],
     usados: new Set(),
@@ -709,7 +753,7 @@ export function leerRenglones(renglones: readonly Renglon[], op: OpcionesLectura
     aperturas: [],
     cierres: [],
   };
-  for (const t of tablas) leerFilas(renglones, t, op, em, f, lectura, secciones);
+  for (const t of tablas) leerFilas(renglones, t, op, em, f, lectura, secciones, aparte);
   lectura.crudas.sort((a, b) => a.renglon - b.renglon);
 
   const resto = renglones.filter((_, i) => !lectura.usados.has(i));
@@ -725,6 +769,16 @@ export function leerRenglones(renglones: readonly Renglon[], op: OpcionesLectura
   const producto: Producto | null =
     esTarjeta && !(esCuenta && traeSaldo) ? 'tarjeta' : esCuenta || traeSaldo ? 'cuenta' : null;
   const tarjeta = producto === 'tarjeta';
+  // Lo de las cuotas se deja fuera de la tarjeta, y se dice.
+  if (tarjeta && lectura.crudas.some((c) => c.aparte) && lectura.crudas.some((c) => !c.aparte)) {
+    for (const c of lectura.crudas.filter((x) => x.aparte)) {
+      lectura.omitidas.push({
+        texto: juntar(c.descripcion),
+        motivo: 'Es de un plan de cuotas: no entra en el balance de la tarjeta',
+      });
+    }
+    lectura.crudas = lectura.crudas.filter((c) => !c.aparte);
+  }
 
   const periodo = etiquetas.periodo();
   const corte = etiquetas.corte();
@@ -774,6 +828,8 @@ export function leerRenglones(renglones: readonly Renglon[], op: OpcionesLectura
 
   const iniciales = [...lectura.aperturas, ...etiquetas.saldoInicial()];
   const finales = [...lectura.cierres, ...etiquetas.saldoFinal()];
+  const otrosIniciales = [...lectura.aperturas, ...etiquetas.todos(RE_SALDO_INICIAL)];
+  const otrosFinales = [...lectura.cierres, ...etiquetas.todos(RE_SALDO_FINAL)];
   const limites = etiquetas.limite();
   const minimos = etiquetas.pagoMinimo();
   const fechaLimite = etiquetas.fechaLimite();
@@ -800,6 +856,20 @@ export function leerRenglones(renglones: readonly Renglon[], op: OpcionesLectura
     const ultima = filas.at(-1);
     let inicial = inicialDicho;
     let final = finalDicho;
+    if (inicial === null || final === null || final - inicial !== suma) {
+      // Hay más de un "balance anterior" o "balance al corte": vale el par que explica lo leído.
+      const de = (h: Hallazgo<MontoLeido>[]) =>
+        h
+          .filter((x) => x.moneda === null || moneda === null || x.moneda === moneda)
+          .map((x) => conSignoDeSaldo(x.valor)!);
+      const pares = de(otrosIniciales).flatMap((a) => de(otrosFinales).map((b) => [a, b] as const));
+      const par = pares.find(([a, b]) => b - a === suma);
+      if (par) [inicial, final] = par;
+      else if (tarjeta) {
+        inicial ??= de(otrosIniciales).at(-1) ?? null;
+        final ??= de(otrosFinales).at(-1) ?? null;
+      }
+    }
     if (inicial === null && primera && primera.saldo !== null)
       inicial = primera.saldo - primera.monto;
     if (ultima && ultima.saldo !== null) {

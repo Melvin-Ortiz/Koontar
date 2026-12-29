@@ -170,6 +170,7 @@ export default function Seguridad() {
       </Texto>
 
       <Hoja
+        corta
         visible={panel === 'correo'}
         alCerrar={() => setPanel(null)}
         titulo="Cambiar correo"
@@ -197,6 +198,7 @@ export default function Seguridad() {
       </Hoja>
 
       <Hoja
+        corta
         visible={panel === 'contrasena'}
         alCerrar={() => setPanel(null)}
         titulo="Cambiar contraseña"
@@ -240,7 +242,12 @@ export default function Seguridad() {
         <MensajeError>{error}</MensajeError>
       </Hoja>
 
-      <Hoja visible={panel === 'salir'} alCerrar={() => setPanel(null)} titulo="Cerrar sesión">
+      <Hoja
+        corta
+        visible={panel === 'salir'}
+        alCerrar={() => setPanel(null)}
+        titulo="Cerrar sesión"
+      >
         <Texto tono="suave">Tus datos quedan guardados en tu cuenta.</Texto>
         {pendientes.length > 0 ? (
           <Aviso

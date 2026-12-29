@@ -10,6 +10,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
 
+import { nombreConMoneda } from '@/features/patrimonio/logica';
+import { Consejo } from '@/features/ayuda/Consejo';
 import { useBorrar, useConfirmar, useRestaurar } from '@/features/movimientos/datos';
 import { DetalleMovimiento, esEditable, paramsDuplicar } from '@/features/movimientos/Detalle';
 import {
@@ -519,6 +521,7 @@ export default function Movimientos() {
   return (
     <Pantalla desplazar={false} estilo={v.amplia ? undefined : { paddingBottom: 0 }}>
       {cabecera}
+      <Consejo de={v.grande ? 'movimientosPc' : 'movimientos'} />
       {pestanas}
       {dosColumnas ? (
         <View style={{ flex: 1, flexDirection: 'row', gap: t.esp.xl, minHeight: 0 }}>
@@ -616,7 +619,7 @@ function GrupoDia({
       <Seccion>
         {dia.filas.map((m, k) => (
           <View key={m.id}>
-            {k > 0 ? <Divisor sangria={68} /> : null}
+            {k > 0 ? <Divisor sangria={70} /> : null}
             <Deslizar {...deslizarDe(m)}>
               <FilaMovimiento
                 m={m}
@@ -817,7 +820,7 @@ function PanelFiltros({
             { valor: '', etiqueta: 'Todas' },
             ...cuentas.map((c) => ({
               valor: c.id,
-              etiqueta: c.moneda !== moneda ? `${c.nombre} (${c.moneda})` : c.nombre,
+              etiqueta: nombreConMoneda(c, moneda),
             })),
           ]}
           activos={[filtros.cuenta ?? '']}
@@ -935,7 +938,7 @@ function Pendientes() {
     >
       {pendientes.map((p, k) => (
         <View key={p.solicitud_id}>
-          {k > 0 ? <Divisor sangria={68} /> : null}
+          {k > 0 ? <Divisor sangria={70} /> : null}
           <FilaPendiente
             p={p}
             moneda={cat.cuentas.get(String(p.cuerpo.cuenta_id ?? ''))?.moneda ?? moneda}
@@ -1092,9 +1095,8 @@ function Programados() {
           const c = cat.cuentas.get(r.cuenta_id);
           return (
             <View key={r.id}>
-              {k > 0 ? <Divisor sangria={68} /> : null}
+              {k > 0 ? <Divisor sangria={70} /> : null}
               <Fila
-                deCategoria
                 icono={
                   r.categoria_id
                     ? (cat.categorias.get(r.categoria_id)?.icono ?? 'repeat')

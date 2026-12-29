@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   calcularSueldo,
   compararCategorias,
+  faltaParaSaber,
   finDeMes,
+  montoPorCobro,
+  gastoPorDia,
   ingresoEsperado,
   leerParametros,
   rango,
@@ -101,6 +104,30 @@ describe('fin de mes', () => {
     expect(r.final).toBe('13000.00');
     expect(r.puntos).toHaveLength(11);
     expect(r.quedaNegativo).toBe(false);
+  });
+
+  it('no espera más que los cobros que quedan en el mes', () => {
+    const cobro = { tipo: 'cobro', titulo: 'Cobro', monto: null, moneda: 'DOP' };
+    const e = {
+      ...base,
+      hoy: '2027-01-29',
+      ingresosDelMes: '0.00',
+      gastosDelMes: '0.00',
+      gastoPromedio: '0.00',
+      ingresoEsperadoMes: '30000.00',
+      cobrosPorMes: 2,
+    };
+    const r = finDeMes({ ...e, eventos: [{ ...cobro, fecha: '2027-01-30' }] });
+    expect(r.ingresoPendiente).toBe('15000.00');
+    expect(r.final).toBe('25000.00');
+    // Pasó el último cobro del mes: ya no se espera nada.
+    expect(finDeMes({ ...e, eventos: [] }).ingresoPendiente).toBe('0.00');
+  });
+
+  it('dice cuánto toca en cada cobro', () => {
+    expect(montoPorCobro('35000.00', 'quincenal')).toBe('17500.00');
+    expect(montoPorCobro('35000.00', 'irregular')).toBeNull();
+    expect(montoPorCobro(null, 'mensual')).toBeNull();
   });
 
   it('detecta si el saldo baja de cero antes del cobro', () => {
@@ -212,5 +239,43 @@ describe('sueldo neto RD', () => {
   it('sin ISR por debajo del mínimo exento', () => {
     const r = calcularSueldo('25000', leerParametros(filas)!);
     expect(r.isr).toBe('0.00');
+  });
+});
+
+describe('sin datos no se promete nada', () => {
+  const vacio = {
+    saldo: '0.00',
+    ingreso: null,
+    gastoPromedio: '0.00',
+    gastosDelMes: '0.00',
+    comprometido: '0.00',
+  };
+  it('una cuenta nueva dice qué le falta, no que llega a fin de mes', () => {
+    expect(faltaParaSaber(vacio)).toEqual(['ingreso', 'saldo', 'gastos']);
+  });
+  it('con dinero pero sin gastos, faltan los gastos', () => {
+    expect(faltaParaSaber({ ...vacio, saldo: '5000.00', ingreso: '100.00' })).toEqual(['gastos']);
+  });
+  it('con dinero y gastos ya se puede decir', () => {
+    expect(faltaParaSaber({ ...vacio, saldo: '5000.00', gastosDelMes: '10.00' })).toBeNull();
+  });
+});
+
+describe('el mapa de tus días', () => {
+  it('trae el mes entero, suma por día y marca lo que falta', () => {
+    const d = gastoPorDia(
+      [
+        { tipo: 'gasto', fecha: '2026-12-03', base: '100.00' },
+        { tipo: 'gasto', fecha: '2026-12-03', base: '-50.00' },
+        { tipo: 'ingreso', fecha: '2026-12-04', base: '900.00' },
+        { tipo: 'gasto', fecha: '2026-11-30', base: '70.00' },
+      ],
+      '2026-12-10',
+    );
+    expect(d).toHaveLength(31);
+    expect(d[2]).toEqual({ fecha: '2026-12-03', valor: '150.00', futuro: false });
+    expect(d[3]!.valor).toBe('0.00');
+    expect(d[9]!.futuro).toBe(false);
+    expect(d[10]!.futuro).toBe(true);
   });
 });

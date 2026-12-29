@@ -9,11 +9,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { nombreConMoneda } from '@/features/patrimonio/logica';
+import { GUIAS } from '@/features/ayuda/guias';
 import { useGuardarRecurrente } from '@/features/movimientos/datos';
 import { useCatalogos } from '@/features/movimientos/FilaMovimiento';
 import {
   aFilaRecurrente,
   proximaReal,
+  FRECUENCIA_CORTA,
   NOMBRE_FRECUENCIA,
   proximaDesde,
   terminado,
@@ -37,6 +40,7 @@ import {
   Segmentado,
   Texto,
   CampoFecha,
+  Etiqueta,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
@@ -245,19 +249,22 @@ export default function Recurrentes() {
         ? `Terminó el ${fechas.corta(r.hasta, hoy)}`
         : 'Terminado'
       : r.activo
-        ? `Próxima: ${fechas.relativa(r.proxima_fecha, hoy)}`
+        ? fechas
+            .corta(r.proxima_fecha, hoy)
+            .replace(/ (\d{4})$/, (x) =>
+              r.proxima_fecha.slice(0, 4) > String(Number(hoy.slice(0, 4)) + 1) ? x : '',
+            )
         : 'En pausa';
     const partes = [
-      NOMBRE_FRECUENCIA[r.frecuencia],
+      v.amplia ? NOMBRE_FRECUENCIA[r.frecuencia] : FRECUENCIA_CORTA[r.frecuencia],
       fin,
-      completa ? c?.nombre : null,
-      completa && r.activo ? 'Llega por confirmar' : null,
+      completa && v.amplia ? c?.nombre : null,
+      completa && v.amplia && r.activo ? 'Llega por confirmar' : null,
     ].filter(Boolean);
     return (
       <View key={r.id}>
-        {k > 0 ? <Divisor sangria={t.esp.lg} /> : null}
+        {k > 0 ? <Divisor sangria={70} /> : null}
         <Fila
-          deCategoria
           icono={
             categoria?.icono ??
             (r.tipo === 'transferencia'
@@ -472,6 +479,8 @@ function Editor({
       />
       <Campo
         etiqueta="Nombre"
+        obligatorio
+        guia={GUIAS.nombrePago}
         value={f.descripcion}
         onChangeText={(x) => cambiar({ descripcion: x })}
         placeholder={
@@ -485,7 +494,10 @@ function Editor({
         error={err.descripcion}
       />
       <Campo
-        etiqueta={`Monto${cuenta ? ` en ${cuenta.moneda}` : ''}`}
+        etiqueta="Monto"
+        moneda={cuenta?.moneda ?? moneda}
+        obligatorio
+        guia={GUIAS.montoPago}
         value={f.monto}
         onChangeText={(x) => cambiar({ monto: x.replace(/[^\d.,]/g, '') })}
         keyboardType="decimal-pad"
@@ -503,7 +515,7 @@ function Editor({
           etiqueta={f.tipo === 'ingreso' ? 'Cuenta donde entra' : 'Cuenta de donde sale'}
           opciones={origenes.map((c) => ({
             valor: c.id,
-            etiqueta: c.moneda !== moneda ? `${c.nombre} (${c.moneda})` : c.nombre,
+            etiqueta: nombreConMoneda(c, moneda),
             icono: iconoCuenta(c),
           }))}
           activos={fe.cuentaId ? [fe.cuentaId] : []}
@@ -537,7 +549,7 @@ function Editor({
           ) : null}
         </Bloque>
       ) : (
-        <Bloque titulo="Categoría (opcional)">
+        <Bloque titulo="Categoría" opcional>
           <Chips
             etiqueta="Categoría"
             opciones={[
@@ -592,6 +604,7 @@ function Editor({
       </Bloque>
       <CampoFecha
         etiqueta="Hasta (opcional)"
+        guia={GUIAS.hasta}
         value={f.hasta}
         onChangeText={(x) => cambiar({ hasta: x })}
         placeholder="Sin fecha final"
@@ -672,18 +685,18 @@ function Editor({
 function Bloque({
   titulo,
   error,
+  opcional,
   children,
 }: {
   titulo: string;
   error?: string;
+  opcional?: boolean;
   children: ReactNode;
 }) {
   const t = useTema();
   return (
     <View style={{ gap: t.esp.sm }}>
-      <Texto rol="etiqueta" tono="suave">
-        {titulo}
-      </Texto>
+      <Etiqueta opcional={opcional}>{titulo}</Etiqueta>
       {children}
       {error ? (
         <Texto rol="nota" tono="peligro">

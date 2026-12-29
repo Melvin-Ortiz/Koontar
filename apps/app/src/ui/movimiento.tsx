@@ -6,6 +6,7 @@ import {
   Easing,
   Platform,
   Pressable,
+  StyleSheet,
   type PressableProps,
   type StyleProp,
   type ViewStyle,
@@ -146,4 +147,287 @@ export function useSuave(valor: number, desdeCero = false): Animated.Value {
     return () => a.stop();
   }, [x, valor, desdeCero, movimientoReducido]);
   return x;
+}
+
+// ------------------------------------------------------------------ lo que anima solo
+
+type Cuadros = Record<string, { transform?: string; opacity?: number }>;
+
+const bucles = new Map<string, ViewStyle>();
+
+/** Un bucle de CSS: en la web lo mueve el navegador, sin gastar JavaScript en cada cuadro. */
+function bucleWeb(cuadros: Cuadros, ms: number, curva = 'ease-in-out', retraso = 0): ViewStyle {
+  const clave = JSON.stringify([cuadros, ms, curva, retraso]);
+  const hecho = bucles.get(clave);
+  if (hecho) return hecho;
+  // Solo lo entiende una hoja de estilos: escrito en línea, react-native-web lo ignora.
+  const { x } = StyleSheet.create({
+    x: {
+      animationKeyframes: cuadros,
+      animationDuration: `${ms}ms`,
+      animationTimingFunction: curva,
+      animationIterationCount: 'infinite',
+      animationDelay: `${retraso}ms`,
+    } as unknown as ViewStyle,
+  });
+  bucles.set(clave, x);
+  return x;
+}
+
+/** Va de 0 a 1 en bucle en el teléfono. En la web no hace falta: lo hace CSS. */
+function useBucle(ms: number, activo: boolean, lineal = false): Animated.Value {
+  const [x] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (!activo || !nativo) return;
+    const a = Animated.loop(
+      Animated.timing(x, {
+        toValue: 1,
+        duration: ms,
+        easing: lineal ? Easing.linear : Easing.inOut(Easing.ease),
+        useNativeDriver: true,
+      }),
+    );
+    a.start();
+    return () => a.stop();
+  }, [x, ms, activo, lineal]);
+  return x;
+}
+
+const LLENA = { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 } as const;
+
+/**
+ * Un destello que cruza su caja en la dirección en que se llena o se avanza. Es para animar: una
+ * meta, un botón que invita. La caja que lo contiene recorta (`overflow: hidden`).
+ */
+export function Destello({
+  cada = 3600,
+  fuerza = 0.5,
+  retraso = 0,
+}: {
+  cada?: number;
+  fuerza?: number;
+  retraso?: number;
+}) {
+  const t = useTema();
+  const [ancho, setAncho] = useState(0);
+  const x = useBucle(cada, !t.movimientoReducido);
+  if (t.movimientoReducido) return null;
+  const brillo = {
+    backgroundImage: `linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,${fuerza}) 50%, rgba(255,255,255,0) 100%)`,
+  };
+  if (!nativo) {
+    return (
+      <Animated.View pointerEvents="none" style={LLENA}>
+        <Animated.View
+          style={[
+            { position: 'absolute', top: 0, bottom: 0, left: 0, width: '50%' },
+            brillo,
+            bucleWeb(
+              {
+                '0%': { transform: 'translateX(-110%)' },
+                '45%': { transform: 'translateX(210%)' },
+                '100%': { transform: 'translateX(210%)' },
+              },
+              cada,
+              'cubic-bezier(.4,0,.2,1)',
+              retraso,
+            ),
+          ]}
+        />
+      </Animated.View>
+    );
+  }
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={LLENA}
+      onLayout={(e) => setAncho(e.nativeEvent.layout.width)}
+    >
+      <Animated.View
+        style={[
+          { position: 'absolute', top: 0, bottom: 0, left: 0, width: '50%' },
+          brillo,
+          {
+            transform: [
+              {
+                translateX: x.interpolate({
+                  inputRange: [0, 0.45, 1],
+                  outputRange: [-ancho * 0.6, ancho * 1.05, ancho * 1.05],
+                }),
+              },
+            ],
+          },
+        ]}
+      />
+    </Animated.View>
+  );
+}
+
+/** Un anillo que se abre y se apaga detrás de lo que hay que tocar. */
+export function Onda({
+  radio,
+  color,
+  cada = 2600,
+}: {
+  radio: number;
+  color: string;
+  cada?: number;
+}) {
+  const t = useTema();
+  const x = useBucle(cada, !t.movimientoReducido);
+  if (t.movimientoReducido) return null;
+  const base = { ...LLENA, borderRadius: radio, borderWidth: 2, borderColor: color };
+  if (!nativo)
+    return (
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          base,
+          bucleWeb(
+            {
+              '0%': { transform: 'scale(1)', opacity: 0.7 },
+              '60%': { transform: 'scale(1.42)', opacity: 0 },
+              '100%': { transform: 'scale(1.42)', opacity: 0 },
+            },
+            cada,
+            'ease-out',
+          ),
+        ]}
+      />
+    );
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        base,
+        {
+          opacity: x.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0.7, 0, 0] }),
+          transform: [
+            { scale: x.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1.42, 1.42] }) },
+          ],
+        },
+      ]}
+    />
+  );
+}
+
+/** Algo que flota muy despacio, para que una pantalla quieta no parezca muerta. */
+export function Flota({
+  children,
+  alto = 5,
+  cada = 5200,
+  retraso = 0,
+  estilo,
+}: {
+  children: ReactNode;
+  alto?: number;
+  cada?: number;
+  retraso?: number;
+  estilo?: StyleProp<ViewStyle>;
+}) {
+  const t = useTema();
+  const x = useBucle(cada, !t.movimientoReducido);
+  if (t.movimientoReducido) return <Animated.View style={estilo}>{children}</Animated.View>;
+  return (
+    <Animated.View
+      style={[
+        estilo,
+        nativo
+          ? {
+              transform: [
+                {
+                  translateY: x.interpolate({
+                    inputRange: [0, 0.5, 1],
+                    outputRange: [0, -alto, 0],
+                  }),
+                },
+              ],
+            }
+          : bucleWeb(
+              {
+                '0%': { transform: 'translateY(0px)' },
+                '50%': { transform: `translateY(-${alto}px)` },
+                '100%': { transform: 'translateY(0px)' },
+              },
+              cada,
+              'ease-in-out',
+              retraso,
+            ),
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+/** Da un salto corto cuando pasa a estar activo: el icono de la pestaña que se acaba de tocar. */
+export function Brinca({ activo, children }: { activo: boolean; children: ReactNode }) {
+  const { movimientoReducido } = useTema();
+  const [x] = useState(() => new Animated.Value(1));
+  const primera = useRef(true);
+  useEffect(() => {
+    if (primera.current || !activo || movimientoReducido) {
+      primera.current = false;
+      return;
+    }
+    x.setValue(0.72);
+    const a = Animated.spring(x, {
+      toValue: 1,
+      friction: 4,
+      tension: 160,
+      useNativeDriver: nativo,
+    });
+    a.start();
+    return () => a.stop();
+  }, [activo, movimientoReducido, x]);
+  return <Animated.View style={{ transform: [{ scale: x }] }}>{children}</Animated.View>;
+}
+
+/** De 0 a 1 una sola vez, para dibujar un gráfico. Vuelve a empezar cuando cambia `clave`. */
+export function useEntrada(ms = 720, clave: string | number = ''): number {
+  const { movimientoReducido } = useTema();
+  const [x, setX] = useState(0);
+  useEffect(() => {
+    if (movimientoReducido) return;
+    let cuadro = 0;
+    let inicio = 0;
+    const paso = (ahora: number) => {
+      if (!inicio) inicio = ahora;
+      const k = Math.min(1, (ahora - inicio) / ms);
+      setX(1 - (1 - k) ** 3);
+      if (k < 1) cuadro = requestAnimationFrame(paso);
+    };
+    cuadro = requestAnimationFrame(paso);
+    return () => cancelAnimationFrame(cuadro);
+  }, [ms, clave, movimientoReducido]);
+  return movimientoReducido ? 1 : x;
+}
+
+/** Un número que corre desde el que había hasta el nuevo. Al terminar es exactamente el nuevo. */
+export function useConteo(final: number, ms = 750): { valor: number; quieto: boolean } {
+  const { movimientoReducido } = useTema();
+  const [valor, setValor] = useState(0);
+  const ultimo = useRef(0);
+  const quieta = movimientoReducido || !Number.isFinite(final);
+  useEffect(() => {
+    if (quieta) {
+      ultimo.current = final;
+      return;
+    }
+    const desde = ultimo.current;
+    if (desde === final) return;
+    let cuadro = 0;
+    let inicio = 0;
+    const paso = (ahora: number) => {
+      if (!inicio) inicio = ahora;
+      const k = Math.min(1, (ahora - inicio) / ms);
+      const v = k === 1 ? final : desde + (final - desde) * (1 - (1 - k) ** 4);
+      ultimo.current = v;
+      setValor(v);
+      if (k < 1) cuadro = requestAnimationFrame(paso);
+    };
+    cuadro = requestAnimationFrame(paso);
+    return () => cancelAnimationFrame(cuadro);
+  }, [final, ms, quieta]);
+  return quieta ? { valor: final, quieto: true } : { valor, quieto: valor === final };
 }

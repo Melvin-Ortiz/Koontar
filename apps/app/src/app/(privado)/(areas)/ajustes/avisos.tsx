@@ -169,7 +169,7 @@ export default function PreferenciasAvisos() {
             const activo = p.activo && (!diario || perfil.recordatorio_diario);
             return (
               <View key={x.tipo}>
-                {k > 0 ? <Divisor sangria={52} /> : null}
+                {k > 0 ? <Divisor sangria={70} /> : null}
                 <FilaInterruptor
                   icono={ICONO_AVISO[x.tipo]}
                   titulo={x.nombre}

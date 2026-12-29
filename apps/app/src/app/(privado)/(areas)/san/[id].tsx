@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { nombreConMoneda } from '@/features/patrimonio/logica';
 import { useAccion, useCuentas, useSan } from '@/lib/datos';
 import { invalidarDinero } from '@/lib/consultas';
 import { useEspacio } from '@/lib/espacio';
@@ -26,6 +27,7 @@ import {
   Seccion,
   Tarjeta,
   Texto,
+  Barra,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
@@ -158,7 +160,7 @@ export default function DetalleSan() {
             <Texto rol="etiqueta" tono="suave">
               {san.recibido_en
                 ? `Recibiste el SAN el ${fechaLarga(san.recibido_en)}`
-                : `Tu turno es el ${san.mi_turno}: recibes el ${fechaLarga(miRonda.fecha)}`}
+                : `Recibes el ${fechaLarga(miRonda.fecha)}`}
             </Texto>
             <Monto valor={recibe} moneda={moneda} rol="cifraHeroe" ajustar decimales={false} />
           </>
@@ -168,27 +170,44 @@ export default function DetalleSan() {
           </Texto>
         )}
         {san.mi_turno ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
-            <Kpi etiqueta="Cuotas pagadas" valor={`${pagadas} de ${san.participantes}`} />
-            <Kpi
-              etiqueta="Llevas pagado"
-              valor={<Monto valor={pagado} moneda={moneda} decimales={false} />}
-            />
-            <Kpi
-              etiqueta={san.recibido_en ? 'Debes todavía' : 'Te falta pagar'}
-              valor={<Monto valor={faltaPagar} moneda={moneda} decimales={false} />}
-              nota={
-                san.recibido_en
-                  ? 'Ya recibiste: lo que falta es deuda.'
-                  : 'Antes de tu turno, lo pagado es ahorro.'
-              }
-            />
+          <View style={{ gap: t.esp.md }}>
+            <View style={{ gap: 6 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Texto rol="etiqueta" tono="suave">
+                  Cuotas pagadas
+                </Texto>
+                <Texto rol="cifra">{`${pagadas} de ${san.participantes}`}</Texto>
+              </View>
+              <Barra
+                valor={pagadas / san.participantes}
+                tono="entrada"
+                alto={12}
+                motiva
+                etiqueta={`Pagaste ${pagadas} de ${san.participantes} cuotas`}
+              />
+            </View>
+            <View style={{ flexDirection: 'row', gap: t.esp.lg }}>
+              <Kpi
+                etiqueta="Llevas pagado"
+                valor={<Monto valor={pagado} moneda={moneda} decimales={false} />}
+              />
+              <Kpi
+                etiqueta={san.recibido_en ? 'Debes todavía' : 'Te falta pagar'}
+                valor={<Monto valor={faltaPagar} moneda={moneda} decimales={false} />}
+              />
+            </View>
+            <Texto rol="nota" tono="tenue">
+              {san.recibido_en
+                ? 'Ya recibiste: lo que falta es deuda.'
+                : 'Antes de tu turno, lo pagado es ahorro.'}
+            </Texto>
           </View>
         ) : null}
         {!san.terminado_en && san.mi_turno ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
+          <View style={{ flexDirection: v.amplia ? 'row' : 'column', gap: t.esp.sm }}>
             {porPagar ? (
               <Boton
+                ancho={!v.amplia}
                 icono="hand-coins"
                 etiqueta={`Pagar la cuota ${porPagar}`}
                 alPresionar={() => setHoja({ tipo: 'pagar', ronda: porPagar })}
@@ -197,12 +216,14 @@ export default function DetalleSan() {
             {/* Antes de tu turno es la excepción: no compite con pagar la cuota. */}
             {san.recibido_en ? null : miRonda && miRonda.fecha <= hoy ? (
               <Boton
+                ancho={!v.amplia}
                 icono="arrow-down"
                 etiqueta="Recibir el SAN"
                 alPresionar={() => setHoja({ tipo: 'recibir' })}
               />
             ) : (
               <Boton
+                ancho={!v.amplia}
                 variante="fantasma"
                 icono="arrow-down"
                 etiqueta="Recibir el SAN"
@@ -229,12 +250,18 @@ export default function DetalleSan() {
       ) : (
         debe.map((d, i) => (
           <View key={d.turno}>
-            {i > 0 ? <Divisor sangria={52} /> : null}
+            {i > 0 ? <Divisor sangria={70} /> : null}
             <Fila
               icono="warning"
               titulo={nombre(d.turno)}
-              subtitulo={`${d.rondas.length === 1 ? 'Debe la ronda' : 'Debe las rondas'} ${d.rondas.join(', ')}: ${textoMonto(multiplicar(san.cuota, String(d.rondas.length)), moneda)}`}
-              fin={<Insignia etiqueta="Atrasado" tono="aviso" />}
+              subtitulo={`${d.rondas.length === 1 ? 'Ronda' : 'Rondas'} ${d.rondas.join(', ')}`}
+              valor={
+                <Monto
+                  valor={multiplicar(san.cuota, String(d.rondas.length))}
+                  moneda={moneda}
+                  decimales={false}
+                />
+              }
               alPresionar={() =>
                 d.turno === san.mi_turno
                   ? setHoja({ tipo: 'pagar', ronda: d.rondas[0] ?? null })
@@ -257,13 +284,14 @@ export default function DetalleSan() {
         const est = ESTADO[r.estado];
         return (
           <View key={r.ronda}>
-            {i > 0 ? <Divisor sangria={52} /> : null}
+            {i > 0 ? <Divisor sangria={70} /> : null}
             <Fila
               icono={
                 r.recibe === san.mi_turno ? 'hand-coins' : r.fecha <= hoy ? 'check' : 'calendar'
               }
-              titulo={`Ronda ${r.ronda} · ${fechas.corta(r.fecha, hoy)}`}
-              subtitulo={`Recibe ${nombre(r.recibe)} · pagaron ${r.pagadosRonda} de ${san.participantes}`}
+              titulo={`${r.ronda}. ${fechas.corta(r.fecha, hoy)}`}
+              subtitulo={`${r.recibe === san.mi_turno ? 'Recibes tú' : `Recibe ${nombre(r.recibe)}`}${r.pagadosRonda ? ` · ${r.pagadosRonda} pagos` : ''}`}
+              lineas={1}
               seleccionada={r.recibe === san.mi_turno}
               fin={est.texto ? <Insignia etiqueta={est.texto} tono={est.tono} /> : undefined}
               alPresionar={() => setHoja({ tipo: 'ronda', ronda: r.ronda })}
@@ -283,7 +311,7 @@ export default function DetalleSan() {
     <Pantalla alRefrescar={() => void q.refetch()} refrescando={q.isRefetching}>
       <Cabecera
         titulo={san.nombre}
-        subtitulo={`${textoMonto(san.cuota, moneda)} ${FRECUENCIA[san.frecuencia]} · ${san.participantes} participantes`}
+        subtitulo={`${textoMonto(san.cuota, moneda, { decimales: false })} ${FRECUENCIA[san.frecuencia]}, ${san.participantes} personas`}
         volver
       />
       {san.terminado_en ? (
@@ -398,6 +426,7 @@ function HojaPagar({
 
   return (
     <Hoja
+      corta
       visible
       alCerrar={alCerrar}
       titulo="Pagar cuota"
@@ -429,7 +458,7 @@ function HojaPagar({
               etiqueta="Cuota a pagar"
               opciones={pendientes.map((r) => ({
                 valor: String(r.ronda),
-                etiqueta: `Ronda ${r.ronda} · ${r.fecha <= hoy ? 'vencida' : fechaLarga(r.fecha)}`,
+                etiqueta: `Ronda ${r.ronda} · ${r.fecha <= hoy ? 'vencida' : fechas.corta(r.fecha, hoy)}`,
               }))}
               activos={ronda ? [String(ronda)] : []}
               alCambiar={(x) => {
@@ -452,7 +481,7 @@ function HojaPagar({
                 etiqueta="Cuenta de donde sale"
                 opciones={operables.map((c) => ({
                   valor: c.id,
-                  etiqueta: c.moneda !== moneda ? `${c.nombre} (${c.moneda})` : c.nombre,
+                  etiqueta: nombreConMoneda(c, moneda),
                   icono: iconoCuenta(c),
                 }))}
                 activos={cuentaId ? [cuentaId] : []}
@@ -511,6 +540,7 @@ function HojaRecibir({
 
   return (
     <Hoja
+      corta
       visible
       alCerrar={alCerrar}
       titulo="Recibir el SAN"
