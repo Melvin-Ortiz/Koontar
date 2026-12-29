@@ -4,7 +4,7 @@ import { aMensaje, fechas } from '@koontar/core';
 import { useMemo, useState } from 'react';
 
 import { leerTasa } from '@/features/ajustes/logica';
-import { actualizarTasas, MONEDAS_DEL_DIA, ponerAutomatica } from '@/features/ajustes/tasa';
+import { actualizarTasas, ponerAutomatica } from '@/features/ajustes/tasa';
 import { claves } from '@/lib/consultas';
 import { useAccion, useCuentas, useMonedas, useTasas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
@@ -36,6 +36,12 @@ function textoTasa(tasa: string | number): string {
   return `${e.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${frac}`;
 }
 
+/** De dónde salió la tasa, para el renglón de cada moneda. */
+const ORIGEN: Record<string, string> = {
+  banco_central: 'Banco Central, del',
+  mercado: 'Referencia del mercado, del',
+};
+
 export default function Monedas() {
   const t = useTema();
   const v = useVentana();
@@ -51,11 +57,10 @@ export default function Monedas() {
 
   // Quien escribe su tasa quiere usar esa: la del día se apaga para no cambiársela mañana.
   const automatica = espacio.tasa_automatica === true;
-  const conDelDia = (codigo: string) => moneda === 'DOP' && MONEDAS_DEL_DIA.includes(codigo);
   const fijar = useAccion(
     async ({ codigo, tasa }: { codigo: string; tasa: string }) => {
       await rpc<void>('fijar_tasa', { p_espacio: espacio.id, p_moneda: codigo, p_tasa: tasa });
-      if (automatica && conDelDia(codigo)) await ponerAutomatica(espacio.id, false);
+      if (automatica) await ponerAutomatica(espacio.id, false);
     },
     { soloConfig: [claves.tasas(espacio.id), 'perfil'] },
   );
@@ -83,7 +88,7 @@ export default function Monedas() {
   const prender = useAccion(
     async (si: boolean) => {
       await ponerAutomatica(espacio.id, si);
-      if (si) await actualizarTasas(espacio.id, codigosEnUso);
+      if (si) await actualizarTasas(espacio.id, moneda, codigosEnUso);
     },
     { soloConfig: [claves.tasas(espacio.id), 'perfil'] },
   );
@@ -114,8 +119,8 @@ export default function Monedas() {
       {
         onSuccess: () => {
           emergente(
-            automatica && conDelDia(editando)
-              ? `Tasa de ${editando} guardada. Apagamos la del Banco Central para usar la tuya.`
+            automatica
+              ? `Tasa de ${editando} guardada. Apagamos la automática para usar la tuya.`
               : `Tasa de ${editando} guardada`,
           );
           setEditando(null);
@@ -211,7 +216,7 @@ export default function Monedas() {
                 }
                 subtitulo={
                   ultima
-                    ? `${ultima.origen === 'banco_central' ? 'Banco Central, del' : 'Desde el'} ${fechas.corta(ultima.fecha, hoy)}${u.cuentas.length ? ` · Cuentas: ${u.cuentas.join(', ')}` : ''}`
+                    ? `${ORIGEN[ultima.origen ?? ''] ?? 'Desde el'} ${fechas.corta(ultima.fecha, hoy)}${u.cuentas.length ? ` · Cuentas: ${u.cuentas.join(', ')}` : ''}`
                     : 'Sin tasa, los montos en esta moneda no cuentan en tus totales.'
                 }
                 fin={!ultima ? <Insignia etiqueta="Falta la tasa" tono="aviso" /> : undefined}
@@ -235,12 +240,11 @@ export default function Monedas() {
           );
         })
       )}
-      {espacio.tasa_automatica !== undefined && enUso.some((u) => conDelDia(u.codigo)) ? (
+      {espacio.tasa_automatica !== undefined && enUso.length > 0 ? (
         <Seccion pie="Es la tasa de referencia. Tu banco o la casa de cambio pueden darte otra.">
           <FilaInterruptor
             icono="undo"
             titulo="Poner sola la tasa del día"
-            subtitulo="La del Banco Central, cada vez que cambia."
             valor={automatica}
             deshabilitado={prender.isPending}
             alCambiar={(si) =>

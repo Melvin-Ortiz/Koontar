@@ -22,6 +22,7 @@ import type {
   Resumen,
   Saldo,
   San,
+  Viaje,
 } from './tipos';
 
 async function tabla<T>(q: PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
@@ -122,6 +123,7 @@ export type FiltrosMovimientos = {
   cuenta_id?: string;
   categoria_id?: string;
   etiqueta_id?: string;
+  viaje_id?: string;
   desde?: string;
   hasta?: string;
   por_confirmar?: boolean;
@@ -348,6 +350,24 @@ export function useTasas() {
           .eq('espacio_id', espacio.id)
           .order('fecha', { ascending: false }),
       ),
+  });
+}
+
+/** Los viajes con lo gastado; con `id`, uno solo y su reparto por categoría. */
+export function useViajes(id?: string) {
+  const { espacio } = useEspacio();
+  return useQuery({
+    queryKey: claves.viajes(espacio.id, id),
+    enabled: id !== '',
+    queryFn: async () => {
+      try {
+        return await rpc<Viaje[]>('resumen_viajes', { p_espacio: espacio.id, p_id: id ?? null });
+      } catch (e) {
+        // Un servidor de antes de los viajes: la app sigue igual, sin viajes.
+        if ((e as { code?: string }).code === 'PGRST202') return [];
+        throw e;
+      }
+    },
   });
 }
 

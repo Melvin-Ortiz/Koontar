@@ -5,9 +5,9 @@
 import {
   aMensaje,
   comparar,
+  convertir,
   fechas,
   leerEntrada,
-  multiplicar,
   repartoPago,
   restar,
 } from '@koontar/core';
@@ -19,12 +19,15 @@ import { categoriaPara } from '@/features/anotar/borrador';
 import { useContextoAnotar } from '@/features/anotar/datos';
 import {
   aCuerpo,
+  cobroEnCuenta,
   ordenarPorUso,
   teclear,
   validar,
   type Formulario,
   type TipoRegistro,
 } from '@/features/registrar/logica';
+import { useCambio } from '@/features/ajustes/tasa';
+import { ElegirMoneda } from '@/features/monedas/ElegirMoneda';
 import { almacen } from '@/lib/almacen';
 import { registrar } from '@/lib/cola';
 import {
@@ -33,13 +36,13 @@ import {
   useEtiquetas,
   useFavoritos,
   useMovimiento,
-  useTasas,
+  useViajes,
 } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { nuevaSolicitud } from '@/lib/ids';
 import { invalidarDinero } from '@/lib/consultas';
 import { rpc } from '@/lib/supabase';
-import type { CuentaConSaldo, MovimientoFila } from '@/lib/tipos';
+import type { CuentaConSaldo, MovimientoFila, Viaje } from '@/lib/tipos';
 import {
   Boton,
   BotonIcono,
@@ -97,6 +100,7 @@ function iconoCuenta(c: CuentaConSaldo): NombreIcono {
       bien: 'house',
       otra_deuda: 'handshake',
       san: 'users-three',
+      por_cobrar: 'hand-coins',
     } as const
   )[c.tipo];
 }
@@ -110,6 +114,8 @@ type Params = {
   monto?: string;
   categoria?: string;
   descripcion?: string;
+  moneda?: string;
+  viaje?: string;
 };
 
 /** El formulario con que abre la pantalla: parámetros, favorito o el movimiento que se edita. */
@@ -126,9 +132,10 @@ function formularioInicial(
     cuenta_id: string | null;
   }[],
   edicion: MovimientoFila | null,
+  viajes: Viaje[],
 ): Formulario {
   const operables = cuentas.filter(
-    (c) => !['prestamo', 'bien', 'san', 'certificado'].includes(c.tipo),
+    (c) => !['prestamo', 'bien', 'san', 'certificado', 'por_cobrar'].includes(c.tipo),
   );
   const principal = operables.find((c) => c.principal) ?? operables[0];
   const f: Formulario = {
@@ -145,7 +152,18 @@ function formularioInicial(
     tasa: '',
     etiquetas: [],
     divisiones: [],
+    moneda: params.moneda ?? null,
+    montoCuenta: '',
+    viajeId: params.viaje ?? null,
   };
+  // De viaje, lo normal es pagar en la moneda del destino: se abre así, y se cambia de un toque.
+  const enCurso = viajes.find((v) =>
+    params.viaje ? v.id === params.viaje : v.desde <= hoy && hoy <= v.hasta,
+  );
+  if (enCurso && f.tipo === 'gasto' && !params.favorito && !edicion) {
+    f.viajeId = enCurso.id;
+    f.moneda ??= enCurso.moneda;
+  }
   const fav = params.favorito ? favoritos.find((x) => x.id === params.favorito) : undefined;
   if (fav) {
     Object.assign(f, {
@@ -177,7 +195,13 @@ function formularioInicial(
       descripcion: edicion.descripcion ?? '',
       nota: edicion.nota ?? '',
       etiquetas: edicion.etiquetas,
+      viajeId: edicion.viaje_id ?? null,
     });
+    if (edicion.moneda_original && edicion.monto_original) {
+      f.moneda = edicion.moneda_original;
+      f.montoCuenta = f.monto;
+      f.monto = edicion.monto_original;
+    }
   }
   return f;
 }
@@ -188,10 +212,12 @@ export default function Registrar() {
   const cuentas = useCuentas();
   const favoritos = useFavoritos();
   const editando = useMovimiento(params.id ?? '');
+  const viajes = useViajes();
   const listo =
     cuentas.data &&
     (!params.favorito || favoritos.data) &&
-    (!params.id || editando.data !== undefined);
+    (!params.id || editando.data !== undefined) &&
+    !viajes.isLoading;
   if (!listo) {
     return (
       <Pantalla ancho="formulario">
@@ -207,6 +233,7 @@ export default function Registrar() {
     cuentas.data ?? [],
     (favoritos.data ?? []) as never,
     params.id ? (editando.data ?? null) : null,
+    viajes.data ?? [],
   );
   return (
     <FormularioRegistro
@@ -231,6 +258,9 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const [mas, setMas] = useState(false);
   const [verFecha, setVerFecha] = useState(false);
+  const [eligiendoMoneda, setEligiendoMoneda] = useState(false);
+  const [corrigiendo, setCorrigiendo] = useState(!!inicial.montoCuenta);
+  const viajes = useViajes();
   const [f, setF] = useState<Formulario>(inicial);
   const cambiar = (c: Partial<Formulario>) => setF((x) => ({ ...x, ...c }));
   // Sin categoría elegida, la que la persona suele ponerle a ese comercio.
@@ -265,6 +295,13 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
 
   // Pago de préstamo: el interés del mes con la tasa de la cuenta, como sugerencia.
   const montoLeido = leerEntrada(f.monto);
+  const { tasaDe } = useCambio();
+  const conMoneda = f.tipo === 'gasto' || f.tipo === 'ingreso';
+  const monedaCuenta = cuenta?.moneda ?? moneda;
+  const monedaMonto = (conMoneda ? f.moneda : null) ?? monedaCuenta;
+  const cobro = cobroEnCuenta(f, cuenta?.moneda, tasaDe);
+  // Lo que se mueve de verdad en la cuenta.
+  const montoReal = cobro ? cobro.monto : montoLeido;
   const interesSugerido =
     f.tipo === 'pago_deuda' && destino?.tipo === 'prestamo' && destino.tasa_anual && montoLeido
       ? repartoPago(destino.saldo, Number(destino.tasa_anual), montoLeido).interes
@@ -276,21 +313,18 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     f.tipo !== 'ingreso' &&
     cuenta &&
     ['efectivo', 'banco', 'ahorro'].includes(cuenta.tipo) &&
-    montoLeido &&
-    comparar(restar(cuenta.saldo, montoLeido), '0') < 0
-      ? restar(cuenta.saldo, montoLeido)
+    montoReal &&
+    comparar(restar(cuenta.saldo, montoReal), '0') < 0
+      ? restar(cuenta.saldo, montoReal)
       : null;
 
   // Entre monedas, lo que llega se estima con las tasas guardadas; la persona puede corregirlo.
-  const tasas = useTasas();
-  const tasaDe = (m: string) =>
-    m === moneda ? '1' : (tasas.data?.find((x) => x.moneda === m)?.tasa ?? null);
   const estimadoDestino = (() => {
     if (!cuenta || !destino || cuenta.moneda === destino.moneda || !montoLeido) return null;
     const a = tasaDe(cuenta.moneda);
     const b = tasaDe(destino.moneda);
-    if (!a || !b || Number(b) <= 0) return null;
-    return multiplicar(montoLeido, (Number(a) / Number(b)).toFixed(10));
+    if (!a || !b) return null;
+    return convertir(montoLeido, a, b);
   })();
   const conCategoria: Formulario = sugerida ? { ...f, categoriaId: sugerida } : f;
   const fEnvio: Formulario =
@@ -303,7 +337,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
       ? repartoPago(destino.saldo, Number(destino.tasa_anual), '999999999999').interes
       : null;
 
-  const errores = validar(fEnvio, cuenta?.moneda, destino?.moneda);
+  const errores = validar(fEnvio, cuenta?.moneda, destino?.moneda, cobro);
   const listo = Object.keys(errores).length === 0;
 
   async function guardar() {
@@ -315,7 +349,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     setEnviando(true);
     setError(null);
     try {
-      const cuerpo = aCuerpo(fEnvio, espacio.id, solicitud.current);
+      const cuerpo = aCuerpo(fEnvio, espacio.id, solicitud.current, cobro);
       if (params.id) {
         await rpc('editar_movimiento', { p_id: params.id, p: cuerpo });
         invalidarDinero(espacio.id);
@@ -323,7 +357,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
       } else {
         const r = await registrar(cuerpo as Parameters<typeof registrar>[0]);
         if (fEnvio.categoriaId) contarUso(fEnvio.categoriaId);
-        const texto = `${NOMBRES[f.tipo]} de ${textoMonto(leerEntrada(f.monto) ?? '0', cuenta?.moneda ?? moneda)}`;
+        const texto = `${NOMBRES[f.tipo]} de ${textoMonto(leerEntrada(f.monto) ?? '0', monedaMonto)}`;
         if (r.estado === 'en_cola') {
           emergente(`${texto} guardado sin conexión. Se enviará al volver la red.`);
         } else {
@@ -350,8 +384,11 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     }
   }
 
+  const viajesDeEseDia = (viajes.data ?? []).filter(
+    (x) => x.id === f.viajeId || (x.desde <= f.fecha && f.fecha <= x.hasta),
+  );
   const origenes = (cuentas.data ?? []).filter(
-    (c) => !['prestamo', 'bien', 'san', 'certificado'].includes(c.tipo),
+    (c) => !['prestamo', 'bien', 'san', 'certificado', 'por_cobrar'].includes(c.tipo),
   );
   const destinos =
     f.tipo === 'pago_deuda'
@@ -404,7 +441,14 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         valor={f.tipo}
         ancho
         alCambiar={(tipo) =>
-          cambiar({ tipo, categoriaId: null, destinoId: null, divisiones: [], interes: '' })
+          cambiar({
+            tipo,
+            categoriaId: null,
+            destinoId: null,
+            divisiones: [],
+            interes: '',
+            montoCuenta: '',
+          })
         }
         opciones={[
           { valor: 'gasto', etiqueta: 'Gasto' },
@@ -421,14 +465,14 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             rol="cifraHeroe"
             tono={f.tipo === 'ingreso' ? 'entrada' : 'normal'}
             rolAccesible="summary"
-            estilo={tamCifra(`${simbolo(cuenta?.moneda ?? moneda)} ${montoMostrado}`)}
+            estilo={tamCifra(`${simbolo(monedaMonto)} ${montoMostrado}`)}
           >
-            {simbolo(cuenta?.moneda ?? moneda)} {montoMostrado}
+            {simbolo(monedaMonto)} {montoMostrado}
           </Texto>
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Texto rol="cifraGrande" tono="suave">
-              {simbolo(cuenta?.moneda ?? moneda)}
+              {simbolo(monedaMonto)}
             </Texto>
             <TextInput
               autoFocus
@@ -460,7 +504,49 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             {err.monto}
           </Texto>
         ) : null}
+        {conMoneda ? (
+          <View style={{ alignSelf: 'center' }}>
+            <Boton
+              variante="secundario"
+              tamano="sm"
+              icono="coins"
+              etiqueta={monedaMonto}
+              etiquetaAccesible={`Moneda del monto: ${monedaMonto}. Cambiar`}
+              alPresionar={() => setEligiendoMoneda(true)}
+            />
+          </View>
+        ) : null}
+        {cobro && !corrigiendo && cobro.estimado ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`En ${cuenta?.nombre}: ${textoMonto(cobro.estimado, monedaCuenta)}. Corregir`}
+            onPress={() => {
+              setCorrigiendo(true);
+              cambiar({ montoCuenta: cobro.estimado ?? '' });
+            }}
+            style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+          >
+            <Texto rol="cuerpo" tono="suave">
+              {`${textoMonto(cobro.estimado, monedaCuenta)} en ${cuenta?.nombre}`}
+            </Texto>
+            <Icono nombre="pencil" tamano={16} color={t.c.textoTenue} />
+          </Pressable>
+        ) : null}
       </View>
+      {cobro && montoLeido && (corrigiendo || !cobro.estimado) ? (
+        <Campo
+          etiqueta={
+            f.tipo === 'ingreso'
+              ? `Cuánto entró en ${monedaCuenta}`
+              : `Cuánto te cobraron en ${monedaCuenta}`
+          }
+          value={f.montoCuenta}
+          onChangeText={(x) => cambiar({ montoCuenta: x })}
+          keyboardType="decimal-pad"
+          placeholder={cobro.estimado ?? '0.00'}
+          error={err.montoCuenta}
+        />
+      ) : null}
       {tecladoPropio ? (
         <TecladoNumerico alTeclear={(k) => cambiar({ monto: teclear(f.monto, k) })} />
       ) : null}
@@ -622,6 +708,24 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         </View>
       ) : null}
 
+      {viajesDeEseDia.length > 0 && f.tipo === 'gasto' ? (
+        <View style={{ gap: 8 }}>
+          <Texto rol="etiqueta" tono="suave">
+            Viaje
+          </Texto>
+          <Chips
+            etiqueta="Viaje"
+            opciones={viajesDeEseDia.map((x) => ({
+              valor: x.id,
+              etiqueta: x.nombre,
+              icono: 'airplane' as const,
+            }))}
+            activos={f.viajeId ? [f.viajeId] : []}
+            alCambiar={(id) => cambiar({ viajeId: f.viajeId === id ? null : id })}
+          />
+        </View>
+      ) : null}
+
       {/* Fecha */}
       <View style={{ gap: 8 }}>
         <Texto rol="etiqueta" tono="suave">
@@ -719,6 +823,35 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
           icono="caret-down"
         />
       )}
+      {f.tipo === 'gasto' && !params.id ? (
+        <Enlace
+          etiqueta="Pagué por varios: dividir con otras personas"
+          icono="users-three"
+          alPresionar={() =>
+            router.push({
+              pathname: '/me-deben/nuevo',
+              params: {
+                modo: 'dividir',
+                monto: montoReal ?? '',
+                cuenta: f.cuentaId ?? '',
+                categoria: conCategoria.categoriaId ?? '',
+                descripcion: f.descripcion,
+              },
+            } as never)
+          }
+        />
+      ) : null}
+      <ElegirMoneda
+        visible={eligiendoMoneda}
+        alCerrar={() => setEligiendoMoneda(false)}
+        elegida={monedaMonto}
+        primero={[monedaCuenta, moneda]}
+        alElegir={(m) => {
+          setEligiendoMoneda(false);
+          setCorrigiendo(false);
+          cambiar({ moneda: m === monedaCuenta ? null : m, montoCuenta: '' });
+        }}
+      />
     </Pantalla>
   );
 }

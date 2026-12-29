@@ -44,7 +44,8 @@ export type TipoCuenta =
   | 'inversion'
   | 'bien'
   | 'otra_deuda'
-  | 'san';
+  | 'san'
+  | 'por_cobrar';
 
 export type Cuenta = {
   id: string;
@@ -70,6 +71,8 @@ export type Cuenta = {
   fecha_vencimiento: Fecha | null;
   retencion_pct: string | null;
   prestamo_id: string | null;
+  /** El lado en otra moneda de una tarjeta apunta a la principal. Falta en servidores de antes. */
+  tarjeta_id?: string | null;
   nota: string | null;
   archivada_en: string | null;
 };
@@ -122,6 +125,26 @@ export type MovimientoFila = {
   partidas: { cuenta_id: string; importe: TextoMonto; importe_base: TextoMonto }[];
   categorias: { categoria_id: string; importe_base: TextoMonto }[];
   etiquetas: string[];
+  /** Lo que decía el recibo, si no era en la moneda de la cuenta. */
+  moneda_original?: string | null;
+  monto_original?: TextoMonto | null;
+  viaje_id?: string | null;
+};
+
+export type Viaje = {
+  id: string;
+  nombre: string;
+  moneda: string;
+  /** En la moneda del destino, como todo lo gastado. */
+  presupuesto: TextoMonto | null;
+  desde: Fecha;
+  hasta: Fecha;
+  gastado: TextoMonto;
+  gastado_base: TextoMonto;
+  gastado_hoy: TextoMonto;
+  gastos: number;
+  sin_tasa: number;
+  categorias: { categoria_id: string; total: TextoMonto }[];
 };
 
 export type PaginaMovimientos = {

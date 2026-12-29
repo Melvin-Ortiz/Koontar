@@ -6,12 +6,14 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { Accesos } from '@/features/patrimonio/Accesos';
 import { leerPlanDeudas, useTasasCuentas } from '@/features/patrimonio/datos';
 import {
   agrupar,
   compararEstrategias,
   deudasDelPlan,
   ICONO_TIPO,
+  juntarTarjetas,
   monto,
   montoONulo,
   NOMBRE_TIPO,
@@ -35,7 +37,7 @@ import {
   Tarjeta,
   Texto,
 } from '@/ui/componentes';
-import { Monto, textoMonto } from '@/ui/dinero';
+import { Monto, simbolo, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
 import { GraficoLinea } from '@/ui/graficos';
 import { Icono } from '@/ui/iconos';
@@ -111,6 +113,7 @@ export default function Patrimonio() {
   const izquierda = (
     <View style={{ gap: t.esp.xl, flex: v.grande ? 7 : undefined, minWidth: 0 }}>
       <Heroe ind={ind} />
+      <Accesos />
       {faltaTasa ? (
         <Aviso
           tono="aviso"
@@ -123,6 +126,7 @@ export default function Patrimonio() {
       <Evolucion />
       {grupo('disponible') ? <BloqueGrupo g={grupo('disponible')!} /> : null}
       {grupo('ahorro') ? <BloqueGrupo g={grupo('ahorro')!} /> : null}
+      {grupo('te_deben') ? <BloqueGrupo g={grupo('te_deben')!} /> : null}
       {!v.grande && grupo('deudas') ? <BloqueGrupo g={grupo('deudas')!} /> : null}
       {!v.grande && grupo('deudas') ? <ResumenPlan /> : null}
       {!v.grande && grupo('bienes') ? <BloqueGrupo g={grupo('bienes')!} /> : null}
@@ -307,6 +311,7 @@ const NOTA_GRUPO: Record<Grupo<CuentaConSaldo>['clave'], string> = {
   disponible: 'Efectivo, cuentas corrientes y de ahorro.',
   deudas: 'Tarjetas, préstamos y otras deudas.',
   ahorro: 'Certificados, inversiones y SAN.',
+  te_deben: 'Lo que prestaste o pagaste por otros.',
   bienes: 'Lo que tienes y vale dinero.',
 };
 
@@ -344,7 +349,7 @@ function BloqueGrupo({ g }: { g: Grupo<CuentaConSaldo> }) {
         </View>
       </View>
       <Seccion>
-        {g.cuentas.map((c, i) => {
+        {juntarTarjetas(g.cuentas).map(({ cuenta: c, lados }, i) => {
           const saldo = monto(c.saldo);
           const valorado = c.tipo === 'bien' || c.tipo === 'inversion';
           const mostrado = deudas ? abs(saldo) : valorado ? monto(c.valor) : saldo;
@@ -355,6 +360,7 @@ function BloqueGrupo({ g }: { g: Grupo<CuentaConSaldo> }) {
             institucion,
             deudas && !saldo.startsWith('-') && !esCero(saldo) ? 'saldo a favor' : null,
             c.principal ? 'principal' : null,
+            lados.length ? [c, ...lados].map((x) => simbolo(x.moneda)).join(' y ') : null,
           ]
             .filter(Boolean)
             .join(' · ');
@@ -367,11 +373,13 @@ function BloqueGrupo({ g }: { g: Grupo<CuentaConSaldo> }) {
                 subtitulo={sub}
                 valor={<Monto valor={mostrado} moneda={c.moneda} />}
                 valorSub={
-                  c.moneda !== moneda
-                    ? base
-                      ? textoMonto(abs(base), moneda, { decimales: false })
-                      : 'sin tasa'
-                    : undefined
+                  lados.length
+                    ? lados.map((x) => textoMonto(abs(monto(x.saldo)), x.moneda)).join(' · ')
+                    : c.moneda !== moneda
+                      ? base
+                        ? textoMonto(abs(base), moneda, { decimales: false })
+                        : 'sin tasa'
+                      : undefined
                 }
                 etiquetaAccesible={`${c.nombre}, ${sub}, ${deudas ? 'debes ' : ''}${textoMonto(mostrado, c.moneda)}`}
                 alPresionar={() => router.push(`/cuenta/${c.id}`)}

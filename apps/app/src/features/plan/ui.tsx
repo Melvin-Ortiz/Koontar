@@ -205,6 +205,7 @@ export function iconoCuenta(c: Pick<CuentaConSaldo, 'tipo'>): NombreIcono {
       bien: 'house',
       otra_deuda: 'handshake',
       san: 'users-three',
+      por_cobrar: 'hand-coins',
     } as const
   )[c.tipo];
 }
@@ -212,7 +213,7 @@ export function iconoCuenta(c: Pick<CuentaConSaldo, 'tipo'>): NombreIcono {
 /** Cuentas desde las que se puede pagar o a las que puede entrar dinero. */
 export function cuentasOperables(cuentas: readonly CuentaConSaldo[] | undefined): CuentaConSaldo[] {
   return (cuentas ?? []).filter(
-    (c) => !['prestamo', 'bien', 'san', 'certificado', 'otra_deuda'].includes(c.tipo),
+    (c) => !['prestamo', 'bien', 'san', 'certificado', 'otra_deuda', 'por_cobrar'].includes(c.tipo),
   );
 }
 

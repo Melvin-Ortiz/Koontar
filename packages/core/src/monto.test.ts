@@ -10,6 +10,7 @@ import {
   proporcion,
   restar,
   sumar,
+  convertir,
 } from './monto';
 
 describe('monto', () => {
@@ -50,5 +51,19 @@ describe('monto', () => {
   it('proporción para barras', () => {
     expect(proporcion('25', '100')).toBe(0.25);
     expect(proporcion('5', '0')).toBe(0);
+  });
+});
+
+describe('convertir', () => {
+  it('cruza dos tasas sin pasar por float', () => {
+    expect(convertir('100', '61.05', '1')).toBe('6105.00');
+    expect(convertir('6105.00', '1', '61.05')).toBe('100.00');
+    expect(convertir('100', '61.05', '70.12')).toBe('87.07');
+    expect(convertir('-100', '61.05', '70.12')).toBe('-87.07');
+    expect(convertir('999999999999.99', '60.95531234', '1')).toBe('60955312339999.39');
+  });
+  it('no acepta tasas en cero ni que no son números', () => {
+    expect(() => convertir('1', '1', '0')).toThrow();
+    expect(() => convertir('1', 'x', '1')).toThrow();
   });
 });

@@ -1,0 +1,158 @@
+// Me deben: quién, cuánto y para cuándo. Cobrar pasa el dinero de vuelta a una cuenta.
+import { comparar, esCero, fechas, sumar } from '@koontar/core';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { usePersonas } from '@/features/me-deben/datos';
+import { HojaCobrar } from '@/features/me-deben/HojaCobrar';
+import { useEspacio } from '@/lib/espacio';
+import type { CuentaConSaldo } from '@/lib/tipos';
+import { Avatar, Boton, Divisor, Esqueleto, Fila, Seccion, Tarjeta, Texto } from '@/ui/componentes';
+import { Monto, textoMonto } from '@/ui/dinero';
+import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
+import { useTema } from '@/ui/tema';
+import { useVentana } from '@/ui/ventana';
+
+const nuevo = () => router.push('/me-deben/nuevo' as never);
+
+export default function MeDeben() {
+  const t = useTema();
+  const v = useVentana();
+  const { moneda, hoy } = useEspacio();
+  const q = usePersonas();
+  const [cobrando, setCobrando] = useState<CuentaConSaldo | null>(null);
+
+  const cabecera = (
+    <Cabecera
+      titulo="Me deben"
+      volver
+      acciones={
+        v.amplia ? (
+          <Boton etiqueta="Anotar" icono="plus" tamano="sm" alPresionar={nuevo} />
+        ) : undefined
+      }
+    />
+  );
+  if (q.isPending)
+    return (
+      <Pantalla ancho="lectura">
+        {cabecera}
+        <Esqueleto alto={130} radio={t.radio.xl} />
+        <Esqueleto alto={200} radio={t.radio.lg} />
+      </Pantalla>
+    );
+  if (q.isError)
+    return (
+      <Pantalla ancho="lectura">
+        {cabecera}
+        <EstadoError error={q.error} alReintentar={() => void q.refetch()} />
+      </Pantalla>
+    );
+
+  const deben = q.personas
+    .filter((c) => comparar(c.saldo, '0') > 0)
+    // Primero quien quedó en pagar antes; sin fecha, al final.
+    .sort((a, b) => (a.fecha_vencimiento ?? '9999').localeCompare(b.fecha_vencimiento ?? '9999'));
+  const alDia = q.personas.filter((c) => comparar(c.saldo, '0') <= 0);
+  const total = sumar(deben.filter((c) => c.valor_base !== null).map((c) => String(c.valor_base)));
+
+  if (deben.length === 0 && alDia.length === 0)
+    return (
+      <Pantalla ancho="lectura">
+        {cabecera}
+        <EstadoVacio
+          icono="hand-coins"
+          titulo="Nadie te debe"
+          texto="Anota lo que prestas o lo que pagas por otros, y no se te olvida."
+          accion={{ etiqueta: 'Anotar', icono: 'plus', alPresionar: nuevo }}
+        />
+      </Pantalla>
+    );
+
+  const cuando = (c: CuentaConSaldo) => {
+    if (!c.fecha_vencimiento) return undefined;
+    return c.fecha_vencimiento < hoy
+      ? `Quedó en pagarte el ${fechas.corta(c.fecha_vencimiento, hoy)}`
+      : `Te paga ${fechas.plazo(c.fecha_vencimiento, hoy)}`;
+  };
+
+  return (
+    <Pantalla
+      ancho="lectura"
+      alRefrescar={() => void q.refetch()}
+      pie={
+        v.amplia ? undefined : (
+          <Boton etiqueta="Anotar" icono="plus" ancho tamano="lg" alPresionar={nuevo} />
+        )
+      }
+    >
+      {cabecera}
+      <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.sm }}>
+        <Texto rol="etiqueta" tono="sobreTinta" estilo={{ opacity: 0.8 }}>
+          {deben.length === 1 ? 'Te debe 1 persona' : `Te deben ${deben.length} personas`}
+        </Texto>
+        <Monto
+          valor={total}
+          moneda={moneda}
+          rol="cifraHeroe"
+          ajustar
+          decimales={false}
+          estilo={{ color: t.c.sobreTinta }}
+        />
+      </Tarjeta>
+
+      {deben.length > 0 ? (
+        <Seccion>
+          {deben.map((c, i) => (
+            <View key={c.id}>
+              {i > 0 ? <Divisor sangria={68} /> : null}
+              <Fila
+                inicio={<Avatar nombre={c.nombre} />}
+                titulo={c.nombre}
+                subtitulo={cuando(c)}
+                valor={<Monto valor={c.saldo} moneda={c.moneda} />}
+                alPresionar={() => router.push(`/cuenta/${c.id}`)}
+                finTocable
+                fin={
+                  // En teléfono no cabe junto al nombre: se cobra al abrir a la persona.
+                  v.amplia ? (
+                    <Boton
+                      tamano="sm"
+                      variante="secundario"
+                      etiqueta="Me pagó"
+                      etiquetaAccesible={`${c.nombre} me pagó`}
+                      alPresionar={() => setCobrando(c)}
+                    />
+                  ) : undefined
+                }
+              />
+            </View>
+          ))}
+        </Seccion>
+      ) : null}
+
+      {alDia.length > 0 ? (
+        <Seccion titulo="Al día">
+          {alDia.map((c, i) => (
+            <View key={c.id}>
+              {i > 0 ? <Divisor sangria={68} /> : null}
+              <Fila
+                inicio={<Avatar nombre={c.nombre} />}
+                titulo={c.nombre}
+                subtitulo={
+                  esCero(c.saldo)
+                    ? undefined
+                    : `Te pagó ${textoMonto(c.saldo.replace('-', ''), c.moneda)} de más`
+                }
+                alPresionar={() => router.push(`/cuenta/${c.id}`)}
+              />
+            </View>
+          ))}
+        </Seccion>
+      ) : null}
+
+      {cobrando ? <HojaCobrar c={cobrando} alCerrar={() => setCobrando(null)} /> : null}
+    </Pantalla>
+  );
+}

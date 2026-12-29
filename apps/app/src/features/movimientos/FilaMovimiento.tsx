@@ -123,6 +123,11 @@ export function FilaMovimiento({
           tipo={r.sentido === 'neutro' ? 'neutro' : r.sentido}
         />
       }
+      valorSub={
+        m.moneda_original && m.monto_original
+          ? textoMonto(m.monto_original, m.moneda_original)
+          : undefined
+      }
       alPresionar={alPresionar}
       seleccionada={seleccionada}
       etiquetaAccesible={etiqueta}

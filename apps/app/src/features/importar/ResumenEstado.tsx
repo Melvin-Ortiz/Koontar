@@ -36,6 +36,7 @@ export const ICONO_CUENTA: Record<TipoCuenta, NombreIcono> = {
   bien: 'house',
   otra_deuda: 'handshake',
   san: 'users-three',
+  por_cobrar: 'hand-coins',
 };
 
 export type CuentaNueva = { nombre: string; tipo: 'banco' | 'ahorro' | 'tarjeta' };

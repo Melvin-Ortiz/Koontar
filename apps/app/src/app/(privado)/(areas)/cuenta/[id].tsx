@@ -18,7 +18,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { HojaCobrar } from '@/features/me-deben/HojaCobrar';
 import { CamposCuenta } from '@/features/patrimonio/CamposCuenta';
+import { LadosTarjeta } from '@/features/patrimonio/LadosTarjeta';
 import {
   useArchivarCuenta,
   useBorrarValoracion,
@@ -96,6 +98,7 @@ export default function DetalleCuenta() {
   const principal = useElegirPrincipal();
   const [editando, setEditando] = useState(false);
   const [archivando, setArchivando] = useState(false);
+  const [cobrando, setCobrando] = useState(false);
 
   if (q.isPending) {
     return (
@@ -148,6 +151,17 @@ export default function DetalleCuenta() {
 
   const acciones = (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
+      {c.tipo === 'por_cobrar' && comparar(c.saldo, '0') > 0 ? (
+        <Boton etiqueta="Me pagó" icono="hand-coins" alPresionar={() => setCobrando(true)} />
+      ) : null}
+      {c.tipo === 'por_cobrar' ? (
+        <Boton
+          variante="secundario"
+          etiqueta="Le presté más"
+          icono="plus"
+          alPresionar={() => router.push('/me-deben/nuevo' as never)}
+        />
+      ) : null}
       {c.tipo === 'tarjeta' ? (
         <Boton
           etiqueta="Pagar tarjeta"
@@ -208,6 +222,7 @@ export default function DetalleCuenta() {
           No aparece en tus listas ni en lo disponible. Su historial se conserva.
         </Aviso>
       ) : null}
+      {c.tipo === 'tarjeta' && !archivada ? <LadosTarjeta c={c} /> : null}
       <Heroe c={c} monedaBase={monedaBase} />
       {!archivada ? acciones : null}
       {propio}
@@ -257,6 +272,7 @@ export default function DetalleCuenta() {
         </>
       )}
       {editando ? <HojaEditar c={c} alCerrar={() => setEditando(false)} /> : null}
+      {cobrando ? <HojaCobrar c={c} alCerrar={() => setCobrando(false)} /> : null}
       {archivando ? <HojaArchivar c={c} alCerrar={() => setArchivando(false)} /> : null}
     </Pantalla>
   );
@@ -280,8 +296,12 @@ function Heroe({ c, monedaBase }: { c: CuentaConSaldo; monedaBase: string }) {
       ? 'Lo que vale'
       : c.tipo === 'certificado'
         ? 'Capital'
-        : 'Saldo';
-  const mostrado = pasivo ? abs(saldo) : valorado ? valor : saldo;
+        : c.tipo === 'por_cobrar'
+          ? saldo.startsWith('-')
+            ? 'Te pagó de más'
+            : 'Te debe'
+          : 'Saldo';
+  const mostrado = pasivo || c.tipo === 'por_cobrar' ? abs(saldo) : valorado ? valor : saldo;
   const ganancia =
     c.tipo === 'inversion' && comparar(valor, saldo) !== 0 ? restar(valor, saldo) : null;
   return (
