@@ -46,6 +46,9 @@ jobs:
       - name: Guardas de diseño y dinero
         run: node scripts/guardas.mjs
 
+      - name: Correos al día
+        run: node scripts/correos.mjs --comprobar
+
   base-de-datos:
     name: Base de datos
     runs-on: ubuntu-latest

@@ -243,8 +243,8 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Correos de acceso en español (los mismos se pegan en el panel de Supabase en producción;
-# ver docs/correo-y-dominio.md).
+# Correos de Koontar en español. Se generan con `node scripts/correos.mjs` desde una sola
+# plantilla; en producción se pegan en el panel de Supabase (ver docs/correo-y-dominio.md).
 [auth.email.template.magic_link]
 subject = "Tu código para entrar a Koontar"
 content_path = "./supabase/templates/acceso.html"
@@ -265,16 +265,21 @@ content_path = "./supabase/templates/recuperar.html"
 subject = "Confirma que eres tú en Koontar"
 content_path = "./supabase/templates/reautenticacion.html"
 
+[auth.email.notification.password_changed]
+enabled = true
+subject = "Cambiaste la contraseña de Koontar"
+content_path = "./supabase/templates/aviso-contrasena.html"
+
+[auth.email.notification.email_changed]
+enabled = true
+subject = "Cambiaste el correo de Koontar"
+content_path = "./supabase/templates/aviso-correo.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"
 # content_path = "./supabase/templates/invite.html"
 
-# Uncomment to customize notification email template
-# [auth.email.notification.password_changed]
-# enabled = true
-# subject = "Your password has been changed"
-# content_path = "./templates/password_changed_notification.html"
 
 [auth.sms]
 # Allow/disallow new user signups via SMS to your project.
