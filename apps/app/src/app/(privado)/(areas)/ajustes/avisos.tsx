@@ -60,7 +60,7 @@ export default function PreferenciasAvisos() {
             alCambiar={(x) => void guardarPerfil({ hora_avisos: Number(x) })}
           />
           <Texto rol="nota" tono="tenue">
-            {`Recibes los avisos de pagos, cortes y metas una vez al día, cerca de las ${textoHora(perfil.hora_avisos)}.`}
+            {`Recibes los avisos de pagos, cortes y metas una vez al día, cerca de las ${textoHora(perfil.hora_avisos).replace(/\.$/, '')}.`}
           </Texto>
         </View>
       </Seccion>

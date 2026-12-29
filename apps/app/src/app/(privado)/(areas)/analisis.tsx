@@ -19,6 +19,10 @@ import {
   variacion,
   type Periodo,
 } from '@/features/analisis/logica';
+import { useCobros } from '@/features/cobros/datos';
+import { totalAlMes } from '@/features/cobros/logica';
+import { useCostos } from '@/features/costos/datos';
+import { resumir as resumirCostos } from '@/features/costos/logica';
 import { GUIA_SALUD, TEXTO_CONFIANZA, TEXTO_NIVEL } from '@/features/analisis/salud';
 import {
   useCategorias,
@@ -75,6 +79,7 @@ export default function Analisis() {
   const categorias = <GastosPorCategoria periodo={periodo} />;
   const fin = <LlegoAFinDeMes />;
   const salud = <SaludResumen />;
+  const vigila = <Vigila />;
   const herramientas = <Herramientas />;
 
   return (
@@ -89,6 +94,7 @@ export default function Analisis() {
           </View>
           <View style={{ flex: 5, gap: t.esp.xl, minWidth: 320 }}>
             {fin}
+            {vigila}
             {salud}
             {herramientas}
           </View>
@@ -98,6 +104,7 @@ export default function Analisis() {
           {flujo}
           {fin}
           {categorias}
+          {vigila}
           {salud}
           {herramientas}
         </>
@@ -689,6 +696,44 @@ function SaludResumen() {
           ))}
         </View>
       ) : null}
+    </Seccion>
+  );
+}
+
+// ------------------------------------------------------------------ lo que se va solo
+
+function Vigila() {
+  const { hoy, moneda } = useEspacio();
+  const { formato } = useFormato(moneda);
+  const cobros = useCobros();
+  const costos = useCostos();
+  const activos = cobros.cobros.filter((c) => !c.parado);
+  const anio = resumirCostos(
+    costos.costos.filter((c) => c.fecha.startsWith(hoy.slice(0, 4))),
+    [],
+  );
+  return (
+    <Seccion titulo="Lo que se va solo">
+      <Fila
+        icono="repeat"
+        titulo="Cobros fijos"
+        subtitulo={
+          activos.length > 0
+            ? `${activos.length === 1 ? '1 cobro' : `${activos.length} cobros`}, ${formato(totalAlMes(activos))} al mes`
+            : 'Suscripciones, luz, internet y todo lo que se repite.'
+        }
+        alPresionar={() => router.push('/cobros' as never)}
+      />
+      <Fila
+        icono="bank"
+        titulo="Lo que te cobra el banco"
+        subtitulo={
+          esCero(anio.total)
+            ? 'Comisiones, intereses, mora e impuestos.'
+            : `${formato(anio.total)} en lo que va de año`
+        }
+        alPresionar={() => router.push('/costos' as never)}
+      />
     </Seccion>
   );
 }

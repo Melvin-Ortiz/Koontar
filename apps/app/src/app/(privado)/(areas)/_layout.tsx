@@ -2,13 +2,15 @@ import { router, Stack, useSegments } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 
+import { useTasaDelDia } from '@/features/ajustes/tasa';
+import { prepararCompartir } from '@/features/anotar/compartido';
 import { Navegacion } from '@/features/navegacion/Navegacion';
 import { BandaSinConexion } from '@/ui/estructura';
 import { PantallaFallo } from '@/ui/fallo';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
-/** Atajos de teclado en la web: N registra, / busca, G+I/M/P/T/A cambia de área. */
+/** Atajos de teclado en la web: N registra, A anota, / busca, G+I/M/P/T/A cambia de área. */
 function useAtajos() {
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
@@ -27,6 +29,7 @@ function useAtajos() {
         return;
       }
       if (e.key === 'n' || e.key === 'N') router.navigate('/registrar' as never);
+      else if (e.key === 'a' || e.key === 'A') router.navigate('/anotar' as never);
       else if (e.key === '/') {
         e.preventDefault();
         router.navigate({ pathname: '/movimientos', params: { buscar: '1' } } as never);
@@ -43,6 +46,8 @@ export default function Areas() {
   const segmentos = useSegments() as string[];
   const actual = segmentos.filter((x) => !x.startsWith('(')).join('/') || 'index';
   useAtajos();
+  useTasaDelDia();
+  useEffect(prepararCompartir, []);
   // Una pila para todo (áreas y detalle) y la navegación fuera de ella: barra lateral o riel
   // en pantallas anchas, barra inferior en teléfono (solo en las cinco áreas).
   return (

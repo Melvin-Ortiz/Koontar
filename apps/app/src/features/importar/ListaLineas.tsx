@@ -509,7 +509,7 @@ function EditarLinea({
 }
 
 /** Opciones que ocupan los renglones que hagan falta: aquí se compara, no se desliza. */
-function Pildoras<T extends string>({
+export function Pildoras<T extends string>({
   opciones,
   activos,
   alCambiar,

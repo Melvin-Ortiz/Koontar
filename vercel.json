@@ -6,7 +6,7 @@
   "outputDirectory": "apps/app/dist-web",
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/((?!_expo/|assets/|lector/|correo/).*)", "destination": "/index.html" }
+    { "source": "/((?!_expo/|assets/|lector/|api/|correo/).*)", "destination": "/index.html" }
   ],
   "headers": [
     {

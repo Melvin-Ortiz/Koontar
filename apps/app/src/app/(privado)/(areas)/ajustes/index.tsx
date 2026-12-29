@@ -3,6 +3,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { DOMINIO_BUZON } from '@/features/anotar/buzon';
 import versiones from '@/lib/versiones.json';
 import { useEspacio } from '@/lib/espacio';
 import { useSesion } from '@/lib/sesion';
@@ -120,6 +121,14 @@ export default function Ajustes() {
         subtitulo="A cuánto está el dólar u otra moneda para ti."
         alPresionar={() => router.push('/ajustes/monedas')}
       />
+      {DOMINIO_BUZON ? (
+        <Fila
+          icono="envelope"
+          titulo="Avisos del banco"
+          subtitulo="Que tus compras lleguen solas por correo."
+          alPresionar={() => router.push('/ajustes/banco' as never)}
+        />
+      ) : null}
     </Seccion>
   );
 

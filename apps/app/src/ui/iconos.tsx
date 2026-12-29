@@ -122,8 +122,20 @@ import { UserCircleIcon } from 'phosphor-react-native/src/icons/UserCircle';
 import { GaugeIcon } from 'phosphor-react-native/src/icons/Gauge';
 import { SquaresFourIcon } from 'phosphor-react-native/src/icons/SquaresFour';
 import { SidebarIcon } from 'phosphor-react-native/src/icons/Sidebar';
+import { CameraIcon } from 'phosphor-react-native/src/icons/Camera';
+import { MicrophoneIcon } from 'phosphor-react-native/src/icons/Microphone';
+import { ClipboardTextIcon } from 'phosphor-react-native/src/icons/ClipboardText';
+import { LightbulbIcon } from 'phosphor-react-native/src/icons/Lightbulb';
+import { NotePencilIcon } from 'phosphor-react-native/src/icons/NotePencil';
+import { StopIcon } from 'phosphor-react-native/src/icons/Stop';
 
 const MAPA = {
+  camera: CameraIcon,
+  microphone: MicrophoneIcon,
+  clipboard: ClipboardTextIcon,
+  lightbulb: LightbulbIcon,
+  'note-pencil': NotePencilIcon,
+  stop: StopIcon,
   basket: BasketIcon,
   'shopping-cart': ShoppingCartIcon,
   bus: BusIcon,

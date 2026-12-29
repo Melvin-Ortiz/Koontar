@@ -341,10 +341,10 @@ export function useTasas() {
   return useQuery({
     queryKey: claves.tasas(espacio.id),
     queryFn: () =>
-      tabla<{ moneda: string; fecha: string; tasa: string }>(
+      tabla<{ moneda: string; fecha: string; tasa: string; origen?: string }>(
         supabase
           .from('tasas_cambio')
-          .select('moneda, fecha, tasa')
+          .select('*')
           .eq('espacio_id', espacio.id)
           .order('fecha', { ascending: false }),
       ),

@@ -6,19 +6,19 @@ export type ArchivoElegido = { nombre: string; bytes: Uint8Array };
 const ACEPTA =
   '.pdf,.csv,.txt,.xlsx,.xls,.ofx,.qfx,.html,.htm,application/pdf,text/csv,text/plain,image/png,image/jpeg,image/webp,image/heic';
 
-async function leer(lista: Iterable<File>): Promise<ArchivoElegido[]> {
+export async function leerElegidos(lista: Iterable<File>): Promise<ArchivoElegido[]> {
   return Promise.all(
     [...lista].map(async (f) => ({ nombre: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })),
   );
 }
 
-export function elegirArchivos(): Promise<ArchivoElegido[]> {
+export function elegirArchivos(acepta = ACEPTA): Promise<ArchivoElegido[]> {
   return new Promise((ok) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = true;
-    input.accept = ACEPTA;
-    input.onchange = () => void leer(input.files ?? []).then(ok);
+    input.accept = acepta;
+    input.onchange = () => void leerElegidos(input.files ?? []).then(ok);
     input.oncancel = () => ok([]);
     input.click();
   });
@@ -48,7 +48,7 @@ export function useSoltar(alSoltar: (a: ArchivoElegido[]) => void): boolean {
       e.preventDefault();
       dentro = 0;
       setEncima(false);
-      void leer(e.dataTransfer?.files ?? []).then((a) => a.length > 0 && alSoltar(a));
+      void leerElegidos(e.dataTransfer?.files ?? []).then((a) => a.length > 0 && alSoltar(a));
     };
     window.addEventListener('dragenter', entra);
     window.addEventListener('dragleave', sale);

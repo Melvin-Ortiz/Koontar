@@ -74,6 +74,13 @@ function textoDia(f: Fecha, hoy: Fecha): string {
   return `${larga.replace(/^./, (c) => c.toUpperCase())}${anio}`;
 }
 
+/** Los días que pide la ruta ("Ver el detalle" de una semana), como filtro. */
+function rangoDe(p: { desde?: string; hasta?: string }): Partial<EstadoFiltros> {
+  return p.desde && p.hasta && fechas.esFecha(p.desde) && fechas.esFecha(p.hasta)
+    ? { rango: 'otro', desde: p.desde, hasta: p.hasta }
+    : {};
+}
+
 export default function Movimientos() {
   const t = useTema();
   const v = useVentana();
@@ -85,6 +92,8 @@ export default function Movimientos() {
     por_confirmar?: string;
     cuenta?: string;
     categoria?: string;
+    desde?: string;
+    hasta?: string;
   }>();
 
   const [vista, setVista] = useState<Vista>(
@@ -96,6 +105,7 @@ export default function Movimientos() {
     ...FILTROS_VACIOS,
     cuenta: params.cuenta ?? null,
     categoria: params.categoria ?? null,
+    ...rangoDe(params),
   });
   const [verFiltros, setVerFiltros] = useState(false);
   const [foco, setFoco] = useState(params.buscar === '1' ? 1 : 0);
@@ -108,6 +118,8 @@ export default function Movimientos() {
     previos.por_confirmar !== params.por_confirmar ||
     previos.cuenta !== params.cuenta ||
     previos.categoria !== params.categoria ||
+    previos.desde !== params.desde ||
+    previos.hasta !== params.hasta ||
     previos.texto !== params.texto ||
     previos.buscar !== params.buscar
   ) {
@@ -118,6 +130,8 @@ export default function Movimientos() {
       setFiltros((f) => ({ ...f, cuenta: params.cuenta ?? null }));
     if (params.categoria !== previos.categoria && params.categoria !== undefined)
       setFiltros((f) => ({ ...f, categoria: params.categoria ?? null }));
+    if (params.desde !== previos.desde || params.hasta !== previos.hasta)
+      setFiltros((f) => ({ ...f, ...rangoDe(params) }));
     if (params.texto !== previos.texto && params.texto !== undefined) {
       setCampo(params.texto);
       setTexto(params.texto);
