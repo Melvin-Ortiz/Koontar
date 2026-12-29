@@ -13,6 +13,7 @@ import {
 } from '@/ui/componentes';
 import { Hoja, useEmergente } from '@/ui/estructura';
 import { useTema } from '@/ui/tema';
+import { useVentana } from '@/ui/ventana';
 
 import {
   cambiarHuella,
@@ -31,6 +32,7 @@ type Paso = null | { que: 'actual'; para: 'cambiar' | 'quitar' } | { que: 'nuevo
 /** Ajustes › Seguridad: poner, cambiar o quitar el PIN, la huella y cada cuánto se bloquea. */
 export function AjusteBloqueo() {
   const t = useTema();
+  const v = useVentana();
   const emergente = useEmergente();
   const b = useBloqueo();
   const [conHuella, setConHuella] = useState(false);
@@ -130,6 +132,7 @@ export function AjusteBloqueo() {
               Se bloquea
             </Texto>
             <Segmentado
+              ancho={!v.amplia}
               etiqueta="Cuándo se bloquea"
               opciones={[...TIEMPOS]}
               valor={String(b.minutos) as (typeof TIEMPOS)[number]['valor']}

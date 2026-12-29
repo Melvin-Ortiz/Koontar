@@ -478,7 +478,7 @@ function HojaMover({
       corta
       visible
       alCerrar={alCerrar}
-      titulo={modo === 'apartar' ? `Apartar para ${meta.nombre}` : `Retirar de ${meta.nombre}`}
+      titulo={meta.nombre}
       pie={
         <View style={{ gap: t.esp.sm }}>
           <MensajeError>{error}</MensajeError>
