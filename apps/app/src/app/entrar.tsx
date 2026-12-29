@@ -153,9 +153,7 @@ export default function Entrar() {
             <Texto rol="titulo" rolAccesible="header">
               Revisa tu correo
             </Texto>
-            <Texto tono="suave">
-              Te enviamos un código de 6 dígitos a {correo.trim()}. Vence en una hora.
-            </Texto>
+            <Texto tono="suave">Escribe el código que enviamos a {correo.trim()}.</Texto>
           </View>
           <Campo
             etiqueta="Código"
@@ -188,7 +186,7 @@ export default function Entrar() {
             <Texto rol="titulo" rolAccesible="header">
               Tu dinero, claro
             </Texto>
-            <Texto tono="suave">Entra o crea tu cuenta. Es gratis y toma un minuto.</Texto>
+            <Texto tono="suave">Gratis, en un minuto.</Texto>
           </View>
           <Campo
             etiqueta="Correo"
@@ -209,9 +207,7 @@ export default function Entrar() {
               secureTextEntry
               autoComplete={nueva ? 'new-password' : 'current-password'}
               textContentType={nueva ? 'newPassword' : 'password'}
-              ayuda={
-                nueva ? 'Al menos 10 caracteres. No uses una que ya uses en otro sitio.' : undefined
-              }
+              ayuda={nueva ? 'Al menos 10 caracteres.' : undefined}
               onSubmitEditing={conClave}
             />
           ) : null}
@@ -389,8 +385,7 @@ export default function Entrar() {
             Cada decisión cuenta.
           </Texto>
           <Texto tono="sobreTinta" estilo={{ opacity: 0.88, maxWidth: 520 }}>
-            Anota en tres toques, sabe cuánto te queda hasta el próximo cobro y lleva tus metas,
-            tarjetas y SAN en un solo lugar.
+            Sabe cuánto te queda hasta cobrar.
           </Texto>
         </View>
       </View>

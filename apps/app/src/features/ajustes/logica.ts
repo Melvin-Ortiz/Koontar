@@ -30,17 +30,17 @@ export const GRUPOS_AVISO: readonly {
       {
         tipo: 'factura_proxima',
         nombre: 'Pagos fijos que vencen',
-        descripcion: 'Luz, internet, alquiler y otros pagos fijos, tres días antes.',
+        descripcion: 'Tres días antes',
       },
       {
         tipo: 'corte_tarjeta',
         nombre: 'Corte de tarjeta',
-        descripcion: 'Cuando se acerca la fecha de corte de una tarjeta.',
+        descripcion: 'Antes del corte',
       },
       {
         tipo: 'pago_tarjeta',
         nombre: 'Pago de tarjeta',
-        descripcion: 'Antes de la fecha límite para pagar sin intereses.',
+        descripcion: 'Antes de que cobren intereses',
       },
       {
         tipo: 'cuota_prestamo',
@@ -50,12 +50,12 @@ export const GRUPOS_AVISO: readonly {
       {
         tipo: 'cuota_san',
         nombre: 'Cuotas de SAN',
-        descripcion: 'Cuando te toca pagar la cuota de un SAN.',
+        descripcion: 'Cuando te toca pagar',
       },
       {
         tipo: 'certificado_vence',
         nombre: 'Certificados que vencen',
-        descripcion: 'Cuando un certificado de depósito está por vencer.',
+        descripcion: 'Cuando está por vencer',
       },
     ],
   },
@@ -65,17 +65,17 @@ export const GRUPOS_AVISO: readonly {
       {
         tipo: 'presupuesto_80',
         nombre: 'Presupuesto casi agotado',
-        descripcion: 'Cuando usas el 80 % de lo planificado en una categoría.',
+        descripcion: 'Al llegar al 80 % de una categoría',
       },
       {
         tipo: 'meta_riesgo',
         nombre: 'Metas atrasadas',
-        descripcion: 'Cuando a este ritmo no llegas a la fecha de una meta.',
+        descripcion: 'Si no llegas a la fecha',
       },
       {
         tipo: 'regalia',
         nombre: 'Regalía',
-        descripcion: 'En noviembre, para planificar la regalía.',
+        descripcion: 'En noviembre',
       },
     ],
   },
@@ -85,17 +85,17 @@ export const GRUPOS_AVISO: readonly {
       {
         tipo: 'por_confirmar',
         nombre: 'Movimientos por confirmar',
-        descripcion: 'Pagos fijos que llegaron y esperan que los confirmes.',
+        descripcion: 'Pagos que esperan por ti',
       },
       {
         tipo: 'cargo_duplicado',
         nombre: 'Cargos repetidos',
-        descripcion: 'Dos gastos iguales el mismo día en la misma cuenta.',
+        descripcion: 'Dos iguales el mismo día',
       },
       {
         tipo: 'recordatorio',
         nombre: 'Recordatorio de anotar',
-        descripcion: 'En la noche, si ese día no anotaste nada.',
+        descripcion: 'Si ese día no anotaste nada',
       },
     ],
   },

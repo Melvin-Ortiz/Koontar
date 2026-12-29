@@ -19,10 +19,10 @@ import {
 export type Periodo = 'mes' | '3m' | '6m' | '12m';
 
 export const PERIODOS: readonly { valor: Periodo; etiqueta: string }[] = [
-  { valor: 'mes', etiqueta: 'Este mes' },
+  { valor: 'mes', etiqueta: 'Mes' },
   { valor: '3m', etiqueta: '3 meses' },
   { valor: '6m', etiqueta: '6 meses' },
-  { valor: '12m', etiqueta: '12 meses' },
+  { valor: '12m', etiqueta: '1 año' },
 ];
 
 export function mesesDe(p: Periodo): number {

@@ -9,7 +9,7 @@ import { View } from 'react-native';
 import { useMovimiento, useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import type { MovimientoFila } from '@/lib/tipos';
-import { Boton, Esqueleto, Fila, Insignia, Seccion, Texto } from '@/ui/componentes';
+import { Acciones, Esqueleto, Fila, Insignia, Seccion, Texto } from '@/ui/componentes';
 import { Monto, simbolo, textoMonto } from '@/ui/dinero';
 import { EstadoError, EstadoVacio, useEmergente } from '@/ui/estructura';
 import { Icono } from '@/ui/iconos';
@@ -108,7 +108,7 @@ export function DetalleMovimiento({
       <EstadoVacio
         icono="receipt"
         titulo="Este movimiento ya no existe"
-        texto="Puede que lo hayas borrado hace más de 30 días o que sea de otro espacio."
+        texto="Puede que ya se haya borrado."
         accion={{
           etiqueta: 'Ver movimientos',
           alPresionar: () => (alSalir ? alSalir() : router.replace('/movimientos')),
@@ -218,69 +218,58 @@ export function DetalleMovimiento({
         ) : null}
         {porConfirmar ? (
           <Texto rol="nota" tono="suave">
-            Es un pago programado que llegó. No cuenta en tus saldos hasta que lo confirmes.
+            No cuenta hasta que lo confirmes.
           </Texto>
         ) : null}
         {enPapelera && m.borrado_en ? (
           <Texto rol="nota" tono="suave">
-            {`Se borra para siempre a los 30 días. Está en la papelera desde el ${fechaHora(m.borrado_en, espacio.zona_horaria)}`}
+            {`En la papelera desde el ${fechaHora(m.borrado_en, espacio.zona_horaria)}`}
           </Texto>
         ) : null}
       </View>
 
-      {/* Acciones */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
-        {porConfirmar && !enPapelera ? (
-          <Boton
-            etiqueta="Confirmar"
-            icono="check"
-            cargando={confirmar.isPending}
-            deshabilitado={ocupado}
-            alPresionar={() => void alConfirmar()}
-          />
-        ) : null}
-        {enPapelera ? (
-          <Boton
-            etiqueta="Restaurar"
-            icono="undo"
-            cargando={restaurar.isPending}
-            deshabilitado={ocupado}
-            alPresionar={() => void alRestaurar()}
-          />
-        ) : null}
-        {!enPapelera && EDITABLES.has(m.tipo) ? (
-          <Boton
-            variante={porConfirmar ? 'secundario' : 'primario'}
-            etiqueta="Editar"
-            icono="pencil"
-            deshabilitado={ocupado}
-            alPresionar={() =>
-              router.push({ pathname: '/registrar', params: { id: m.id } } as never)
-            }
-          />
-        ) : null}
-        {EDITABLES.has(m.tipo) ? (
-          <Boton
-            variante="secundario"
-            etiqueta="Duplicar"
-            icono="copy"
-            deshabilitado={ocupado}
-            alPresionar={() =>
-              router.push({ pathname: '/registrar', params: paramsDuplicar(m) } as never)
-            }
-          />
-        ) : null}
-        {!enPapelera ? (
-          <Boton
-            variante="fantasma"
-            etiqueta="Borrar"
-            icono="trash"
-            cargando={borrar.isPending}
-            deshabilitado={ocupado}
-            alPresionar={() => void alBorrar()}
-          />
-        ) : null}
-      </View>
+      <Acciones
+        opciones={[
+          porConfirmar &&
+            !enPapelera && {
+              etiqueta: 'Confirmar',
+              icono: 'check',
+              cargando: confirmar.isPending,
+              deshabilitado: ocupado,
+              alPresionar: () => void alConfirmar(),
+            },
+          enPapelera && {
+            etiqueta: 'Restaurar',
+            icono: 'undo',
+            cargando: restaurar.isPending,
+            deshabilitado: ocupado,
+            alPresionar: () => void alRestaurar(),
+          },
+          !enPapelera &&
+            EDITABLES.has(m.tipo) && {
+              etiqueta: 'Editar',
+              icono: 'pencil',
+              deshabilitado: ocupado,
+              alPresionar: () =>
+                router.push({ pathname: '/registrar', params: { id: m.id } } as never),
+            },
+          EDITABLES.has(m.tipo) && {
+            etiqueta: 'Duplicar',
+            icono: 'copy',
+            deshabilitado: ocupado,
+            alPresionar: () =>
+              router.push({ pathname: '/registrar', params: paramsDuplicar(m) } as never),
+          },
+          !enPapelera && {
+            etiqueta: 'Borrar',
+            icono: 'trash',
+            borra: true,
+            cargando: borrar.isPending,
+            deshabilitado: ocupado,
+            alPresionar: () => void alBorrar(),
+          },
+        ]}
+      />
 
       {/* Datos */}
       <Seccion titulo="Detalle">
@@ -412,7 +401,7 @@ export function DetalleMovimiento({
       ) : null}
 
       {tasas.length > 0 ? (
-        <Seccion titulo="Tasa de cambio" pie="La tasa con la que se calculó el valor en tu moneda.">
+        <Seccion titulo="Tasa de cambio">
           {tasas.map((p) => {
             const c = cat.cuentas.get(p.cuenta_id)!;
             return (

@@ -50,10 +50,8 @@ import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
 const EXPLICACION: Record<Estrategia, string> = {
-  avalancha:
-    'Pagas el mínimo de todas y lo que sobra va a la deuda con la tasa más alta. Es la que menos intereses te cobra.',
-  bola_de_nieve:
-    'Pagas el mínimo de todas y lo que sobra va a la deuda más pequeña. Saldas una antes y eso da ánimo para seguir.',
+  avalancha: 'Primero la tasa más alta. Pagas menos intereses.',
+  bola_de_nieve: 'Primero la más pequeña. Saldas una pronto.',
 };
 
 const NOMBRE_ESTRATEGIA: Record<Estrategia, string> = {
@@ -93,9 +91,7 @@ export default function Deudas() {
     return { ...r, comp, sinExtra };
   }, [cuentas.data, tasas.data, extra, hoy, pref.estrategia]);
 
-  const cabecera = (
-    <Cabecera titulo="Salir de deudas" subtitulo="Un plan con lo que debes hoy" volver />
-  );
+  const cabecera = <Cabecera titulo="Salir de deudas" volver />;
 
   if (cuentas.isPending || tasas.isPending) {
     return (
@@ -133,8 +129,8 @@ export default function Deudas() {
           }
           texto={
             datos && datos.sinCambio.length > 0
-              ? `Tus deudas están en otra moneda y no hay tasa para pasarlas a ${moneda}. Agrégala en Ajustes.`
-              : 'Si tienes una tarjeta, un préstamo o le debes a alguien, agrégalo y armamos el plan para salir.'
+              ? `Agrega en Ajustes la tasa a ${moneda}.`
+              : 'Agrega lo que debes y armamos el plan.'
           }
           accion={{
             etiqueta: 'Agregar una deuda',
@@ -170,12 +166,12 @@ export default function Deudas() {
         </Texto>
         <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
           {elegido.libreEn
-            ? `En ${textoMeses(elegido.meses)}, pagando ${textoMonto(sumar([comp.minimoTotal, extra]), moneda, { decimales: false })} al mes. Pagarías ${textoMonto(elegido.intereses, moneda, { decimales: false })} en intereses.`
-            : 'Los intereses crecen más rápido que tus pagos. Sube el extra mensual para salir.'}
+            ? `${textoMeses(elegido.meses)} pagando ${textoMonto(sumar([comp.minimoTotal, extra]), moneda, { decimales: false })}. Intereses: ${textoMonto(elegido.intereses, moneda, { decimales: false })}.`
+            : 'Sube el extra mensual para salir.'}
         </Texto>
         {sinExtra && sinExtra.libreEn && elegido.libreEn ? (
           <Texto rol="nota" tono="sobreTinta" estilo={{ opacity: 0.85 }}>
-            {`Sin el extra saldrías en ${fechas.nombreMes(sinExtra.libreEn)}. El extra te ahorra ${textoMeses(Math.max(0, sinExtra.meses - elegido.meses))} y ${textoMonto(maximoCero(restar(sinExtra.intereses, elegido.intereses)), moneda, { decimales: false })} en intereses.`}
+            {`El extra te ahorra ${textoMeses(Math.max(0, sinExtra.meses - elegido.meses))} y ${textoMonto(maximoCero(restar(sinExtra.intereses, elegido.intereses)), moneda, { decimales: false })}.`}
           </Texto>
         ) : null}
       </Tarjeta>
@@ -202,7 +198,7 @@ export default function Deudas() {
       <View style={{ gap: t.esp.sm }}>
         <Campo
           etiqueta="Extra que puedes pagar cada mes"
-          ayuda="Además de los mínimos. Aunque sea poco, acorta el camino."
+
           value={pref.extra}
           onChangeText={(x) => cambiarPref({ extra: x })}
           keyboardType="decimal-pad"
@@ -240,17 +236,17 @@ export default function Deudas() {
         {!esCero(comp.ahorroAvalancha) ? (
           <Aviso
             tono="info"
-            titulo={`La avalancha te ahorra ${textoMonto(comp.ahorroAvalancha, moneda, { decimales: false })} en intereses`}
+            titulo={`La avalancha te ahorra ${textoMonto(comp.ahorroAvalancha, moneda, { decimales: false })}`}
           >
             {primeraVictoria(comp.bola) !== null &&
             primeraVictoria(comp.avalancha) !== null &&
             primeraVictoria(comp.bola)! < primeraVictoria(comp.avalancha)!
-              ? `Con la bola de nieve saldas tu primera deuda en ${textoMeses(primeraVictoria(comp.bola)!)} en vez de ${textoMeses(primeraVictoria(comp.avalancha)!)}. Elige la que te ayude a no rendirte.`
-              : 'Elige la que te ayude a no rendirte: lo importante es pagar cada mes.'}
+              ? `La bola de nieve salda tu primera deuda en ${textoMeses(primeraVictoria(comp.bola)!)}, no en ${textoMeses(primeraVictoria(comp.avalancha)!)}.`
+              : 'Elige la que te anime a seguir.'}
           </Aviso>
         ) : (
           <Texto rol="nota" tono="tenue">
-            {otro.libreEn ? 'Con tus deudas, las dos estrategias cuestan casi lo mismo.' : ''}
+            {otro.libreEn ? 'Las dos te cuestan casi lo mismo.' : ''}
           </Texto>
         )}
       </Seccion>
@@ -261,11 +257,7 @@ export default function Deudas() {
     <View style={{ gap: t.esp.xl }}>
       <Seccion
         titulo={`Orden de pago · ${NOMBRE_ESTRATEGIA[pref.estrategia]}`}
-        pie={
-          completa
-            ? 'El mínimo de las tarjetas es un estimado: el porcentaje de la tarjeta (5 % si no lo pusiste) con un piso de RD$ 500. En préstamos se usa la cuota.'
-            : undefined
-        }
+        pie={completa ? 'El mínimo de las tarjetas es estimado.' : undefined}
       >
         <Fila
           titulo="Debes en total"
@@ -326,7 +318,7 @@ export default function Deudas() {
             alPresionar: () => router.push(`/cuenta/${sinTasa[0]!.id}`),
           }}
         >
-          Sin la tasa se calculan sin intereses y el plan sale más corto de lo real.
+          Sin la tasa, el plan sale más corto de lo real.
         </Aviso>
       ) : null}
       {sinMinimo.length > 0 ? (
@@ -342,12 +334,12 @@ export default function Deudas() {
             alPresionar: () => router.push(`/cuenta/${sinMinimo[0]!.id}`),
           }}
         >
-          Solo recibe lo que sobre del extra. Si acordaste una cuota, agrégala en la cuenta.
+          Si acordaste una cuota, agrégala.
         </Aviso>
       ) : null}
       {sinCambio.length > 0 ? (
         <Aviso tono="aviso" titulo="Hay deudas fuera del plan">
-          {`${sinCambio.length === 1 ? 'Una deuda está' : `${sinCambio.length} deudas están`} en otra moneda sin tasa de cambio. Agrega la tasa en Ajustes para incluirlas.`}
+          {`${sinCambio.length === 1 ? 'Una deuda no suma' : `${sinCambio.length} deudas no suman`}: falta la tasa de cambio.`}
         </Aviso>
       ) : null}
       <CostoMinimo />
@@ -401,8 +393,8 @@ function ResultadoEstrategia({
         etiqueta={`Elegir ${NOMBRE_ESTRATEGIA[nombre]}`}
         estilo={{
           gap: t.esp.md,
-          borderColor: elegida ? t.c.primario : t.c.borde,
-          borderWidth: elegida ? 2 : 1,
+          borderColor: elegida ? t.c.primario : 'transparent',
+          borderWidth: 2,
         }}
       >
         <View
@@ -443,7 +435,6 @@ function ResultadoEstrategia({
 /** Lo que cuesta pagar solo el mínimo de cada tarjeta, en su moneda. */
 function CostoMinimo() {
   const cuentas = useCuentas();
-  const { hoy } = useEspacio();
   const tarjetas = (cuentas.data ?? [])
     .filter((c) => c.tipo === 'tarjeta' && monto(c.saldo).startsWith('-'))
     .map((c) => {
@@ -455,7 +446,7 @@ function CostoMinimo() {
   return (
     <Seccion
       titulo="Si pagas solo el mínimo"
-      pie="Calculado con un mínimo de intereses más 3 % de la deuda, con un piso de RD$ 500, como suelen calcularlo los bancos en RD."
+      pie="Estimado con el mínimo que usan los bancos en RD."
     >
       {tarjetas.map(({ c, deuda, r }, i) => (
         <View key={c.id}>
@@ -467,8 +458,8 @@ function CostoMinimo() {
               !r
                 ? 'Agrega la tasa de la tarjeta para calcularlo.'
                 : r.nunca
-                  ? 'Con el mínimo no terminas nunca: los intereses crecen más que el pago.'
-                  : `Tardarías ${textoMeses(r.meses)}, hasta ${fechas.nombreMes(fechas.sumarMeses(hoy, r.meses))}, y pagarías ${textoMonto(r.intereses, c.moneda, { decimales: false })} en intereses.`
+                  ? 'Con el mínimo no terminas nunca.'
+                  : `${textoMeses(r.meses)} y ${textoMonto(r.intereses, c.moneda, { decimales: false })} en intereses.`
             }
             valor={<Monto valor={deuda} moneda={c.moneda} decimales={false} />}
             alPresionar={() => router.push(`/cuenta/${c.id}`)}

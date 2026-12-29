@@ -93,7 +93,7 @@ export default function Plan() {
   const cabecera = (
     <Cabecera
       titulo="Plan"
-      subtitulo="Tu presupuesto, tus metas y tus SAN"
+
       acciones={
         v.amplia ? (
           <Boton
@@ -125,14 +125,14 @@ export default function Plan() {
       <Fila
         icono="seal-check"
         titulo="Cierre de mes"
-        subtitulo="Revisa cómo te fue y cierra el mes para que no cambie."
+
         alPresionar={() => router.push('/cierre')}
       />
       <Divisor sangria={52} />
       <Fila
         icono="gift"
         titulo="Calcula tu regalía pascual"
-        subtitulo="Cuánto te toca de salario de Navidad según la ley."
+        subtitulo="Tu salario de Navidad"
         alPresionar={() => router.push('/herramientas/regalia')}
       />
     </Seccion>
@@ -344,8 +344,7 @@ function PresupuestoSencillo({
         {sinPlan ? (
           <>
             <Texto rol="etiqueta" tono="suave">
-              Aún no tienes un presupuesto para este mes. Si lo hiciste el mes pasado, puedes
-              copiarlo.
+              Todavía sin presupuesto.
             </Texto>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
               <Boton
@@ -379,14 +378,14 @@ function PresupuestoSencillo({
                     tipo={pasado ? 'peligro' : 'neutro'}
                   />
                 }
-                nota={pasado ? 'Gastaste más de lo que planificaste.' : undefined}
+                nota={pasado ? 'Te pasaste del plan.' : undefined}
                 tonoNota="peligro"
               />
             </View>
           </>
         )}
         <Enlace
-          etiqueta="Planificar por categorías (vista completa)"
+          etiqueta="Planificar por categorías"
           icono="caret-right"
           alPresionar={alVerCategorias}
         />
@@ -467,10 +466,10 @@ function PresupuestoCompleto({
             />
             <Texto rol="etiqueta" tono="suave">
               {cmp === 0
-                ? 'Cada peso tiene un trabajo. Así se hace un presupuesto base cero.'
+                ? 'Todo tu dinero tiene destino.'
                 : cmp > 0
-                  ? 'Te falta darle un destino a este dinero: asígnalo a una categoría o a tus metas.'
-                  : 'Asignaste más de lo que esperas recibir. Baja alguna categoría.'}
+                  ? 'Falta darle destino.'
+                  : 'Asignaste más de lo que entra.'}
             </Texto>
             <Fila
               icono="briefcase"
@@ -480,9 +479,7 @@ function PresupuestoCompleto({
                   : 'Escribe cuánto esperas recibir'
               }
               subtitulo={
-                d.ingreso_esperado
-                  ? 'Toca para cambiarlo.'
-                  : 'Sin este dato se usa lo que ya entró este mes.'
+                d.ingreso_esperado ? 'Toca para cambiarlo.' : 'Se usa lo que ya entró este mes.'
               }
               alPresionar={alEditarIngreso}
             />
@@ -510,7 +507,7 @@ function PresupuestoCompleto({
             ilustracion="vacio-plan"
             icono="chart-pie"
             titulo={sinPlan ? 'Este mes no tiene presupuesto' : 'Nada que mostrar'}
-            texto="Decide cuánto quieres gastar en cada categoría. Así ves a tiempo si te estás pasando."
+            texto="Ponle un límite a cada categoría."
             accion={{ etiqueta: 'Asignar a una categoría', icono: 'plus', alPresionar: alAgregar }}
             secundaria={{
               etiqueta: copiando ? 'Copiando…' : 'Copiar del mes anterior',
@@ -519,10 +516,7 @@ function PresupuestoCompleto({
           />
         </Tarjeta>
       ) : (
-        <Seccion
-          titulo="Por categoría"
-          pie="Toca una categoría para cambiar lo asignado. El arrastre pasa lo que sobra o falta al mes siguiente."
-        >
+        <Seccion titulo="Por categoría" pie="Toca una categoría para cambiarla.">
           {d.lineas.map((l, i) => (
             <View key={l.categoria_id}>
               {i > 0 ? <Divisor /> : null}
@@ -751,7 +745,7 @@ function HojaAsignar({
           {f.antes ? (
             <Boton
               etiqueta="Quitar del presupuesto"
-              variante="fantasma"
+              variante="borrar"
               ancho
               icono="trash"
               cargando={quitar.isPending}
@@ -768,8 +762,7 @@ function HojaAsignar({
           </Texto>
           {opciones.length === 0 ? (
             <Texto rol="etiqueta" tono="suave">
-              Todas tus categorías de gasto ya tienen un monto asignado. Toca una en la lista para
-              cambiarla.
+              Todas tus categorías ya tienen monto.
             </Texto>
           ) : (
             <Chips
@@ -802,7 +795,7 @@ function HojaAsignar({
       <FilaInterruptor
         icono="repeat"
         titulo="Arrastrar al mes siguiente"
-        subtitulo="Lo que sobre se suma al próximo mes; si te pasas, se resta."
+        subtitulo="Lo que sobre o falte pasa al próximo mes."
         valor={f.arrastre}
         alCambiar={(arrastre) => setF((x) => ({ ...x, arrastre }))}
       />
@@ -877,7 +870,7 @@ function HojaIngreso({
         keyboardType="decimal-pad"
         placeholder="0.00"
         error={invalido ? 'Escribe un monto válido.' : undefined}
-        ayuda="Déjalo vacío para usar lo que ya entró este mes."
+        ayuda="Vacío: se usa lo que ya entró este mes."
         onSubmitEditing={() => void enviar()}
       />
     </Hoja>
@@ -899,8 +892,8 @@ function BloqueMetas({ columnas }: { columnas: number }) {
       params: sugerido ? { tipo: 'emergencia', objetivo: sugerido } : { tipo: 'emergencia' },
     });
   const textoFondo = sugerido
-    ? `Con lo que sueles gastar, lo recomendable es tener unos ${textoMonto(sugerido, moneda, { decimales: false })} guardados: tres meses de gastos.`
-    : 'Lo recomendable es tener guardados al menos tres meses de tus gastos para un imprevisto.';
+    ? `Lo ideal: ${textoMonto(sugerido, moneda, { decimales: false })}, tres meses de tus gastos.`
+    : 'Lo ideal: tres meses de tus gastos.';
 
   const accion = { etiqueta: 'Nueva meta', alPresionar: () => router.push('/meta/nueva') };
   if (q.isPending) {
@@ -932,7 +925,7 @@ function BloqueMetas({ columnas }: { columnas: number }) {
             ilustracion="vacio-metas"
             icono="target"
             titulo="Todavía no tienes metas"
-            texto={`Una meta te ayuda a apartar dinero para algo que quieres. Empieza por tu fondo de emergencia. ${textoFondo}`}
+            texto={`Empieza por tu fondo de emergencia. ${textoFondo}`}
             accion={{
               etiqueta: 'Crear fondo de emergencia',
               icono: 'shield-check',
@@ -1011,7 +1004,7 @@ function BloqueSanes() {
             ilustracion="vacio-san"
             icono="users-three"
             titulo={todos.length > 0 ? 'No tienes SAN activos' : 'Lleva la cuenta de tu SAN'}
-            texto="Anota las cuotas, los turnos y quién debe. Antes de tu turno el SAN es ahorro; después, lo que falta pagar es deuda."
+            texto="Lleva las cuotas, los turnos y quién debe."
             accion={{
               etiqueta: 'Anotar un SAN',
               icono: 'plus',

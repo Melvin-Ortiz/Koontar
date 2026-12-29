@@ -178,8 +178,9 @@ export function SelectorIcono({
                 borderRadius: t.radio.md,
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderWidth: activo ? 2 : 1,
-                borderColor: activo ? t.c.primario : t.c.borde,
+                borderWidth: 2,
+                borderColor: activo ? t.c.primario : 'transparent',
+                boxShadow: activo ? undefined : t.sombra.control,
                 backgroundColor: activo ? t.c.primarioSuave : t.c.superficie,
               }}
             >

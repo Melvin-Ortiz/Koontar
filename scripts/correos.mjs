@@ -30,81 +30,76 @@ const MARCA = {
 
 /** Colores de packages/tokens (claro y oscuro). */
 const C = {
-  fondo: '#F5F7FA',
+  fondo: '#EFF1F5',
   superficie: '#FFFFFF',
-  texto: '#0D1626',
-  suave: '#465366',
-  tenue: '#5A6678',
-  borde: '#DCE2EA',
-  primario: '#1A4FD6',
-  primarioSuave: '#E7EEFC',
-  tinta: '#0B1B3A',
-  aviso: '#8A4A00',
-  avisoSuave: '#FFF4E5',
+  texto: '#0C1222',
+  suave: '#454E60',
+  tenue: '#586174',
+  borde: '#DDE1E9',
+  primario: '#0A4BD4',
+  accion: '#0C1222',
+  control: '#E9ECF2',
+  tinta: '#0A1024',
   o: {
-    fondo: '#09101E',
-    superficie: '#101A2C',
-    texto: '#EDF1F7',
-    suave: '#A8B3C5',
-    borde: '#25314A',
-    primario: '#7AA2FF',
-    primarioSuave: '#16264B',
-    avisoSuave: '#2A1F0B',
-    aviso: '#F4B54A',
+    fondo: '#070A12',
+    superficie: '#121724',
+    texto: '#F1F4FA',
+    suave: '#B1BACB',
+    borde: '#262F42',
+    primario: '#84AEFF',
+    accion: '#F1F4FA',
+    sobreAccion: '#0C1222',
+    control: '#1C2333',
+    tinta: '#14204A',
   },
 };
 
 // La letra de la app. Apple Mail y iOS la cargan; Gmail y Outlook usan la del sistema.
 const FUENTE =
-  "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+  "'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 const MONO = "'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace";
 
 // ------------------------------------------------------------------ piezas
 
 const parrafo = (html, extra = '') =>
-  `<p class="kt-suave" style="margin:0 0 16px;font-size:16px;line-height:24px;color:${C.suave};${extra}">${html}</p>`;
+  `<p class="kt-suave" style="margin:0 0 20px;font-size:17px;line-height:25px;color:${C.suave};${extra}">${html}</p>`;
 
+/** El código, grande: es lo único que hay que ver. */
 const codigo = () => `
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 8px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 10px;">
   <tr>
-    <td align="center" class="kt-codigo" style="background:${C.primarioSuave};border-radius:12px;padding:20px 12px;">
-      <span style="font-family:${MONO};font-size:34px;line-height:40px;font-weight:700;letter-spacing:10px;color:${C.tinta};" class="kt-texto">{{ .Token }}</span>
+    <td align="center" class="kt-codigo" style="background:${C.control};border-radius:18px;padding:26px 12px;">
+      <span style="font-family:${MONO};font-size:40px;line-height:46px;font-weight:700;letter-spacing:10px;color:${C.texto};" class="kt-texto">{{ .Token }}</span>
     </td>
   </tr>
-</table>`;
+</table>
+${parrafo('Vence en una hora.', 'text-align:center;font-size:15px;line-height:21px;margin-bottom:0;')}`;
 
 const boton = (etiqueta, url) => `
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 20px;">
   <tr>
-    <td align="center" class="kt-boton" style="border-radius:12px;background:${C.primario};">
-      <a href="${url}" target="_blank" class="kt-boton-a" style="display:inline-block;padding:14px 28px;font-family:${FUENTE};font-size:16px;line-height:20px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:12px;">${etiqueta}</a>
+    <td align="center" class="kt-boton" style="border-radius:16px;background:${C.accion};">
+      <a href="${url}" target="_blank" class="kt-boton-a" style="display:block;padding:17px 28px;font-family:${FUENTE};font-size:17px;line-height:22px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:16px;">${etiqueta}</a>
     </td>
   </tr>
 </table>`;
 
 const enlaceDeRespaldo = (url) =>
   parrafo(
-    `Si el botón no funciona, copia este enlace en tu navegador:<br><a href="${url}" style="color:${C.primario};word-break:break-all;" class="kt-enlace">${url}</a>`,
-    'font-size:13px;line-height:20px;',
+    `¿No abre? Copia este enlace:<br><a href="${url}" style="color:${C.primario};word-break:break-all;" class="kt-enlace">${url}</a>`,
+    'font-size:14px;line-height:20px;margin-bottom:0;',
   );
 
+/** Qué hacer si no fue la persona: una línea bajo una raya, sin recuadro que asuste. */
 const aviso = (titulo, texto) => `
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0;">
-  <tr>
-    <td class="kt-aviso" style="background:${C.avisoSuave};border-radius:12px;padding:16px 18px;">
-      <p style="margin:0 0 4px;font-size:14px;line-height:20px;font-weight:700;color:${C.aviso};" class="kt-aviso-t">${titulo}</p>
-      <p style="margin:0;font-size:14px;line-height:20px;color:${C.suave};" class="kt-suave">${texto}</p>
-    </td>
-  </tr>
-</table>`;
+<p class="kt-suave kt-borde" style="margin:26px 0 0;padding:20px 0 0;border-top:1px solid ${C.borde};font-size:15px;line-height:22px;color:${C.suave};"><strong class="kt-texto" style="color:${C.texto};">${titulo}</strong> ${texto}</p>`;
 
 const datos = (filas) => `
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 16px;border-top:1px solid ${C.borde};" class="kt-borde">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
   ${filas
     .map(
       ([k, v]) => `<tr>
-    <td style="padding:12px 0;border-bottom:1px solid ${C.borde};font-size:14px;line-height:20px;color:${C.tenue};width:38%;" class="kt-borde kt-suave">${k}</td>
-    <td style="padding:12px 0;border-bottom:1px solid ${C.borde};font-size:14px;line-height:20px;color:${C.texto};font-weight:600;word-break:break-all;" class="kt-borde kt-texto">${v}</td>
+    <td style="padding:0 0 12px;font-size:17px;line-height:24px;color:${C.texto};font-weight:600;word-break:break-all;" class="kt-texto"><span class="kt-suave" style="display:block;font-size:14px;line-height:20px;font-weight:400;color:${C.tenue};">${k}</span>${v}</td>
   </tr>`,
     )
     .join('\n  ')}
@@ -112,7 +107,7 @@ const datos = (filas) => `
 
 const LEGAL = `${MARCA.sitio}/legal`;
 
-function pagina({ asunto, preencabezado, titulo, cuerpo, porQue }) {
+function pagina({ asunto, preencabezado, titulo, cuerpo }) {
   return `<!doctype html>
 <html lang="es" xmlns="http://www.w3.org/1999/xhtml">
 <head>
@@ -123,28 +118,26 @@ function pagina({ asunto, preencabezado, titulo, cuerpo, porQue }) {
 <meta name="supported-color-schemes" content="light dark">
 <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
 <title>${asunto}</title>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   body { margin:0; padding:0; width:100% !important; -webkit-text-size-adjust:100%; }
   img { border:0; outline:none; text-decoration:none; }
   a { text-decoration:none; }
-  .kt-logo-oscuro { display:none; }
   @media (max-width:520px) {
-    .kt-tarjeta { padding:28px 20px !important; }
-    .kt-titulo { font-size:22px !important; line-height:30px !important; }
+    .kt-dentro { padding:30px 22px 32px !important; }
+    .kt-banda { padding:24px 22px !important; }
   }
   @media (prefers-color-scheme: dark) {
     .kt-fondo { background:${C.o.fondo} !important; }
-    .kt-tarjeta { background:${C.o.superficie} !important; border-color:${C.o.borde} !important; }
+    .kt-tarjeta { background:${C.o.superficie} !important; }
+    .kt-banda { background:${C.o.tinta} !important; }
     .kt-texto, .kt-titulo { color:${C.o.texto} !important; }
     .kt-suave { color:${C.o.suave} !important; }
     .kt-borde { border-color:${C.o.borde} !important; }
-    .kt-codigo { background:${C.o.primarioSuave} !important; }
-    .kt-aviso { background:${C.o.avisoSuave} !important; }
-    .kt-aviso-t { color:${C.o.aviso} !important; }
+    .kt-codigo { background:${C.o.control} !important; }
+    .kt-boton { background:${C.o.accion} !important; }
+    .kt-boton-a { color:${C.o.sobreAccion} !important; }
     .kt-enlace { color:${C.o.primario} !important; }
-    .kt-logo-claro { display:none !important; }
-    .kt-logo-oscuro { display:block !important; }
   }
   [data-ogsc] .kt-fondo { background:${C.o.fondo} !important; }
   [data-ogsc] .kt-tarjeta { background:${C.o.superficie} !important; }
@@ -157,33 +150,31 @@ function pagina({ asunto, preencabezado, titulo, cuerpo, porQue }) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="kt-fondo" style="background:${C.fondo};">
   <tr>
     <td align="center" style="padding:32px 12px 40px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="kt-tarjeta" style="max-width:500px;background:${C.superficie};border-radius:26px;overflow:hidden;">
         <tr>
-          <td style="padding:0 8px 24px;">
+          <td class="kt-banda" style="background:${C.tinta};padding:28px 36px;">
             <a href="${MARCA.sitio}" target="_blank" style="display:inline-block;">
-              <img src="${MARCA.logo.claro}" width="${MARCA.logo.ancho}" height="${MARCA.logo.alto}" alt="${MARCA.nombre}" class="kt-logo-claro" style="display:block;width:${MARCA.logo.ancho}px;height:auto;font-family:${FUENTE};font-size:22px;font-weight:700;color:${C.primario};">
-              <img src="${MARCA.logo.oscuro}" width="${MARCA.logo.ancho}" height="${MARCA.logo.alto}" alt="${MARCA.nombre}" class="kt-logo-oscuro" style="width:${MARCA.logo.ancho}px;height:auto;font-family:${FUENTE};font-size:22px;font-weight:700;color:${C.o.primario};">
+              <img src="${MARCA.logo.oscuro}" width="${MARCA.logo.ancho}" height="${MARCA.logo.alto}" alt="${MARCA.nombre}" style="display:block;width:${MARCA.logo.ancho}px;height:auto;font-family:${FUENTE};font-size:26px;font-weight:700;color:#FFFFFF;">
             </a>
           </td>
         </tr>
         <tr>
-          <td class="kt-tarjeta" style="background:${C.superficie};border:1px solid ${C.borde};border-radius:20px;padding:40px 36px;">
-            <h1 class="kt-titulo" style="margin:0 0 16px;font-size:24px;line-height:32px;font-weight:700;color:${C.texto};">${titulo}</h1>
+          <td class="kt-dentro" style="padding:36px 36px 38px;">
+            <h1 class="kt-titulo" style="margin:0 0 10px;font-size:29px;line-height:35px;font-weight:700;letter-spacing:-0.5px;color:${C.texto};">${titulo}</h1>
             ${cuerpo}
-            <p class="kt-suave" style="margin:28px 0 0;font-size:16px;line-height:24px;color:${C.suave};">Un saludo,</p>
-            <p class="kt-texto" style="margin:4px 0 0;font-size:16px;line-height:24px;font-weight:700;color:${C.texto};">El equipo de ${MARCA.nombre}</p>
           </td>
         </tr>
+      </table>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:500px;">
         <tr>
-          <td style="padding:24px 8px 0;">
-            <p class="kt-suave" style="margin:0 0 12px;font-size:14px;line-height:20px;color:${C.suave};">¿Tienes alguna duda? Escríbenos a <a href="mailto:${MARCA.soporte}" class="kt-enlace" style="color:${C.primario};">${MARCA.soporte}</a> y te respondemos.</p>
-            <p class="kt-suave" style="margin:0 0 12px;font-size:12px;line-height:18px;color:${C.tenue};">${porQue} Por tu seguridad, ${MARCA.nombre} nunca te pide tu contraseña ni códigos por teléfono, chat o redes sociales.</p>
-            <p class="kt-suave" style="margin:0 0 12px;font-size:12px;line-height:18px;color:${C.tenue};">${MARCA.nombre} organiza tus finanzas personales. No es un banco: no guarda, mueve ni presta dinero.</p>
-            <p class="kt-suave" style="margin:0;font-size:12px;line-height:18px;color:${C.tenue};">
-              <a href="${LEGAL}/terminos" class="kt-enlace" style="color:${C.tenue};text-decoration:underline;">Términos de uso</a>
+          <td align="center" style="padding:24px 16px 0;">
+            <p class="kt-suave" style="margin:0 0 10px;font-size:14px;line-height:21px;color:${C.suave};">Nunca te pedimos tu contraseña ni tus códigos.<br>¿Dudas? <a href="mailto:${MARCA.soporte}" class="kt-enlace" style="color:${C.primario};">${MARCA.soporte}</a></p>
+            <p class="kt-suave" style="margin:0;font-size:13px;line-height:20px;color:${C.tenue};">
+              Para {{ .Email }}<br>
+              <a href="${LEGAL}/terminos" class="kt-suave" style="color:${C.tenue};text-decoration:underline;">Términos</a>
               &nbsp;·&nbsp;
-              <a href="${LEGAL}/privacidad" class="kt-enlace" style="color:${C.tenue};text-decoration:underline;">Privacidad</a>
-              <br>© ${MARCA.anio} ${MARCA.empresa}. ${MARCA.nombre} es un producto de ${MARCA.empresa}.
+              <a href="${LEGAL}/privacidad" class="kt-suave" style="color:${C.tenue};text-decoration:underline;">Privacidad</a>
+              &nbsp;·&nbsp; © ${MARCA.anio} ${MARCA.empresa}
             </p>
           </td>
         </tr>
@@ -198,9 +189,6 @@ function pagina({ asunto, preencabezado, titulo, cuerpo, porQue }) {
 
 // ------------------------------------------------------------------ correos
 
-const PORQUE_CUENTA =
-  'Te enviamos este correo a {{ .Email }} porque se pidió desde tu cuenta de Koontar.';
-
 /**
  * Cada correo: el archivo, la plantilla de Supabase donde se pega, su asunto y su contenido.
  * `tipo` dice dónde va en config.toml: template (correo que pide algo) o notification (aviso).
@@ -210,138 +198,99 @@ export const CORREOS = [
     archivo: 'acceso.html',
     supabase: { tipo: 'template', clave: 'magic_link', panel: 'Magic Link' },
     asunto: 'Tu código para entrar a Koontar',
-    preencabezado: 'Escribe este código en Koontar para entrar. Vence en una hora.',
+    preencabezado: 'Escríbelo en Koontar. Vence en una hora.',
     titulo: 'Tu código para entrar',
     cuerpo: [
-      parrafo('Hola. Escribe este código en Koontar para entrar a tu cuenta.'),
       codigo(),
-      parrafo('Vence en una hora y sirve una sola vez.', 'text-align:center;font-size:14px;'),
-      aviso(
-        '¿No fuiste tú?',
-        'Puedes ignorar este correo: nadie entra a tu cuenta sin este código. No lo compartas con nadie.',
-      ),
+      aviso('¿No fuiste tú?', 'Ignora este correo y no compartas el código.'),
     ].join('\n'),
-    porQue: PORQUE_CUENTA,
   },
   {
     archivo: 'confirmacion.html',
     supabase: { tipo: 'template', clave: 'confirmation', panel: 'Confirm signup' },
     asunto: 'Confirma tu correo en Koontar',
-    preencabezado: 'Te damos la bienvenida. Confirma tu correo con este código.',
-    titulo: 'Te damos la bienvenida a Koontar',
+    preencabezado: 'Escribe este código en Koontar y empieza.',
+    titulo: 'Te damos la bienvenida',
     cuerpo: [
-      parrafo(
-        'Gracias por crear tu cuenta. Escribe este código en Koontar para confirmar tu correo y empezar.',
-      ),
+      parrafo('Escribe este código en Koontar y empieza.'),
       codigo(),
-      parrafo('Vence en una hora y sirve una sola vez.', 'text-align:center;font-size:14px;'),
-      parrafo(
-        'Al entrar, te guiamos en pocos pasos para poner tus cuentas, tu quincena y lo que quieres lograr.',
-        'margin-top:8px;',
-      ),
-      aviso(
-        '¿No creaste una cuenta?',
-        'Puedes ignorar este correo. Sin el código, la cuenta no se activa.',
-      ),
+      aviso('¿No creaste una cuenta?', 'Ignora este correo: sin el código no se activa.'),
     ].join('\n'),
-    porQue:
-      'Te enviamos este correo a {{ .Email }} porque se usó para crear una cuenta de Koontar.',
   },
   {
     archivo: 'cambio-correo.html',
     supabase: { tipo: 'template', clave: 'email_change', panel: 'Change Email Address' },
     asunto: 'Confirma tu nuevo correo en Koontar',
-    preencabezado: 'Confirma el cambio del correo con el que entras a Koontar.',
+    preencabezado: 'Falta un toque para terminar el cambio.',
     titulo: 'Confirma tu nuevo correo',
     cuerpo: [
-      parrafo('Pediste cambiar el correo con el que entras a Koontar.'),
       datos([
-        ['Correo actual', '{{ .Email }}'],
-        ['Correo nuevo', '{{ .NewEmail }}'],
+        ['Ahora', '{{ .Email }}'],
+        ['Nuevo', '{{ .NewEmail }}'],
       ]),
-      parrafo('Para terminar, confirma el cambio con este botón:'),
       boton('Confirmar el cambio', '{{ .ConfirmationURL }}'),
       enlaceDeRespaldo('{{ .ConfirmationURL }}'),
       aviso(
-        '¿No pediste este cambio?',
-        'No toques el botón. Entra a Koontar, cambia tu contraseña en Ajustes &gt; Seguridad y escríbenos.',
+        '¿No lo pediste?',
+        'No toques el botón y cambia tu contraseña en Ajustes &gt; Seguridad.',
       ),
     ].join('\n'),
-    porQue: PORQUE_CUENTA,
   },
   {
     archivo: 'recuperar.html',
     supabase: { tipo: 'template', clave: 'recovery', panel: 'Reset Password' },
     asunto: 'Tu código para cambiar la contraseña de Koontar',
-    preencabezado: 'Usa este código para poner una contraseña nueva. Vence en una hora.',
+    preencabezado: 'Escríbelo en Koontar. Vence en una hora.',
     titulo: 'Cambia tu contraseña',
     cuerpo: [
-      parrafo('Escribe este código en Koontar para poner una contraseña nueva.'),
+      parrafo('Escribe este código en Koontar y pon una nueva.'),
       codigo(),
-      parrafo('Vence en una hora y sirve una sola vez.', 'text-align:center;font-size:14px;'),
-      aviso(
-        '¿No lo pediste?',
-        'Ignora este correo: tu contraseña sigue igual y tu cuenta, segura.',
-      ),
+      aviso('¿No lo pediste?', 'Ignora este correo: tu contraseña sigue igual.'),
     ].join('\n'),
-    porQue: PORQUE_CUENTA,
   },
   {
     archivo: 'reautenticacion.html',
     supabase: { tipo: 'template', clave: 'reauthentication', panel: 'Reauthentication' },
     asunto: 'Confirma que eres tú en Koontar',
-    preencabezado: 'Confirma el cambio que pediste con este código.',
+    preencabezado: 'Escríbelo en Koontar para seguir.',
     titulo: 'Confirma que eres tú',
     cuerpo: [
-      parrafo(
-        'Para proteger tu cuenta, escribe este código en Koontar y confirma el cambio que pediste.',
-      ),
+      parrafo('Escribe este código en Koontar para seguir.'),
       codigo(),
-      parrafo('Vence en una hora y sirve una sola vez.', 'text-align:center;font-size:14px;'),
-      aviso(
-        '¿No pediste ningún cambio?',
-        'Ignora este correo y cambia tu contraseña en Ajustes &gt; Seguridad.',
-      ),
+      aviso('¿No pediste ningún cambio?', 'Cambia tu contraseña en Ajustes &gt; Seguridad.'),
     ].join('\n'),
-    porQue: PORQUE_CUENTA,
   },
   {
     archivo: 'aviso-contrasena.html',
     supabase: { tipo: 'notification', clave: 'password_changed', panel: 'Password changed' },
     asunto: 'Cambiaste la contraseña de Koontar',
-    preencabezado: 'La contraseña de tu cuenta se cambió. Si fuiste tú, no hace falta hacer nada.',
-    titulo: 'Tu contraseña se cambió',
+    preencabezado: '¿Fuiste tú? No tienes que hacer nada.',
+    titulo: 'Tu contraseña cambió',
     cuerpo: [
-      parrafo('La contraseña de tu cuenta de Koontar se acaba de cambiar.'),
-      datos([['Cuenta', '{{ .Email }}']]),
-      parrafo('Si fuiste tú, no tienes que hacer nada.'),
+      parrafo('¿Fuiste tú? No tienes que hacer nada.', 'margin-bottom:0;'),
       aviso(
         '¿No fuiste tú?',
-        `Escríbenos enseguida a <a href="mailto:${MARCA.soporte}" style="color:inherit;text-decoration:underline;">${MARCA.soporte}</a> para proteger tu cuenta.`,
+        `<a href="mailto:${MARCA.soporte}" class="kt-enlace" style="color:${C.primario};">Escríbenos</a> ahora y la protegemos.`,
       ),
     ].join('\n'),
-    porQue:
-      'Te enviamos este aviso a {{ .Email }} porque cambió algo importante en tu cuenta de Koontar.',
   },
   {
     archivo: 'aviso-correo.html',
     supabase: { tipo: 'notification', clave: 'email_changed', panel: 'Email address changed' },
     asunto: 'Cambiaste el correo de Koontar',
-    preencabezado: 'El correo con el que entras a Koontar cambió.',
-    titulo: 'El correo de tu cuenta cambió',
+    preencabezado: '¿Fuiste tú? No tienes que hacer nada.',
+    titulo: 'Tu correo cambió',
     cuerpo: [
-      parrafo('El correo con el que entras a Koontar se acaba de cambiar.'),
       datos([
-        ['Correo anterior', '{{ .OldEmail }}'],
-        ['Correo nuevo', '{{ .Email }}'],
+        ['Antes', '{{ .OldEmail }}'],
+        ['Ahora', '{{ .Email }}'],
       ]),
-      parrafo('Si fuiste tú, no tienes que hacer nada.'),
+      parrafo('¿Fuiste tú? No tienes que hacer nada.', 'margin-bottom:0;'),
       aviso(
         '¿No fuiste tú?',
-        `Escríbenos enseguida a <a href="mailto:${MARCA.soporte}" style="color:inherit;text-decoration:underline;">${MARCA.soporte}</a> para recuperar tu cuenta.`,
+        `<a href="mailto:${MARCA.soporte}" class="kt-enlace" style="color:${C.primario};">Escríbenos</a> ahora y la protegemos.`,
       ),
     ].join('\n'),
-    porQue: 'Te enviamos este aviso porque cambió el correo de tu cuenta de Koontar.',
   },
 ];
 

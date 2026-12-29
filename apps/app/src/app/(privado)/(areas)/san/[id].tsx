@@ -164,7 +164,7 @@ export default function DetalleSan() {
           </>
         ) : (
           <Texto rol="cuerpo" tono="suave">
-            Organizas este SAN y no tienes turno. Aquí llevas quién ha pagado cada ronda.
+            Organizas, sin turno.
           </Texto>
         )}
         {san.mi_turno ? (
@@ -245,7 +245,7 @@ export default function DetalleSan() {
       ? rondas
       : rondas.filter((r) => r.estado !== 'pagada' || r.fecha >= hoy).slice(0, 6);
   const turnos = (
-    <Seccion titulo="Calendario de turnos" pie="Toca una ronda para ver y marcar quién pagó.">
+    <Seccion titulo="Calendario de turnos" pie="Toca una ronda para marcar quién pagó.">
       {visibles.map((r, i) => {
         const est = ESTADO[r.estado];
         return (
@@ -462,8 +462,7 @@ function HojaPagar({
             ) : null}
           </View>
           <Texto rol="nota" tono="tenue">
-            Se registra como una transferencia de tu cuenta al SAN con fecha de hoy. No cuenta como
-            gasto: es dinero que te van a devolver en tu turno.
+            No cuenta como gasto: te lo devuelven en tu turno.
           </Texto>
         </>
       )}
@@ -552,7 +551,7 @@ function HojaRecibir({
         )}
       </View>
       <Texto rol="nota" tono="tenue">
-        Desde ahora, las cuotas que te falten cuentan como deuda con el SAN.
+        Lo que falte pagar ya es deuda.
       </Texto>
     </Hoja>
   );
@@ -697,7 +696,7 @@ function HojaRonda({
         })}
       </Seccion>
       <Texto rol="nota" tono="tenue">
-        Marcar el pago de otra persona no mueve tu dinero: solo lleva la cuenta de quién pagó.
+        No mueve tu dinero.
       </Texto>
     </Hoja>
   );

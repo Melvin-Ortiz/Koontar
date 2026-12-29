@@ -8,6 +8,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -16,6 +17,7 @@ import {
   Animated,
   KeyboardAvoidingView,
   Modal,
+  PanResponder,
   Platform,
   Pressable,
   RefreshControl,
@@ -30,6 +32,7 @@ import { alCambiarRed } from '@/lib/red';
 
 import { Boton, BotonIcono, Texto } from './componentes';
 import { Icono, type NombreIcono } from './iconos';
+import { Aparece } from './movimiento';
 import { Ilustracion, type NombreIlustracion } from './ilustraciones';
 import { useTema } from './tema';
 import { useVentana } from './ventana';
@@ -70,7 +73,7 @@ export function Pantalla({
     {
       paddingHorizontal: relleno,
       paddingTop: (v.clase === 'telefono' ? t.esp.lg : t.esp.xl) + (cabecera ? 0 : ins.top),
-      paddingBottom: (v.clase === 'telefono' ? 112 : t.esp.xxxl) + ins.bottom,
+      paddingBottom: (v.clase === 'telefono' ? 128 : t.esp.xxxl) + ins.bottom,
       gap: t.esp.xl,
       width: '100%',
       maxWidth: maximo ? maximo + relleno * 2 : undefined,
@@ -101,10 +104,10 @@ export function Pantalla({
             {cabecera ? (
               <>
                 {cabecera}
-                <View style={interior}>{children}</View>
+                <Aparece estilo={interior}>{children}</Aparece>
               </>
             ) : (
-              children
+              <Aparece estilo={{ gap: t.esp.xl }}>{children}</Aparece>
             )}
           </ScrollView>
         ) : (
@@ -116,9 +119,10 @@ export function Pantalla({
               paddingHorizontal: relleno,
               paddingTop: t.esp.md,
               paddingBottom: t.esp.md + ins.bottom,
-              borderTopWidth: 1,
-              borderTopColor: t.c.divisor,
               backgroundColor: t.c.superficie,
+              borderTopLeftRadius: v.amplia ? 0 : t.radio.xl,
+              borderTopRightRadius: v.amplia ? 0 : t.radio.xl,
+              boxShadow: t.sombra.flotante,
             }}
           >
             <View style={{ width: '100%', maxWidth: maximo, alignSelf: 'center' }}>{pie}</View>
@@ -153,6 +157,7 @@ export function Cabecera({
           <BotonIcono
             icono="caret-left"
             etiqueta="Volver"
+            relieve
             alPresionar={
               typeof volver === 'function'
                 ? volver
@@ -405,6 +410,28 @@ export function Hoja({
     return () => window.removeEventListener('keydown', tecla);
   }, [visible, alCerrar]);
   const lateral = v.amplia;
+  // En el teléfono la hoja se baja con el dedo desde su cabecera.
+  const [baja] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (visible) baja.setValue(0);
+  }, [visible, baja]);
+  const arrastre = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) => g.dy > 6 && g.dy > Math.abs(g.dx),
+        onPanResponderMove: (_e, g) => baja.setValue(Math.max(0, g.dy)),
+        onPanResponderRelease: (_e, g) => {
+          if (g.dy > 110 || g.vy > 0.8) alCerrar();
+          else
+            Animated.spring(baja, {
+              toValue: 0,
+              bounciness: 4,
+              useNativeDriver: Platform.OS !== 'web',
+            }).start();
+        },
+      }),
+    [baja, alCerrar],
+  );
   return (
     <Modal
       visible={visible}
@@ -421,7 +448,7 @@ export function Hoja({
           onPress={alCerrar}
           style={{ position: 'absolute', inset: 0, backgroundColor: t.c.velo }}
         />
-        <View
+        <Animated.View
           accessibilityViewIsModal
           style={
             lateral
@@ -430,23 +457,40 @@ export function Hoja({
                   height: '100%',
                   backgroundColor: t.c.fondo,
                   marginLeft: 'auto',
-                  borderLeftWidth: 1,
-                  borderLeftColor: t.c.borde,
+                  boxShadow: t.sombra.hoja,
                 }
               : {
                   maxHeight: '92%',
                   backgroundColor: t.c.fondo,
                   borderTopLeftRadius: t.radio.xl,
                   borderTopRightRadius: t.radio.xl,
+                  boxShadow: t.sombra.hoja,
+                  transform: [{ translateY: baja }],
                 }
           }
         >
+          {lateral ? null : (
+            <View
+              {...arrastre.panHandlers}
+              style={{ alignItems: 'center', paddingTop: 10, paddingBottom: 6 }}
+            >
+              <View
+                style={{
+                  width: 40,
+                  height: 5,
+                  borderRadius: 3,
+                  backgroundColor: t.c.controlPresionado,
+                }}
+              />
+            </View>
+          )}
           <View
+            {...(lateral ? null : arrastre.panHandlers)}
             style={{
               flexDirection: 'row',
               alignItems: 'center',
               paddingHorizontal: t.esp.lg,
-              paddingTop: lateral ? t.esp.xl + ins.top : t.esp.md,
+              paddingTop: lateral ? t.esp.xl + ins.top : 0,
               paddingBottom: t.esp.sm,
               gap: 8,
             }}
@@ -473,14 +517,14 @@ export function Hoja({
               style={{
                 padding: t.esp.lg,
                 paddingBottom: t.esp.lg + ins.bottom,
-                borderTopWidth: 1,
-                borderTopColor: t.c.divisor,
+                backgroundColor: t.c.superficie,
+                boxShadow: t.sombra.flotante,
               }}
             >
               {pie}
             </View>
           ) : null}
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
@@ -544,7 +588,7 @@ export function ProveedorEmergente({ children }: { children: ReactNode }) {
             position: 'absolute',
             left: v.amplia ? undefined : 16,
             right: 16,
-            bottom: (v.amplia ? 24 : 96) + ins.bottom,
+            bottom: (v.amplia ? 24 : 104) + ins.bottom,
             maxWidth: 480,
             opacity: op,
             flexDirection: 'row',
@@ -553,6 +597,7 @@ export function ProveedorEmergente({ children }: { children: ReactNode }) {
             paddingVertical: 12,
             paddingHorizontal: 16,
             borderRadius: t.radio.md,
+            boxShadow: t.sombra.flotante,
             backgroundColor: actual.tono === 'error' ? t.c.peligro : t.c.tinta,
           }}
         >

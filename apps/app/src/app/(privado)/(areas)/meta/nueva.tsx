@@ -29,12 +29,11 @@ import { fechaLarga, iconoCuenta, SelectorIcono } from '@/features/plan/ui';
 type Atajo = 'ninguna' | '3' | '6' | '12' | 'otra';
 
 const AYUDA: Record<TipoMetaUI, string> = {
-  emergencia:
-    'Dinero para un imprevisto: una enfermedad, perder el trabajo o una reparación. Lo ideal son tres a seis meses de tus gastos.',
-  viaje: 'Pasajes, hotel y gastos del viaje. Ponle fecha para saber cuánto apartar cada mes.',
-  compra: 'Algo que quieres comprar sin endeudarte: un celular, una nevera, un carro.',
-  deuda: 'Junta dinero para saldar una deuda de una vez o hacer un abono grande.',
-  otro: 'Cualquier cosa para la que quieras ahorrar.',
+  emergencia: 'Tres a seis meses de tus gastos.',
+  viaje: 'Pasajes, hotel y gastos.',
+  compra: 'Sin endeudarte.',
+  deuda: 'Sáldala de una vez.',
+  otro: 'Lo que quieras.',
 };
 
 export default function NuevaMeta() {
@@ -151,7 +150,7 @@ export default function NuevaMeta() {
         </View>
       }
     >
-      <Cabecera titulo="Nueva meta" subtitulo="Aparta dinero para algo que quieres" volver />
+      <Cabecera titulo="Nueva meta" volver />
 
       <View style={{ gap: 8 }}>
         <Texto rol="etiqueta" tono="suave">
@@ -190,7 +189,7 @@ export default function NuevaMeta() {
         error={err.objetivo}
         ayuda={
           params.objetivo && tipo === 'emergencia'
-            ? 'Te sugerimos tres meses de lo que sueles gastar. Puedes cambiarlo.'
+            ? 'Tres meses de lo que sueles gastar.'
             : undefined
         }
       />
@@ -237,9 +236,7 @@ export default function NuevaMeta() {
           tiempo.
         </Aviso>
       ) : fecha === null && leerEntrada(objetivo) ? (
-        <Aviso titulo="Sin fecha límite">
-          Sin fecha no podemos sugerirte cuánto apartar al mes, pero verás tu avance igual.
-        </Aviso>
+        <Aviso titulo="Sin fecha límite">Con una fecha te decimos cuánto apartar al mes.</Aviso>
       ) : null}
 
       <View style={{ gap: 8 }}>
@@ -261,8 +258,8 @@ export default function NuevaMeta() {
         />
         <Texto rol="nota" tono="tenue">
           {cuentaId
-            ? 'El dinero apartado sigue en esa cuenta, pero ya no cuenta como disponible para gastar.'
-            : 'Lo que apartes se descuenta de lo disponible para gastar en Inicio, aunque siga en tus cuentas.'}
+            ? 'Sigue en esa cuenta, reservado para esto.'
+            : 'Se descuenta de lo que puedes gastar.'}
         </Texto>
       </View>
 
@@ -273,7 +270,7 @@ export default function NuevaMeta() {
         keyboardType="decimal-pad"
         placeholder="0.00"
         error={err.inicial}
-        ayuda="Si ya tienes algo guardado para esto, escríbelo aquí."
+        ayuda="Si ya tienes algo guardado."
       />
       {leerEntrada(inicial) && leerEntrada(objetivo) && !err.inicial ? (
         <View style={{ flexDirection: 'row', gap: 6, alignItems: 'baseline' }}>

@@ -56,6 +56,7 @@ import {
 import { useEspacio } from '@/lib/espacio';
 import type { CuentaConSaldo, MovimientoFila } from '@/lib/tipos';
 import {
+  Acciones,
   Aviso,
   Barra,
   Boton,
@@ -149,55 +150,43 @@ export default function DetalleCuenta() {
     }
   };
 
+  const pagar = () =>
+    router.push({ pathname: '/registrar', params: { tipo: 'pago_deuda', destino: c.id } });
   const acciones = (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
-      {c.tipo === 'por_cobrar' && comparar(c.saldo, '0') > 0 ? (
-        <Boton etiqueta="Me pagó" icono="hand-coins" alPresionar={() => setCobrando(true)} />
-      ) : null}
-      {c.tipo === 'por_cobrar' ? (
-        <Boton
-          variante="secundario"
-          etiqueta="Le presté más"
-          icono="plus"
-          alPresionar={() => router.push('/me-deben/nuevo' as never)}
-        />
-      ) : null}
-      {c.tipo === 'tarjeta' ? (
-        <Boton
-          etiqueta="Pagar tarjeta"
-          icono="hand-coins"
-          alPresionar={() =>
-            router.push({ pathname: '/registrar', params: { tipo: 'pago_deuda', destino: c.id } })
-          }
-        />
-      ) : null}
-      {c.tipo === 'prestamo' || c.tipo === 'otra_deuda' ? (
-        <Boton
-          etiqueta={c.tipo === 'prestamo' ? 'Pagar cuota' : 'Registrar un pago'}
-          icono="hand-coins"
-          alPresionar={() =>
-            router.push({ pathname: '/registrar', params: { tipo: 'pago_deuda', destino: c.id } })
-          }
-        />
-      ) : null}
-      {OPERABLES.has(c.tipo) && c.tipo !== 'otra_deuda' ? (
-        <Boton
-          variante={c.tipo === 'tarjeta' ? 'secundario' : 'primario'}
-          etiqueta="Registrar movimiento"
-          icono="plus"
-          alPresionar={() => router.push({ pathname: '/registrar', params: { cuenta: c.id } })}
-        />
-      ) : null}
-      {PUEDE_PRINCIPAL.has(c.tipo) && !c.principal ? (
-        <Boton
-          variante="secundario"
-          etiqueta="Hacer principal"
-          icono="star"
-          cargando={principal.isPending}
-          alPresionar={() => void hacerPrincipal()}
-        />
-      ) : null}
-    </View>
+    <Acciones
+      opciones={[
+        c.tipo === 'por_cobrar' &&
+          comparar(c.saldo, '0') > 0 && {
+            etiqueta: 'Me pagó',
+            icono: 'hand-coins',
+            alPresionar: () => setCobrando(true),
+          },
+        c.tipo === 'por_cobrar' && {
+          etiqueta: 'Prestar más',
+          icono: 'plus',
+          alPresionar: () => router.push('/me-deben/nuevo' as never),
+        },
+        c.tipo === 'tarjeta' && { etiqueta: 'Pagar', icono: 'hand-coins', alPresionar: pagar },
+        (c.tipo === 'prestamo' || c.tipo === 'otra_deuda') && {
+          etiqueta: c.tipo === 'prestamo' ? 'Pagar cuota' : 'Pagar',
+          icono: 'hand-coins',
+          alPresionar: pagar,
+        },
+        OPERABLES.has(c.tipo) &&
+          c.tipo !== 'otra_deuda' && {
+            etiqueta: 'Registrar',
+            icono: 'plus',
+            alPresionar: () => router.push({ pathname: '/registrar', params: { cuenta: c.id } }),
+          },
+        PUEDE_PRINCIPAL.has(c.tipo) &&
+          !c.principal && {
+            etiqueta: 'Hacer principal',
+            icono: 'star',
+            cargando: principal.isPending,
+            alPresionar: () => void hacerPrincipal(),
+          },
+      ]}
+    />
   );
 
   const propio =
@@ -219,7 +208,7 @@ export default function DetalleCuenta() {
     <View style={{ gap: t.esp.xl, flex: v.grande ? 6 : undefined, minWidth: 0 }}>
       {archivada ? (
         <Aviso tono="aviso" titulo="Esta cuenta está archivada">
-          No aparece en tus listas ni en lo disponible. Su historial se conserva.
+          Su historial se conserva.
         </Aviso>
       ) : null}
       {c.tipo === 'tarjeta' && !archivada ? <LadosTarjeta c={c} /> : null}
@@ -237,8 +226,9 @@ export default function DetalleCuenta() {
   return (
     <Pantalla alRefrescar={() => void q.refetch()} refrescando={q.isRefetching}>
       <Cabecera
-        titulo={c.nombre}
-        subtitulo={subtitulo}
+        // El lado en dólares se llama como la tarjeta: arriba ya se ve la moneda.
+        titulo={c.tarjeta_id ? c.nombre.replace(` ${c.moneda}`, '') : c.nombre}
+        subtitulo={c.tipo === 'por_cobrar' ? undefined : subtitulo}
         volver
         encima={c.principal ? <Insignia etiqueta="Cuenta principal" tono="primario" /> : undefined}
         acciones={
@@ -299,7 +289,9 @@ function Heroe({ c, monedaBase }: { c: CuentaConSaldo; monedaBase: string }) {
         : c.tipo === 'por_cobrar'
           ? saldo.startsWith('-')
             ? 'Te pagó de más'
-            : 'Te debe'
+            : esCero(saldo)
+              ? 'Al día'
+              : 'Te debe'
           : 'Saldo';
   const mostrado = pasivo || c.tipo === 'por_cobrar' ? abs(saldo) : valorado ? valor : saldo;
   const ganancia =
@@ -318,14 +310,12 @@ function Heroe({ c, monedaBase }: { c: CuentaConSaldo; monedaBase: string }) {
       />
       {c.moneda !== monedaBase ? (
         <Texto rol="nota" tono="sobreTinta" estilo={{ opacity: 0.85 }}>
-          {base
-            ? `Equivale a ${textoMonto(abs(base), monedaBase)} con la tasa de hoy.`
-            : `Falta la tasa de ${c.moneda} para verlo en ${monedaBase}. Agrégala en Ajustes.`}
+          {base ? `Son ${textoMonto(abs(base), monedaBase)}` : `Falta la tasa de ${c.moneda}`}
         </Texto>
       ) : null}
       {ganancia ? (
         <Texto rol="nota" tono="sobreTinta" estilo={{ opacity: 0.85 }}>
-          {`Invertiste ${textoMonto(saldo, c.moneda)}. ${ganancia.startsWith('-') ? 'Pierdes' : 'Ganas'} ${textoMonto(abs(ganancia), c.moneda)} según tu última valoración.`}
+          {`${ganancia.startsWith('-') ? 'Pierdes' : 'Ganas'} ${textoMonto(abs(ganancia), c.moneda)}`}
         </Texto>
       ) : null}
     </Tarjeta>
@@ -352,10 +342,10 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
     return (
       <Aviso
         tono="info"
-        titulo="Agrega el día de corte y el de pago"
+        titulo="¿Cuándo corta y cuándo se paga?"
         accion={{ etiqueta: 'Completar datos de la tarjeta', alPresionar: alEditar }}
       >
-        Con esos dos días te decimos cuánto pagar y hasta cuándo, para que no te cobren intereses.
+        Te diremos cuánto pagar para no pagar intereses.
       </Aviso>
     );
   }
@@ -367,7 +357,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
           <View style={{ gap: t.esp.xs }}>
             <Texto rol="subtitulo">Tu primer corte aquí llega pronto</Texto>
             <Texto rol="cuerpo" tono="suave">
-              {`Koontar empieza a contar desde hoy. Para el pago de este mes, mira en tu estado de cuenta cuánto pagar${e.fecha_limite ? ` antes del ${fechas.corta(e.fecha_limite, hoy)}` : ''}. Desde el corte del ${e.proximo_corte ? fechas.corta(e.proximo_corte, hoy) : 'próximo mes'} te lo decimos nosotros.`}
+              {`Desde el corte del ${e.proximo_corte ? fechas.corta(e.proximo_corte, hoy) : 'próximo mes'} te decimos cuánto pagar.`}
             </Texto>
           </View>
         ) : (
@@ -379,8 +369,8 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
                 e.fecha_limite
                   ? esCero(sinIntereses)
                     ? 'Ya pagaste lo del último corte.'
-                    : `Paga a más tardar el ${fechas.corta(e.fecha_limite, hoy)} (${fechas.plazo(e.fecha_limite, hoy)}).`
-                  : 'Agrega el día de pago para saber hasta cuándo.'
+                    : `Antes del ${fechas.corta(e.fecha_limite, hoy)}, ${fechas.plazo(e.fecha_limite, hoy)}`
+                  : 'Falta el día de pago.'
               }
               tonoNota={
                 e.fecha_limite &&
@@ -395,8 +385,8 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
               valor={<Monto valor={monto(e.pago_minimo)} moneda={c.moneda} rol="cifraGrande" />}
               nota={
                 esCero(monto(e.pago_minimo)) && !esCero(sinIntereses)
-                  ? 'Ya lo cubriste. Lo que falta genera intereses.'
-                  : 'Pagar solo esto genera intereses.'
+                  ? 'Ya lo cubriste.'
+                  : 'Genera intereses.'
               }
             />
           </View>
@@ -406,13 +396,13 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
             <Icono nombre="seal-check" tamano={18} color={t.c.exito} />
             <View style={{ flex: 1 }}>
               <Texto rol="nota" tono="suave">
-                {`Son las cifras de tu estado del ${fechas.corta(e.ultimo_corte, hoy)}, menos lo que has pagado.`}
+                {`Según tu estado del ${fechas.corta(e.ultimo_corte, hoy)}`}
               </Texto>
             </View>
           </View>
         ) : !e.sin_corte ? (
           <Texto rol="nota" tono="tenue">
-            Es un cálculo de Koontar. Importa tu estado de tarjeta y verás las cifras de tu banco.
+            Estimado. Importa tu estado para la cifra exacta.
           </Texto>
         ) : null}
         {limite ? (
@@ -426,13 +416,8 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
               }}
             >
               <Texto rol="etiqueta" tono="suave">
-                {`Disponible: ${textoMonto(monto(e.disponible), c.moneda)} de ${textoMonto(limite, c.moneda)}`}
+                {`Te quedan ${textoMonto(monto(e.disponible), c.moneda, { decimales: false })} de ${textoMonto(limite, c.moneda, { decimales: false })}`}
               </Texto>
-              {uso !== null ? (
-                <Texto rol="etiqueta" tono={uso > 0.7 ? 'aviso' : 'suave'}>
-                  {`Usas ${Math.round(uso * 100)} %`}
-                </Texto>
-              ) : null}
             </View>
             {uso !== null ? (
               <Barra
@@ -443,7 +428,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
             ) : null}
             {uso !== null && uso > 0.3 ? (
               <Texto rol="nota" tono="tenue">
-                Usar menos del 30 % de tu límite ayuda a tu historial de crédito.
+                Lo sano es usar menos del 30 %.
               </Texto>
             ) : null}
           </View>
@@ -480,8 +465,8 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
           }}
         >
           {minimo.nunca
-            ? 'Con el mínimo no terminarías de pagar nunca: los intereses crecen más rápido que lo que abonas.'
-            : `Tardarías ${textoMeses(minimo.meses)} en saldarla y pagarías ${textoMonto(minimo.intereses, c.moneda, { decimales: false })} solo en intereses.`}
+            ? 'Con el mínimo no terminas nunca.'
+            : `${textoMeses(minimo.meses)} y ${textoMonto(minimo.intereses, c.moneda, { decimales: false })} en intereses.`}
         </Aviso>
       ) : !esCero(deuda) && tasa === null ? (
         <Aviso
@@ -489,7 +474,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
           titulo="Agrega la tasa de tu tarjeta"
           accion={{ etiqueta: 'Editar tarjeta', alPresionar: alEditar }}
         >
-          Con la tasa te decimos cuánto te cuesta pagar solo el mínimo.
+          Verás cuánto cuesta pagar solo el mínimo.
         </Aviso>
       ) : null}
     </Seccion>
@@ -546,7 +531,6 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
               <Kpi
                 etiqueta="Intereses en total"
                 valor={<Monto valor={intereses} moneda={c.moneda} />}
-                nota="Lo que pagas de más por el préstamo."
               />
             ) : null}
           </View>
@@ -557,8 +541,8 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
           />
           <Texto rol="nota" tono="tenue">
             {estimado
-              ? 'Las cuotas pagadas salen de lo que debes hoy. Agrega la fecha de la primera cuota para que el calendario sea exacto.'
-              : 'Las cuotas pagadas se cuentan por fecha, según el plan. Tu saldo real sale de los pagos que registras.'}
+              ? 'Agrega la fecha de la primera cuota para un calendario exacto.'
+              : 'Contadas por fecha, según el plan.'}
           </Texto>
         </Tarjeta>
       </Seccion>
@@ -678,8 +662,8 @@ function BloqueRedito({ c }: { c: CuentaConSaldo }) {
   return (
     <Aviso tono={r.capitalNoBaja ? 'peligro' : 'info'} titulo={`Rédito de ${pct} % al mes`}>
       {r.capitalNoBaja
-        ? `Cada mes el rédito es ${textoMonto(r.redito, c.moneda)}. Con lo que pagas, lo que debes no baja nunca: abona algo al capital además del rédito.`
-        : `Cada mes ${textoMonto(r.redito, c.moneda)} se van en rédito y ${textoMonto(r.abonoCapital, c.moneda)} bajan lo que debes.`}
+        ? `Solo pagas el rédito, ${textoMonto(r.redito, c.moneda)} al mes. Abona también al capital.`
+        : `${textoMonto(r.redito, c.moneda)} de rédito y ${textoMonto(r.abonoCapital, c.moneda)} de capital al mes.`}
     </Aviso>
   );
 }
@@ -703,7 +687,7 @@ function BloqueCertificado({ c, alEditar }: { c: CuentaConSaldo; alEditar: () =>
         titulo="Agrega la tasa del certificado"
         accion={{ etiqueta: 'Editar certificado', alPresionar: alEditar }}
       >
-        Con la tasa te decimos cuánto te paga cada mes.
+        Verás cuánto te paga cada mes.
       </Aviso>
     );
   }
@@ -714,7 +698,7 @@ function BloqueCertificado({ c, alEditar }: { c: CuentaConSaldo; alEditar: () =>
           <Kpi
             etiqueta="Te queda cada mes"
             valor={<Monto valor={r.neto} moneda={c.moneda} tipo="entrada" rol="cifraGrande" />}
-            nota={`Interés de ${textoMonto(r.bruto, c.moneda)} menos ${r.retencionPct} % de retención (${textoMonto(r.retencion, c.moneda)}).`}
+            nota={`Ya sin el ${r.retencionPct} % de retención.`}
           />
           {r.totalNeto && r.meses ? (
             <Kpi
@@ -735,16 +719,14 @@ function BloqueCertificado({ c, alEditar }: { c: CuentaConSaldo; alEditar: () =>
                 : `Vence el ${fechas.corta(c.fecha_vencimiento, hoy)}`
             }
             subtitulo={
-              r.vencido
-                ? 'Decide si lo renuevas o pasas el dinero a otra cuenta.'
-                : fechas.plazo(c.fecha_vencimiento, hoy)
+              r.vencido ? 'Renueva o pasa el dinero.' : fechas.plazo(c.fecha_vencimiento, hoy)
             }
           />
         ) : (
           <Enlace etiqueta="Agregar la fecha de vencimiento" alPresionar={alEditar} />
         )}
         <Texto rol="nota" tono="tenue">
-          Es un cálculo aproximado con interés simple mensual. Tu banco puede capitalizar distinto.
+          Cálculo aproximado.
         </Texto>
       </Tarjeta>
     </Seccion>
@@ -802,10 +784,7 @@ function BloqueValoraciones({ c }: { c: CuentaConSaldo }) {
   const lista = q.data ?? [];
   const visibles = completa ? lista : lista.slice(0, 5);
   return (
-    <Seccion
-      titulo="Valoraciones"
-      pie="Tu patrimonio usa la valoración más reciente. Sin valoraciones, cuenta lo que pusiste."
-    >
+    <Seccion titulo="Valoraciones" pie="Cuenta la más reciente.">
       {q.isPending ? (
         <View style={{ padding: t.esp.lg }}>
           <Esqueleto alto={48} />
@@ -818,11 +797,7 @@ function BloqueValoraciones({ c }: { c: CuentaConSaldo }) {
         <Fila
           icono="chart-line-up"
           titulo="Todavía no hay valoraciones"
-          subtitulo={
-            c.tipo === 'bien'
-              ? 'Anota cuánto vale cuando lo tases o veas su precio.'
-              : 'Anota cuánto vale tu inversión según tu estado de cuenta.'
-          }
+          subtitulo={c.tipo === 'bien' ? 'Anota cuánto vale hoy.' : 'Anota cuánto vale hoy.'}
         />
       ) : (
         visibles.map((x, i) => {
@@ -896,7 +871,7 @@ function BloqueSan({ cuentaId }: { cuentaId: string }) {
       <Fila
         icono="users-three"
         titulo={san.nombre}
-        subtitulo="Cuotas, turnos y participantes se manejan en el SAN."
+        subtitulo="Cuotas y turnos"
         alPresionar={() => router.push(`/san/${san.id}`)}
       />
     </Seccion>
@@ -951,13 +926,7 @@ function UltimosMovimientos({ c }: { c: CuentaConSaldo }) {
           compacto
           icono="list"
           titulo="Todavía no hay movimientos aquí"
-          texto={
-            c.archivada_en
-              ? 'Esta cuenta no tuvo movimientos además de su saldo inicial.'
-              : esCero(monto(c.saldo))
-                ? 'Cuando registres un gasto, un ingreso o un pago en esta cuenta, aparecerá aquí.'
-                : 'El saldo de arriba es con el que la agregaste. Lo que registres desde hoy aparecerá aquí.'
-          }
+          texto={c.archivada_en ? undefined : esCero(monto(c.saldo)) ? undefined : undefined}
           accion={
             !c.archivada_en && OPERABLES.has(c.tipo)
               ? {
@@ -1086,7 +1055,7 @@ function HojaEditar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () => void }
         completa
       />
       <Texto rol="nota" tono="tenue">
-        El tipo y la moneda no se cambian. Para corregir el saldo, registra un ajuste.
+        ¿El saldo no cuadra? Registra un ajuste.
       </Texto>
     </Hoja>
   );
@@ -1156,8 +1125,7 @@ function HojaArchivar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () => void
       }
     >
       <Texto>
-        Deja de aparecer en tus listas y en lo disponible para gastar. Su historial se conserva.
-        Esto no se puede deshacer desde la app.
+        Sale de tus listas. Su historial se conserva y no se puede deshacer desde la app.
       </Texto>
       {conSaldo ? (
         <View style={{ gap: t.esp.md }}>
@@ -1170,8 +1138,8 @@ function HojaArchivar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () => void
             }
           >
             {debe
-              ? 'Elige desde qué cuenta se paga, o déjala en cero con un ajuste si ya no la debes.'
-              : 'Elige a qué cuenta pasa ese dinero, o déjala en cero con un ajuste si ya no lo tienes.'}
+              ? 'Elige con qué cuenta la pagas, o déjala en cero.'
+              : 'Elige a dónde pasa, o déjala en cero.'}
           </Aviso>
           <Texto rol="etiqueta" tono="suave">
             {debe ? 'Pagar desde' : 'Pasar el saldo a'}

@@ -7,7 +7,7 @@
 import { aMensaje, fechas } from '@koontar/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useCambio } from '@/features/ajustes/tasa';
 import { aEnvio, deFactura, falta, type Borrador } from '@/features/anotar/borrador';
@@ -49,15 +49,12 @@ type Foto = {
 };
 
 const IGNORADO = {
-  codigo: [
-    'Eso es un código de seguridad',
-    'No lo leemos ni lo guardamos. No se lo des a nadie, tampoco a quien diga ser de tu banco.',
-  ],
+  codigo: ['Eso es un código de seguridad', 'No se lo des a nadie. No lo guardamos.'],
   en_proceso: [
     'Esa transacción todavía está en proceso',
-    'Cuando tu banco la complete llega otro aviso. Pega ese.',
+    'Pega el aviso que llegue al completarse.',
   ],
-  rechazada: ['Esa transacción no pasó', 'Tu banco la rechazó, así que no hay nada que anotar.'],
+  rechazada: ['Esa transacción no pasó', 'Tu banco la rechazó.'],
 } as const;
 
 const volver = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -321,7 +318,7 @@ export default function Anotar() {
     <>
       {encima ? (
         <Aviso tono="info" titulo="Suéltala aquí">
-          Leemos la factura en tu equipo. La foto no se guarda.
+          La foto no se guarda.
         </Aviso>
       ) : null}
       {leido.tipo === 'ignorado' ? (
@@ -335,7 +332,7 @@ export default function Anotar() {
           titulo="Parece un estado de cuenta"
           accion={{ etiqueta: 'Importarlo', alPresionar: irAImportar }}
         >
-          Lo leemos completo y comprobamos que cuadre con el saldo del banco.
+          Lo leemos completo.
         </Aviso>
       ) : null}
       {leido.tipo === 'nada' && textoLento.trim().length > 3 && ctx ? (
@@ -382,7 +379,7 @@ export default function Anotar() {
             titulo="No vemos una factura ahí"
             accion={{ etiqueta: 'Leerlo como estado de cuenta', alPresionar: () => importar(f) }}
           >
-            Si es una factura, prueba con una foto más cerca, derecha y con buena luz.
+            Prueba más cerca y con buena luz.
           </Aviso>
         ) : null,
       )}
@@ -508,12 +505,7 @@ export default function Anotar() {
       }
     >
       <Cabecera
-        titulo="Anótalo por mí"
-        subtitulo={
-          Platform.OS === 'web'
-            ? 'Escribe, dicta, pega un aviso del banco o toma una foto'
-            : 'Escribe lo que gastaste o pega un aviso del banco'
-        }
+        titulo={v.amplia ? 'Anótalo por mí' : 'Anótalo'}
         volver={volver}
         acciones={
           <Boton
@@ -544,7 +536,7 @@ export default function Anotar() {
                   titulo={
                     verCorreos ? 'No queda ningún aviso por revisar' : 'Aquí sale lo que entendemos'
                   }
-                  texto="Nada se guarda hasta que tú lo confirmes."
+                  texto="Nada se guarda sin tu confirmación."
                 />
               </Tarjeta>
             )}

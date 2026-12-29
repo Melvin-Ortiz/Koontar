@@ -160,7 +160,6 @@ export default function Categorias() {
   const cabecera = (
     <Cabecera
       titulo="Categorías"
-      subtitulo="Cómo agrupas tus gastos e ingresos"
       volver
       acciones={
         v.amplia ? (
@@ -204,7 +203,7 @@ export default function Categorias() {
         sangria
           ? `Dentro de ${nombrePorId.get(c.padre_id ?? '') ?? 'otra categoría'}`
           : c.sistema
-            ? 'Del sistema: solo puedes cambiar su ícono.'
+            ? 'Del sistema'
             : completa && c.grupo
               ? NOMBRE_GRUPO[c.grupo]
               : undefined
@@ -243,7 +242,7 @@ export default function Categorias() {
           titulo={
             tipo === 'gasto' ? 'No tienes categorías de gasto' : 'No tienes categorías de ingreso'
           }
-          texto="Crea una para clasificar tus movimientos."
+
           accion={{ etiqueta: 'Nueva categoría', icono: 'plus', alPresionar: abrirNueva }}
         />
       ) : (
@@ -262,10 +261,7 @@ export default function Categorias() {
         </Seccion>
       )}
       {completa && archivadas.length > 0 ? (
-        <Seccion
-          titulo="Archivadas"
-          pie="Las categorías archivadas no aparecen al registrar, pero sus movimientos se conservan."
-        >
+        <Seccion titulo="Archivadas" pie="No aparecen al registrar.">
           {archivadas.map((c) => (
             <Fila
               key={c.id}
@@ -336,7 +332,7 @@ export default function Categorias() {
               />
             ) : null}
             {borrador.sistema ? (
-              <Texto tono="suave">{`${borrador.nombre} es una categoría del sistema: Koontar la usa para cuentas automáticas, así que su nombre no se cambia ni se archiva.`}</Texto>
+              <Texto tono="suave">{`${borrador.nombre} es del sistema: solo cambia su ícono.`}</Texto>
             ) : (
               <Campo
                 etiqueta="Nombre"
@@ -364,7 +360,7 @@ export default function Categorias() {
                   opciones={GRUPOS}
                 />
                 <Texto rol="nota" tono="tenue">
-                  Los pagos fijos se repiten cada mes con el mismo monto; los del día a día cambian.
+                  Fijo: el mismo monto cada mes.
                 </Texto>
               </View>
             ) : null}
@@ -420,8 +416,9 @@ function OpcionIcono({
         borderRadius: t.radio.md,
         alignItems: 'center',
         justifyContent: 'center',
-        borderWidth: activo ? 2 : 1,
-        borderColor: activo ? t.c.primario : t.c.borde,
+        borderWidth: 2,
+        borderColor: activo ? t.c.primario : 'transparent',
+        boxShadow: activo ? undefined : t.sombra.control,
         backgroundColor: activo ? t.c.primarioSuave : t.c.superficie,
         opacity: pressed ? 0.7 : 1,
       })}

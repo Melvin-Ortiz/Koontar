@@ -10,6 +10,7 @@ import { Boton, Fila } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import type { NombreIcono } from '@/ui/iconos';
 import { usePreferencias } from '@/ui/preferencias';
+import { useVentana } from '@/ui/ventana';
 
 import { NOMBRE_TIPO, resumir } from './logica';
 
@@ -63,7 +64,7 @@ export function iconoMovimiento(m: MovimientoFila, cat: Catalogos): NombreIcono 
 }
 
 /** Línea de debajo: estado, categoría (o reparto) y cuentas. */
-export function subtituloMovimiento(m: MovimientoFila, cat: Catalogos): string {
+export function subtituloMovimiento(m: MovimientoFila, cat: Catalogos, corto = false): string {
   const r = resumir(m);
   const partes: string[] = [];
   if (m.estado === 'por_confirmar') partes.push('Por confirmar');
@@ -73,13 +74,14 @@ export function subtituloMovimiento(m: MovimientoFila, cat: Catalogos): string {
       const c = m.categorias[0] ? cat.categorias.get(m.categorias[0].categoria_id) : undefined;
       if (c) partes.push(c.nombre);
     }
-  } else if (m.descripcion || m.comercio) {
-    partes.push(NOMBRE_TIPO[m.tipo]);
   }
   const origen = r.origen ? cat.cuentas.get(r.origen)?.nombre : undefined;
   const destino = r.destino ? cat.cuentas.get(r.destino)?.nombre : undefined;
   if (origen && destino) partes.push(`${origen} a ${destino}`);
-  else if (origen) partes.push(origen);
+  else if (m.tipo !== 'gasto' && m.tipo !== 'ingreso' && (m.descripcion || m.comercio))
+    partes.push(NOMBRE_TIPO[m.tipo]);
+  // En el teléfono basta con la categoría: la cuenta se ve al abrirlo.
+  else if (origen && !(corto && partes.length > 0)) partes.push(origen);
   return partes.join(' · ');
 }
 
@@ -96,12 +98,13 @@ export function FilaMovimiento({
   seleccionada?: boolean;
   accion?: { etiqueta: string; alPresionar: () => void; cargando?: boolean; icono?: NombreIcono };
 }) {
+  const v = useVentana();
   const { moneda: base } = useEspacio();
   const { ocultarMontos } = usePreferencias();
   const r = resumir(m);
   const moneda = (r.origen ? cat.cuentas.get(r.origen)?.moneda : undefined) ?? base;
   const titulo = tituloMovimiento(m, cat);
-  const subtitulo = subtituloMovimiento(m, cat);
+  const subtitulo = subtituloMovimiento(m, cat, !v.amplia);
   const signo =
     r.sentido === 'entrada' ? 'entrada de ' : r.sentido === 'salida' ? 'salida de ' : '';
   const etiqueta = [
@@ -114,6 +117,7 @@ export function FilaMovimiento({
   return (
     <Fila
       titulo={titulo}
+      flecha={false}
       subtitulo={subtitulo || undefined}
       icono={iconoMovimiento(m, cat)}
       valor={
@@ -131,7 +135,6 @@ export function FilaMovimiento({
       alPresionar={alPresionar}
       seleccionada={seleccionada}
       etiquetaAccesible={etiqueta}
-      flecha={accion ? false : undefined}
       finTocable={!!accion}
       fin={
         accion ? (

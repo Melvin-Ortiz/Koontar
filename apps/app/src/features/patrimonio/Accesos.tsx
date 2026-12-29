@@ -23,7 +23,13 @@ export function Accesos() {
   );
   const viaje = [...(viajes.data ?? [])].reverse().find((x) => x.hasta >= hoy);
   return (
-    <View style={{ flexDirection: 'row', gap: t.esp.md }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: t.escalaLetra > 1.15 ? 'wrap' : 'nowrap',
+        gap: t.esp.md,
+      }}
+    >
       <Acceso
         icono="coins"
         titulo="Monedas"
@@ -72,7 +78,8 @@ function Acceso({
 }) {
   const t = useTema();
   return (
-    <View style={{ flex: 1, minWidth: 0 }}>
+    // Con letra grande, uno por fila: así no se corta ninguno.
+    <View style={{ flexGrow: 1, flexBasis: t.escalaLetra > 1.15 ? '100%' : 0, minWidth: 0 }}>
       <Tarjeta
         alPresionar={() => router.push(ruta as never)}
         etiqueta={typeof valor === 'string' ? `${titulo}: ${valor}` : titulo}

@@ -43,8 +43,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     name: 'Koontar',
     shortName: 'Koontar',
     lang: 'es',
-    themeColor: '#0B1B3A',
-    backgroundColor: '#F5F7FA',
+    themeColor: '#0A1024',
+    backgroundColor: '#EFF1F5',
   },
   plugins: [
     'expo-router',
@@ -55,14 +55,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-local-authentication',
       { faceIDPermission: 'Koontar usa Face ID para abrir la app sin escribir tu PIN.' },
     ],
-    ['expo-notifications', { icon: './assets/images/icono-notificacion.png', color: '#1A4FD6' }],
+    ['expo-notifications', { icon: './assets/images/icono-notificacion.png', color: '#0A4BD4' }],
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#F5F7FA',
+        backgroundColor: '#EFF1F5',
         image: './assets/images/marca-splash.png',
         imageWidth: 180,
-        dark: { backgroundColor: '#09101E', image: './assets/images/marca-splash-oscura.png' },
+        dark: { backgroundColor: '#070A12', image: './assets/images/marca-splash-oscura.png' },
       },
     ],
   ],

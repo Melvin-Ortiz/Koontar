@@ -33,9 +33,7 @@ export default function SaludFinanciera() {
   const ind = useIndicadores();
   const { formato } = useFormato(moneda);
   const [ancho, setAncho] = useState(0);
-  const cabecera = (
-    <Cabecera titulo="Salud financiera" subtitulo="Qué mide tu puntaje y cómo subirlo" volver />
-  );
+  const cabecera = <Cabecera titulo="Salud financiera" volver />;
 
   if (ind.isPending) {
     return (
@@ -76,7 +74,7 @@ export default function SaludFinanciera() {
               Aún sin puntaje
             </Texto>
             <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
-              Anota tus ingresos y gastos de este mes y te damos tu primer puntaje.
+              Anota este mes y te damos tu puntaje.
             </Texto>
           </>
         ) : (
@@ -91,8 +89,8 @@ export default function SaludFinanciera() {
             </View>
             <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
               {s.siguientePaso
-                ? `Donde más puedes ganar: ${s.siguientePaso.nombre.toLowerCase()}, con ${s.siguientePaso.maximo - s.siguientePaso.puntos} puntos por ganar.`
-                : 'Tienes todos los puntos que se pueden ganar.'}
+                ? `${s.siguientePaso.nombre}: ${s.siguientePaso.maximo - s.siguientePaso.puntos} puntos por ganar`
+                : 'Tienes todos los puntos.'}
             </Texto>
             <Texto rol="nota" tono="sobreTinta" estilo={{ opacity: 0.75 }}>
               {TEXTO_CONFIANZA[s.confianza]}
@@ -107,7 +105,7 @@ export default function SaludFinanciera() {
           titulo="Cómo se calcula"
           accion={{ etiqueta: 'Anotar un gasto', alPresionar: () => router.push('/registrar') }}
         >
-          El puntaje se basa en tus últimos tres meses. Mientras más anotes, más preciso será.
+          Mientras más anotes, más preciso.
         </Aviso>
       ) : null}
 
@@ -123,11 +121,7 @@ export default function SaludFinanciera() {
       </View>
 
       {completa ? (
-        <Seccion
-          titulo="De dónde salen las cifras"
-          sinCaja
-          pie="Promedios de los últimos tres meses completos, en tu moneda principal."
-        >
+        <Seccion titulo="De dónde salen las cifras" sinCaja pie="Promedio de tres meses.">
           <Tarjeta>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
               <Kpi
@@ -166,8 +160,7 @@ export default function SaludFinanciera() {
       ) : null}
 
       <Texto rol="nota" tono="tenue">
-        El puntaje es una guía para ordenar tus finanzas, no una evaluación de crédito. Los bancos
-        usan otros datos.
+        Es una guía, no una evaluación de crédito.
       </Texto>
     </Pantalla>
   );

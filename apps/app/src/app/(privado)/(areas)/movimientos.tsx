@@ -66,8 +66,9 @@ const VISTAS: { valor: Vista; etiqueta: string }[] = [
   { valor: 'papelera', etiqueta: 'Papelera' },
 ];
 
-function textoDia(f: Fecha, hoy: Fecha): string {
+function textoDia(f: Fecha, hoy: Fecha, corto: boolean): string {
   const rel = fechas.relativa(f, hoy);
+  if (corto) return rel;
   const larga = fechas.larga(f);
   const anio = f.slice(0, 4) !== hoy.slice(0, 4) ? ` de ${f.slice(0, 4)}` : '';
   if (rel === 'Hoy' || rel === 'Ayer' || rel === 'Mañana') return `${rel}, ${larga}${anio}`;
@@ -272,6 +273,11 @@ export default function Movimientos() {
         ) : (
           <>
             <BotonIcono
+              icono="chart-bar"
+              etiqueta="Análisis"
+              alPresionar={() => router.push('/analisis' as never)}
+            />
+            <BotonIcono
               icono="trash"
               etiqueta="Papelera"
               alPresionar={() => {
@@ -331,7 +337,7 @@ export default function Movimientos() {
           tono="info"
           titulo={`${filas.length}${q.hasNextPage ? ' o más' : ''} movimientos por confirmar`}
         >
-          No cuentan en tus saldos hasta que los confirmes. Revisa el monto y la fecha de cada uno.
+          No cuentan hasta que los confirmes.
         </Aviso>
       ) : null}
       {vista === 'por_confirmar' && filas.length > 1 ? (
@@ -345,7 +351,7 @@ export default function Movimientos() {
       ) : null}
       {vista === 'papelera' && filas.length > 0 ? (
         <Texto rol="nota" tono="suave">
-          Lo que está aquí no cuenta en tus saldos. Se borra para siempre a los 30 días.
+          Se borra a los 30 días.
         </Texto>
       ) : null}
       {q.isError && filas.length > 0 ? (
@@ -366,8 +372,8 @@ export default function Movimientos() {
   ) : vista === 'por_confirmar' ? (
     <EstadoVacio
       icono="check-circle"
-      titulo={conFiltros ? 'Nada por confirmar con estos filtros' : 'No tienes nada por confirmar'}
-      texto="Cuando llegue la fecha de un pago programado, aparecerá aquí para que lo confirmes."
+      titulo={conFiltros ? 'Nada por confirmar aquí' : 'No tienes nada por confirmar'}
+
       accion={
         conFiltros
           ? { etiqueta: 'Quitar filtros', alPresionar: () => limpiar() }
@@ -377,8 +383,8 @@ export default function Movimientos() {
   ) : vista === 'papelera' ? (
     <EstadoVacio
       icono="trash"
-      titulo={conFiltros ? 'Nada en la papelera con estos filtros' : 'La papelera está vacía'}
-      texto="Lo que borres se guarda aquí 30 días, por si lo necesitas de vuelta."
+      titulo={conFiltros ? 'Nada en la papelera aquí' : 'La papelera está vacía'}
+      texto="Lo que borres queda aquí 30 días."
       accion={
         conFiltros
           ? { etiqueta: 'Quitar filtros', alPresionar: () => limpiar() }
@@ -389,14 +395,14 @@ export default function Movimientos() {
     <EstadoVacio
       icono="search"
       titulo="No encontramos movimientos"
-      texto="Prueba con otras palabras o quita algunos filtros."
+      texto="Prueba con otras palabras."
       accion={{ etiqueta: 'Quitar filtros y búsqueda', alPresionar: () => limpiar() }}
     />
   ) : (
     <EstadoVacio
       ilustracion="vacio-movimientos"
       titulo="Aún no tienes movimientos"
-      texto="Registra tu primer gasto o ingreso, o trae los de tu banco con tu estado de cuenta."
+      texto="Anota el primero o trae los de tu banco."
       accion={{
         etiqueta: 'Registrar un movimiento',
         icono: 'plus',
@@ -432,36 +438,43 @@ export default function Movimientos() {
   ) : undefined;
 
   const lista = (
-    <FlatList
-      style={{ flex: 1 }}
-      data={q.isPending ? [] : grupos}
-      keyExtractor={(d) => d.fecha}
-      ListHeaderComponent={encabezadoLista}
-      ListEmptyComponent={vacio}
-      ListFooterComponent={pie}
-      contentContainerStyle={{ gap: t.esp.lg, paddingBottom: t.esp.xl }}
-      keyboardShouldPersistTaps="handled"
-      onEndReachedThreshold={0.4}
-      onEndReached={() => {
-        if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage();
-      }}
-      refreshing={q.isRefetching && !q.isFetchingNextPage}
-      onRefresh={() => void q.refetch()}
-      renderItem={({ item }) => (
-        <GrupoDia
-          dia={item}
-          total={vista === 'todos' ? dias[item.fecha] : undefined}
-          cat={cat}
-          sel={elegido}
-          abrir={abrir}
-          accionDe={accionDe}
-        />
-      )}
-    />
+    <View style={{ flex: 1, marginHorizontal: v.amplia ? -4 : -t.esp.lg }}>
+      <FlatList
+        style={{ flex: 1 }}
+        data={q.isPending ? [] : grupos}
+        keyExtractor={(d) => d.fecha}
+        ListHeaderComponent={encabezadoLista}
+        ListEmptyComponent={vacio}
+        ListFooterComponent={pie}
+        contentContainerStyle={{
+          gap: t.esp.lg,
+          paddingBottom: v.amplia ? t.esp.xl : 128,
+          // La sombra de las tarjetas necesita aire a los lados.
+          paddingHorizontal: v.amplia ? 4 : t.esp.lg,
+        }}
+        keyboardShouldPersistTaps="handled"
+        onEndReachedThreshold={0.4}
+        onEndReached={() => {
+          if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage();
+        }}
+        refreshing={q.isRefetching && !q.isFetchingNextPage}
+        onRefresh={() => void q.refetch()}
+        renderItem={({ item }) => (
+          <GrupoDia
+            dia={item}
+            total={vista === 'todos' ? dias[item.fecha] : undefined}
+            cat={cat}
+            sel={elegido}
+            abrir={abrir}
+            accionDe={accionDe}
+          />
+        )}
+      />
+    </View>
   );
 
   return (
-    <Pantalla desplazar={false}>
+    <Pantalla desplazar={false} estilo={v.amplia ? undefined : { paddingBottom: 0 }}>
       {cabecera}
       {pestanas}
       {dosColumnas ? (
@@ -477,12 +490,7 @@ export default function Movimientos() {
                   alSalir={() => setSel(null)}
                 />
               ) : (
-                <EstadoVacio
-                  compacto
-                  icono="receipt"
-                  titulo="Elige un movimiento"
-                  texto="Su detalle aparece aquí, con sus acciones."
-                />
+                <EstadoVacio compacto icono="receipt" titulo="Elige un movimiento" />
               )}
             </ScrollView>
           </Tarjeta>
@@ -518,6 +526,7 @@ function GrupoDia({
   accionDe: (m: MovimientoFila) => Parameters<typeof FilaMovimiento>[0]['accion'];
 }) {
   const t = useTema();
+  const v = useVentana();
   const { hoy, moneda } = useEspacio();
   const { ocultarMontos } = usePreferencias();
   const gastos = total && !esCero(total.gastos) ? total.gastos : null;
@@ -544,7 +553,7 @@ function GrupoDia({
         }}
       >
         <Texto rol="subtitulo" rolAccesible="header">
-          {textoDia(dia.fecha, hoy)}
+          {textoDia(dia.fecha, hoy, !v.amplia)}
         </Texto>
         {gastos || ingresos ? (
           <View
@@ -562,7 +571,7 @@ function GrupoDia({
       <Seccion>
         {dia.filas.map((m, k) => (
           <View key={m.id}>
-            {k > 0 ? <Divisor sangria={t.esp.lg} /> : null}
+            {k > 0 ? <Divisor sangria={68} /> : null}
             <FilaMovimiento
               m={m}
               cat={cat}
@@ -642,10 +651,11 @@ function Busqueda({
             key={foco}
             autoFocus={foco > 0}
             etiqueta="Buscar"
+            sinEtiqueta
             icono="search"
             value={valor}
             onChangeText={alCambiar}
-            placeholder="Colmado, luz, quincena"
+            placeholder="Buscar"
             returnKeyType="search"
             autoCorrect={false}
             sufijo={
@@ -661,6 +671,7 @@ function Busqueda({
         </View>
         <Boton
           variante={n > 0 ? 'tinta' : 'secundario'}
+          tamano="lg"
           etiqueta={n > 0 ? `Filtros (${n})` : 'Filtros'}
           icono="funnel"
           etiquetaAccesible={n > 0 ? `Filtros, ${n} activos` : 'Filtros'}
@@ -843,7 +854,6 @@ function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
 // ------------------------------------------------------------------ sin conexión
 
 function Pendientes() {
-  const t = useTema();
   const { espacio, hoy, moneda } = useEspacio();
   const cat = useCatalogos();
   const todos = usePendientes();
@@ -861,8 +871,8 @@ function Pendientes() {
       }
       pie={
         conError > 0
-          ? 'Los que el servidor rechazó no se reintentan solos: revísalos y descártalos o vuelve a registrarlos.'
-          : 'Se guardaron en este dispositivo y se envían solos cuando vuelve la conexión.'
+          ? 'Los rechazados no se reintentan solos.'
+          : 'Se envían solos al volver la conexión.'
       }
       accion={{
         etiqueta: enviando ? 'Enviando' : 'Enviar ahora',
@@ -878,7 +888,7 @@ function Pendientes() {
     >
       {pendientes.map((p, k) => (
         <View key={p.solicitud_id}>
-          {k > 0 ? <Divisor sangria={t.esp.lg} /> : null}
+          {k > 0 ? <Divisor sangria={68} /> : null}
           <FilaPendiente
             p={p}
             moneda={cat.cuentas.get(String(p.cuerpo.cuenta_id ?? ''))?.moneda ?? moneda}
@@ -968,7 +978,7 @@ function FilaPendiente({
         >
           <View style={{ flex: 1, minWidth: 180 }}>
             <Texto rol="etiqueta" tono="suave">
-              Si lo descartas, no se enviará y no se puede recuperar.
+              No se podrá recuperar.
             </Texto>
           </View>
           <Boton variante="fantasma" etiqueta="Cancelar" alPresionar={alCancelar} />
@@ -1002,7 +1012,7 @@ function Programados() {
       <EstadoVacio
         icono="repeat"
         titulo="No tienes pagos programados"
-        texto="Agrega lo que pagas o cobras siempre, como la luz, el alquiler o tu quincena. Te avisamos y llegan listos para confirmar."
+        texto="La luz, el alquiler, tu quincena. Llegan listos para confirmar."
         accion={{
           etiqueta: 'Agregar un pago programado',
           icono: 'plus',
@@ -1015,8 +1025,7 @@ function Programados() {
   return (
     <View style={{ gap: t.esp.lg }}>
       <Aviso tono="info" titulo="Llegan para que los confirmes">
-        En su fecha, cada pago programado aparece en Por confirmar. No cuenta en tus saldos hasta
-        que lo confirmes.
+        En su fecha pasan a Por confirmar.
       </Aviso>
       <Seccion
         titulo="Próximos"
@@ -1036,7 +1045,7 @@ function Programados() {
           const c = cat.cuentas.get(r.cuenta_id);
           return (
             <View key={r.id}>
-              {k > 0 ? <Divisor sangria={t.esp.lg} /> : null}
+              {k > 0 ? <Divisor sangria={68} /> : null}
               <Fila
                 icono={
                   r.categoria_id

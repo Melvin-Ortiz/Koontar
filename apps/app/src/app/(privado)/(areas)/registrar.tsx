@@ -435,7 +435,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             variante="secundario"
             tamano="sm"
             icono="note-pencil"
-            etiqueta="Anótalo por mí"
+            etiqueta="Anótalo"
             alPresionar={() => router.replace('/anotar' as never)}
           />
         )}
@@ -593,8 +593,9 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                     paddingHorizontal: 4,
                     gap: 4,
                     borderRadius: t.radio.md,
-                    borderWidth: activa ? 2 : 1,
-                    borderColor: activa ? t.c.primario : t.c.borde,
+                    borderWidth: 2,
+                    borderColor: activa ? t.c.primario : 'transparent',
+                    boxShadow: activa ? undefined : t.sombra.control,
                     backgroundColor: activa ? t.c.primarioSuave : t.c.superficie,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -643,7 +644,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
             <Icono nombre="warning" tamano={16} color={t.c.aviso} />
             <Texto rol="nota" tono="aviso">
-              {`Con esto, ${cuenta?.nombre} quedaría en ${textoMonto(quedaria, cuenta?.moneda ?? moneda)}. Revisa el monto o la cuenta.`}
+              {`${cuenta?.nombre} quedaría en ${textoMonto(quedaria, cuenta?.moneda ?? moneda)}.`}
             </Texto>
           </View>
         ) : null}
@@ -689,8 +690,8 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
               error={err.montoDestino}
               ayuda={
                 estimadoDestino
-                  ? `Con la tasa que tienes guardada llegan ${textoMonto(estimadoDestino, destino.moneda)}. Si tu banco dice otra cifra, escríbela.`
-                  : 'Lo que dice tu banco. Con esto se calcula la tasa del cambio.'
+                  ? `Con tu tasa llegan ${textoMonto(estimadoDestino, destino.moneda)}.`
+                  : 'Lo que dice tu banco.'
               }
             />
           ) : null}
@@ -704,9 +705,9 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
               ayuda={
                 interesSugerido && !f.interes
                   ? interesMes && montoLeido && comparar(montoLeido, interesMes) <= 0
-                    ? `Este pago no cubre los intereses del mes, que son unos ${textoMonto(interesMes, destino?.moneda ?? moneda)}: todo sería interés y lo que debes no baja.`
-                    : `Con la tasa del préstamo serían unos ${textoMonto(interesSugerido, destino?.moneda ?? moneda)}. Los intereses cuentan como gasto; el resto baja lo que debes.`
-                  : 'Los intereses cuentan como gasto; el resto baja lo que debes.'
+                    ? `No cubre los intereses del mes: ${textoMonto(interesMes, destino?.moneda ?? moneda)}.`
+                    : `Unos ${textoMonto(interesSugerido, destino?.moneda ?? moneda)} según la tasa.`
+                  : 'El resto baja lo que debes.'
               }
             />
           ) : null}
@@ -814,7 +815,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
               value={f.tasa}
               onChangeText={(x) => cambiar({ tasa: x })}
               keyboardType="decimal-pad"
-              ayuda="Si la dejas vacía se usa la tasa guardada en Ajustes."
+              ayuda="Vacía: se usa la de Ajustes."
             />
           ) : null}
           {f.tipo === 'gasto' || f.tipo === 'ingreso' ? (
@@ -822,15 +823,11 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
           ) : null}
         </View>
       ) : (
-        <Enlace
-          etiqueta="Más opciones: nota, etiquetas, dividir"
-          alPresionar={() => setMas(true)}
-          icono="caret-down"
-        />
+        <Enlace etiqueta="Más opciones" alPresionar={() => setMas(true)} icono="caret-down" />
       )}
       {f.tipo === 'gasto' && !params.id ? (
         <Enlace
-          etiqueta="Pagué por varios: dividir con otras personas"
+          etiqueta="Pagué por varios"
           icono="users-three"
           alPresionar={() =>
             router.push({

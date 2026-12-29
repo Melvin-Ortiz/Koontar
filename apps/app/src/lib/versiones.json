@@ -1,5 +1,19 @@
 [
   {
+    "id": "2.2.0",
+    "titulo": "Koontar estrena imagen",
+    "fecha": "2026-12-29",
+    "cambios": [
+      "Logo, colores y letra nuevos, con menos texto en cada pantalla.",
+      "Gasta en cualquier moneda: la tasa del día se pone sola.",
+      "Tus monedas: cuánto tienes en cada una y un convertidor.",
+      "Tarjetas en pesos y en dólares, juntas.",
+      "Me deben: lo que prestas y las cuentas que divides.",
+      "Viajes: presupuesto y gastos en la moneda del destino."
+    ],
+    "avisar": true
+  },
+  {
     "id": "2.1.0",
     "titulo": "Casi todo se anota solo",
     "fecha": "2026-12-29",

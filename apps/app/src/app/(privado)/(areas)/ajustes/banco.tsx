@@ -21,17 +21,15 @@ import { useVentana } from '@/ui/ventana';
 const PASOS: { titulo: string; texto: string }[] = [
   {
     titulo: 'Copia tu dirección',
-    texto: 'Es solo tuya. Quien la tenga puede mandarte avisos, así que no la publiques.',
+    texto: 'Es solo tuya: no la publiques.',
   },
   {
     titulo: 'Agrégala en tu Gmail',
-    texto:
-      'En una computadora: Configuración, Reenvío y correo POP/IMAP, Agregar una dirección de reenvío. Gmail manda un código y lo mostramos aquí.',
+    texto: 'En una computadora: Configuración, Reenvío, Agregar dirección. El código sale aquí.',
   },
   {
     titulo: 'Reenvía solo los de tu banco',
-    texto:
-      'Busca un aviso de tu banco, toca los tres puntos, Filtrar mensajes como este, Crear filtro y marca Reenviarlo a. Así no llega nada más.',
+    texto: 'En un aviso de tu banco: tres puntos, Filtrar mensajes como este, Reenviarlo a.',
   },
 ];
 
@@ -60,7 +58,7 @@ export default function AvisosDelBanco() {
   const cabecera = (
     <Cabecera
       titulo="Avisos del banco"
-      subtitulo="Tus compras se anotan con el correo que ya te manda tu banco"
+
       volver
     />
   );
@@ -92,13 +90,9 @@ export default function AvisosDelBanco() {
             <Texto rol="subtitulo" rolAccesible="header">
               Una dirección solo para tus avisos
             </Texto>
+            <Texto tono="suave">Reenvía ahí los avisos de tu banco y te los dejamos listos.</Texto>
             <Texto tono="suave">
-              Reenvía a ella los correos de consumo y de transferencia de tu banco. Los leemos y te
-              los dejamos listos para guardar.
-            </Texto>
-            <Texto tono="suave">
-              No entramos a tu correo ni a tu banco. Los correos con códigos de seguridad se
-              descartan sin guardarlos.
+              No entramos a tu correo ni a tu banco. Los códigos de seguridad no se guardan.
             </Texto>
           </View>
           <Boton
@@ -127,7 +121,7 @@ export default function AvisosDelBanco() {
           </Tarjeta>
           {b.codigo_reenvio ? (
             <Aviso tono="exito" titulo={`Tu código de Gmail es ${b.codigo_reenvio}`}>
-              Escríbelo en la página de reenvío de Gmail y toca Verificar.
+              Escríbelo en Gmail y toca Verificar.
             </Aviso>
           ) : null}
           {llegaron > 0 ? (
@@ -177,7 +171,7 @@ export default function AvisosDelBanco() {
             <Fila
               icono="trash"
               titulo="Apagar los avisos por correo"
-              subtitulo="Borra la dirección y los avisos sin revisar."
+
               destructiva
               alPresionar={() => setPreguntando('apagar')}
             />
@@ -207,8 +201,8 @@ export default function AvisosDelBanco() {
       >
         <Texto tono="suave">
           {preguntando === 'apagar'
-            ? 'Los movimientos que ya guardaste se quedan. Quita también el reenvío en tu correo.'
-            : 'Tendrás que poner la nueva en el reenvío de tu correo.'}
+            ? 'Lo guardado se queda. Quita también el reenvío en tu correo.'
+            : 'Pon la nueva en tu correo.'}
         </Texto>
       </Hoja>
     </Pantalla>

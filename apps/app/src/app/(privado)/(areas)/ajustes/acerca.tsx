@@ -100,10 +100,7 @@ export default function Acerca() {
           alPresionar={() => router.push('/legal/privacidad')}
         />
       </Seccion>
-      <Seccion
-        titulo="Ayuda"
-        pie="Koontar no es un banco: no guarda ni mueve tu dinero. Nunca te pediremos tu contraseña."
-      >
+      <Seccion titulo="Ayuda" pie="No es un banco: no guarda ni mueve tu dinero.">
         <Fila
           icono="envelope"
           titulo="Escríbenos"

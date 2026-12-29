@@ -51,7 +51,7 @@ export default function Viajes() {
         <EstadoVacio
           icono="airplane"
           titulo="¿A dónde vas?"
-          texto="Pon un presupuesto en la moneda del destino y mira cuánto te queda por día."
+          texto="Mira cuánto te queda por día, en su moneda."
           accion={{ etiqueta: 'Nuevo viaje', icono: 'plus', alPresionar: nuevo }}
         />
       </Pantalla>

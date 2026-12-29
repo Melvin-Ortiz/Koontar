@@ -64,7 +64,7 @@ export default function MeDeben() {
         <EstadoVacio
           icono="hand-coins"
           titulo="Nadie te debe"
-          texto="Anota lo que prestas o lo que pagas por otros, y no se te olvida."
+          texto="Anota lo que prestas o pagas por otros."
           accion={{ etiqueta: 'Anotar', icono: 'plus', alPresionar: nuevo }}
         />
       </Pantalla>

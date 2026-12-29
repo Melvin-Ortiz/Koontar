@@ -1,4 +1,3 @@
-import { sombra } from '@koontar/tokens';
 // Navegación por tamaño de ventana: barra inferior en teléfono, riel de iconos en tablet y
 // barra lateral completa con buscador en escritorio.
 import { router } from 'expo-router';
@@ -9,9 +8,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEspacio } from '@/lib/espacio';
 import { useAvisos } from '@/lib/datos';
 import { Avatar, Boton, Texto } from '@/ui/componentes';
+import { Desvanecido, FondoCinta } from '@/ui/cinta';
 import { hapticos } from '@/ui/hapticos';
 import { Icono } from '@/ui/iconos';
 import { Marca, Simbolo } from '@/ui/marca';
+import { Tocable } from '@/ui/movimiento';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -37,82 +38,104 @@ function irA(ruta: string) {
   router.navigate(ruta as never);
 }
 
+/** El botón de registrar: el único que lleva la cinta del logo. */
+function BotonRegistrar({ lado, radio }: { lado: number; radio: number }) {
+  const t = useTema();
+  return (
+    <Tocable
+      accessibilityRole="button"
+      accessibilityLabel="Registrar movimiento"
+      hundir={0.9}
+      onPress={() => irA('/registrar')}
+      estilo={{
+        width: lado,
+        height: lado,
+        borderRadius: radio,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: t.c.cinta[1],
+        boxShadow: t.sombra.cinta,
+      }}
+    >
+      <FondoCinta radio={radio} />
+      <View style={{ zIndex: 1 }}>
+        <Icono nombre="plus" tamano={26} color={t.c.sobreCinta} peso="bold" />
+      </View>
+    </Tocable>
+  );
+}
+
+/**
+ * La barra del teléfono flota sobre el contenido: dos áreas a cada lado y registrar en el
+ * centro, al alcance del pulgar y sin tapar nada. Análisis se abre desde Inicio y Movimientos.
+ */
 function BarraInferior({ area }: { area: string }) {
   const t = useTema();
   // Con letra grande, los nombres de la barra crecen poco para no cortarse ("Movimi…").
   const r = t.texto('rotulo');
-  const rotuloBarra =
-    typeof r.fontSize === 'number' && t.escalaLetra > 1.1
-      ? { fontSize: (r.fontSize / t.escalaLetra) * 1.1, lineHeight: undefined }
-      : undefined;
+  const rotulo = {
+    fontSize: Math.min(Number(r.fontSize), 13.5),
+    lineHeight: 17,
+    letterSpacing: -0.1,
+  };
   const ins = useSafeAreaInsets();
-  return (
-    <View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Registrar movimiento"
-        onPress={() => irA('/registrar')}
-        style={({ pressed }) => ({
-          position: 'absolute',
-          right: 16,
-          top: -72,
-          width: 60,
-          height: 60,
-          borderRadius: 30,
-          backgroundColor: pressed ? t.c.primarioPresionado : t.c.primario,
+  const abajo = Math.max(ins.bottom, 12);
+  const pestana = (a: (typeof AREAS)[number]) => {
+    const activa = a.nombre === area;
+    const color = activa ? t.c.texto : t.c.textoTenue;
+    return (
+      <Tocable
+        key={a.nombre}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: activa }}
+        accessibilityLabel={a.etiqueta}
+        hundir={0.92}
+        onPress={() => irA(a.ruta)}
+        estilo={{
+          flexGrow: 1,
           alignItems: 'center',
           justifyContent: 'center',
-          ...(Platform.OS === 'web' ? { boxShadow: sombra.flotanteWeb } : sombra.flotanteNativa),
-        })}
+          gap: 3,
+          minHeight: 64,
+        }}
       >
-        <Icono nombre="plus" tamano={28} color={t.c.sobrePrimario} peso="bold" />
-      </Pressable>
+        <Icono
+          nombre={a.icono}
+          tamano={25}
+          color={activa ? t.c.primario : color}
+          peso={activa ? 'fill' : 'regular'}
+        />
+        <Texto rol="rotulo" color={color} lineas={1} estilo={rotulo}>
+          {a.etiqueta}
+        </Texto>
+      </Tocable>
+    );
+  };
+  const lados = AREAS.filter((a) => a.nombre !== 'analisis');
+  return (
+    <View
+      pointerEvents="box-none"
+      style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 40 }}
+    >
+      <Desvanecido alto={abajo + 84} />
       <View
         accessibilityRole="tablist"
         style={{
           flexDirection: 'row',
-          backgroundColor: t.c.superficie,
-          borderTopWidth: 1,
-          borderTopColor: t.c.divisor,
-          paddingBottom: ins.bottom,
+          alignItems: 'center',
+          marginHorizontal: 12,
+          marginBottom: abajo,
+          paddingHorizontal: 6,
+          borderRadius: 26,
+          backgroundColor: t.c.elevada,
+          boxShadow: t.sombra.flotante,
         }}
       >
-        {AREAS.map((a) => {
-          const activa = a.nombre === area;
-          return (
-            <Pressable
-              key={a.nombre}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: activa }}
-              accessibilityLabel={a.etiqueta}
-              onPress={() => irA(a.ruta)}
-              style={{
-                flex: 1,
-                alignItems: 'center',
-                justifyContent: 'center',
-                paddingTop: 8,
-                paddingBottom: 6,
-                gap: 2,
-                minHeight: 56,
-              }}
-            >
-              <Icono
-                nombre={a.icono}
-                tamano={24}
-                color={activa ? t.c.primario : t.c.textoTenue}
-                peso={activa ? 'fill' : 'regular'}
-              />
-              <Texto
-                rol="rotulo"
-                color={activa ? t.c.primario : t.c.textoTenue}
-                lineas={1}
-                estilo={rotuloBarra}
-              >
-                {a.etiqueta}
-              </Texto>
-            </Pressable>
-          );
-        })}
+        <View style={{ flex: 1, flexDirection: 'row' }}>{lados.slice(0, 2).map(pestana)}</View>
+        <View style={{ paddingHorizontal: 8 }}>
+          <BotonRegistrar lado={52} radio={18} />
+        </View>
+        <View style={{ flex: 1, flexDirection: 'row' }}>{lados.slice(2).map(pestana)}</View>
       </View>
     </View>
   );
@@ -128,8 +151,7 @@ function Riel({ area, actual }: { area: string; actual: string }) {
       style={{
         width: 88,
         backgroundColor: t.c.superficie,
-        borderRightWidth: 1,
-        borderRightColor: t.c.divisor,
+        boxShadow: t.sombra.tarjeta,
         paddingTop: ins.top + 16,
         paddingBottom: ins.bottom + 16,
         alignItems: 'center',
@@ -137,23 +159,9 @@ function Riel({ area, actual }: { area: string; actual: string }) {
       }}
     >
       <Simbolo tamano={36} />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Registrar movimiento"
-        onPress={() => irA('/registrar')}
-        style={({ pressed }) => ({
-          marginTop: 16,
-          marginBottom: 12,
-          width: 56,
-          height: 56,
-          borderRadius: 16,
-          backgroundColor: pressed ? t.c.primarioPresionado : t.c.primario,
-          alignItems: 'center',
-          justifyContent: 'center',
-        })}
-      >
-        <Icono nombre="plus" tamano={26} color={t.c.sobrePrimario} peso="bold" />
-      </Pressable>
+      <View style={{ marginTop: 16, marginBottom: 12 }}>
+        <BotonRegistrar lado={54} radio={18} />
+      </View>
       <View accessibilityRole="tablist" style={{ gap: 4 }}>
         {AREAS.map((a) => {
           const activa = a.nombre === area && actual !== 'avisos';
@@ -236,8 +244,7 @@ function BarraLateral({ area, actual }: { area: string; actual: string }) {
       style={{
         width: 264,
         backgroundColor: t.c.superficie,
-        borderRightWidth: 1,
-        borderRightColor: t.c.divisor,
+        boxShadow: t.sombra.tarjeta,
         paddingTop: ins.top + 24,
         paddingBottom: ins.bottom + 16,
         paddingHorizontal: 16,
@@ -252,8 +259,6 @@ function BarraLateral({ area, actual }: { area: string; actual: string }) {
           flexDirection: 'row',
           alignItems: 'center',
           gap: 8,
-          borderWidth: 1,
-          borderColor: t.c.borde,
           borderRadius: t.radio.md,
           paddingHorizontal: 12,
           minHeight: 42,
@@ -353,8 +358,6 @@ function BarraLateral({ area, actual }: { area: string; actual: string }) {
           padding: 12,
           borderRadius: t.radio.lg,
           backgroundColor: t.c.fondo,
-          borderWidth: 1,
-          borderColor: t.c.borde,
         }}
       >
         <Texto rol="nota" tono="suave">

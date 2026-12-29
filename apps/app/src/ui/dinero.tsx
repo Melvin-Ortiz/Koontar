@@ -92,8 +92,15 @@ export function Monto({
   // Cada carácter de una cifra en negrita mide cerca de 0.6 de su tamaño.
   const tam =
     ajustar && ancho > 0 && typeof base.fontSize === 'number'
-      ? Math.max(Math.min(base.fontSize, ancho / (texto.length * 0.6)), base.fontSize * 0.55)
+      ? Math.max(Math.min(base.fontSize, ancho / (texto.length * 0.53)), base.fontSize * 0.55)
       : null;
+  // En las cifras grandes manda el número: el símbolo y los centavos van más pequeños.
+  const grande = rol === 'cifraHeroe' || rol === 'cifraGrande';
+  const partes = grande && !oculto ? /^([-+]?[^\d]*?\u00A0?)([\d,]+)(\.\d+)?$/.exec(texto) : null;
+  const chico = {
+    fontSize: Math.round((tam ?? Number(base.fontSize)) * (rol === 'cifraHeroe' ? 0.52 : 0.66)),
+    letterSpacing: 0,
+  };
   const cifra = (
     <Text
       accessibilityLabel={
@@ -109,7 +116,15 @@ export function Monto({
           : null,
       ]}
     >
-      {texto}
+      {partes ? (
+        <>
+          <Text style={chico}>{partes[1]}</Text>
+          {partes[2]}
+          {partes[3] ? <Text style={chico}>{partes[3]}</Text> : null}
+        </>
+      ) : (
+        texto
+      )}
     </Text>
   );
   if (!ajustar) return cifra;

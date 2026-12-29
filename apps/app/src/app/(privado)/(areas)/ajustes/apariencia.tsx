@@ -4,7 +4,7 @@
 import { Platform, View } from 'react-native';
 
 import { useEspacio } from '@/lib/espacio';
-import { Aviso, FilaInterruptor, Seccion, Segmentado, Tarjeta, Texto } from '@/ui/componentes';
+import { FilaInterruptor, Seccion, Segmentado, Tarjeta, Texto } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
 import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
 import {
@@ -58,7 +58,7 @@ export default function Apariencia() {
       />
       <Texto rol="nota" tono="tenue">
         {prefs.tema === 'sistema'
-          ? 'Sigue el modo claro u oscuro de tu teléfono o computadora.'
+          ? undefined
           : prefs.tema === 'oscuro'
             ? 'Fondo oscuro, cómodo de noche.'
             : 'Fondo claro todo el tiempo.'}
@@ -67,10 +67,7 @@ export default function Apariencia() {
   );
 
   const lectura = (
-    <Seccion
-      titulo="Lectura"
-      pie="Se suma al tamaño de letra de tu teléfono o navegador. Se guarda solo en este dispositivo."
-    >
+    <Seccion titulo="Lectura">
       <View style={{ gap: 8, paddingHorizontal: t.esp.lg, paddingVertical: t.esp.md }}>
         <Texto rol="etiqueta" tono="suave">
           Tamaño de letra
@@ -86,7 +83,7 @@ export default function Apariencia() {
       <FilaInterruptor
         icono="text-aa"
         titulo="Letra de lectura fácil"
-        subtitulo="Una letra pensada para distinguir mejor cada carácter."
+        subtitulo="Letras más fáciles de distinguir."
         valor={prefs.letraFacil}
         alCambiar={(x) => {
           cambiarPreferencias({ letraFacil: x });
@@ -101,7 +98,7 @@ export default function Apariencia() {
       <FilaInterruptor
         icono={prefs.ocultarMontos ? 'eye-slash' : 'eye'}
         titulo="Ocultar montos"
-        subtitulo="Muestra puntos en vez de cifras, por si alguien mira tu pantalla."
+        subtitulo="Puntos en vez de cifras."
         valor={prefs.ocultarMontos}
         alCambiar={(x) => {
           cambiarPreferencias({ ocultarMontos: x });
@@ -112,7 +109,7 @@ export default function Apariencia() {
         <FilaInterruptor
           icono="device-mobile"
           titulo="Vibración al tocar"
-          subtitulo="Una vibración suave al presionar botones. Solo en este dispositivo."
+
           valor={prefs.hapticos}
           alCambiar={(x) => cambiarPreferencias({ hapticos: x })}
         />
@@ -133,9 +130,7 @@ export default function Apariencia() {
         ]}
       />
       <Texto rol="nota" tono="tenue">
-        {vista === 'sencilla'
-          ? 'Ves lo esencial: cuánto tienes, lo que viene y en qué gastas. Ideal para empezar.'
-          : 'Ves todo el detalle: tendencias, gráficos, comparaciones y opciones avanzadas.'}
+        {vista === 'sencilla' ? 'Lo esencial.' : 'Tendencias, gráficos y más opciones.'}
       </Texto>
     </Seccion>
   );
@@ -161,7 +156,7 @@ export default function Apariencia() {
             <Monto valor="850" moneda={moneda} tipo="salida" />
           </View>
         </View>
-        <Texto tono="suave">Así se leen los textos de la app con lo que elegiste.</Texto>
+        <Texto tono="suave">Así se lee.</Texto>
       </Tarjeta>
     </Seccion>
   );
@@ -188,9 +183,6 @@ export default function Apariencia() {
           {muestra}
         </>
       )}
-      <Aviso tono="info">
-        Tus preferencias se guardan en tu perfil y te siguen en tus otros dispositivos.
-      </Aviso>
     </Pantalla>
   );
 }

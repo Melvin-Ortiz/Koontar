@@ -50,7 +50,7 @@ export default function CalculadoraSueldo() {
   const cabecera = (
     <Cabecera
       titulo="Sueldo neto"
-      subtitulo="Lo que te llega después de los descuentos de ley"
+
       volver
     />
   );
@@ -79,7 +79,7 @@ export default function CalculadoraSueldo() {
         <EstadoVacio
           icono="calculator"
           titulo="No tenemos las tasas de este año"
-          texto="Todavía no están cargadas las tasas de AFP, SFS e ISR. Vuelve a intentarlo más tarde."
+          texto="Vuelve a intentarlo más tarde."
           accion={{
             etiqueta: 'Reintentar',
             icono: 'undo',
@@ -90,13 +90,15 @@ export default function CalculadoraSueldo() {
     );
   }
   const anioTasas = fiscales.data.anio;
-  const fuente = fiscales.data.filas.find((f) => f.clave === 'isr_escala')?.fuente;
+  const fuente = fiscales.data.filas
+    .find((f) => f.clave === 'isr_escala')
+    ?.fuente?.replace(/\s*\([^)]*\)\s*$/, '');
 
   const formulario = (
     <View style={{ gap: t.esp.lg }}>
       <Campo
         etiqueta="Sueldo bruto mensual"
-        ayuda="Lo que dice tu contrato, antes de descuentos."
+        ayuda="Antes de descuentos."
         value={entrada}
         onChangeText={setEntrada}
         keyboardType="decimal-pad"
@@ -116,7 +118,7 @@ export default function CalculadoraSueldo() {
         />
       ) : null}
       <Aviso tono="info" titulo={`Tasas de ${anioTasas}`}>
-        {`AFP ${parametros.afp} % y SFS ${parametros.sfs} % a cargo del empleado, e ISR con la escala anual de la DGII. Estas tasas se revisan cada año${anioTasas < anio ? `; aún no tenemos las de ${anio}, así que usamos las de ${anioTasas}` : ''}.`}
+        {`AFP ${parametros.afp} %, SFS ${parametros.sfs} % e ISR de la DGII${anioTasas < anio ? `, con las tasas de ${anioTasas}` : ''}.`}
       </Aviso>
     </View>
   );
@@ -135,7 +137,7 @@ export default function CalculadoraSueldo() {
           estilo={{ color: t.c.sobreTinta }}
         />
         <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
-          {`Si cobras por quincena, unos ${formato(r.quincena, { decimales: true })} cada una.`}
+          {`${formato(r.quincena, { decimales: true })} por quincena`}
         </Texto>
       </Tarjeta>
       <Seccion titulo="Descuentos del mes" sinCaja>
@@ -150,9 +152,7 @@ export default function CalculadoraSueldo() {
             nombre="ISR (impuesto sobre la renta)"
             valor={r.isr}
             bruto={r.bruto}
-            nota={
-              aCentavos(r.isr) === 0n ? 'Tu sueldo está por debajo del monto exento.' : undefined
-            }
+            nota={aCentavos(r.isr) === 0n ? 'Tu sueldo está exento.' : undefined}
           />
           <View
             style={{
@@ -197,7 +197,7 @@ export default function CalculadoraSueldo() {
         compacto
         icono="calculator"
         titulo="Escribe tu sueldo bruto"
-        texto="Verás al instante cuánto se descuenta de AFP, SFS e ISR y cuánto te llega."
+        texto="Verás cuánto te llega."
       />
     </Tarjeta>
   );
@@ -217,7 +217,7 @@ export default function CalculadoraSueldo() {
         </>
       )}
       <Texto rol="nota" tono="tenue">
-        {`Cálculo orientativo para empleados asalariados. No incluye otros descuentos de tu empresa (préstamos, cooperativa, seguro complementario).${fuente ? ` Fuente: ${fuente}.` : ''} Confírmalo con tu empleador o la DGII.`}
+        {`Cálculo orientativo, sin otros descuentos de tu empresa.${fuente ? ` Fuente: ${fuente}.` : ''}`}
       </Texto>
     </Pantalla>
   );

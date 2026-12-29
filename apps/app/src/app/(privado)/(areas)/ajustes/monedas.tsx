@@ -133,7 +133,7 @@ export default function Monedas() {
   const cabecera = (
     <Cabecera
       titulo="Monedas y tasas"
-      subtitulo={`Tu moneda principal es ${nombreDe(moneda).toLowerCase()} (${simbolo(moneda)})`}
+      subtitulo={`Principal: ${nombreDe(moneda).toLowerCase()}`}
       volver
       acciones={
         v.amplia && disponibles.length ? (
@@ -195,7 +195,7 @@ export default function Monedas() {
         <EstadoVacio
           icono="currency-dollar"
           titulo="Solo usas tu moneda principal"
-          texto="Si tienes una cuenta en dólares o recibes remesas, agrega la moneda y la tasa a la que la cuentas."
+          texto="Agrega dólares, euros o la que uses."
           accion={{
             etiqueta: 'Agregar moneda',
             icono: 'plus',
@@ -217,7 +217,7 @@ export default function Monedas() {
                 subtitulo={
                   ultima
                     ? `${ORIGEN[ultima.origen ?? ''] ?? 'Desde el'} ${fechas.corta(ultima.fecha, hoy)}${u.cuentas.length ? ` · Cuentas: ${u.cuentas.join(', ')}` : ''}`
-                    : 'Sin tasa, los montos en esta moneda no cuentan en tus totales.'
+                    : 'Sin tasa no suma en tus totales.'
                 }
                 fin={!ultima ? <Insignia etiqueta="Falta la tasa" tono="aviso" /> : undefined}
                 alPresionar={() => abrir(u.codigo)}
@@ -241,7 +241,7 @@ export default function Monedas() {
         })
       )}
       {espacio.tasa_automatica !== undefined && enUso.length > 0 ? (
-        <Seccion pie="Es la tasa de referencia. Tu banco o la casa de cambio pueden darte otra.">
+        <Seccion pie="Tasa de referencia. Tu banco puede dar otra.">
           <FilaInterruptor
             icono="undo"
             titulo="Poner sola la tasa del día"
@@ -254,8 +254,7 @@ export default function Monedas() {
         </Seccion>
       ) : null}
       <Texto rol="nota" tono="tenue">
-        Cambiar la tasa no modifica lo que ya registraste: cada movimiento guarda la tasa de su día.
-        La nueva vale desde hoy.
+        Vale desde hoy. Lo ya anotado no cambia.
       </Texto>
 
       <Hoja visible={eligiendo} alCerrar={() => setEligiendo(false)} titulo="Agregar moneda">
@@ -295,7 +294,7 @@ export default function Monedas() {
               inputMode="decimal"
               autoFocus
               placeholder="60.50"
-              ayuda="Usa la tasa de tu banco o la que te dan en la casa de cambio."
+              ayuda="La de tu banco o casa de cambio."
             />
             {actualEditando ? (
               <Aviso tono="info">{`La tasa actual es ${simbolo(moneda)} ${textoTasa(actualEditando.tasa)}, desde el ${fechas.corta(actualEditando.fecha, hoy)}.`}</Aviso>

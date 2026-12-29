@@ -144,8 +144,7 @@ export function ResumenEstado({ estado: e, moneda }: { estado: Estado; moneda: s
               : 'Algunos balances no siguen al anterior'
           }
         >
-          Puede faltar un movimiento o haberse leído mal un monto. Marcamos dónde se pierde la
-          cuenta; compáralo con tu estado.
+          Marcamos dónde se pierde la cuenta.
         </Aviso>
       ) : null}
       {e.omitidas.length > 0 ? (
@@ -218,7 +217,7 @@ export function ElegirCuenta({
                 titulo="Crear una cuenta nueva"
                 nota={
                   e.saldoInicial
-                    ? 'Empieza con el saldo inicial de este estado'
+                    ? 'Con el saldo inicial de este estado'
                     : 'Con los datos de este estado'
                 }
                 icono="plus-circle"

@@ -60,7 +60,7 @@ export default function PreferenciasAvisos() {
             alCambiar={(x) => void guardarPerfil({ hora_avisos: Number(x) })}
           />
           <Texto rol="nota" tono="tenue">
-            {`Recibes los avisos de pagos, cortes y metas una vez al día, cerca de las ${textoHora(perfil.hora_avisos).replace(/\.$/, '')}.`}
+            {`Una vez al día, cerca de las ${textoHora(perfil.hora_avisos).replace(/\.$/, '')}.`}
           </Texto>
         </View>
       </Seccion>
@@ -71,7 +71,7 @@ export default function PreferenciasAvisos() {
           subtitulo={
             silencio
               ? `Sin notificaciones de ${textoHora(perfil.silencio_desde!)} a ${textoHora(perfil.silencio_hasta!)}.`
-              : 'Las notificaciones pueden llegar a cualquier hora.'
+              : undefined
           }
           valor={silencio}
           alCambiar={(x) =>
@@ -113,7 +113,7 @@ export default function PreferenciasAvisos() {
         <FilaInterruptor
           icono="eye-slash"
           titulo="Avisos sin montos"
-          subtitulo="Las notificaciones dicen qué vence, pero no cuánto. Útil si otros ven tu pantalla bloqueada."
+          subtitulo="Dicen qué vence, no cuánto."
           valor={perfil.avisos_sin_montos}
           alCambiar={(x) => void guardarPerfil({ avisos_sin_montos: x })}
         />
@@ -121,7 +121,7 @@ export default function PreferenciasAvisos() {
         <FilaInterruptor
           icono="note"
           titulo="Recordatorio de anotar"
-          subtitulo="En la noche, solo si ese día no anotaste nada."
+          subtitulo="Si ese día no anotaste nada."
           valor={perfil.recordatorio_diario}
           alCambiar={(x) => void guardarPerfil({ recordatorio_diario: x })}
         />
@@ -132,8 +132,7 @@ export default function PreferenciasAvisos() {
           titulo="En la web"
           accion={{ etiqueta: 'Ver mis avisos', alPresionar: () => router.push('/avisos') }}
         >
-          Las notificaciones al teléfono llegan en la app instalada. Aquí ves tus avisos en el
-          centro de avisos.
+          Al teléfono llegan con la app instalada.
         </Aviso>
       ) : null}
     </View>
@@ -163,7 +162,7 @@ export default function PreferenciasAvisos() {
                   <View style={{ paddingLeft: t.esp.xl }}>
                     <FilaInterruptor
                       titulo="También como notificación"
-                      subtitulo="Si lo apagas, solo lo ves en el centro de avisos."
+
                       valor={p.push}
                       alCambiar={(push) => cambiarTipo({ ...p, push })}
                     />
@@ -179,7 +178,7 @@ export default function PreferenciasAvisos() {
 
   return (
     <Pantalla ancho={v.grande ? 'completo' : 'formulario'}>
-      <Cabecera titulo="Avisos" subtitulo="Qué te avisamos y cuándo" volver />
+      <Cabecera titulo="Avisos" volver />
       {v.grande ? (
         <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
           <View style={{ flex: 1, minWidth: 0 }}>{cuando}</View>
