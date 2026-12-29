@@ -86,5 +86,26 @@ export const DOCUMENTOS: Record<string, Documento> = {
           'Mientras tengas cuenta. Lo que mandas a la papelera se borra a los 30 días y el registro de cambios a los 400 días.',
       },
     ],
+  }, // Google Play y Apple piden una página pública que diga cómo borrar la cuenta.
+  'borrar-cuenta': {
+    clave: 'borrar-cuenta',
+    titulo: 'Borrar tu cuenta',
+    actualizado: '29 de diciembre de 2026',
+    secciones: [
+      {
+        titulo: 'Desde la app',
+        texto:
+          'Entra a Koontar, abre Ajustes, luego Tus datos, y toca «Borrar mi cuenta». Antes puedes descargar todo lo tuyo en un archivo.',
+      },
+      {
+        titulo: 'Si no puedes entrar',
+        texto: `Escríbenos a ${CORREO_CONTACTO} desde el correo de tu cuenta.`,
+      },
+      {
+        titulo: 'Qué se borra',
+        texto:
+          'Todo: tu correo, tu nombre, tus cuentas, movimientos, metas y preferencias. Tienes 7 días para arrepentirte; después no se puede recuperar. Los espacios que compartes siguen para las otras personas.',
+      },
+    ],
   },
 };

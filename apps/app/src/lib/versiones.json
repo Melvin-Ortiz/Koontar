@@ -1,5 +1,16 @@
 [
   {
+    "id": "2.3.0",
+    "titulo": "Koontar te avisa",
+    "fecha": "2026-12-29",
+    "cambios": [
+      "Notificaciones en tu teléfono y tu computadora, aunque Koontar esté cerrado.",
+      "Tú eliges cuáles, a qué hora y en qué equipo.",
+      "Los enlaces de Koontar se ven con su imagen al compartirlos."
+    ],
+    "avisar": true
+  },
+  {
     "id": "2.2.0",
     "titulo": "Koontar estrena imagen",
     "fecha": "2026-12-29",

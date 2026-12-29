@@ -2,7 +2,8 @@
 
 Koontar es una app de finanzas personales pensada para República Dominicana: gastos, ingresos,
 cuentas, tarjetas con fecha de corte, préstamos, SAN, metas, presupuesto del mes y patrimonio,
-en pesos y en dólares. Funciona en teléfono (Android e iOS), tablet y computadora (web) con el
+en pesos, dólares y cualquier otra moneda. Lee estados de cuenta, facturas y lo que le dictes,
+lleva lo que te deben y tus viajes, y avisa antes de cada pago. Funciona en teléfono (Android e iOS), tablet y computadora (web) con el
 mismo código, y deja registrar un gasto también sin conexión.
 
 Un producto de Quisoft One. La versión web está en https://koontar.vercel.app.
@@ -25,6 +26,7 @@ supabase/
   tests/        Pruebas SQL (aislamiento entre espacios, libro, lecturas)
 scripts/
   guardas.mjs   Guardas de diseño y dinero sobre las pantallas
+  functions/    Correos del banco (correo) y envío de notificaciones (notificar)
 docs/           Decisiones, modelo de datos, sistema de diseño, ilustración
 ```
 
@@ -99,7 +101,8 @@ a `main` y `rediseno`.
 Más detalle en [docs/decisiones.md](docs/decisiones.md),
 [docs/modelo-de-datos.md](docs/modelo-de-datos.md),
 [docs/sistema-de-diseno.md](docs/sistema-de-diseno.md) e
-[docs/ilustracion.md](docs/ilustracion.md). Para colaborar, lee [CONTRIBUTING.md](CONTRIBUTING.md);
+[docs/ilustracion.md](docs/ilustracion.md). Lo que falta para
+abrirla al público está en [docs/lanzamiento.md](docs/lanzamiento.md). Para colaborar, lee [CONTRIBUTING.md](CONTRIBUTING.md);
 para reportar un problema de seguridad, [SECURITY.md](SECURITY.md).
 
 ## Publicación web
