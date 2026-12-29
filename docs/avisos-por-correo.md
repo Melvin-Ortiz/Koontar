@@ -7,6 +7,8 @@ Pegar un aviso en "Anótalo por mí" funciona sin nada de esto.
 
 ## Cómo se enciende
 
+Primero va el dominio y Resend, como dice [correo-y-dominio.md](correo-y-dominio.md). Después:
+
 1. Tener un dominio propio y, en Resend, agregar `avisos.<dominio>` con recepción encendida.
    Resend muestra el registro MX que va en el DNS.
 2. Desplegar la función: `supabase functions deploy correo --no-verify-jwt`.
