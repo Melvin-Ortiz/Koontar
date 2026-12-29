@@ -69,7 +69,7 @@ export function GraficoBarras({
             key={f}
             x={izq - 6}
             y={12 + alturaUtil * (1 - f)}
-            fontSize={11}
+            fontSize={13}
             fill={t.c.textoTenue}
             textAnchor="end"
             fontFamily={t.fuente('normal')}
@@ -111,7 +111,7 @@ export function GraficoBarras({
               <SvgText
                 x={izq + grupo * i + grupo / 2}
                 y={alto - 6}
-                fontSize={11}
+                fontSize={13}
                 fill={seleccion === i ? t.c.texto : t.c.textoTenue}
                 textAnchor="middle"
                 fontFamily={t.fuente('media')}
@@ -224,9 +224,9 @@ export function GraficoLinea({
           i % cada === 0 || i === etiquetas.length - 1 ? (
             <SvgText
               key={e + i}
-              x={Math.min(Math.max(x(i), 16), ancho - 16)}
+              x={Math.min(Math.max(x(i), 18), ancho - 18)}
               y={alto - 4}
-              fontSize={11}
+              fontSize={13}
               fill={t.c.textoTenue}
               textAnchor="middle"
               fontFamily={t.fuente('media')}

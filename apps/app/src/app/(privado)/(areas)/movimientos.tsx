@@ -7,11 +7,11 @@
 // Parámetros de la ruta: buscar=1 (enfoca la búsqueda), texto, por_confirmar=1, cuenta, categoria.
 import { aMensaje, esCero, fechas, type Fecha, type TextoMonto } from '@koontar/core';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
 
 import { useBorrar, useConfirmar, useRestaurar } from '@/features/movimientos/datos';
-import { DetalleMovimiento } from '@/features/movimientos/Detalle';
+import { DetalleMovimiento, esEditable, paramsDuplicar } from '@/features/movimientos/Detalle';
 import {
   FilaMovimiento,
   useCatalogos,
@@ -50,6 +50,7 @@ import {
   Texto,
   CampoFecha,
 } from '@/ui/componentes';
+import { Deslizar } from '@/ui/deslizar';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import type { NombreIcono } from '@/ui/iconos';
@@ -231,6 +232,47 @@ export default function Movimientos() {
       emergente(aMensaje(e), { error: true });
     }
   }
+
+  async function alBorrar(id: string) {
+    try {
+      await borrar.mutateAsync(id);
+      emergente('Movimiento enviado a la papelera', {
+        deshacer: async () => {
+          try {
+            await restaurar.mutateAsync(id);
+          } catch (e) {
+            emergente(aMensaje(e), { error: true });
+          }
+        },
+      });
+    } catch (e) {
+      emergente(aMensaje(e), { error: true });
+    }
+  }
+
+  // Con el dedo: a la izquierda va a la papelera, a la derecha se repite.
+  const deslizarDe = (
+    m: MovimientoFila,
+  ): Pick<ComponentProps<typeof Deslizar>, 'izquierda' | 'derecha'> =>
+    v.grande || vista !== 'todos'
+      ? {}
+      : {
+          izquierda: {
+            etiqueta: 'Borrar',
+            icono: 'trash',
+            tono: 'peligro',
+            alSoltar: () => void alBorrar(m.id),
+          },
+          derecha: esEditable(m)
+            ? {
+                etiqueta: 'Duplicar',
+                icono: 'copy',
+                tono: 'primario',
+                alSoltar: () =>
+                  router.push({ pathname: '/registrar', params: paramsDuplicar(m) } as never),
+              }
+            : undefined,
+        };
 
   const accionDe = (m: MovimientoFila) => {
     if (vista === 'por_confirmar') {
@@ -467,6 +509,7 @@ export default function Movimientos() {
             sel={elegido}
             abrir={abrir}
             accionDe={accionDe}
+            deslizarDe={deslizarDe}
           />
         )}
       />
@@ -517,6 +560,7 @@ function GrupoDia({
   sel,
   abrir,
   accionDe,
+  deslizarDe,
 }: {
   dia: Dia<MovimientoFila>;
   total?: { ingresos: TextoMonto; gastos: TextoMonto };
@@ -524,6 +568,7 @@ function GrupoDia({
   sel: string | null;
   abrir: (id: string) => void;
   accionDe: (m: MovimientoFila) => Parameters<typeof FilaMovimiento>[0]['accion'];
+  deslizarDe: (m: MovimientoFila) => Pick<ComponentProps<typeof Deslizar>, 'izquierda' | 'derecha'>;
 }) {
   const t = useTema();
   const v = useVentana();
@@ -572,13 +617,15 @@ function GrupoDia({
         {dia.filas.map((m, k) => (
           <View key={m.id}>
             {k > 0 ? <Divisor sangria={68} /> : null}
-            <FilaMovimiento
-              m={m}
-              cat={cat}
-              seleccionada={sel === m.id}
-              alPresionar={() => abrir(m.id)}
-              accion={accionDe(m)}
-            />
+            <Deslizar {...deslizarDe(m)}>
+              <FilaMovimiento
+                m={m}
+                cat={cat}
+                seleccionada={sel === m.id}
+                alPresionar={() => abrir(m.id)}
+                accion={accionDe(m)}
+              />
+            </Deslizar>
           </View>
         ))}
       </Seccion>

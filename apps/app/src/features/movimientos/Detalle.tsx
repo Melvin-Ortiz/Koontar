@@ -69,6 +69,7 @@ export function paramsDuplicar(m: MovimientoFila): Record<string, string> {
 }
 
 const EDITABLES = new Set(['gasto', 'ingreso', 'transferencia', 'pago_deuda']);
+export const esEditable = (m: MovimientoFila) => EDITABLES.has(m.tipo);
 
 export function DetalleMovimiento({
   id,

@@ -20,6 +20,7 @@ import { useContextoAnotar } from '@/features/anotar/datos';
 import {
   aCuerpo,
   cobroEnCuenta,
+  momentoDe,
   ordenarPorUso,
   teclear,
   validar,
@@ -65,6 +66,7 @@ import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
 const USOS = 'koontar.usos.v1';
+const ahora = () => momentoDe(new Date().getHours(), new Date().getDay());
 function leerUsos(): Record<string, number> {
   try {
     return JSON.parse(almacen.getItem(USOS) ?? '{}') as Record<string, number>;
@@ -74,7 +76,7 @@ function leerUsos(): Record<string, number> {
 }
 function contarUso(id: string) {
   const u = leerUsos();
-  u[id] = (u[id] ?? 0) + 1;
+  for (const k of [id, `${id}@${ahora()}`]) u[k] = (u[k] ?? 0) + 1;
   try {
     almacen.setItem(USOS, JSON.stringify(u));
   } catch {
@@ -288,7 +290,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     const lista = (categorias.data ?? []).filter(
       (c) => c.tipo === tipoCat && !c.archivada_en && !c.padre_id && c.sistema !== 'intereses',
     );
-    const orden = ordenarPorUso(lista, leerUsos());
+    const orden = ordenarPorUso(lista, leerUsos(), ahora());
     // La sugerida va de primera para que se vea sin buscarla.
     return sugerida
       ? [...orden.filter((c) => c.id === sugerida), ...orden.filter((c) => c.id !== sugerida)]
