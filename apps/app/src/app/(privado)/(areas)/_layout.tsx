@@ -2,6 +2,7 @@ import { router, Stack, useSegments } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 
+import { useAtenderNotificaciones } from '@/features/ajustes/notificaciones';
 import { useTasaDelDia } from '@/features/ajustes/tasa';
 import { prepararCompartir } from '@/features/anotar/compartido';
 import { Navegacion } from '@/features/navegacion/Navegacion';
@@ -47,6 +48,7 @@ export default function Areas() {
   const actual = segmentos.filter((x) => !x.startsWith('(')).join('/') || 'index';
   useAtajos();
   useTasaDelDia();
+  useAtenderNotificaciones();
   useEffect(prepararCompartir, []);
   // Una pila para todo (áreas y detalle) y la navegación fuera de ella: barra lateral o riel
   // en pantallas anchas, barra inferior en teléfono (solo en las cinco áreas).

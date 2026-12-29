@@ -7,10 +7,12 @@ import { View } from 'react-native';
 
 import { useMarcarAvisos } from '@/features/ajustes/datos';
 import { ICONO_AVISO, rutaAviso } from '@/features/ajustes/logica';
+import { useNotificaciones } from '@/features/ajustes/notificaciones';
 import { useAvisos } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import type { Aviso } from '@/lib/tipos';
 import {
+  Aviso as Recuadro,
   Boton,
   BotonIcono,
   Divisor,
@@ -41,6 +43,7 @@ export default function Avisos() {
   const q = useAvisos();
   const marcar = useMarcarAvisos();
   const emergente = useEmergente();
+  const notificaciones = useNotificaciones();
   const [filtro, setFiltro] = useState<Filtro>('todos');
 
   const lista = q.data ?? [];
@@ -133,6 +136,19 @@ export default function Avisos() {
       refrescando={q.isRefetching}
     >
       {cabecera}
+      {notificaciones.estado === 'apagadas' ? (
+        <Recuadro
+          tono="info"
+          titulo="Recíbelos aunque Koontar esté cerrado"
+          accion={{
+            etiqueta: 'Encender notificaciones',
+            alPresionar: () =>
+              notificaciones.cambiar.mutate(true, {
+                onError: (e) => emergente(aMensaje(e), { error: true }),
+              }),
+          }}
+        />
+      ) : null}
       {lista.length > 0 ? (
         <View
           style={{
