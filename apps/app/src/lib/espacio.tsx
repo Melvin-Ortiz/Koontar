@@ -1,6 +1,6 @@
 // El espacio activo y el perfil de la persona: moneda, zona, vista y "hoy".
 import { fechas, type Fecha } from '@koontar/core';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, type ReactNode } from 'react';
 
 import { cambiarPreferencias, preferencias } from '@/ui/preferencias';
@@ -9,6 +9,7 @@ import { claves, clienteConsultas } from './consultas';
 import { useSesion } from './sesion';
 import { supabase } from './supabase';
 import type { Espacio, Perfil, Vista } from './tipos';
+import { useQuery } from './lectura';
 
 type Ctx = {
   perfil: Perfil;

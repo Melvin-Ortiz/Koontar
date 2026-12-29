@@ -1,6 +1,6 @@
 // Lecturas y escrituras del servidor, como hooks. Toda cifra sale de las funciones de la
 // base (supabase/migrations/…_lecturas.sql); aquí no se suma dinero.
-import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 
 import { useEspacio } from './espacio';
 import { claves, clienteConsultas, invalidarDinero } from './consultas';
@@ -24,6 +24,7 @@ import type {
   San,
   Viaje,
 } from './tipos';
+import { useInfiniteQuery, useQuery } from './lectura';
 
 async function tabla<T>(q: PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
   const { data, error } = await q;

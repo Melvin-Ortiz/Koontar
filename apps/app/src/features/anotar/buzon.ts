@@ -1,11 +1,11 @@
 // La dirección de correo del espacio para reenviar los avisos del banco.
-import { useQuery } from '@tanstack/react-query';
 
 import { useAccion } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { rpc, supabase } from '@/lib/supabase';
 
 import { faltaEnServidor } from '../importar/datos';
+import { useQuery } from '@/lib/lectura';
 
 /** El dominio que recibe los correos. Vacío mientras no esté encendido: la opción no sale. */
 export const DOMINIO_BUZON = (process.env.EXPO_PUBLIC_BUZON_DOMINIO ?? '').trim();

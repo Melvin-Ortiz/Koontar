@@ -1,6 +1,6 @@
 // Notificaciones en este equipo: pedir permiso, suscribir el navegador y decirle al servidor
 // a dónde escribir. El envío vive en supabase/functions/notificar.
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
@@ -10,6 +10,7 @@ import { useSesion } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
 
 import { rutaAviso } from './logica';
+import { useQuery } from '@/lib/lectura';
 
 /**
  * - `instalar`: en iPhone y iPad solo funciona con Koontar en la pantalla de inicio.

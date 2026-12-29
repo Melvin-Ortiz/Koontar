@@ -6,13 +6,14 @@ import { useEffect, useMemo } from 'react';
 import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { useVersionNueva } from '@/lib/appSinRed';
 import { vigilarCola } from '@/lib/cola';
 import { clienteConsultas } from '@/lib/consultas';
 import { ProveedorSesion, useSesion } from '@/lib/sesion';
 import { faltaConfiguracion } from '@/lib/supabase';
 import { Texto } from '@/ui/componentes';
 import { PantallaFallo } from '@/ui/fallo';
-import { ProveedorEmergente } from '@/ui/estructura';
+import { ProveedorEmergente, useEmergente } from '@/ui/estructura';
 import { useFuentes } from '@/ui/fuentes';
 import { ProveedorTema, useTema } from '@/ui/tema';
 
@@ -85,6 +86,21 @@ function pintarNavegador(fondo: string, esquema: 'claro' | 'oscuro') {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', fondo);
 }
 
+/** Cuando la versión nueva ya está en el equipo, se ofrece pasar a ella. */
+function AvisoVersion() {
+  const actualizar = useVersionNueva();
+  const emergente = useEmergente();
+  useEffect(() => {
+    if (actualizar)
+      emergente('Hay una versión nueva de Koontar', {
+        accion: { etiqueta: 'Actualizar', alPresionar: actualizar },
+      });
+    // Solo cuando aparece: el aviso no vuelve a salir en cada pantalla.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!actualizar]);
+  return null;
+}
+
 function BarraEstado() {
   const t = useTema();
   // En la web, la barra del navegador y lo que se ve al estirar la página siguen al tema.
@@ -104,6 +120,7 @@ export default function Raiz() {
         <QueryClientProvider client={clienteConsultas}>
           <ProveedorEmergente>
             <BarraEstado />
+            <AvisoVersion />
             {faltaConfiguracion.length > 0 ? (
               <FaltaConfiguracion />
             ) : (

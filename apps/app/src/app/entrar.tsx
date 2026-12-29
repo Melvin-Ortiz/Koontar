@@ -1,7 +1,6 @@
 // Entrar o crear cuenta. Por defecto, con un código de 6 dígitos al correo (sin contraseña);
 // también con contraseña (10 o más caracteres; Supabase rechaza las filtradas) o con Google y Apple cuando el proyecto los tiene encendidos.
 import { aMensaje } from '@koontar/core';
-import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
@@ -16,6 +15,7 @@ import { Icono } from '@/ui/iconos';
 import { Marca } from '@/ui/marca';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
+import { useQuery } from '@/lib/lectura';
 
 WebBrowser.maybeCompleteAuthSession();
 

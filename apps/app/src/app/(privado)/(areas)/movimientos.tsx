@@ -354,7 +354,7 @@ export default function Movimientos() {
           Se borra a los 30 días.
         </Texto>
       ) : null}
-      {q.isError && filas.length > 0 ? (
+      {q.isRefetchError && filas.length > 0 ? (
         <EstadoError enLinea error={q.error} alReintentar={() => void q.refetch()} />
       ) : null}
     </View>

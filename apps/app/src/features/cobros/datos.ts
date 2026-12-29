@@ -1,6 +1,5 @@
 // Los cobros que se repiten, calculados en el equipo con la historia, y los que la persona
 // quitó de la lista.
-import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useAccion, useCuentas, useRecurrentes } from '@/lib/datos';
@@ -13,6 +12,7 @@ import { faltaEnServidor } from '../importar/datos';
 import { comercioDe } from '../importar/preparar';
 
 import { buscarCobros, type CobroFijo } from './logica';
+import { useQuery } from '@/lib/lectura';
 
 const CLAVE = 'cobros-ignorados';
 

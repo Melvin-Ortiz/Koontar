@@ -65,6 +65,26 @@ function texto(error: unknown): string {
   return String(error ?? '');
 }
 
+/** Lo que lanza la app cuando responde la puerta del servidor y no el servidor (502, 503, 504). */
+export const SERVIDOR_CAIDO = 'servidor_no_responde';
+
+/** Cada navegador lo dice a su manera; si falta uno, lo que se anota sin red no se guarda. */
+const FALLOS_DE_RED = [
+  'failed to fetch', // Chrome y Edge
+  'load failed', // Safari
+  'networkerror when attempting to fetch', // Firefox
+  'network request failed', // React Native
+  'the network connection was lost', // iOS, a mitad de camino
+  'internet connection appears to be offline', // iOS, en modo avión
+  'a server with the specified hostname could not be found', // iOS, sin DNS
+  'unable to resolve host', // Android
+  'fetch failed',
+];
+
+function esFalloDeRed(mensaje: string): boolean {
+  return FALLOS_DE_RED.some((x) => mensaje.includes(x));
+}
+
 export function aMensaje(error: unknown): string {
   const raw = texto(error);
   const codigo = raw.split(':')[0]?.trim() ?? '';
@@ -98,12 +118,8 @@ export function aMensaje(error: unknown): string {
     return 'Demasiados intentos. Espera un momento.';
   if (m.includes('timeout') || m.includes('timed out'))
     return 'La conexión tardó demasiado. Vuelve a intentarlo.';
-  if (
-    m.includes('network request failed') ||
-    m.includes('failed to fetch') ||
-    m.includes('load failed')
-  )
-    return 'Sin conexión. Revisa tu internet.';
+  if (esFalloDeRed(m)) return 'Sin conexión. Revisa tu internet.';
+  if (m.includes(SERVIDOR_CAIDO)) return 'El servicio no responde. Vuelve a intentarlo en un rato.';
   return 'Algo salió mal. Vuelve a intentarlo.';
 }
 
@@ -114,13 +130,8 @@ export function tipoError(error: unknown): TipoError {
   const e = error as { message?: unknown; status?: unknown; code?: unknown };
   const m = String(e.message ?? '').toLowerCase();
   const status = Number(e.status);
-  if (
-    m.includes('network request failed') ||
-    m.includes('failed to fetch') ||
-    m.includes('timeout') ||
-    m.includes('load failed')
-  )
-    return 'sin_conexion';
+  if (m.includes('timeout') || esFalloDeRed(m)) return 'sin_conexion';
+  if (m.includes(SERVIDOR_CAIDO)) return 'servidor';
   if (m.includes('jwt') || m.startsWith('sesion_requerida') || status === 401) return 'sesion';
   if (m.startsWith('sin_acceso') || m.includes('permission denied') || status === 403)
     return 'permiso';
