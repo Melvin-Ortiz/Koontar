@@ -1,0 +1,9 @@
+PAGINA / ABRE ua=X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l instalada=false push=true permiso=granted ventana=1200x800 vista=1200x800+0 root=0/800 foco=BODY
+PAGINA /instalar ABRE ua=X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l instalada=false push=true permiso=granted ventana=1200x800 vista=1200x800+0 root=0/800 foco=BODY
+EQUIPO fcm.googleapis.com
+PAGINA /ajustes/avisos ABRE ua=X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l instalada=false push=true permiso=granted ventana=1200x800 vista=1200x800+0 root=0/800 foco=BODY
+PAGINA / ABRE ua=X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l instalada=false push=true permiso=granted ventana=1200x800 vista=1200x800+0 root=0/800 foco=BODY
+PAGINA / VISIBLE hidden ua=X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l instalada=false push=true permiso=granted ventana=1200x800 vista=1200x800+0 root=0/800 foco=BODY
+PAGINA /instalar ABRE ua=X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l instalada=false push=true permiso=granted ventana=1200x800 vista=1200x800+0 root=0/800 foco=BODY
+EQUIPO wns2-bn3p.notify.windows.com
+PAGINA /ajustes/avisos ABRE ua=X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l instalada=false push=true permiso=granted ventana=1200x800 vista=1200x800+0 root=0/800 foco=BODY
