@@ -10,8 +10,8 @@ const rutaSegura = (r) =>
   typeof r === 'string' && /^\/(?![/\\])[^\s\\]*$/.test(r) ? r : '/avisos';
 
 self.addEventListener('push', (e) => {
-  // iPhone con iOS 18.4 o más ya trae el aviso armado y lo muestra él: ahí el toque nunca se
-  // pierde. Mostrar otro encima lo cambiaría por uno que sí puede fallar.
+  // iPhone con iOS 18.4 o más ya trae el aviso armado y lo muestra él, que es donde el toque
+  // menos se pierde. Mostrar otro encima lo cambiaría por uno que falla más.
   if (e.notification) return;
   let m = {};
   try {

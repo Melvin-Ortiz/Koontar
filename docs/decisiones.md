@@ -233,7 +233,9 @@ próxima versión de Expo, no antes: forzarlas baja Expo seis versiones.
   navegador lo permite (Chrome, Edge) y, si no, los pasos de ese equipo.
 - **iPhone:** las notificaciones van en el formato declarativo de Apple (`web_push: 8030`), que el
   teléfono muestra y abre sin despertar a la app. En iOS 16.4 a 18.3 las muestra `avisos-sw.js`, y
-  como ahí el toque se puede perder, deja la ruta guardada y la app la abre al volver.
+  como ahí el toque se puede perder, deja la ruta guardada y la app la abre al volver. Aun así, iOS
+  a veces solo trae la app al frente donde estaba (bug 268797 de WebKit, sin arreglar): al volver,
+  la app ofrece el aviso que llegó mientras tanto.
 - **Teclado:** Safari no achica la página cuando sale; `src/lib/teclado.web.ts` mide lo que queda a la
   vista y `public/index.html` lo usa para la app y para las hojas.
 - **iPhone viejo:** una expresión con `(?<=` en cualquier archivo impide que Safari anterior a iOS 16.4
