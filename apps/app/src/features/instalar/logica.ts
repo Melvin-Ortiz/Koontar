@@ -27,11 +27,9 @@ function enIphone(e: Equipo): Instalacion {
   return {
     modo: 'pasos',
     pasos: [
-      nueva && deSafari
-        ? {
-            icono: 'export',
-            texto: 'Toca Compartir. Si no lo ves, está en los tres puntos.',
-          }
+      // En el iPhone con iOS 26, Safari guarda Compartir dentro de los tres puntos.
+      nueva && deSafari && !e.tableta
+        ? { icono: 'dots-three', texto: 'Toca los tres puntos y luego Compartir.' }
         : COMPARTIR,
       { icono: 'plus', texto: 'Baja en la lista y toca «Agregar a Inicio».' },
       nueva
