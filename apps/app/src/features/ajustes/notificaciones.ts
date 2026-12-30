@@ -10,6 +10,7 @@ import { clienteConsultas } from '@/lib/consultas';
 import { equipo, estaInstalada } from '@/lib/equipo';
 import { useSesion } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
+import { useEmergente } from '@/ui/estructura';
 
 import { rutaAviso } from './logica';
 import { useQuery } from '@/lib/lectura';
@@ -32,6 +33,7 @@ const GUARDADA = 'koontar.avisos.v1';
 const CAJA = 'koontar-avisos';
 const PENDIENTE = '/avisos-sw/pendiente';
 const VALE_PENDIENTE = 10 * 60_000;
+const VALE_OFRECER = 12 * 60 * 60_000;
 
 const puede = () =>
   Platform.OS === 'web' &&
@@ -200,6 +202,7 @@ async function tomarPendiente(): Promise<string | null> {
 /** Al abrir la app: renueva el registro de este equipo y atiende los avisos que se tocan. */
 export function useAtenderNotificaciones() {
   const usuario = useSesion().sesion?.user.id;
+  const emergente = useEmergente();
   useEffect(() => {
     if (!usuario || !puede()) return;
     if (Notification.permission === 'granted')
@@ -238,8 +241,44 @@ export function useAtenderNotificaciones() {
       const m = e.data as { koontar?: string; ruta?: string } | null;
       if (m?.koontar === 'abrir') void tomarPendiente().then((r) => abrir(r ?? m.ruta));
     };
+    // En iPhone, tocar un aviso con la app dormida a veces solo la trae al frente, en la pantalla
+    // donde se quedó, y no dice cuál fue (bug 268797 de WebKit). Al volver se ofrece lo que llegó
+    // mientras tanto.
+    const iphone = equipo()?.sistema === 'ios' && estaInstalada();
+    let oculta: number | null = null;
+    const ofrecer = async (desde: number) => {
+      const donde = location.href;
+      const antes = ultima.cuando;
+      await new Promise((r) => setTimeout(r, 1200));
+      const { data } = await supabase
+        .from('avisos')
+        .select('titulo, ruta')
+        .gt('enviado_en', new Date(Math.max(desde, Date.now() - VALE_OFRECER)).toISOString())
+        .is('leido_en', null)
+        .order('enviado_en', { ascending: false })
+        .limit(10);
+      const aviso = data?.[0] as { titulo: string; ruta: string | null } | undefined;
+      // Si ya se abrió la pantalla del aviso, o la persona se movió, no hace falta.
+      if (!vivo || !aviso || location.href !== donde || ultima.cuando !== antes) return;
+      const varios = data!.length > 1;
+      const ruta = (varios ? null : rutaAviso(aviso.ruta)) ?? '/avisos';
+      if (`${location.pathname}${location.search}` === ruta) return;
+      emergente(varios ? `Tienes ${data!.length} avisos nuevos` : aviso.titulo, {
+        accion: { etiqueta: 'Ver', alPresionar: () => router.push(ruta as never) },
+      });
+    };
     const alVolver = () => {
-      if (document.visibilityState === 'visible') void tomarPendiente().then(abrir);
+      if (document.visibilityState !== 'visible') {
+        oculta = Date.now();
+        return;
+      }
+      const desde = oculta;
+      oculta = null;
+      void tomarPendiente().then((r) => {
+        if (r) abrir(r);
+        else if (iphone && desde && Notification.permission === 'granted')
+          void ofrecer(desde).catch(() => undefined);
+      });
     };
     alVolver();
     navigator.serviceWorker.addEventListener('message', mensaje);
@@ -252,5 +291,5 @@ export function useAtenderNotificaciones() {
       document.removeEventListener('visibilitychange', alVolver);
       window.removeEventListener('pageshow', alVolver);
     };
-  }, [usuario]);
+  }, [usuario, emergente]);
 }
