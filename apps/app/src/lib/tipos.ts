@@ -17,6 +17,8 @@ export type Perfil = {
   avisos_sin_montos: boolean;
   recordatorio_diario: boolean;
   borrar_desde: string | null;
+  /** Su foto (un data:image pequeño) o la clave de un avatar. Sin nada, van sus iniciales. */
+  avatar?: string | null;
 };
 
 export type Espacio = {

@@ -2,6 +2,7 @@
 // cada uno lee el tema activo, tiene sus estados (presionado, deshabilitado, cargando, error)
 // y su accesibilidad. Se ven todos juntos en /sistema.
 import { claro, type RolTexto, tactilMinimo, type TonoPanel } from '@koontar/tokens';
+import { Image } from 'expo-image';
 import {
   Children,
   useEffect,
@@ -1729,7 +1730,16 @@ export function Sello({ texto }: { texto: string }) {
   );
 }
 
-export function Avatar({ nombre, tamano = 40 }: { nombre: string; tamano?: number }) {
+export function Avatar({
+  nombre,
+  imagen,
+  tamano = 40,
+}: {
+  nombre: string;
+  /** Su foto o su dibujo. Sin imagen, van las iniciales. */
+  imagen?: string | null;
+  tamano?: number;
+}) {
   const t = useTema();
   const iniciales =
     nombre
@@ -1750,13 +1760,25 @@ export function Avatar({ nombre, tamano = 40 }: { nombre: string; tamano?: numbe
         boxShadow: t.sombra.ficha,
         alignItems: 'center',
         justifyContent: 'center',
+        overflow: 'hidden',
       }}
     >
-      <RNText
-        style={[t.texto('etiqueta'), { color: t.c.primario, fontFamily: t.fuente('seminegrita') }]}
-      >
-        {iniciales}
-      </RNText>
+      {imagen ? (
+        <Image
+          source={{ uri: imagen }}
+          style={{ width: tamano, height: tamano }}
+          contentFit="cover"
+        />
+      ) : (
+        <RNText
+          style={[
+            t.texto(tamano >= 72 ? 'titulo' : 'etiqueta'),
+            { color: t.c.primario, fontFamily: t.fuente('seminegrita') },
+          ]}
+        >
+          {iniciales}
+        </RNText>
+      )}
     </View>
   );
 }

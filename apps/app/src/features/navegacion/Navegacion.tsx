@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useEspacio } from '@/lib/espacio';
 import { useAvisos, useInicio } from '@/lib/datos';
+import { imagenDe } from '@/features/perfil/avatares';
 import { Avatar, Boton, Texto } from '@/ui/componentes';
 import { Desvanecido, FondoCinta } from '@/ui/cinta';
 import { hapticos } from '@/ui/hapticos';
@@ -240,7 +241,11 @@ function Riel({ area, actual }: { area: string; actual: string }) {
         onPress={() => irA('/ajustes')}
         style={{ padding: bajo ? 4 : 6 }}
       >
-        <Avatar nombre={perfil.nombre ?? ''} tamano={bajo ? 36 : 40} />
+        <Avatar
+          nombre={perfil.nombre ?? ''}
+          imagen={imagenDe(perfil.avatar)}
+          tamano={bajo ? 36 : 40}
+        />
       </Pressable>
     </View>
   );
@@ -452,7 +457,7 @@ function BarraLateral({ area, actual }: { area: string; actual: string }) {
           hovered && { backgroundColor: t.c.superficieAlt },
         ]}
       >
-        <Avatar nombre={perfil.nombre ?? ''} tamano={36} />
+        <Avatar nombre={perfil.nombre ?? ''} imagen={imagenDe(perfil.avatar)} tamano={36} />
         <View style={{ flex: 1 }}>
           <Texto rol="etiqueta" lineas={1}>
             {perfil.nombre || 'Tu perfil'}

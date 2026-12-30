@@ -14,9 +14,9 @@ import { useInstalar } from '@/features/instalar/instalar';
 import { useCategorias, useCuentas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { useSesion } from '@/lib/sesion';
+import { FotoEditable } from '@/features/perfil/HojaFoto';
 import {
   Aviso,
-  Avatar,
   Barra,
   Boton,
   Campo,
@@ -148,7 +148,7 @@ export default function Ajustes() {
           titulo: 'Nombre y espacio',
           ahora: espacio.nombre,
           ruta: '/ajustes/perfil?ver=datos',
-          palabras: 'perfil pais',
+          palabras: 'perfil pais foto avatar',
         },
         {
           icono: 'lock',
@@ -263,7 +263,7 @@ export default function Ajustes() {
   const tarjetaPerfil = (
     <Tarjeta estilo={{ gap: t.esp.lg }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
-        <Avatar nombre={perfil.nombre ?? correo} tamano={52} />
+        <FotoEditable tamano={52} correo={correo} />
         <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
           <Texto rol="subtitulo" lineas={1}>
             {perfil.nombre ?? 'Sin nombre'}

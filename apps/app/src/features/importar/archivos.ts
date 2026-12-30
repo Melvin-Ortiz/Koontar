@@ -12,11 +12,11 @@ export async function leerElegidos(lista: Iterable<File>): Promise<ArchivoElegid
   );
 }
 
-export function elegirArchivos(acepta = ACEPTA): Promise<ArchivoElegido[]> {
+export function elegirArchivos(acepta = ACEPTA, varios = true): Promise<ArchivoElegido[]> {
   return new Promise((ok) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.multiple = true;
+    input.multiple = varios;
     input.accept = acepta;
     input.onchange = () => void leerElegidos(input.files ?? []).then(ok);
     input.oncancel = () => ok([]);

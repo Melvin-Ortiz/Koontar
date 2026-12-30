@@ -13,6 +13,7 @@ import {
   validarNombre,
   type FrecuenciaCobro,
 } from '@/features/ajustes/logica';
+import { FotoEditable } from '@/features/perfil/HojaFoto';
 import { useMonedas, usePaises } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import {
@@ -120,16 +121,21 @@ export default function Perfil() {
   const datos = (
     <View style={{ gap: t.esp.xl }}>
       <Seccion titulo="Tú" sinCaja>
-        <Campo
-          etiqueta="Tu nombre"
-          obligatorio
-          value={nombre}
-          onChangeText={setNombre}
-          autoComplete="name"
-          maxLength={60}
-          error={errores.nombre}
-          ayuda="Así te saludamos en Inicio."
-        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.lg }}>
+          <FotoEditable tamano={64} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Campo
+              etiqueta="Tu nombre"
+              obligatorio
+              value={nombre}
+              onChangeText={setNombre}
+              autoComplete="name"
+              maxLength={60}
+              error={errores.nombre}
+              ayuda="Así te saludamos en Inicio."
+            />
+          </View>
+        </View>
       </Seccion>
       <Seccion titulo="Tu espacio" sinCaja>
         <Campo

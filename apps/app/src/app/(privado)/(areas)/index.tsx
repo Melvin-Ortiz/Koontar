@@ -24,6 +24,7 @@ import {
 } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import type { Evento } from '@/lib/tipos';
+import { imagenDe } from '@/features/perfil/avatares';
 import {
   Acciones,
   Avatar,
@@ -114,7 +115,7 @@ export default function Inicio() {
               hundir={0.9}
               onPress={() => router.push('/ajustes')}
             >
-              <Avatar nombre={perfil.nombre ?? ''} tamano={44} />
+              <Avatar nombre={perfil.nombre ?? ''} imagen={imagenDe(perfil.avatar)} tamano={44} />
             </Tocable>
           </>
         ) : undefined
