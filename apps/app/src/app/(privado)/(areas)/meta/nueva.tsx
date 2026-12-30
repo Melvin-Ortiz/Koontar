@@ -1,6 +1,6 @@
 // Crear una meta: tipo (fondo de emergencia, viaje, compra, deuda u otra), nombre, cuánto,
 // para cuándo y dónde se guarda. Muestra cuánto apartar al mes y permite apartar algo ya.
-import { aMensaje, comparar, fechas, leerEntrada } from '@koontar/core';
+import { aMensaje, comparar, fechas, leerEntrada, restar, sumar } from '@koontar/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -20,7 +20,7 @@ import {
   CampoFecha,
   Etiqueta,
 } from '@/ui/componentes';
-import { Monto, textoMonto } from '@/ui/dinero';
+import { textoMonto } from '@/ui/dinero';
 import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
 import type { NombreIcono } from '@/ui/iconos';
@@ -35,6 +35,8 @@ import {
   type TipoMetaUI,
 } from '@/features/plan/logica';
 import { fechaLarga, iconoCuenta, SelectorIcono } from '@/features/plan/ui';
+import { AlcanceMeta } from '@/features/ruta/AlcanceMeta';
+import { useDeudas } from '@/features/ruta/datos';
 
 type Atajo = 'ninguna' | '3' | '6' | '12' | 'otra';
 
@@ -50,18 +52,25 @@ export default function NuevaMeta() {
   const t = useTema();
   const emergente = useEmergente();
   const { espacio, completa, hoy, moneda } = useEspacio();
-  const params = useLocalSearchParams<{ tipo?: string; objetivo?: string }>();
+  const params = useLocalSearchParams<{
+    tipo?: string;
+    objetivo?: string;
+    nombre?: string;
+    fecha?: string;
+  }>();
   const cuentas = useCuentas();
   const inicialTipo = tipoMeta(params.tipo);
   const info = TIPOS_META.find((x) => x.valor === inicialTipo)!;
   const [tipo, setTipo] = useState<TipoMetaUI>(inicialTipo);
-  const [nombre, setNombre] = useState(info.nombre);
+  const [nombre, setNombre] = useState(params.nombre?.slice(0, 40) || info.nombre);
   const [icono, setIcono] = useState<string>(info.icono);
   const [objetivo, setObjetivo] = useState(
     params.objetivo ? (leerEntrada(params.objetivo) ?? '') : '',
   );
-  const [atajo, setAtajo] = useState<Atajo>(inicialTipo === 'emergencia' ? 'ninguna' : '6');
-  const [fechaEscrita, setFechaEscrita] = useState('');
+  const [atajo, setAtajo] = useState<Atajo>(
+    params.fecha ? 'otra' : inicialTipo === 'emergencia' ? 'ninguna' : '6',
+  );
+  const [fechaEscrita, setFechaEscrita] = useState(params.fecha ?? '');
   const [cuentaId, setCuentaId] = useState<string | null>(null);
   const [inicial, setInicial] = useState('');
   const [mostrarErrores, setMostrarErrores] = useState(false);
@@ -72,11 +81,24 @@ export default function NuevaMeta() {
   const errores = validarMeta({ nombre, objetivo, fecha, atajoFecha: atajo, inicial }, hoy);
   const err = mostrarErrores ? errores : {};
   const aporte = aporteMensual(objetivo, leerEntrada(inicial) ?? '0', fecha, hoy, hoy);
+  const lista = useDeudas().data?.deudas ?? [];
+  // Ningún ahorro paga tanto como cobra una deuda cara. Solo se dice de tasas que puso la persona.
+  const cara = lista
+    .filter((d) => d.tieneTasa && d.tasaAnual >= 25)
+    .sort((a, b) => b.tasaAnual - a.tasaAnual)[0];
   const guardables = (cuentas.data ?? []).filter(
     (c) =>
       ['efectivo', 'banco', 'ahorro', 'certificado', 'inversion'].includes(c.tipo) &&
       c.moneda === moneda,
   );
+
+  // Lo que ya se lleva tiene que estar en alguna cuenta: si no, no se puede reservar.
+  const donde = guardables.find((c) => c.id === cuentaId);
+  const hay = donde
+    ? donde.saldo
+    : sumar((cuentas.data ?? []).filter((c) => c.disponible).map((c) => c.valor_base ?? '0'));
+  const llevas = leerEntrada(inicial);
+  const noEsta = !!cuentas.data && !!llevas && comparar(llevas, hay) > 0;
 
   function elegirTipo(v: TipoMetaUI) {
     const anterior = TIPOS_META.find((x) => x.valor === tipo)!;
@@ -111,7 +133,7 @@ export default function NuevaMeta() {
           p_meta: fila.id,
           p_monto: ini,
           p_solicitud: solicitud.current,
-          p_nota: 'Primer aporte',
+          p_nota: 'Lo que ya llevaba',
         });
       } catch (e) {
         // La meta quedó creada; se avisa que el primer aporte no entró.
@@ -133,7 +155,7 @@ export default function NuevaMeta() {
       hapticos.exito();
       emergente(
         r.aviso
-          ? `Meta creada, pero el primer aporte no se guardó: ${r.aviso}`
+          ? `Meta creada, pero sin lo que llevabas: ${r.aviso}`
           : `Meta "${nombre.trim()}" creada`,
         { error: !!r.aviso },
       );
@@ -178,9 +200,26 @@ export default function NuevaMeta() {
           {AYUDA[tipo]}
         </Texto>
       </View>
+      {tipo === 'deuda' && lista.length > 0 ? (
+        <Aviso
+          titulo="Para tus deudas hay una ruta lista"
+          accion={{ etiqueta: 'Abrir Salir de deudas', alPresionar: () => router.push('/deudas') }}
+        >
+          Pagar poco a poco cuesta menos que juntar el dinero aparte: la deuda sigue cobrando
+          intereses.
+        </Aviso>
+      ) : tipo !== 'emergencia' && cara ? (
+        <Aviso
+          titulo={`Tu ${cara.nombre} cobra ${cara.tasaAnual} % al año`}
+          accion={{ etiqueta: 'Ver cómo salir de ella', alPresionar: () => router.push('/deudas') }}
+        >
+          Pagarla primero te rinde más que ahorrar para otra cosa.
+        </Aviso>
+      ) : null}
 
       <Campo
         etiqueta="Nombre"
+        tipo="titulo"
         obligatorio
         value={nombre}
         onChangeText={setNombre}
@@ -196,7 +235,6 @@ export default function NuevaMeta() {
         guia={GUIAS.objetivo}
         value={objetivo}
         onChangeText={setObjetivo}
-        keyboardType="decimal-pad"
         placeholder="0.00"
         error={err.objetivo}
         ayuda={
@@ -205,6 +243,28 @@ export default function NuevaMeta() {
             : undefined
         }
       />
+
+      <Campo
+        etiqueta="Cuánto llevas ya (opcional)"
+        moneda={moneda}
+        guia={GUIAS.apartarAhora}
+        value={inicial}
+        onChangeText={setInicial}
+        placeholder="0.00"
+        error={err.inicial}
+        ayuda="Si ya la empezaste, sigues desde ahí."
+      />
+      {noEsta ? (
+        <Aviso
+          titulo="Ese dinero todavía no está en Koontar"
+          accion={{
+            etiqueta: 'Agregar la cuenta donde está',
+            alPresionar: () => router.push('/cuenta/nueva'),
+          }}
+        >
+          {`${donde ? `En ${donde.nombre}` : 'En tus cuentas para gastar'} hay ${textoMonto(hay, moneda, { decimales: false })}. Agrega la cuenta donde lo guardas y elígela abajo.`}
+        </Aviso>
+      ) : null}
 
       <View style={{ gap: 8 }}>
         <Etiqueta guia={GUIAS.paraCuando}>¿Para cuándo?</Etiqueta>
@@ -235,16 +295,20 @@ export default function NuevaMeta() {
         ) : null}
         {fecha && !err.fecha ? (
           <Texto rol="nota" tono="tenue">
-            Fecha límite: {fechaLarga(fecha)}.
+            {`Fecha límite: ${fechaLarga(fecha)}.${aporte ? ` Aparta unos ${textoMonto(aporte, moneda, { decimales: false })} cada mes.` : ''}`}
           </Texto>
         ) : null}
       </View>
 
       {aporte ? (
-        <Aviso tono="exito" titulo="Aporte sugerido">
-          Aparta unos {textoMonto(aporte, moneda, { decimales: false })} cada mes para llegar a
-          tiempo.
-        </Aviso>
+        <AlcanceMeta
+          aporte={aporte}
+          falta={restar(leerEntrada(objetivo)!, leerEntrada(inicial) ?? '0')}
+          alCambiarFecha={(f) => {
+            setAtajo('otra');
+            setFechaEscrita(f);
+          }}
+        />
       ) : fecha === null && leerEntrada(objetivo) ? (
         <Aviso titulo="Sin fecha límite">Con una fecha te decimos cuánto apartar al mes.</Aviso>
       ) : null}
@@ -270,26 +334,6 @@ export default function NuevaMeta() {
             : 'Se descuenta de lo que puedes gastar.'}
         </Texto>
       </View>
-
-      <Campo
-        etiqueta="Apartar algo ahora (opcional)"
-        moneda={moneda}
-        guia={GUIAS.apartarAhora}
-        value={inicial}
-        onChangeText={setInicial}
-        keyboardType="decimal-pad"
-        placeholder="0.00"
-        error={err.inicial}
-        ayuda="Si ya tienes algo guardado."
-      />
-      {leerEntrada(inicial) && leerEntrada(objetivo) && !err.inicial ? (
-        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'baseline' }}>
-          <Texto rol="etiqueta" tono="suave">
-            Empiezas con
-          </Texto>
-          <Monto valor={leerEntrada(inicial)} moneda={moneda} decimales={false} />
-        </View>
-      ) : null}
 
       {completa ? <SelectorIcono valor={icono} alCambiar={setIcono} /> : null}
       <View style={{ height: t.esp.sm }} />

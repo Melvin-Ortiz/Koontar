@@ -1,12 +1,15 @@
 // Inicio: un número protagonista (lo disponible para gastar hasta el próximo cobro), lo que
 // viene en 7 días, avisos, metas y el mes. La vista completa añade tendencia y cuentas.
 import { comparar, esCero, fechas, negar, proporcion } from '@koontar/core';
+import { GUIAS } from '@/features/ayuda/guias';
 import { AtajoAnotar, ParaTi } from '@/features/parati/ParaTi';
 import { montoPorCobro } from '@/features/analisis/logica';
 import { Balance } from '@/features/analisis/Balance';
 import { ICONO_AVISO, rutaAviso, textoAviso } from '@/features/ajustes/logica';
+import { useGuia } from '@/features/ayuda/estado';
 import { AvisoNovedades } from '@/features/ayuda/Novedades';
 import { PrimerosPasos } from '@/features/ayuda/PrimerosPasos';
+import { HojaOferta, LineaOferta, useOfertas } from '@/features/ofertas/Ofertas';
 import { TarjetaViaje } from '@/features/viajes/TarjetaViaje';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
@@ -22,6 +25,7 @@ import {
 } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import type { Evento } from '@/lib/tipos';
+import { imagenDe } from '@/features/perfil/avatares';
 import {
   Acciones,
   Avatar,
@@ -33,6 +37,9 @@ import {
   Seccion,
   Tarjeta,
   Texto,
+  CifraTexto,
+  LineaMontos,
+  Reparto,
 } from '@/ui/componentes';
 import { Monto, textoMonto, TituloConOjo } from '@/ui/dinero';
 import { Cabecera, EstadoError, Pantalla } from '@/ui/estructura';
@@ -85,6 +92,8 @@ export default function Inicio() {
   const q = useInicio();
   const avisos = useAvisos();
   const viajes = useViajes();
+  const ofertas = useOfertas();
+  const guia = useGuia(espacio.id);
   const deViaje = (viajes.data ?? []).filter((x) => x.desde <= hoy && hoy <= x.hasta);
 
   const hayNuevos = (avisos.data ?? []).some((a) => !a.leido_en);
@@ -109,7 +118,7 @@ export default function Inicio() {
               hundir={0.9}
               onPress={() => router.push('/ajustes')}
             >
-              <Avatar nombre={perfil.nombre ?? ''} tamano={44} />
+              <Avatar nombre={perfil.nombre ?? ''} imagen={imagenDe(perfil.avatar)} tamano={44} />
             </Tocable>
           </>
         ) : undefined
@@ -145,7 +154,7 @@ export default function Inicio() {
       panel="inicio"
       estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}
     >
-      <TituloConOjo>Puedes gastar</TituloConOjo>
+      <TituloConOjo guia={GUIAS.puedesGastar}>Puedes gastar</TituloConOjo>
       <Monto
         valor={d.disponible}
         moneda={moneda}
@@ -165,9 +174,7 @@ export default function Inicio() {
         </Texto>
       ) : null}
       {completa || !esCero(d.comprometido) || !esCero(d.apartado_metas) ? (
-        <View
-          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl, marginTop: t.esp.xs }}
-        >
+        <Reparto>
           <Desglose etiqueta="En tus cuentas" valor={d.saldo_disponible} moneda={moneda} />
           {!esCero(d.comprometido) ? (
             <Desglose etiqueta="Ya comprometido" valor={d.comprometido} moneda={moneda} menos />
@@ -175,10 +182,19 @@ export default function Inicio() {
           {!esCero(d.apartado_metas) ? (
             <Desglose etiqueta="Apartado en metas" valor={d.apartado_metas} moneda={moneda} menos />
           ) : null}
-        </View>
+        </Reparto>
       ) : null}
     </Tarjeta>
   );
+
+  // El aviso de muestra es de algo suyo, si hay un pago cerca.
+  const pago = d.proximos.find((e) => e.tipo !== 'cobro');
+  const ejemplo = pago
+    ? {
+        titulo: pago.titulo.replace(/^Cuota (· |de )/, ''),
+        cuerpo: `Se paga ${fechas.relativa(pago.fecha, d.hoy).toLowerCase()}.`,
+      }
+    : { titulo: 'Tu tarjeta corta mañana', cuerpo: 'Paga antes y no cobran intereses.' };
 
   const porConfirmar =
     d.por_confirmar > 0 ? (
@@ -288,9 +304,9 @@ export default function Inicio() {
                   motiva
                   etiqueta={`${m.nombre}: ${Math.round(parte * 100)} %`}
                 />
-                <Texto rol="nota" tono="tenue" lineas={1}>
-                  {`${textoMonto(m.apartado, moneda, { decimales: false })} de ${textoMonto(m.objetivo, moneda, { decimales: false })}`}
-                </Texto>
+                <LineaMontos
+                  texto={`${textoMonto(m.apartado, moneda, { decimales: false })} de ${textoMonto(m.objetivo, moneda, { decimales: false })}`}
+                />
               </View>
             </Pressable>
           );
@@ -341,7 +357,11 @@ export default function Inicio() {
       </View>
       {porConfirmar}
       {d.tiene_movimientos ? <PrimerosPasos /> : null}
-      {d.tiene_movimientos ? <AvisoNovedades /> : null}
+      {!d.tiene_movimientos ? null : ofertas.linea ? (
+        <LineaOferta o={ofertas} />
+      ) : (
+        <AvisoNovedades />
+      )}
       {!d.tiene_movimientos || v.grande ? null : <ParaTi />}
       {proximos}
       {v.grande ? null : avisosSeccion}
@@ -354,6 +374,8 @@ export default function Inicio() {
   return (
     <Pantalla alRefrescar={() => void q.refetch()} refrescando={q.isRefetching}>
       {cabecera}
+      {/* A quien acaba de llegar le toca primero la bienvenida. */}
+      {d.tiene_movimientos || guia.bienvenida ? <HojaOferta o={ofertas} ejemplo={ejemplo} /> : null}
       {v.grande ? (
         <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
           {columnaPrincipal}
@@ -391,14 +413,18 @@ function Desglose({
   moneda: string;
   menos?: boolean;
 }) {
+  const t = useTema();
   return (
     <View style={{ gap: 2 }}>
       <Texto rol="nota" tono="sobreTintaSuave">
         {etiqueta}
       </Texto>
-      <Texto rol="cifra" tono="sobreTinta">
-        {textoMonto(menos && !esCero(valor) ? negar(valor) : valor, moneda, { decimales: false })}
-      </Texto>
+      <CifraTexto
+        valor={textoMonto(menos && !esCero(valor) ? negar(valor) : valor, moneda, {
+          decimales: false,
+        })}
+        color={t.c.sobreTinta}
+      />
     </View>
   );
 }

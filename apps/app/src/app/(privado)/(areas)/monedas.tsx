@@ -34,7 +34,7 @@ export default function TusMonedas() {
   const { moneda } = useEspacio();
   const cuentas = useCuentas();
   const catalogo = useMonedas();
-  const { tasaDe } = useCambio();
+  const { tasaDe, origenDe } = useCambio();
   const [ver, setVer] = useState(moneda);
   const [eligiendo, setEligiendo] = useState<Eligiendo>(null);
   const [de, setDe] = useState(moneda === 'USD' ? 'DOP' : 'USD');
@@ -67,6 +67,8 @@ export default function TusMonedas() {
   const y = tasaDe(a);
   const resultado = escrito && x && y ? convertir(escrito, x, y) : null;
   const tasa = tasaLegible(de, a, tasaDe);
+  // Entre dos monedas que no son la tuya se cruzan dos tasas: se dice la de cada una.
+  const origenes = [...new Set([origenDe(de), origenDe(a)].filter((o) => o !== null))];
   const elegir = (m: string) => {
     if (eligiendo === 'total') setVer(m);
     if (eligiendo === 'de') {
@@ -84,7 +86,7 @@ export default function TusMonedas() {
     <Pantalla ancho="lectura" alRefrescar={() => void cuentas.refetch()}>
       {cabecera}
       <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}>
-        <Texto rol="etiqueta" tono="sobreTintaSuave">
+        <Texto rol="apoyo" tono="sobreTintaSuave">
           Todo junto
         </Texto>
         <Monto
@@ -128,6 +130,7 @@ export default function TusMonedas() {
               <View key={m.moneda}>
                 {i > 0 ? <Divisor sangria={70} /> : null}
                 <Fila
+                  unaLinea
                   inicio={<Sello texto={simbolo(m.moneda)} />}
                   titulo={nombre(m.moneda)}
                   subtitulo={m.cuentas === 1 ? '1 cuenta' : `${m.cuentas} cuentas`}
@@ -150,9 +153,9 @@ export default function TusMonedas() {
         <Tarjeta estilo={{ gap: t.esp.lg }}>
           <Campo
             etiqueta="Monto"
+            tipo="dinero"
             value={monto}
-            onChangeText={(z) => setMonto(z.replace(/[^\d.,]/g, ''))}
-            keyboardType="decimal-pad"
+            onChangeText={(z) => setMonto(z)}
             placeholder="0.00"
           />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
@@ -192,8 +195,13 @@ export default function TusMonedas() {
               </Texto>
             )}
             {tasa ? (
-              <Texto rol="etiqueta" tono="tenue">
+              <Texto rol="apoyo" tono="tenue">
                 {`1 ${tasa.de} = ${simbolo(tasa.a)} ${tasa.monto}`}
+              </Texto>
+            ) : null}
+            {tasa && origenes.length > 0 ? (
+              <Texto rol="nota" tono="tenue">
+                {`${origenes.join('. ')}.`}
               </Texto>
             ) : null}
           </View>

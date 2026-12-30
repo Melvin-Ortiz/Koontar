@@ -21,6 +21,7 @@ import {
   Seccion,
   Tarjeta,
   Texto,
+  Reparto,
 } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
@@ -83,7 +84,7 @@ export default function CalculadoraSueldo() {
           texto="Vuelve a intentarlo más tarde."
           accion={{
             etiqueta: 'Reintentar',
-            icono: 'undo',
+            icono: 'repeat',
             alPresionar: () => void fiscales.refetch(),
           }}
         />
@@ -105,8 +106,6 @@ export default function CalculadoraSueldo() {
         ayuda="Antes de descuentos."
         value={entrada}
         onChangeText={setEntrada}
-        keyboardType="decimal-pad"
-        inputMode="decimal"
         placeholder="0.00"
         error={error}
       />
@@ -135,7 +134,7 @@ export default function CalculadoraSueldo() {
   const resultado = r ? (
     <View style={{ gap: t.esp.lg }}>
       <Tarjeta tono="tinta" estilo={{ gap: t.esp.sm, padding: t.esp.xl }}>
-        <Texto rol="etiqueta" tono="sobreTintaSuave">
+        <Texto rol="apoyo" tono="sobreTintaSuave">
           Te llega al mes
         </Texto>
         <Monto
@@ -149,7 +148,7 @@ export default function CalculadoraSueldo() {
           {`${formato(r.quincena, { decimales: true })} por quincena`}
         </Texto>
       </Tarjeta>
-      <Seccion titulo="Descuentos del mes" sinCaja>
+      <Seccion titulo="Descuentos del mes" guia={GUIAS.descuentosSueldo} sinCaja>
         <Tarjeta estilo={{ gap: t.esp.md }}>
           <Descuento
             nombre={`AFP (pensión), ${parametros.afp} %`}
@@ -169,33 +168,28 @@ export default function CalculadoraSueldo() {
             bruto={r.bruto}
             nota={aCentavos(r.isr) === 0n ? 'Tu sueldo está exento.' : undefined}
           />
-          <View
-            style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              gap: t.esp.xl,
-              paddingTop: t.esp.sm,
-              borderTopWidth: 1,
-              borderTopColor: t.c.divisor,
-            }}
-          >
-            <Kpi
-              etiqueta="Total de descuentos"
-              valor={<Monto valor={r.descuentos} moneda={moneda} />}
-              nota={`${Math.round(proporcion(r.descuentos, r.bruto) * 1000) / 10} % del bruto`}
-            />
-            <Kpi etiqueta="Neto mensual" valor={<Monto valor={r.neto} moneda={moneda} />} />
-            <Kpi
-              etiqueta="Neto por quincena"
-              valor={<Monto valor={r.quincena} moneda={moneda} />}
-            />
-            {completa ? (
+          <View style={{ borderTopWidth: 1, borderTopColor: t.c.divisor, paddingTop: t.esp.lg }}>
+            <Reparto>
               <Kpi
-                etiqueta="Neto al año"
-                valor={<Monto valor={multiplicarDoce(r.neto)} moneda={moneda} decimales={false} />}
-                nota="Sin contar la regalía."
+                etiqueta="Total de descuentos"
+                valor={<Monto valor={r.descuentos} moneda={moneda} />}
+                nota={`${Math.round(proporcion(r.descuentos, r.bruto) * 1000) / 10} % del bruto`}
               />
-            ) : null}
+              <Kpi etiqueta="Neto mensual" valor={<Monto valor={r.neto} moneda={moneda} />} />
+              <Kpi
+                etiqueta="Neto por quincena"
+                valor={<Monto valor={r.quincena} moneda={moneda} />}
+              />
+              {completa ? (
+                <Kpi
+                  etiqueta="Neto al año"
+                  valor={
+                    <Monto valor={multiplicarDoce(r.neto)} moneda={moneda} decimales={false} />
+                  }
+                  nota="Sin contar la regalía."
+                />
+              ) : null}
+            </Reparto>
           </View>
         </Tarjeta>
       </Seccion>
@@ -259,7 +253,7 @@ function Descuento({
     <View style={{ gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
         <View style={{ flex: 1 }}>
-          <Texto rol="etiqueta">{nombre}</Texto>
+          <Texto rol="apoyo">{nombre}</Texto>
         </View>
         <Monto valor={valor} moneda="DOP" tipo="salida" />
       </View>

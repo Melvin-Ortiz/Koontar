@@ -1,5 +1,5 @@
 import { useCuentas, useAccion } from '@/lib/datos';
-import { rpc } from '@/lib/supabase';
+import { mandar, registrar } from '@/lib/cola';
 
 /** Las personas que te deben: una cuenta por persona y moneda. */
 export function usePersonas() {
@@ -9,10 +9,26 @@ export function usePersonas() {
 }
 
 export function useAnotarMeDeben() {
-  return useAccion((p: Record<string, unknown>) => rpc<string[]>('anotar_me_deben', { p }));
+  return useAccion((p: Record<string, unknown> & { solicitud_id: string; espacio_id: string }) =>
+    mandar<string[]>({
+      solicitud_id: p.solicitud_id,
+      espacio_id: p.espacio_id,
+      fn: 'anotar_me_deben',
+      args: { p },
+      cuerpo: {
+        tipo: 'transferencia',
+        descripcion: p.descripcion || 'Me deben',
+        monto: p.total,
+        moneda: p.moneda,
+        fecha: p.fecha,
+      },
+    }),
+  );
 }
 
 /** Lo que te pagan vuelve a una cuenta tuya: no es un ingreso. */
 export function useCobrar() {
-  return useAccion((p: Record<string, unknown>) => rpc<string>('registrar_movimiento', { p }));
+  return useAccion((p: Record<string, unknown> & { solicitud_id: string; espacio_id: string }) =>
+    registrar(p),
+  );
 }

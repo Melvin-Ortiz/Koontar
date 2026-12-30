@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { Consejo } from '@/features/ayuda/Consejo';
 import { Balance } from '@/features/analisis/Balance';
 import { useFormato } from '@/features/analisis/formato';
@@ -53,6 +54,7 @@ import {
   Tarjeta,
   Texto,
   FichaIcono,
+  Etiqueta,
 } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
@@ -194,9 +196,7 @@ function IngresosGastos({ periodo }: { periodo: Periodo }) {
         />
         {completa && !esCero(d.gastos) ? (
           <View style={{ gap: t.esp.sm }}>
-            <Texto rol="etiqueta" tono="suave">
-              Pagos fijos y gastos del día a día
-            </Texto>
+            <Etiqueta guia={GUIAS.tipoGasto}>Pagos fijos y gastos del día a día</Etiqueta>
             <Barra
               valor={proporcion(d.fijos, d.gastos)}
               etiqueta={`Pagos fijos: ${Math.round(proporcion(d.fijos, d.gastos) * 100)} % de tus gastos`}
@@ -249,8 +249,7 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
   const anterior = useResumen(r.antDesde, r.antHasta);
   const cats = useCategorias();
   const { formato } = useFormato(moneda);
-  const titulo =
-    periodo === 'mes' ? 'En qué gastaste este mes' : `En qué gastaste en ${r.meses} meses`;
+  const titulo = periodo === 'mes' ? 'En qué gastaste' : `En qué gastaste en ${r.meses} meses`;
 
   const filas = useMemo(
     () =>
@@ -288,7 +287,7 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
         <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
           <FichaIcono nombre="chart-pie" />
           <View style={{ flex: 1 }}>
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               Con tu primer gasto, aquí ves en qué se va cada peso.
             </Texto>
           </View>
@@ -304,6 +303,7 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
   const lista = filas.map((f) => {
     const c = porId.get(f.categoria_id);
     const vr = variacion(f.total, f.anterior);
+    const pct = vr.pct ?? 0;
     return {
       clave: f.categoria_id,
       nombre: c?.nombre ?? 'Otra categoría',
@@ -311,16 +311,28 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
       categoria: c?.icono ?? 'tag',
       cambio:
         anterior.data && (vr.direccion === 'sube' || vr.direccion === 'baja')
-          ? { sube: vr.direccion === 'sube', texto: `${vr.pct} % contra ${anteriorNombre}` }
+          ? {
+              sube: vr.direccion === 'sube',
+              // Un gasto que empezó casi en cero daría "4,830 %": con "10 veces" se entiende.
+              texto: pct > 999 ? `${Math.round(pct / 100) + 1} veces` : `${pct} %`,
+              lectura: `${vr.direccion} ${vr.pct} % contra ${anteriorNombre}`,
+            }
           : undefined,
       nota:
         hayAntes && vr.direccion === 'nuevo'
           ? 'Nuevo'
           : anterior.data && vr.direccion === 'igual'
-            ? 'Igual que antes'
+            ? 'Igual'
             : undefined,
     };
   });
+  const deMas = maximo ? filas.length - maximo : 0;
+  const pie = [
+    lista.slice(0, maximo).some((f) => f.cambio)
+      ? `Las flechas comparan con ${anteriorNombre}.`
+      : '',
+    deMas > 0 ? (deMas === 1 ? 'Hay 1 categoría más.' : `Hay ${deMas} categorías más.`) : '',
+  ].filter(Boolean);
   return (
     <Seccion
       titulo={titulo}
@@ -348,6 +360,7 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
           {filas.length > 1 ? (
             <Rosca
               titulo="Gastaste"
+              tamano={v.amplia ? 208 : 184}
               formato={(m) => formato(m)}
               resumen={`Reparto de tus gastos. Lo mayor: ${lista[0]?.nombre}, ${formato(lista[0]?.valor)}.`}
               filas={lista}
@@ -367,11 +380,9 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
             />
           </View>
         </View>
-        {maximo && filas.length > maximo ? (
+        {pie.length > 0 ? (
           <Texto rol="nota" tono="tenue">
-            {filas.length - maximo === 1
-              ? 'Y 1 categoría más.'
-              : `Y ${filas.length - maximo} categorías más.`}
+            {pie.join(' ')}
           </Texto>
         ) : null}
       </Tarjeta>
@@ -393,7 +404,7 @@ function DiasDelMes() {
   );
   if (!dias.some((d) => !esCero(d.valor))) return null;
   return (
-    <Seccion titulo="Tus días" sinCaja>
+    <Seccion titulo="Tus días" guia={GUIAS.tusDias} sinCaja>
       <Tarjeta estilo={{ gap: t.esp.md }}>
         <MapaDeDias
           dias={dias}
@@ -499,7 +510,7 @@ function LlegoAFinDeMes() {
       <Seccion titulo={titulo}>
         <View style={{ padding: 18, paddingBottom: t.esp.sm, gap: t.esp.xs }}>
           <Texto rol="subtitulo">Todavía no lo sabemos</Texto>
-          <Texto rol="etiqueta" tono="suave" equilibrado>
+          <Texto rol="apoyo" tono="suave" equilibrado>
             Con estos datos te lo decimos día a día.
           </Texto>
         </View>
@@ -552,7 +563,7 @@ function LlegoAFinDeMes() {
           : null;
 
   return (
-    <Seccion titulo={titulo} sinCaja>
+    <Seccion titulo={titulo} guia={GUIAS.finDeMes} sinCaja>
       <Tarjeta estilo={{ gap: t.esp.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
           <Icono
@@ -720,7 +731,7 @@ function SaludResumen() {
       >
         <Tarjeta estilo={{ gap: t.esp.xs }}>
           <Texto rol="subtitulo">Aún sin puntaje</Texto>
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol="apoyo" tono="suave">
             {TEXTO_FALTA[s.falta ?? 'mes']}
           </Texto>
         </Tarjeta>
@@ -747,7 +758,7 @@ function SaludResumen() {
           etiqueta={`Puntaje ${s.score} de 100`}
         >
           <Texto rol="cifraHeroe">{String(s.score)}</Texto>
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol="apoyo" tono="suave">
             {nivel.titulo}
           </Texto>
         </Medidor>
@@ -780,6 +791,7 @@ function SaludResumen() {
               icono={GUIA_SALUD[d.clave].icono}
               titulo={`${d.nombre}: ${d.puntos} de ${d.maximo}`}
               subtitulo={d.frase}
+              lineas={4}
               fin={
                 <View style={{ width: 64 }}>
                   <Barra

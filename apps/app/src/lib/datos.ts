@@ -4,7 +4,7 @@ import { parametrosDelAnio } from '@koontar/core';
 import { useMutation } from '@tanstack/react-query';
 
 import { useEspacio } from './espacio';
-import { claves, clienteConsultas, invalidarDinero } from './consultas';
+import { claves } from './consultas';
 import { rpc, supabase } from './supabase';
 import type {
   Aviso,
@@ -265,7 +265,19 @@ export function useSan(id: string) {
         ),
       ]);
       if (error) throw error;
-      return { san: san as San | null, participantes, pagos };
+      const s = san as San | null;
+      // Si organizo: el día en que cobré mi ronda, mientras ese ingreso no esté borrado.
+      let cobrada: string | null = s?.extra_cobrada_en ?? null;
+      if (s?.extra_movimiento_id) {
+        const { data } = await supabase
+          .from('movimientos')
+          .select('fecha')
+          .eq('id', s.extra_movimiento_id)
+          .is('borrado_en', null)
+          .maybeSingle();
+        cobrada = (data as { fecha: string } | null)?.fecha ?? null;
+      }
+      return { san: s, participantes, pagos, cobrada };
     },
   });
 }
@@ -432,27 +444,9 @@ export function usePaises() {
 
 // ------------------------------------------------------------------ escrituras
 
-/** Una acción que escribe y, al terminar, vuelve a leer lo que muestra dinero. */
-export function useAccion<A, R>(
-  fn: (a: A) => Promise<R>,
-  opciones?: { soloConfig?: (string | readonly unknown[])[] },
-) {
-  const { espacio } = useEspacio();
-  return useMutation({
-    mutationFn: fn,
-    onSuccess: () => {
-      invalidarDinero(espacio.id);
-      for (const k of opciones?.soloConfig ?? [])
-        void clienteConsultas.invalidateQueries({ queryKey: Array.isArray(k) ? k : [k] });
-      void clienteConsultas.invalidateQueries({ queryKey: claves.cuentas(espacio.id) });
-      void clienteConsultas.invalidateQueries({ queryKey: claves.categorias(espacio.id) });
-      void clienteConsultas.invalidateQueries({ queryKey: claves.recurrentes(espacio.id) });
-      void clienteConsultas.invalidateQueries({ queryKey: claves.avisos(espacio.id) });
-      void clienteConsultas.invalidateQueries({ queryKey: claves.favoritos(espacio.id) });
-      void clienteConsultas.invalidateQueries({ queryKey: claves.etiquetas(espacio.id) });
-      void clienteConsultas.invalidateQueries({ queryKey: claves.tasas(espacio.id) });
-    },
-  });
+/** Una acción que escribe. Al terminar se vuelve a leer lo que está a la vista (consultas.ts). */
+export function useAccion<A, R>(fn: (a: A) => Promise<R>) {
+  return useMutation({ mutationFn: fn });
 }
 
 export async function escribir<T>(

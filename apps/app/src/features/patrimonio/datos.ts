@@ -1,7 +1,6 @@
 // Lecturas y escrituras propias del área Patrimonio. Toda escritura de dinero va por RPC;
 // cuentas se edita por las columnas del grant y valoraciones directo (sin dinero del libro).
 
-import { almacen } from '@/lib/almacen';
 import { claves } from '@/lib/consultas';
 import { escribir, useAccion, useCuentas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
@@ -74,61 +73,22 @@ export function useArchivarCuenta() {
 
 export function useGuardarValoracion(cuenta: string) {
   const { espacio } = useEspacio();
-  return useAccion(
-    async (v: Valoracion) => {
-      await escribir(
-        supabase
-          .from('valoraciones')
-          .upsert(
-            { espacio_id: espacio.id, cuenta_id: cuenta, fecha: v.fecha, valor: v.valor },
-            { onConflict: 'cuenta_id,fecha' },
-          ),
-      );
-    },
-    { soloConfig: [claveValoraciones(cuenta), claves.saldos(espacio.id)] },
-  );
+  return useAccion(async (v: Valoracion) => {
+    await escribir(
+      supabase
+        .from('valoraciones')
+        .upsert(
+          { espacio_id: espacio.id, cuenta_id: cuenta, fecha: v.fecha, valor: v.valor },
+          { onConflict: 'cuenta_id,fecha' },
+        ),
+    );
+  });
 }
 
 export function useBorrarValoracion(cuenta: string) {
-  const { espacio } = useEspacio();
-  return useAccion(
-    async (fecha: string) => {
-      await escribir(
-        supabase.from('valoraciones').delete().eq('cuenta_id', cuenta).eq('fecha', fecha),
-      );
-    },
-    { soloConfig: [claveValoraciones(cuenta), claves.saldos(espacio.id)] },
-  );
-}
-
-// ------------------------------------------------------------------ plan de deudas
-
-const CLAVE_PLAN = 'koontar.plan-deudas.v1';
-export type PreferenciaPlan = { extra: string; estrategia: 'avalancha' | 'bola_de_nieve' };
-
-/** Lo último que la persona eligió en el plan de deudas (en este dispositivo). */
-export function leerPlanDeudas(espacio: string): PreferenciaPlan {
-  try {
-    const todo = JSON.parse(almacen.getItem(CLAVE_PLAN) ?? '{}') as Record<string, PreferenciaPlan>;
-    const p = todo[espacio];
-    if (
-      p &&
-      typeof p.extra === 'string' &&
-      (p.estrategia === 'avalancha' || p.estrategia === 'bola_de_nieve')
-    )
-      return p;
-  } catch {
-    // sin almacenamiento o dato viejo: valores por defecto
-  }
-  return { extra: '', estrategia: 'avalancha' };
-}
-
-export function guardarPlanDeudas(espacio: string, p: PreferenciaPlan) {
-  try {
-    const todo = JSON.parse(almacen.getItem(CLAVE_PLAN) ?? '{}') as Record<string, PreferenciaPlan>;
-    todo[espacio] = p;
-    almacen.setItem(CLAVE_PLAN, JSON.stringify(todo));
-  } catch {
-    // sin almacenamiento: queda solo en pantalla
-  }
+  return useAccion(async (fecha: string) => {
+    await escribir(
+      supabase.from('valoraciones').delete().eq('cuenta_id', cuenta).eq('fecha', fecha),
+    );
+  });
 }

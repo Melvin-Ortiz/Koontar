@@ -399,7 +399,7 @@ export function cuentasPosibles(
   /** Los cuatro que se le conocen a una cuenta, por su nombre o por lo que se le importó. */
   const cuatroDe = (c: CuentaConSaldo) =>
     new Set([
-      ...(c.nombre.match(/(?<!\d)\d{4}(?!\d)/g) ?? []),
+      ...(c.nombre.match(/\d+/g) ?? []).filter((x) => x.length === 4),
       ...conocidas.filter((x) => x.cuenta_id === c.id).flatMap((x) => x.ultimos4 ?? []),
     ]);
   const puntos = (c: CuentaConSaldo): number => {

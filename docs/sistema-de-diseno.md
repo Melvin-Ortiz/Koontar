@@ -56,20 +56,31 @@ Reglas de color:
 
 Escala cerrada (`tipo`), en px. Se usa con `t.texto('rol')` o `<Texto rol="..." />`:
 
-| Rol            | Tamaño / línea | Peso        | Letra  | Uso                                    |
-| -------------- | -------------- | ----------- | ------ | -------------------------------------- |
-| `display`      | 36 / 42        | negrita     | Funnel | Bienvenidas y momentos grandes         |
-| `titulo`       | 29 / 35        | negrita     | Funnel | Título de pantalla                     |
-| `encabezado`   | 23 / 29        | seminegrita | Funnel | Título de una hoja                     |
-| `subtitulo`    | 19 / 25        | seminegrita | Funnel | Secciones y títulos de tarjeta         |
-| `cuerpo`       | 17 / 24        | normal      | Hanken | Texto, filas y campos                  |
-| `cuerpoFuerte` | 17 / 24        | seminegrita | Hanken | Énfasis y botones                      |
-| `etiqueta`     | 15 / 21        | media       | Hanken | Etiquetas de campos y botones pequeños |
-| `nota`         | 14 / 20        | normal      | Hanken | Segunda línea y ayudas                 |
-| `rotulo`       | 13 / 17        | seminegrita | Hanken | Rótulos cortos; el mínimo de la app    |
-| `cifraHeroe`   | 50 / 56        | negrita     | Funnel | La cifra principal de una pantalla     |
-| `cifraGrande`  | 31 / 37        | negrita     | Funnel | Cifras de tarjetas e indicadores       |
-| `cifra`        | 17 / 24        | seminegrita | Hanken | Montos en filas y tablas               |
+| Rol            | Tamaño / línea | Peso        | Letra  | Uso                                   |
+| -------------- | -------------- | ----------- | ------ | ------------------------------------- |
+| `display`      | 36 / 42        | negrita     | Funnel | Bienvenidas y momentos grandes        |
+| `titulo`       | 29 / 35        | negrita     | Funnel | Título de pantalla                    |
+| `encabezado`   | 23 / 29        | seminegrita | Funnel | Título de una hoja                    |
+| `subtitulo`    | 19 / 25        | seminegrita | Funnel | Secciones y títulos de tarjeta        |
+| `cuerpo`       | 17 / 24        | normal      | Hanken | Texto, filas y campos                 |
+| `cuerpoFuerte` | 17 / 24        | seminegrita | Hanken | Énfasis y botones                     |
+| `etiqueta`     | 15 / 21        | media       | Hanken | Etiquetas de campos y controles       |
+| `apoyo`        | 15 / 21        | normal      | Hanken | Frases que explican, junto a la cifra |
+| `nota`         | 14 / 20        | normal      | Hanken | Segunda línea y ayudas                |
+| `rotulo`       | 13 / 17        | media       | Hanken | Rótulos cortos; el mínimo de la app   |
+| `cifraHeroe`   | 50 / 56        | negrita     | Funnel | La cifra principal de una pantalla    |
+| `cifraGrande`  | 31 / 37        | negrita     | Funnel | Cifras de tarjetas e indicadores      |
+| `cifra`        | 17 / 24        | seminegrita | Hanken | Montos en filas y tablas              |
+
+El peso dice el nivel, y en una pantalla no hay dos cosas del mismo nivel compitiendo:
+
+1. **Negrita:** el título de la pantalla y la cifra que manda. Nada más.
+2. **Seminegrita:** títulos de sección y de tarjeta, montos, la acción principal y lo elegido.
+3. **Media:** nombres de los campos, preguntas cortas, botones secundarios, enlaces y teclas.
+4. **Normal:** lo que se lee o se escribe: nombres en las listas, notas, explicaciones y campos.
+
+En una fila manda el monto: va en seminegrita, y el nombre y el detalle, en normal. Una opción sin
+elegir va en normal y, al elegirla, en seminegrita. Un botón toma el peso de su variante.
 
 En las cifras grandes manda el número: `Monto` pone el símbolo y los centavos más pequeños.
 
@@ -82,6 +93,22 @@ Los roles de cifra usan dígitos tabulares para que las columnas de dinero se al
 | `espacio`    | `xxs` 2, `xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 24, `xxl` 32, `xxxl` 48, `enorme` 64 |
 | `radio`      | `sm` 8, `md` 14, `lg` 20, `xl` 28, `pildora` 999                                     |
 | `movimiento` | `rapido` 120 ms, `medio` 200 ms, `lento` 320 ms, curva `[0.2, 0, 0, 1]`              |
+
+### Nada cortado al entrar
+
+En el teléfono, lo primero que se ve queda entero aunque la pantalla siga hacia abajo:
+
+- **Pantallas con teclado propio (Registrar):** `usePrimeraVista` mide el sitio hasta el botón de
+  abajo y `repartirAlto` lo reparte entre las teclas (de 42 a 62 px) y las filas de categorías. En un
+  teléfono bajito la moneda se cambia en el símbolo y los bloques van más juntos.
+- **Las demás:** `Pantalla` mueve unos píxeles el espacio entre bloques (de -8 a +14) para que el
+  borde, o la barra que flota, no parta un texto, un botón ni una fila (`useRespiro` y
+  `elegirRespiro`). Se hace antes de pintar y se detiene en cuanto la persona toca o baja.
+
+Se revisa con el alto de la app instalada: la ventana menos la barra de estado y la de gestos.
+
+Los bordes del equipo los mide `ui/base.web.tsx`: Expo Router los da en cero en la web, y con la app
+instalada en un iPhone los botones de abajo quedaban sobre la raya de inicio.
 
 ### Profundidad
 

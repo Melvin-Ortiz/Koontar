@@ -69,29 +69,20 @@ export function useCobros() {
 
 export function useQuitarCobro() {
   const { espacio } = useEspacio();
-  return useAccion(
-    async ({ clave, quitar }: { clave: string; quitar: boolean }) => {
-      const t = supabase.from('cobros_ignorados');
-      const { error } = quitar
-        ? await t.upsert({ espacio_id: espacio.id, clave }, { ignoreDuplicates: true })
-        : await t.delete().eq('espacio_id', espacio.id).eq('clave', clave);
-      if (error) throw error;
-    },
-    { soloConfig: [CLAVE] },
-  );
+  return useAccion(async ({ clave, quitar }: { clave: string; quitar: boolean }) => {
+    const t = supabase.from('cobros_ignorados');
+    const { error } = quitar
+      ? await t.upsert({ espacio_id: espacio.id, clave }, { ignoreDuplicates: true })
+      : await t.delete().eq('espacio_id', espacio.id).eq('clave', clave);
+    if (error) throw error;
+  });
 }
 
 /** Vuelven todos los que la persona había quitado. */
 export function useRecuperarCobros() {
   const { espacio } = useEspacio();
-  return useAccion(
-    async () => {
-      const { error } = await supabase
-        .from('cobros_ignorados')
-        .delete()
-        .eq('espacio_id', espacio.id);
-      if (error) throw error;
-    },
-    { soloConfig: [CLAVE] },
-  );
+  return useAccion(async () => {
+    const { error } = await supabase.from('cobros_ignorados').delete().eq('espacio_id', espacio.id);
+    if (error) throw error;
+  });
 }

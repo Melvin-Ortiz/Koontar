@@ -3,8 +3,9 @@
 import { useMemo, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { leerCsv, partirCsv, type Columnas, type FormatoFecha } from '@/features/movimientos/csv';
-import { Chips, Segmentado, Texto } from '@/ui/componentes';
+import { Chips, Segmentado, Etiqueta, type Guia } from '@/ui/componentes';
 import { useTema } from '@/ui/tema';
 
 import type { Estado } from './lectura/tipos';
@@ -121,7 +122,7 @@ export function ElegirColumnas({
           alCambiar={(x) => alCambiar({ ...c, descripcion: num(x) })}
         />
       </Grupo>
-      <Grupo titulo="Cómo viene el monto">
+      <Grupo titulo="Cómo viene el monto" guia={GUIAS.montoEnColumnas}>
         <Segmentado
           etiqueta="Cómo viene el monto"
           valor={separadas ? 'separadas' : 'una'}
@@ -176,13 +177,11 @@ export function ElegirColumnas({
   );
 }
 
-function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
+function Grupo({ titulo, guia, children }: { titulo: string; guia?: Guia; children: ReactNode }) {
   const t = useTema();
   return (
     <View style={{ gap: t.esp.xs }}>
-      <Texto rol="etiqueta" tono="suave">
-        {titulo}
-      </Texto>
+      <Etiqueta guia={guia}>{titulo}</Etiqueta>
       {children}
     </View>
   );

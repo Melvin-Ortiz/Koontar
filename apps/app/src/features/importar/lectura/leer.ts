@@ -13,6 +13,7 @@ import {
   hojasDeXls,
   pareceTexto,
 } from './hojas';
+import { tieneCasillas, limpiarPegado, tablasPegadas, tieneColumnas } from './pegado';
 import { trozosDePdf, type DocumentoPdf } from './pdf';
 import { agruparRenglones, renglonesDeHoja, renglonesDeTexto } from './renglones';
 import { FalloLectura, type Estado, type Trozo } from './tipos';
@@ -104,11 +105,18 @@ export function leerTexto(texto: string, hoy: Fecha): Estado[] {
     if (filas.length < 2) throw new FalloLectura('pagina_web');
     return exigir(leerRenglones(renglonesDeHoja(filas), { hoja: true, hoy }));
   }
-  const comoHoja = leerRenglones(renglonesDeHoja(filasDeCsv(texto)), { hoja: true, hoy });
-  const comoTexto = leerRenglones(renglonesDeTexto(texto), { hoja: false, hoy });
+  const limpio = limpiarPegado(texto);
+  const deHoja = (filas: string[][]) => leerRenglones(renglonesDeHoja(filas), { hoja: true, hoy });
+  // Copiado de un PDF, "1,234.50 8,765.50" no son tres casillas: esa coma es del monto.
+  const candidatos = [
+    tieneCasillas(limpio) ? deHoja(filasDeCsv(limpio)) : [],
+    tieneColumnas(limpio) ? leerRenglones(renglonesDeTexto(limpio), { hoja: false, hoy }) : [],
+    ...tablasPegadas(limpio, hoy).map(deHoja),
+  ];
+  // Que cuadre con los balances pesa más que traer más renglones.
   const valor = (e: Estado[]) =>
-    e.reduce((s, x) => s + x.lineas.length * (x.comprobacion.cuadra === true ? 2 : 1), 0);
-  return exigir(valor(comoTexto) > valor(comoHoja) ? comoTexto : comoHoja);
+    e.reduce((s, x) => s + x.lineas.length * (x.comprobacion.cuadra === true ? 5 : 1), 0);
+  return exigir(candidatos.reduce((a, b) => (valor(b) > valor(a) ? b : a)));
 }
 
 /** ¿El texto de la página se puede leer, o es una fuente con letras cambiadas? */

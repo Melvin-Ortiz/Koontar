@@ -7,3 +7,4 @@ export * from './salud';
 export * from './onboarding';
 export * from './proyeccion';
 export * from './errores';
+export * from './ruta';

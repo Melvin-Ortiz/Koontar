@@ -3,7 +3,7 @@
 import { aCentavos, deCentavos, fechas, type Fecha, type TextoMonto } from '@koontar/core';
 
 import { registrar } from '@/lib/cola';
-import { clienteConsultas } from '@/lib/consultas';
+import { releerTodo } from '@/lib/consultas';
 import { useAccion } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { rpc, supabase } from '@/lib/supabase';
@@ -56,9 +56,7 @@ export function useImportaciones() {
 }
 
 export function useDeshacer() {
-  return useAccion((id: string) => rpc<number>('deshacer_importacion', { p_id: id }), {
-    soloConfig: [CLAVE],
-  });
+  return useAccion((id: string) => rpc<number>('deshacer_importacion', { p_id: id }));
 }
 
 /** Cómo ha categorizado la persona hasta ahora, para sugerir lo mismo. */
@@ -168,9 +166,7 @@ export async function guardarCorte(cuentaId: string, e: Estado): Promise<void> {
         limite: e.tarjeta?.limite ?? null,
       },
     });
-    for (const k of ['tarjeta', 'eventos', 'inicio', 'cuentas']) {
-      void clienteConsultas.invalidateQueries({ queryKey: [k] });
-    }
+    releerTodo();
   } catch (x) {
     if (!faltaEnServidor(x)) throw x;
   }
@@ -178,58 +174,55 @@ export async function guardarCorte(cuentaId: string, e: Estado): Promise<void> {
 
 export function useImportar() {
   const { espacio } = useEspacio();
-  return useAccion(
-    async (e: Envio): Promise<Resultado> => {
-      const total: Resultado = {
-        importaciones: [],
-        creados: 0,
-        unidos: 0,
-        yaEstaban: 0,
-        errores: [],
-        saldoKoontar: null,
-        saldoBanco: e.saldoFinal,
-        historia: false,
-      };
-      try {
-        for (const tanda of enTandas(e.filas)) {
-          const r = await rpc<RespuestaServidor>('importar_movimientos', {
-            p: {
-              espacio_id: espacio.id,
-              cuenta_id: e.cuentaId,
-              institucion_id: e.institucionId,
-              ultimos4: e.ultimos4,
-              formato: e.formato,
-              desde: e.desde,
-              hasta: e.hasta,
-              saldo_inicial: e.saldoInicial,
-              saldo_final: e.saldoFinal,
-              filas: tanda.map((i) => e.filas[i]!),
-            },
-          });
-          if (r.importacion_id) total.importaciones.push(r.importacion_id);
-          total.creados += r.creados;
-          total.unidos += r.unidos;
-          total.yaEstaban += r.ya_estaban;
-          total.errores.push(...r.errores.map((x) => ({ ...x, fila: tanda[x.fila]! })));
-          total.saldoKoontar = r.saldo_koontar;
-          total.historia ||= r.historia;
-        }
-        return total;
-      } catch (error) {
-        if (!faltaEnServidor(error)) throw error;
-      }
-      // El servidor todavía no tiene la importación en lote: se registra uno por uno. No se
-      // puede deshacer de una vez, pero tampoco duplica.
-      for (const [i, f] of e.filas.entries()) {
-        try {
-          await registrar({ ...f, espacio_id: espacio.id } as Parameters<typeof registrar>[0]);
-          total.creados++;
-        } catch (x) {
-          total.errores.push({ fila: i, error: (x as Error).message ?? 'no_se_pudo' });
-        }
+  return useAccion(async (e: Envio): Promise<Resultado> => {
+    const total: Resultado = {
+      importaciones: [],
+      creados: 0,
+      unidos: 0,
+      yaEstaban: 0,
+      errores: [],
+      saldoKoontar: null,
+      saldoBanco: e.saldoFinal,
+      historia: false,
+    };
+    try {
+      for (const tanda of enTandas(e.filas)) {
+        const r = await rpc<RespuestaServidor>('importar_movimientos', {
+          p: {
+            espacio_id: espacio.id,
+            cuenta_id: e.cuentaId,
+            institucion_id: e.institucionId,
+            ultimos4: e.ultimos4,
+            formato: e.formato,
+            desde: e.desde,
+            hasta: e.hasta,
+            saldo_inicial: e.saldoInicial,
+            saldo_final: e.saldoFinal,
+            filas: tanda.map((i) => e.filas[i]!),
+          },
+        });
+        if (r.importacion_id) total.importaciones.push(r.importacion_id);
+        total.creados += r.creados;
+        total.unidos += r.unidos;
+        total.yaEstaban += r.ya_estaban;
+        total.errores.push(...r.errores.map((x) => ({ ...x, fila: tanda[x.fila]! })));
+        total.saldoKoontar = r.saldo_koontar;
+        total.historia ||= r.historia;
       }
       return total;
-    },
-    { soloConfig: [CLAVE] },
-  );
+    } catch (error) {
+      if (!faltaEnServidor(error)) throw error;
+    }
+    // El servidor todavía no tiene la importación en lote: se registra uno por uno. No se
+    // puede deshacer de una vez, pero tampoco duplica.
+    for (const [i, f] of e.filas.entries()) {
+      try {
+        await registrar({ ...f, espacio_id: espacio.id } as Parameters<typeof registrar>[0]);
+        total.creados++;
+      } catch (x) {
+        total.errores.push({ fila: i, error: (x as Error).message ?? 'no_se_pudo' });
+      }
+    }
+    return total;
+  });
 }

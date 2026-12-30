@@ -3,7 +3,7 @@
 import { useQueries } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { almacen } from '@/lib/almacen';
 import { claves } from '@/lib/consultas';
@@ -23,6 +23,7 @@ import { useCorreos } from '../anotar/datos';
 import { useCobros } from '../cobros/datos';
 import { useCostos } from '../costos/datos';
 import { useHistoria } from '../historia/datos';
+import { comoDictar } from '../anotar/voz';
 import { LEE_PDF } from '../importar/entorno';
 
 import { hacerFichas, type Ficha } from './logica';
@@ -155,7 +156,9 @@ function FichaParaTi({ f, alOcultar }: { f: Ficha; alOcultar: () => void }) {
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Texto rol="cuerpoFuerte">{f.titulo}</Texto>
-          <Texto tono="suave">{f.texto}</Texto>
+          <Texto rol="apoyo" tono="suave">
+            {f.texto}
+          </Texto>
           <View style={{ alignItems: 'flex-start' }}>
             <Enlace etiqueta={f.accion.etiqueta} alPresionar={ir} />
           </View>
@@ -229,7 +232,7 @@ export function AtajoAnotar() {
           </Texto>
         </View>
       </Pressable>
-      {Platform.OS === 'web' ? boton('microphone', 'Dictar un gasto', 'voz') : null}
+      {comoDictar() ? boton('microphone', 'Dictar un gasto', 'voz') : null}
       {LEE_PDF ? boton('camera', 'Foto de una factura', 'foto') : null}
     </View>
   );

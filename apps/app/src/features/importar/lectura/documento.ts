@@ -92,7 +92,7 @@ function formatoDeFechas(renglones: readonly Renglon[]): FormatoFecha {
     for (const c of r.celdas) {
       // Con las tres partes o con barra: "2.25" es un monto, no el 25 de febrero.
       for (const g of c.texto.matchAll(
-        /(?<![\d/.,-])(\d{1,2})(?:[/.-](\d{1,2})[/.-]\d{2,4}|\/(\d{2}))(?![\d/])/g,
+        /(?:^|[^\d/.,-])(\d{1,2})(?:[/.-](\d{1,2})[/.-]\d{2,4}|\/(\d{2}))(?![\d/])/g,
       )) {
         const a = Number(g[1]);
         const b = Number(g[2] ?? g[3]);
@@ -510,6 +510,12 @@ function leerFilas(
     };
   };
 
+  const sinMonto = (q: (typeof partes)[number]) =>
+    salida.omitidas.push({
+      texto: renglones[q.i]!.celdas.map((c) => c.texto).join(' '),
+      motivo: 'No trae monto',
+    });
+
   for (const p of partes) {
     const r = renglones[p.i]!;
     const texto = p.textos.map((c) => c.texto).join(' ');
@@ -546,18 +552,13 @@ function leerFilas(
       salida.crudas.push(ultima);
       salida.usados.add(p.i);
       ultimoRenglon = r;
+      if (pendiente && op.hoja) sinMonto(pendiente);
       pendiente = null;
       continue;
     }
     if (p.fechas.length > 0 && p.textos.length > 0) {
       // Fecha y descripción sin monto: el monto puede venir en el renglón de abajo.
-      if (pendiente) {
-        const q = pendiente;
-        salida.omitidas.push({
-          texto: renglones[q.i]!.celdas.map((c) => c.texto).join(' '),
-          motivo: 'No trae monto',
-        });
-      }
+      if (pendiente) sinMonto(pendiente);
       pendiente = p;
       ultima = null;
       continue;

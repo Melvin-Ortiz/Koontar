@@ -1,23 +1,17 @@
 // Donde se escribe, se dicta, se pega o se elige la foto. Lo que se va entendiendo aparece
 // debajo mientras la persona escribe, sin botón de procesar.
+import { useRef, type ComponentRef } from 'react';
 import { Platform, TextInput, View } from 'react-native';
 
+import { equipo, estaInstalada } from '@/lib/equipo';
 import { Aviso, Boton, BotonIcono, Enlace, Texto } from '@/ui/componentes';
 import { hapticos } from '@/ui/hapticos';
 import { useTema } from '@/ui/tema';
 
 import { LEE_PDF } from '../importar/entorno';
 
-import { useVoz, type FalloVoz } from './voz';
-
-const FALLO_VOZ: Record<FalloVoz, [string, string]> = {
-  permiso: [
-    'Tu navegador no deja usar el micrófono',
-    'Dale permiso en el candado de la dirección.',
-  ],
-  silencio: ['No te escuchamos', 'Toca el micrófono y habla cerca del teléfono.'],
-  red: ['No se pudo escuchar', 'Dictar necesita conexión. Escríbelo mientras tanto.'],
-};
+import { comoPermitir, FALLO_VOZ } from './dictado';
+import { comoDictar, useVoz } from './voz';
 
 export function Compositor({
   texto,
@@ -37,12 +31,14 @@ export function Compositor({
 }) {
   const t = useTema();
   const voz = useVoz(alCambiar, dictar);
+  const activa = voz.estado !== 'quieta';
+  const campo = useRef<ComponentRef<typeof TextInput>>(null);
   return (
     <View style={{ gap: t.esp.md }}>
       <View
         style={{
           borderWidth: 1.5,
-          borderColor: voz.oyendo ? t.c.primario : t.c.bordeFuerte,
+          borderColor: voz.estado === 'oyendo' ? t.c.primario : t.c.bordeFuerte,
           borderRadius: t.radio.xl,
           backgroundColor: t.c.superficie,
           padding: t.esp.lg,
@@ -51,16 +47,19 @@ export function Compositor({
       >
         <View style={{ flexDirection: 'row', gap: t.esp.sm }}>
           <TextInput
+            ref={campo}
             value={texto}
             onChangeText={alCambiar}
             multiline
             autoFocus={grande}
             maxLength={20000}
-            placeholder={voz.oyendo ? 'Te escucho' : '500 de comida y 200 de pasaje'}
+            placeholder={voz.estado === 'oyendo' ? 'Te escucho' : '500 de comida y 200 de pasaje'}
             placeholderTextColor={t.c.textoTenue}
             accessibilityLabel="Escribe lo que gastaste o recibiste"
             style={[
               t.texto('subtitulo'),
+              // Lo que se escribe va en letra normal: el peso queda para el botón de abajo.
+              { fontFamily: t.fuente('normal'), letterSpacing: -0.1 },
               {
                 flex: 1,
                 minWidth: 0,
@@ -68,7 +67,10 @@ export function Compositor({
                 minHeight: grande ? 140 : 88,
                 maxHeight: 280,
                 textAlignVertical: 'top',
-                ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as object) : null),
+                ...(Platform.OS === 'web'
+                  ? // Crece con lo escrito, para que no quede una línea cortada arriba.
+                    ({ outlineStyle: 'none', fieldSizing: 'content' } as unknown as object)
+                  : null),
               },
             ]}
           />
@@ -84,16 +86,20 @@ export function Compositor({
           ) : null}
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
-          {voz.disponible ? (
+          {voz.modo ? (
             <Boton
               tamano="sm"
-              variante={voz.oyendo ? 'primario' : 'secundario'}
-              icono={voz.oyendo ? 'stop' : 'microphone'}
-              etiqueta={voz.oyendo ? 'Terminar' : 'Dictar'}
+              variante={activa ? 'primario' : 'secundario'}
+              icono={activa ? 'stop' : 'microphone'}
+              etiqueta={activa ? 'Parar' : 'Dictar'}
               alPresionar={() => {
                 hapticos.toque();
-                if (voz.oyendo) voz.parar();
-                else voz.empezar();
+                if (activa) voz.parar();
+                else {
+                  voz.empezar();
+                  // El micrófono del teclado sale al abrir el teclado.
+                  if (voz.modo === 'teclado') campo.current?.focus();
+                }
               }}
             />
           ) : null}
@@ -119,8 +125,12 @@ export function Compositor({
           ) : null}
         </View>
       </View>
-      {voz.fallo ? (
-        <Aviso tono="aviso" titulo={FALLO_VOZ[voz.fallo][0]}>
+      {voz.fallo === 'permiso' ? (
+        <Aviso tono="aviso" titulo="El micrófono está bloqueado">
+          {comoPermitir(equipo(), estaInstalada())}
+        </Aviso>
+      ) : voz.fallo ? (
+        <Aviso tono={voz.fallo === 'teclado' ? 'info' : 'aviso'} titulo={FALLO_VOZ[voz.fallo][0]}>
           {FALLO_VOZ[voz.fallo][1]}
         </Aviso>
       ) : null}
@@ -139,7 +149,7 @@ export function Ejemplos({ alUsar }: { alUsar: (t: string) => void }) {
   const t = useTema();
   return (
     <View style={{ gap: t.esp.md }}>
-      <Texto rol="etiqueta" tono="suave">
+      <Texto rol="apoyo" tono="suave">
         Así de fácil
       </Texto>
       <View style={{ gap: t.esp.lg }}>
@@ -157,7 +167,9 @@ export function Ejemplos({ alUsar }: { alUsar: (t: string) => void }) {
       </View>
       {Platform.OS === 'web' ? (
         <Texto rol="nota" tono="tenue">
-          Las fotos no se guardan. La voz la convierte tu navegador.
+          {comoDictar() === 'navegador'
+            ? 'Las fotos no se guardan. La voz la convierte tu navegador.'
+            : 'Las fotos no se guardan.'}
         </Texto>
       ) : null}
     </View>

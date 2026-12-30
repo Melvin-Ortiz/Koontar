@@ -21,7 +21,6 @@ import {
 import { entregar, recoger, recogerCompartido } from '@/features/anotar/compartido';
 import { Compositor, Ejemplos } from '@/features/anotar/Compositor';
 import {
-  alGuardar,
   descartarCorreos,
   guardarBorrador,
   useContextoAnotar,
@@ -36,7 +35,9 @@ import type { Avance } from '@/features/importar/lectura/leer';
 import { FalloLectura, type MotivoFallo } from '@/features/importar/lectura/tipos';
 import { solicitudDe } from '@/features/importar/preparar';
 import { FALLOS } from '@/features/importar/textos';
+import { releerTodo } from '@/lib/consultas';
 import { useEspacio } from '@/lib/espacio';
+import { equipo } from '@/lib/equipo';
 import { nuevaSolicitud } from '@/lib/ids';
 import { rpc } from '@/lib/supabase';
 import { Aviso, Barra, Boton, Esqueleto, Tarjeta, Texto } from '@/ui/componentes';
@@ -165,7 +166,12 @@ export default function Anotar() {
       if (!copiado) emergente('No hay ningún texto copiado');
       else setTexto(copiado);
     } catch {
-      emergente('Mantén presionado el cuadro y elige Pegar');
+      const e = equipo();
+      emergente(
+        e?.sistema === 'mac' || e?.sistema === 'otro'
+          ? `Haz clic en el cuadro y presiona ${e.sistema === 'mac' ? '⌘' : 'Ctrl'} + V`
+          : 'Mantén presionado el cuadro y elige Pegar',
+      );
     }
   }
 
@@ -264,7 +270,7 @@ export default function Anotar() {
         } else fallos[b.solicitud] = aMensaje(e);
       }
     }
-    alGuardar(espacio.id);
+    releerTodo();
     setGuardando(false);
     setErrores(fallos);
     setRepetir(insistir);
@@ -286,7 +292,7 @@ export default function Anotar() {
     }
     hapticos.exito();
     emergente(
-      `${n === 1 ? 'Guardamos 1 movimiento' : `Guardamos ${n} movimientos`}${enCola > 0 ? `. Se ${enCola === 1 ? 'envía' : 'envían'} al volver la red.` : ''}`,
+      `${n === 1 ? 'Guardamos 1 movimiento' : `Guardamos ${n} movimientos`}${enCola > 0 ? `. Se ${enCola === 1 ? 'envía' : 'envían'} al volver el internet.` : ''}`,
       ids.length > 0
         ? {
             deshacer: async () => {
@@ -295,7 +301,7 @@ export default function Anotar() {
               } catch (e) {
                 emergente(aMensaje(e), { error: true });
               }
-              alGuardar(espacio.id);
+              releerTodo();
             },
           }
         : undefined,

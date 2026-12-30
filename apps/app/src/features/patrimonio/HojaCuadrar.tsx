@@ -108,7 +108,6 @@ export function HojaCuadrar({
         }}
         value={real}
         onChangeText={setReal}
-        keyboardType="decimal-pad"
         autoFocus
         placeholder={primera ? '0.00' : abs(saldo)}
         ayuda={
@@ -126,7 +125,7 @@ export function HojaCuadrar({
               color={t.c.primario}
             />
             <View style={{ flex: 1 }}>
-              <Texto rol="etiqueta">
+              <Texto rol="apoyo">
                 {`Anotamos un ajuste de ${textoMonto(diferencia, c.moneda, { signo: true })}. No cuenta como gasto ni como ingreso.`}
               </Texto>
             </View>

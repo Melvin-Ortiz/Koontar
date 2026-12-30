@@ -85,6 +85,16 @@ describe('avisos cortos', () => {
       textoAviso({ tipo: 'presupuesto_80', titulo: 'Salidas: vas por el 84 %', cuerpo: 'x' }),
     ).toEqual({ titulo: 'Salidas', cuerpo: 'Ya usaste el 84 % de lo planificado.' });
     expect(
+      textoAviso({
+        tipo: 'presupuesto_80',
+        titulo: 'Alquiler o hipoteca: llegaste al 100 %',
+        cuerpo: 'Ya usaste todo lo planificado para este mes.',
+      }),
+    ).toEqual({ titulo: 'Alquiler o hipoteca', cuerpo: 'Ya usaste todo lo planificado.' });
+    expect(
+      textoAviso({ tipo: 'meta_riesgo', titulo: 'Viaje a Madrid va atrasada', cuerpo: 'x' }).titulo,
+    ).toBe('Viaje a Madrid');
+    expect(
       textoAviso({ tipo: 'cuota_san', titulo: 'Cuota · SAN del trabajo', cuerpo: 'Es mañana.' }),
     ).toEqual({ titulo: 'SAN del trabajo', cuerpo: 'La cuota es mañana.' });
   });

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { GUIAS } from '@/features/ayuda/guias';
+import { siEspera } from '@/lib/cola';
 import { useAnotarMeDeben, usePersonas } from '@/features/me-deben/datos';
 import { miParte, partesIguales, validarMeDeben, type Persona } from '@/features/me-deben/logica';
 import { ICONO_TIPO, nombreConMoneda } from '@/features/patrimonio/logica';
@@ -25,6 +26,7 @@ import {
   Seccion,
   Segmentado,
   Texto,
+  Etiqueta,
 } from '@/ui/componentes';
 import { textoMonto } from '@/ui/dinero';
 import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
@@ -94,7 +96,7 @@ export default function NuevoMeDeben() {
     if (Object.keys(errores).length > 0 || !leido) return hapticos.aviso();
     setError(null);
     try {
-      await anotar.mutateAsync({
+      const r = await anotar.mutateAsync({
         espacio_id: espacio.id,
         solicitud_id: solicitud,
         fecha: hoy,
@@ -113,7 +115,7 @@ export default function NuevoMeDeben() {
       });
       hapticos.exito();
       emergente(
-        lista.length === 1 ? `Anotado: ${lista[0]!.nombre} te debe` : 'Anotado lo que te deben',
+        `${lista.length === 1 ? `Anotado: ${lista[0]!.nombre} te debe` : 'Anotado lo que te deben'}${siEspera(r)}`,
       );
       router.replace('/me-deben' as never);
     } catch (e) {
@@ -163,8 +165,7 @@ export default function NuevoMeDeben() {
         obligatorio
         guia={dividir ? GUIAS.totalCuenta : undefined}
         value={total}
-        onChangeText={(x) => setTotal(x.replace(/[^\d.,]/g, ''))}
-        keyboardType="decimal-pad"
+        onChangeText={(x) => setTotal(x)}
         placeholder="0.00"
         error={err.monto}
       />
@@ -174,6 +175,7 @@ export default function NuevoMeDeben() {
           <View style={{ flex: 1 }}>
             <Campo
               etiqueta={dividir ? 'Con quién' : 'A quién'}
+              tipo="persona"
               guia={dividir ? GUIAS.conQuien : GUIAS.aQuien}
               value={nombre}
               onChangeText={setNombre}
@@ -197,12 +199,17 @@ export default function NuevoMeDeben() {
           ) : null}
         </View>
         {sugeridas.length > 0 ? (
-          <Chips
-            etiqueta="Personas"
-            opciones={sugeridas.map((n) => ({ valor: n, etiqueta: n }))}
-            activos={[]}
-            alCambiar={(n) => (dividir ? agregar(n) : setNombre(n))}
-          />
+          <View style={{ gap: 6 }}>
+            <Texto rol="nota" tono="tenue">
+              Ya anotadas
+            </Texto>
+            <Chips
+              etiqueta="Personas que ya anotaste"
+              opciones={sugeridas.map((n) => ({ valor: n, etiqueta: n }))}
+              activos={[]}
+              alCambiar={(n) => (dividir ? agregar(n) : setNombre(n))}
+            />
+          </View>
         ) : null}
       </View>
 
@@ -232,7 +239,6 @@ export default function NuevoMeDeben() {
                         etiqueta={`Lo de ${p.nombre}`}
                         moneda={enMoneda}
                         value={p.monto}
-                        keyboardType="decimal-pad"
                         placeholder="0.00"
                         onChangeText={(x) =>
                           setPersonas((l) => l.map((y, j) => (j === i ? { ...y, monto: x } : y)))
@@ -290,9 +296,7 @@ export default function NuevoMeDeben() {
 
       {dividir ? (
         <View style={{ gap: t.esp.sm }}>
-          <Texto rol="etiqueta" tono="suave">
-            Tu parte cuenta como
-          </Texto>
+          <Etiqueta guia={GUIAS.tuParte}>Tu parte cuenta como</Etiqueta>
           <Chips
             etiqueta="Categoría de tu parte"
             opciones={(categorias.data ?? [])
@@ -306,6 +310,7 @@ export default function NuevoMeDeben() {
 
       <Campo
         etiqueta="Por qué (opcional)"
+        tipo="titulo"
         value={descripcion}
         onChangeText={setDescripcion}
         placeholder={dividir ? 'Cena del viernes' : 'Para el carro'}

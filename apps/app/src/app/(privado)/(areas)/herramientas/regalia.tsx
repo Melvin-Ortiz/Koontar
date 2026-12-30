@@ -17,6 +17,7 @@ import {
   Texto,
   CampoFecha,
   Enlace,
+  Etiqueta,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, Pantalla } from '@/ui/estructura';
@@ -79,9 +80,7 @@ export default function Regalia() {
   const formulario = (
     <View style={{ gap: t.esp.xl }}>
       <View style={{ gap: 8 }}>
-        <Texto rol="etiqueta" tono="suave">
-          ¿Cómo fue tu año en el trabajo?
-        </Texto>
+        <Etiqueta guia={GUIAS.anioTrabajo}>¿Cómo fue tu año en el trabajo?</Etiqueta>
         <Segmentado<Modo>
           etiqueta="Tipo de cálculo"
           valor={modo}
@@ -103,7 +102,6 @@ export default function Regalia() {
           guia={GUIAS.ganadoAnio}
           value={total}
           onChangeText={setTotal}
-          keyboardType="decimal-pad"
           placeholder="0.00"
           ayuda="De enero a diciembre, sin horas extra ni bonos."
           error={total.trim() !== '' && !tot ? 'Ese monto no es válido.' : undefined}
@@ -116,7 +114,6 @@ export default function Regalia() {
           guia={GUIAS.sueldo}
           value={salario}
           onChangeText={setSalario}
-          keyboardType="decimal-pad"
           placeholder="0.00"
           ayuda="Antes de descuentos."
           error={salario.trim() !== '' && !s ? 'Ese monto no es válido.' : undefined}
@@ -171,7 +168,7 @@ export default function Regalia() {
 
   const resultadoTarjeta = (
     <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}>
-      <Texto rol="etiqueta" tono="sobreTintaSuave">
+      <Texto rol="apoyo" tono="sobreTintaSuave">
         Tu regalía pascual de {anio}
       </Texto>
       {resultado ? (

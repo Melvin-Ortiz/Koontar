@@ -120,7 +120,7 @@ export function ResumenEstado({ estado: e, moneda }: { estado: Estado; moneda: s
       </View>
 
       {e.tarjeta && (e.tarjeta.pagoMinimo || e.tarjeta.fechaLimite) ? (
-        <Texto rol="etiqueta" tono="suave">
+        <Texto rol="apoyo" tono="suave">
           {[
             e.tarjeta.fechaLimite ? `Paga antes del ${fechas.larga(e.tarjeta.fechaLimite)}` : null,
             e.tarjeta.pagoMinimo ? `pago mínimo ${textoMonto(e.tarjeta.pagoMinimo, moneda)}` : null,
@@ -228,6 +228,7 @@ export function ElegirCuenta({
         <Tarjeta estilo={{ gap: t.esp.md }}>
           <Campo
             etiqueta="Nombre de la cuenta"
+            tipo="titulo"
             obligatorio
             value={nueva.nombre}
             maxLength={40}

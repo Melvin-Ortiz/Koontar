@@ -4,6 +4,7 @@ import {
   comparar,
   deCentavos,
   formatear,
+  acortarMonto,
   formatearCompacto,
   leerEntrada,
   multiplicar,
@@ -47,6 +48,17 @@ describe('monto', () => {
     expect(formatear('999.50', { decimales: false })).toBe('1,000');
     expect(formatearCompacto('1234567')).toBe('1.2 M');
     expect(formatearCompacto('35000')).toBe('35 K');
+    expect(formatearCompacto('183999')).toBe('184 K');
+    expect(formatearCompacto('999999')).toBe('1 M');
+    expect(formatearCompacto('-104890000')).toBe('-104.9 M');
+    expect(formatearCompacto('3400000000')).toBe('3,400 M');
+  });
+  it('acorta un monto ya escrito, con su símbolo y su signo', () => {
+    expect(acortarMonto('RD$\u00A01,234,567.00')).toBe('RD$\u00A01.2\u00A0M');
+    expect(acortarMonto('-RD$\u00A0104,890,000')).toBe('-RD$\u00A0104.9\u00A0M');
+    expect(acortarMonto('RD$\u00A085,000')).toBe('RD$\u00A085,000');
+    expect(acortarMonto('RD$ 118,464,000 de RD$ 90,500')).toBe('RD$ 118.5\u00A0M de RD$ 90,500');
+    expect(acortarMonto('RD$\u00A0••••')).toBe('RD$\u00A0••••');
   });
   it('proporción para barras', () => {
     expect(proporcion('25', '100')).toBe(0.25);

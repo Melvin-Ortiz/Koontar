@@ -33,6 +33,7 @@ import {
   type Rango,
 } from '@/features/movimientos/logica';
 import { descartarPendiente, usePendientes, vaciarCola, type Pendiente } from '@/lib/cola';
+import { segundoPlano } from '@/lib/segundoPlano';
 import { useMovimientos, useRecurrentes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import type { MovimientoFila, TipoMovimiento } from '@/lib/tipos';
@@ -376,12 +377,18 @@ export default function Movimientos() {
         cat={cat}
       />
       {vista === 'todos' ? <Pendientes /> : null}
-      {vista === 'por_confirmar' && filas.length > 1 ? (
+      {vista === 'por_confirmar' && filas.length > 0 ? (
         <Aviso
           tono="info"
-          titulo={`${filas.length}${q.hasNextPage ? ' o más' : ''} movimientos por confirmar`}
+          titulo={
+            filas.length === 1
+              ? '1 movimiento por confirmar'
+              : `${filas.length}${q.hasNextPage ? ' o más' : ''} movimientos por confirmar`
+          }
         >
-          No cuentan hasta que los confirmes.
+          {filas.length === 1
+            ? 'No cuenta hasta que lo confirmes.'
+            : 'No cuentan hasta que los confirmes.'}
         </Aviso>
       ) : null}
       {vista === 'por_confirmar' && filas.length > 1 ? (
@@ -484,6 +491,7 @@ export default function Movimientos() {
   const lista = (
     <View style={{ flex: 1, marginHorizontal: v.amplia ? -4 : -t.esp.lg }}>
       <FlatList
+        testID="lista"
         style={{ flex: 1 }}
         data={q.isPending ? [] : grupos}
         keyExtractor={(d) => d.fecha}
@@ -519,7 +527,11 @@ export default function Movimientos() {
   );
 
   return (
-    <Pantalla desplazar={false} estilo={v.amplia ? undefined : { paddingBottom: 0 }}>
+    <Pantalla
+      desplazar={false}
+      respira={!v.amplia}
+      estilo={v.amplia ? undefined : { paddingBottom: 0 }}
+    >
       {cabecera}
       <Consejo de={v.grande ? 'movimientosPc' : 'movimientos'} />
       {pestanas}
@@ -773,7 +785,7 @@ function PanelFiltros({
     { valor: 'gasto', etiqueta: 'Gastos', icono: 'arrow-up' },
     { valor: 'ingreso', etiqueta: 'Ingresos', icono: 'arrow-down' },
     { valor: 'transferencia', etiqueta: 'Transferencias', icono: 'transfer' },
-    { valor: 'pago_deuda', etiqueta: 'Pagos de deuda', icono: 'credit-card' },
+    { valor: 'pago_deuda', etiqueta: 'Pagos de deuda', icono: 'hand-coins' },
     ...(completa
       ? [{ valor: 'ajuste', etiqueta: 'Ajustes', icono: 'sliders' as NombreIcono }]
       : []),
@@ -788,7 +800,14 @@ function PanelFiltros({
       alCerrar={alCerrar}
       titulo="Filtros"
       pie={
-        <View style={{ flexDirection: 'row', gap: t.esp.sm, justifyContent: 'space-between' }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap-reverse',
+            gap: t.esp.sm,
+            justifyContent: 'space-between',
+          }}
+        >
           <Boton
             variante="fantasma"
             etiqueta="Quitar filtros"
@@ -922,7 +941,9 @@ function Pendientes() {
       pie={
         conError > 0
           ? 'Los rechazados no se reintentan solos.'
-          : 'Se envían solos al volver la conexión.'
+          : segundoPlano.enviaCerrada()
+            ? 'Se envían solos al volver el internet, aunque cierres Koontar.'
+            : 'Se envían al abrir Koontar con internet.'
       }
       accion={{
         etiqueta: enviando ? 'Enviando' : 'Enviar ahora',
@@ -941,7 +962,11 @@ function Pendientes() {
           {k > 0 ? <Divisor sangria={70} /> : null}
           <FilaPendiente
             p={p}
-            moneda={cat.cuentas.get(String(p.cuerpo.cuenta_id ?? ''))?.moneda ?? moneda}
+            moneda={
+              (p.cuerpo.moneda as string | undefined) ??
+              cat.cuentas.get(String(p.cuerpo.cuenta_id ?? ''))?.moneda ??
+              moneda
+            }
             cuenta={cat.cuentas.get(String(p.cuerpo.cuenta_id ?? ''))?.nombre}
             hoy={hoy}
             confirmando={descartando === p.solicitud_id}
@@ -1027,7 +1052,7 @@ function FilaPendiente({
           }}
         >
           <View style={{ flex: 1, minWidth: 180 }}>
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               No se podrá recuperar.
             </Texto>
           </View>

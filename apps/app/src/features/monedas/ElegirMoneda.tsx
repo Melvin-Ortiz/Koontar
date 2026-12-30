@@ -40,7 +40,7 @@ export function ElegirMoneda({
           {i > 0 ? <Divisor sangria={76} /> : null}
           <Fila
             inicio={
-              <View style={{ width: 48 }}>
+              <View style={{ width: 48 * t.escalaLetra }}>
                 <Texto rol="cuerpoFuerte" tono="suave">
                   {simbolo(m)}
                 </Texto>

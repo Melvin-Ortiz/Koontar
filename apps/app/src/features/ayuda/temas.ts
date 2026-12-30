@@ -16,6 +16,18 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
     titulo: 'Anotar',
     temas: [
       {
+        id: 'traer',
+        icono: 'download',
+        pregunta: 'Ya llevo mis cuentas en otro lado',
+        pasos: [
+          'Anota solo cómo está todo hoy: lo que tienes, lo que debes y lo que llevas juntado.',
+          'Un préstamo, una meta o un SAN empezados siguen desde donde van.',
+          'El pasado es opcional: puedes importarlo de tu banco.',
+        ],
+        ir: { etiqueta: 'Traer lo mío', ruta: '/traer' },
+        palabras: 'empezar excel otra app cuaderno migrar pasar deuda empezada meta empezada mitad',
+      },
+      {
         id: 'gasto',
         icono: 'note-pencil',
         pregunta: '¿Cómo anoto un gasto?',
@@ -163,7 +175,8 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
         pasos: [
           'En Plan, toca Nuevo SAN.',
           'Pon la cuota, cuántos son y en qué ronda te toca.',
-          'Te avisamos cada cuota y el día que recibes.',
+          'Si ya empezó, elige Ya empezó y di cuántas rondas van.',
+          'Si el organizador se queda una ronda, dilo: todos pagan una cuota más.',
         ],
         ir: { etiqueta: 'Crear un SAN', ruta: '/san/nuevo' },
         palabras: 'ahorro grupo tanda sociedad cuota turno',
@@ -201,9 +214,10 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
         icono: 'device-mobile',
         pregunta: '¿Cómo la instalo?',
         pasos: [
-          'En iPhone: abre Koontar en Safari, toca Compartir y luego Agregar a inicio.',
-          'En Android: abre Koontar en Chrome, toca los tres puntos y luego Instalar app.',
+          'En iPhone: abre Koontar en Safari, toca Compartir y luego Agregar a Inicio.',
+          'En Android o en tu computadora: ábrela en Chrome y toca Instalar.',
         ],
+        ir: { etiqueta: 'Instalarla aquí', ruta: '/instalar' },
         palabras: 'instalar pantalla inicio icono descargar app',
       },
       {
@@ -211,8 +225,9 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
         icono: 'wifi-slash',
         pregunta: '¿Funciona sin internet?',
         pasos: [
-          'Sí: ves lo último que cargó y puedes anotar.',
-          'Lo anotado se envía solo cuando vuelve la conexión.',
+          'Sí, si ya entraste antes en ese equipo: ves lo último que cargó y puedes anotar.',
+          'Lo anotado se guarda aunque cierres la app, y se envía solo al volver el internet.',
+          'En iPhone se envía al abrir Koontar o al llegarte una notificación.',
         ],
         palabras: 'conexion offline datos',
       },
@@ -237,6 +252,11 @@ export const GLOSARIO: { palabra: string; dice: string }[] = [
   { palabra: 'Comprometido', dice: 'Dinero que tienes, pero ya le toca a un pago que viene.' },
   { palabra: 'Apartado', dice: 'Dinero que reservaste para una meta. Sigue en tu cuenta.' },
   { palabra: 'Ajuste', dice: 'La diferencia entre lo anotado y lo que hay de verdad.' },
+  { palabra: 'Capital', dice: 'Lo que te prestaron, sin contar los intereses.' },
+  { palabra: 'Amortización', dice: 'Ir bajando una deuda cuota a cuota.' },
+  { palabra: 'Mora', dice: 'Lo que cobran de más por pagar tarde.' },
+  { palabra: 'Regalía', dice: 'El sueldo doble: lo pagan a más tardar el 20 de diciembre.' },
+  { palabra: 'SAN', dice: 'Un ahorro en grupo donde cada ronda le toca a uno.' },
   { palabra: 'Rédito', dice: 'El interés de un préstamo informal, casi siempre al mes.' },
 ];
 

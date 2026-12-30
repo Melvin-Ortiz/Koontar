@@ -10,12 +10,13 @@ import { useNotificaciones } from '@/features/ajustes/notificaciones';
 import { DOMINIO_BUZON } from '@/features/anotar/buzon';
 import { INSTALADA } from '@/features/ayuda/Novedades';
 import { useBloqueo } from '@/features/bloqueo/bloqueo';
+import { useInstalar } from '@/features/instalar/instalar';
 import { useCategorias, useCuentas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { useSesion } from '@/lib/sesion';
+import { FotoEditable } from '@/features/perfil/HojaFoto';
 import {
   Aviso,
-  Avatar,
   Barra,
   Boton,
   Campo,
@@ -63,6 +64,7 @@ export default function Ajustes() {
   const prefs = usePreferencias();
   const bloqueo = useBloqueo();
   const notificaciones = useNotificaciones();
+  const instalar = useInstalar();
   const categorias = useCategorias();
   const cuentas = useCuentas();
   const [texto, setTexto] = useState('');
@@ -146,7 +148,7 @@ export default function Ajustes() {
           titulo: 'Nombre y espacio',
           ahora: espacio.nombre,
           ruta: '/ajustes/perfil?ver=datos',
-          palabras: 'perfil pais',
+          palabras: 'perfil pais foto avatar',
         },
         {
           icono: 'lock',
@@ -167,6 +169,17 @@ export default function Ajustes() {
     {
       titulo: 'Koontar',
       filas: [
+        ...(instalar && instalar.como.modo !== 'instalada'
+          ? [
+              {
+                icono: 'device-mobile' as const,
+                titulo: 'Instalar Koontar',
+                ahora: 'Para abrirla desde su icono',
+                ruta: '/instalar',
+                palabras: 'app descargar pantalla inicio celular iphone android computadora',
+              },
+            ]
+          : []),
         {
           icono: 'lifebuoy',
           titulo: 'Ayuda',
@@ -250,7 +263,7 @@ export default function Ajustes() {
   const tarjetaPerfil = (
     <Tarjeta estilo={{ gap: t.esp.lg }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
-        <Avatar nombre={perfil.nombre ?? correo} tamano={52} />
+        <FotoEditable tamano={52} correo={correo} />
         <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
           <Texto rol="subtitulo" lineas={1}>
             {perfil.nombre ?? 'Sin nombre'}
@@ -272,7 +285,7 @@ export default function Ajustes() {
           />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Texto rol="etiqueta">{`Te falta: ${pendientes[0].texto.replace(/^./, (c) => c.toLowerCase())}.`}</Texto>
+              <Texto rol="apoyo">{`Te falta: ${pendientes[0].texto.replace(/^./, (c) => c.toLowerCase())}.`}</Texto>
             </View>
             <Boton
               etiqueta="Poner"

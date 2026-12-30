@@ -1,12 +1,13 @@
 // Apariencia: tema, letra de lectura fácil, tamaño de letra, montos ocultos, vibración y
-// vista sencilla o completa. Cada cambio se ve al instante y se copia a tu perfil para que
-// te siga en todos tus dispositivos.
+// vista sencilla o completa. Cada cambio se ve al instante y, menos
+// el tamaño de letra y la vibración, te sigue a tus otros equipos (ui/preferencias.ts).
 import { Platform, View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { useEspacio } from '@/lib/espacio';
-import { FilaInterruptor, Seccion, Segmentado, Tarjeta, Texto } from '@/ui/componentes';
+import { FilaInterruptor, Seccion, Segmentado, Tarjeta, Texto, Reparto } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
-import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
+import { Cabecera, Pantalla } from '@/ui/estructura';
 import {
   cambiarPreferencias,
   usePreferencias,
@@ -15,7 +16,6 @@ import {
 } from '@/ui/preferencias';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
-import { aMensaje } from '@koontar/core';
 
 const TEMAS: readonly {
   valor: PreferenciaTema;
@@ -36,13 +36,8 @@ const TAMANOS: readonly { valor: TamanoLetra; etiqueta: string }[] = [
 export default function Apariencia() {
   const t = useTema();
   const v = useVentana();
-  const emergente = useEmergente();
   const prefs = usePreferencias();
-  const { vista, cambiarVista, actualizarPerfil, moneda } = useEspacio();
-
-  // Al instante en este dispositivo; después, en el perfil.
-  const sincronizar = (cambio: Parameters<typeof actualizarPerfil>[0]) =>
-    actualizarPerfil(cambio).catch((e: unknown) => emergente(aMensaje(e), { error: true }));
+  const { vista, cambiarVista, moneda } = useEspacio();
 
   const tema = (
     <Seccion titulo="Tema" sinCaja>
@@ -51,10 +46,7 @@ export default function Apariencia() {
         ancho
         opciones={TEMAS}
         valor={prefs.tema}
-        alCambiar={(x) => {
-          cambiarPreferencias({ tema: x });
-          void sincronizar({ tema: x });
-        }}
+        alCambiar={(x) => cambiarPreferencias({ tema: x })}
       />
       <Texto rol="nota" tono="tenue">
         {prefs.tema === 'sistema'
@@ -85,10 +77,7 @@ export default function Apariencia() {
         titulo="Letra de lectura fácil"
         subtitulo="Letras más fáciles de distinguir."
         valor={prefs.letraFacil}
-        alCambiar={(x) => {
-          cambiarPreferencias({ letraFacil: x });
-          void sincronizar({ letra_facil: x });
-        }}
+        alCambiar={(x) => cambiarPreferencias({ letraFacil: x })}
       />
     </Seccion>
   );
@@ -100,10 +89,7 @@ export default function Apariencia() {
         titulo="Ocultar montos"
         subtitulo="Puntos en vez de cifras."
         valor={prefs.ocultarMontos}
-        alCambiar={(x) => {
-          cambiarPreferencias({ ocultarMontos: x });
-          void sincronizar({ ocultar_montos: x });
-        }}
+        alCambiar={(x) => cambiarPreferencias({ ocultarMontos: x })}
       />
       {Platform.OS !== 'web' ? (
         <FilaInterruptor
@@ -118,7 +104,7 @@ export default function Apariencia() {
   );
 
   const vistaSeccion = (
-    <Seccion titulo="Cuánto detalle ver" sinCaja>
+    <Seccion titulo="Cuánto detalle ver" guia={GUIAS.cuantoDetalle} sinCaja>
       <Segmentado
         etiqueta="Vista"
         ancho
@@ -138,11 +124,11 @@ export default function Apariencia() {
   const muestra = (
     <Seccion titulo="Así se ve" sinCaja>
       <Tarjeta estilo={{ gap: t.esp.sm }}>
-        <Texto rol="etiqueta" tono="suave">
-          Disponible para gastar
+        <Texto rol="apoyo" tono="suave">
+          Puedes gastar
         </Texto>
         <Monto valor="12450.75" moneda={moneda} rol="cifraGrande" />
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, flexWrap: 'wrap' }}>
+        <Reparto>
           <View style={{ gap: 2 }}>
             <Texto rol="nota" tono="tenue">
               Entró
@@ -155,7 +141,7 @@ export default function Apariencia() {
             </Texto>
             <Monto valor="850" moneda={moneda} tipo="salida" />
           </View>
-        </View>
+        </Reparto>
         <Texto tono="suave">Así se lee.</Texto>
       </Tarjeta>
     </Seccion>

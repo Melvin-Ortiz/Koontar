@@ -1,7 +1,7 @@
 // Gráficos propios con SVG. Se tocan y se recorren con el dedo: arriba siempre se lee, en letras,
 // lo que se está señalando. Cada uno lleva una frase que lo resume para el lector de pantalla, y
 // ninguno usa el color como única pista.
-import { aCentavos, formatearCompacto, type TextoMonto } from '@koontar/core';
+import { aCentavos, acortarMonto, formatearCompacto, type TextoMonto } from '@koontar/core';
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { PanResponder, Platform, Pressable, View, type LayoutChangeEvent } from 'react-native';
 import Svg, {
@@ -17,13 +17,17 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 
-import { FichaIcono, Texto } from './componentes';
+import { FichaIcono, Reparto, Texto } from './componentes';
 import { hapticos } from './hapticos';
 import { Icono, tinteDe } from './iconos';
 import { useEntrada } from './movimiento';
+import { CifraTexto } from './reparto';
 import { useTema, type Tema } from './tema';
 
 const num = (m: TextoMonto) => Number(aCentavos(m)) / 100;
+/** El sitio que piden las cifras del eje: con millones y signo no caben en el de siempre. */
+const anchoEje = (cifras: number[]) =>
+  Math.max(46, ...cifras.map((c) => 12 + formatearCompacto(String(Math.round(c))).length * 7));
 const compacto = (m: TextoMonto) => formatearCompacto(String(Math.round(num(m))));
 
 function useAncho(inicial = 0): [number, (e: LayoutChangeEvent) => void] {
@@ -76,6 +80,8 @@ function techo(max: number): number {
 
 export type Serie = { nombre: string; color: string; patron?: 'solido' | 'rayado' };
 
+const masLargo = (textos: string[]) => textos.reduce((a, b) => (b.length > a.length ? b : a), '');
+
 /** Lo que se está señalando, en letras: siempre a la vista, sin globos que tapen el gráfico. */
 function Lectura({
   titulo,
@@ -84,7 +90,14 @@ function Lectura({
 }: {
   titulo: string;
   nota?: ReactNode;
-  datos: { etiqueta: string; valor: string; color?: string; hueco?: boolean }[];
+  datos: {
+    etiqueta: string;
+    valor: string;
+    /** El más largo que puede salir ahí al recorrer el gráfico. */
+    peor?: string;
+    color?: string;
+    hueco?: boolean;
+  }[];
 }) {
   const t = useTema();
   return (
@@ -104,9 +117,9 @@ function Lectura({
         </Texto>
         {nota}
       </View>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
+      <Reparto separa={10} entre={6}>
         {datos.map((d) => (
-          <View key={d.etiqueta} style={{ flex: 1, minWidth: 0, gap: 1 }}>
+          <View key={d.etiqueta} style={{ gap: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               {d.color ? (
                 <View
@@ -124,12 +137,10 @@ function Lectura({
                 {d.etiqueta}
               </Texto>
             </View>
-            <Texto rol="cifra" lineas={1}>
-              {d.valor}
-            </Texto>
+            <CifraTexto valor={d.valor} peor={d.peor} />
           </View>
         ))}
-      </View>
+      </Reparto>
     </View>
   );
 }
@@ -176,7 +187,7 @@ export function GraficoBarras({
   };
   const entrada = useEntrada(760, `${n}`);
   const max = techo(Math.max(0, ...valores.flat().map(num)));
-  const izq = 46;
+  const izq = anchoEje([max * 0.5, max]);
   const arriba = 14;
   const abajo = 26;
   const util = alto - abajo - arriba;
@@ -197,6 +208,7 @@ export function GraficoBarras({
   const lecturas: Parameters<typeof Lectura>[0]['datos'] = series.map((s, j) => ({
     etiqueta: s.nombre,
     valor: formato(valores[j]?.[elegido] ?? '0'),
+    peor: masLargo((valores[j] ?? []).map(formato)),
     color: s.color,
     hueco: false,
   }));
@@ -206,6 +218,8 @@ export function GraficoBarras({
     lecturas.push({
       etiqueta: d < 0n ? diferencia.negativa : diferencia.positiva,
       valor: formato(`${abs / 100n}.${String(abs % 100n).padStart(2, '0')}`),
+      // Lo que queda nunca es más largo que lo que entró o lo que se gastó.
+      peor: masLargo(valores.flat().map(formato)),
       color: d < 0n ? t.c.peligro : undefined,
       hueco: false,
     });
@@ -424,22 +438,22 @@ export function GraficoLinea({
   const elegido = Math.min(n - 1, propio ?? n - 1);
   const entrada = useEntrada(900, `${n}`);
   const vals = useMemo(() => puntos.map(num), [puntos]);
-  const izq = 46;
   const arriba = 14;
   const abajo = etiquetas ? 26 : 8;
   const util = alto - abajo - arriba;
+  const menor = n ? Math.min(...vals) : 0;
+  const mayor = n ? Math.max(...vals) : 0;
+  // Si todo está lejos de cero, el eje se acerca: si no, un año bueno parece una raya.
+  const cerca = menor > 0 && mayor > 0 && (mayor - menor) / mayor < 0.6;
+  const suelo = cerca ? Math.max(0, menor - (mayor - menor || mayor) * 0.35) : Math.min(0, menor);
+  const cima = mayor + (mayor - suelo || 1) * 0.08;
+  const izq = anchoEje([suelo, (suelo + cima) / 2, cima]);
   const paso = n > 1 ? (ancho - izq - 12) / (n - 1) : 0;
   // Cada punto manda en la mitad de camino hacia sus vecinos.
   const senal = useSenal(n, izq - paso / 2, paso * n, (i) => {
     if (i !== elegido) setPropio(i);
   });
   if (n === 0) return null;
-  const menor = Math.min(...vals);
-  const mayor = Math.max(...vals);
-  // Si todo está lejos de cero, el eje se acerca: si no, un año bueno parece una raya.
-  const cerca = menor > 0 && mayor > 0 && (mayor - menor) / mayor < 0.6;
-  const suelo = cerca ? Math.max(0, menor - (mayor - menor || mayor) * 0.35) : Math.min(0, menor);
-  const cima = mayor + (mayor - suelo || 1) * 0.08;
   const x = (i: number) => (n <= 1 ? (ancho + izq) / 2 : izq + 4 + i * paso);
   const y = (v: number) => arriba + util * (1 - (v - suelo) / (cima - suelo || 1));
   const pts = vals.map((v, i) => [x(i), y(v)] as const);
@@ -465,11 +479,17 @@ export function GraficoLinea({
           ) : undefined
         }
         datos={[
-          { etiqueta: nombre, valor: formato(puntos[elegido]!), color: trazo },
+          {
+            etiqueta: nombre,
+            valor: formato(puntos[elegido]!),
+            peor: masLargo(puntos.map(formato)),
+            color: trazo,
+          },
           ...(elegido !== base
             ? [
                 {
-                  etiqueta: cambio < 0n ? 'Bajó' : 'Subió',
+                  // Desde cuándo: Patrimonio dice arriba lo de este mes, y sin fecha parecen contradecirse.
+                  etiqueta: `${cambio < 0n ? 'Bajó' : 'Subió'}${etiquetas?.[base] ? ` desde ${etiquetas[base]}` : ''}`,
                   valor: formato(`${abs / 100n}.${String(abs % 100n).padStart(2, '0')}`),
                   color: cambio < 0n === !!subirEsMalo ? t.c.entrada : t.c.peligro,
                 },
@@ -676,8 +696,8 @@ export function BarrasHorizontales({
     valor: TextoMonto;
     categoria?: string;
     nota?: string;
-    /** Contra el periodo anterior: sube, baja o nada que decir. */
-    cambio?: { sube: boolean; texto: string };
+    /** Contra el periodo anterior: sube, baja o nada que decir. `lectura` es para oírlo. */
+    cambio?: { sube: boolean; texto: string; lectura?: string };
   }[];
   formato: (m: TextoMonto) => string;
   maximo?: number;
@@ -690,8 +710,9 @@ export function BarrasHorizontales({
   const total = filas.reduce((s, f) => s + num(f.valor), 0) || 1;
   const visibles = maximo ? filas.slice(0, maximo) : filas;
   const colores = coloresDe(t, filas);
+  const hayCambios = visibles.some((f) => f.cambio || f.nota);
   return (
-    <View style={{ gap: 4 }}>
+    <View style={{ gap: 2 }}>
       {visibles.map((f, i) => {
         const color = f.categoria ? colores.get(f.clave)! : t.c.series[i % 6]!;
         const pct = Math.round((num(f.valor) / total) * 100);
@@ -701,54 +722,64 @@ export function BarrasHorizontales({
             <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Texto rol="etiqueta" lineas={1}>
+                  <Texto rol="etiqueta" lineas={t.escalaLetra > 1 ? 2 : 1}>
                     {f.nombre}
                   </Texto>
                 </View>
                 <Texto rol="cifra">{formato(f.valor)}</Texto>
               </View>
-              <View
-                style={{
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: t.c.superficieAlt,
-                  boxShadow: t.sombra.hundida,
-                  overflow: 'hidden',
-                }}
-              >
+              {/* La barra, su porcentaje y el cambio, en una sola línea: así la lista ocupa poco. */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <View
                   style={{
-                    width: `${(num(f.valor) / max) * 100 * entrada}%`,
-                    minWidth: 8,
+                    flex: 1,
                     height: 8,
                     borderRadius: 4,
-                    backgroundColor: color,
-                    backgroundImage:
-                      'linear-gradient(90deg, rgba(255,255,255,0) 40%, rgba(255,255,255,0.34) 100%)',
+                    backgroundColor: t.c.superficieAlt,
+                    boxShadow: t.sombra.hundida,
+                    overflow: 'hidden',
                   }}
-                />
-              </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Texto rol="nota" tono="tenue">
-                  {pct < 1 ? 'Menos de 1 %' : `${pct} %`}
-                </Texto>
-                {f.cambio ? (
+                >
                   <View
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}
+                    style={{
+                      width: `${(num(f.valor) / max) * 100 * entrada}%`,
+                      minWidth: 8,
+                      height: 8,
+                      borderRadius: 4,
+                      backgroundColor: color,
+                      backgroundImage:
+                        'linear-gradient(90deg, rgba(255,255,255,0) 40%, rgba(255,255,255,0.34) 100%)',
+                    }}
+                  />
+                </View>
+                <View style={{ minWidth: 38 * t.escalaLetra, alignItems: 'flex-end' }}>
+                  <Texto rol="nota" tono="tenue" lineas={1}>
+                    {pct < 1 ? '< 1 %' : `${pct} %`}
+                  </Texto>
+                </View>
+                {hayCambios ? (
+                  <View
+                    style={{
+                      width: 62 * t.escalaLetra,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'flex-end',
+                      gap: 3,
+                    }}
                   >
-                    <Icono
-                      nombre={f.cambio.sube ? 'trend-up' : 'trend-down'}
-                      tamano={15}
-                      color={f.cambio.sube ? t.c.aviso : t.c.entrada}
-                    />
-                    <Texto rol="nota" tono={f.cambio.sube ? 'aviso' : 'entrada'} lineas={1}>
-                      {f.cambio.texto}
-                    </Texto>
-                  </View>
-                ) : f.nota ? (
-                  <View style={{ flexShrink: 1 }}>
-                    <Texto rol="nota" tono="tenue" lineas={1}>
-                      {f.nota}
+                    {f.cambio ? (
+                      <Icono
+                        nombre={f.cambio.sube ? 'trend-up' : 'trend-down'}
+                        tamano={15}
+                        color={f.cambio.sube ? t.c.aviso : t.c.entrada}
+                      />
+                    ) : null}
+                    <Texto
+                      rol="nota"
+                      tono={!f.cambio ? 'tenue' : f.cambio.sube ? 'aviso' : 'entrada'}
+                      lineas={1}
+                    >
+                      {f.cambio?.texto ?? f.nota ?? ''}
                     </Texto>
                   </View>
                 ) : null}
@@ -762,7 +793,12 @@ export function BarrasHorizontales({
           gap: 12,
           paddingVertical: 8,
         } as const;
-        const etiqueta = `${f.nombre}: ${formato(f.valor)}, ${pct} %`;
+        const etiqueta = [
+          `${f.nombre}: ${formato(f.valor)}, ${pct < 1 ? 'menos de 1' : pct} %`,
+          f.cambio?.lectura ?? f.cambio?.texto ?? f.nota,
+        ]
+          .filter(Boolean)
+          .join(', ');
         return alElegir ? (
           <Pressable
             key={f.clave}
@@ -857,6 +893,8 @@ export function Rosca({
   const w = tamano * 0.13;
   const r = c - w / 2 - 6;
   const foco = partes.find((x) => x.clave === activa);
+  const entera = formato(foco ? foco.valor : total.toFixed(2));
+  const cifra = entera.length > 13 ? acortarMonto(entera) : entera;
   const elegir = (clave: string) => {
     hapticos.toque();
     const nueva = clave === activa ? null : clave;
@@ -894,15 +932,25 @@ export function Rosca({
           inset: 0,
           alignItems: 'center',
           justifyContent: 'center',
-          paddingHorizontal: w + 16,
+          paddingHorizontal: w + 12,
           gap: 1,
         }}
       >
         <Texto rol="nota" tono="suave" lineas={1}>
           {foco ? foco.nombre : titulo}
         </Texto>
-        <Texto rol="subtitulo" lineas={1}>
-          {formato(foco ? foco.valor : total.toFixed(2))}
+        <Texto
+          rol="subtitulo"
+          lineas={1}
+          estilo={{
+            // Con letra grande, hasta donde deja el hueco.
+            fontSize: Math.min(
+              (t.texto('subtitulo').fontSize ?? 20) * Math.min(1, 12 / cifra.length),
+              (tamano - 2 * (w + 12)) / (cifra.length * 0.58),
+            ),
+          }}
+        >
+          {cifra}
         </Texto>
         {foco ? (
           <Texto rol="rotulo" tono="tenue">

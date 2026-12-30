@@ -17,6 +17,8 @@ export type Perfil = {
   avisos_sin_montos: boolean;
   recordatorio_diario: boolean;
   borrar_desde: string | null;
+  /** Su foto (un data:image pequeño) o la clave de un avatar. Sin nada, van sus iniciales. */
+  avatar?: string | null;
 };
 
 export type Espacio = {
@@ -300,6 +302,11 @@ export type San = {
   cuenta_id: string;
   recibido_en: Fecha | null;
   terminado_en: string | null;
+  /** La ronda que se queda quien organiza. Falta en una base sin la columna. */
+  ronda_extra?: 'primera' | 'ultima' | null;
+  extra_movimiento_id?: string | null;
+  /** Ya había cobrado esa ronda antes de anotar el SAN aquí. */
+  extra_cobrada_en?: string | null;
 };
 
 export type Aviso = {

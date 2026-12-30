@@ -41,6 +41,7 @@ import {
   Texto,
   CampoFecha,
   Etiqueta,
+  type Guia,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
@@ -481,6 +482,7 @@ function Editor({
       />
       <Campo
         etiqueta="Nombre"
+        tipo="titulo"
         obligatorio
         guia={GUIAS.nombrePago}
         value={f.descripcion}
@@ -501,8 +503,7 @@ function Editor({
         obligatorio
         guia={GUIAS.montoPago}
         value={f.monto}
-        onChangeText={(x) => cambiar({ monto: x.replace(/[^\d.,]/g, '') })}
-        keyboardType="decimal-pad"
+        onChangeText={(x) => cambiar({ monto: x })}
         placeholder="0.00"
         icono="money"
         error={err.monto}
@@ -525,7 +526,11 @@ function Editor({
         />
       </Bloque>
       {f.tipo === 'transferencia' || f.tipo === 'pago_deuda' ? (
-        <Bloque titulo={f.tipo === 'pago_deuda' ? 'Qué pagas' : 'Va a'} error={err.destino}>
+        <Bloque
+          titulo={f.tipo === 'pago_deuda' ? 'Qué pagas' : 'Va a'}
+          guia={f.tipo === 'pago_deuda' ? GUIAS.pagarDeuda : GUIAS.transferir}
+          error={err.destino}
+        >
           {destinos.length === 0 ? (
             <Texto rol="nota" tono="suave">
               {f.tipo === 'pago_deuda'
@@ -657,7 +662,7 @@ function Editor({
           {alBorrar ? (
             confirmarBorrar ? (
               <View style={{ gap: t.esp.sm }}>
-                <Texto rol="etiqueta" tono="suave">
+                <Texto rol="apoyo" tono="suave">
                   Los que ya llegaron se quedan.
                 </Texto>
                 <View style={{ flexDirection: 'row', gap: t.esp.sm, flexWrap: 'wrap' }}>
@@ -693,9 +698,11 @@ function Bloque({
   titulo,
   error,
   opcional,
+  guia,
   children,
 }: {
   titulo: string;
+  guia?: Guia;
   error?: string;
   opcional?: boolean;
   children: ReactNode;
@@ -703,7 +710,9 @@ function Bloque({
   const t = useTema();
   return (
     <View style={{ gap: t.esp.sm }}>
-      <Etiqueta opcional={opcional}>{titulo}</Etiqueta>
+      <Etiqueta opcional={opcional} guia={guia}>
+        {titulo}
+      </Etiqueta>
       {children}
       {error ? (
         <Texto rol="nota" tono="peligro">

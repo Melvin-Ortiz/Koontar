@@ -8,6 +8,7 @@ import { Platform, View } from 'react-native';
 
 import { useRefrescarPerfil } from '@/features/ajustes/datos';
 import { confirmaBorrado, FRASE_BORRADO, nombreExportacion } from '@/features/ajustes/logica';
+import { guardarEnWeb } from '@/lib/archivos';
 import { useEspacio } from '@/lib/espacio';
 import { rpc } from '@/lib/supabase';
 import { Aviso, Boton, Campo, Fila, MensajeError, Seccion, Tarjeta, Texto } from '@/ui/componentes';
@@ -31,19 +32,10 @@ function fechaHora(iso: string, zona: string): string {
   }
 }
 
-async function guardarArchivo(nombre: string, contenido: string) {
-  if (Platform.OS === 'web') {
-    const blob = new Blob([contenido], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = nombre;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    return;
-  }
+/** Devuelve false si la persona cerró el menú sin guardarlo. */
+async function guardarArchivo(nombre: string, contenido: string): Promise<boolean> {
+  if (Platform.OS === 'web')
+    return guardarEnWeb(new globalThis.File([contenido], nombre, { type: 'application/json' }));
   const archivo = new File(Paths.cache, nombre);
   archivo.create({ overwrite: true });
   await archivo.write(contenido);
@@ -54,6 +46,7 @@ async function guardarArchivo(nombre: string, contenido: string) {
     dialogTitle: 'Guardar mis datos de Koontar',
     UTI: 'public.json',
   });
+  return true;
 }
 
 export default function TusDatos() {
@@ -74,7 +67,7 @@ export default function TusDatos() {
     setErrorExportar(null);
     try {
       const datos = await rpc<unknown>('exportar_datos');
-      await guardarArchivo(nombreExportacion(hoy), JSON.stringify(datos, null, 2));
+      if (!(await guardarArchivo(nombreExportacion(hoy), JSON.stringify(datos, null, 2)))) return;
       emergente(
         Platform.OS === 'web' ? 'Descargamos tus datos' : 'Tus datos están listos para guardar',
       );
@@ -158,7 +151,7 @@ export default function TusDatos() {
       <Fila
         icono="trash"
         destructiva
-        titulo="Borrar mi cuenta y mis datos"
+        titulo="Borrar cuenta y datos"
         subtitulo="7 días para arrepentirte."
         alPresionar={() => {
           setError(null);

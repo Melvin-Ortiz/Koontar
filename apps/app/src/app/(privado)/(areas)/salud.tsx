@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { Medidor } from '@/ui/graficos';
 import { useFormato } from '@/features/analisis/formato';
 import {
@@ -27,6 +28,8 @@ import {
   FichaIcono,
   Divisor,
   Fila,
+  Reparto,
+  useGuia,
 } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
 import { Cabecera, EstadoError, Pantalla } from '@/ui/estructura';
@@ -35,6 +38,7 @@ import { rejilla, useVentana } from '@/ui/ventana';
 
 export default function SaludFinanciera() {
   const t = useTema();
+  const ayuda = useGuia(GUIAS.puntaje, 'tu puntaje', t.c.sobreTintaSuave);
   const v = useVentana();
   const { moneda, completa } = useEspacio();
   const ind = useIndicadores();
@@ -75,9 +79,13 @@ export default function SaludFinanciera() {
         centrada
         estilo={{ gap: t.esp.md, padding: v.amplia ? t.esp.xxl : t.esp.xl }}
       >
-        <Texto rol="etiqueta" tono="sobreTintaSuave">
-          Tu puntaje
-        </Texto>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+          <Texto rol="apoyo" tono="sobreTintaSuave">
+            Tu puntaje
+          </Texto>
+          {ayuda.boton}
+        </View>
+        {ayuda.panel}
         {s.confianza === 'baja' ? (
           // Sin un mes con movimientos, un número sería inventado: se dice qué falta.
           <>
@@ -167,7 +175,7 @@ export default function SaludFinanciera() {
       {completa && s.confianza !== 'baja' ? (
         <Seccion titulo="De dónde salen las cifras" sinCaja pie="Promedio de tres meses.">
           <Tarjeta>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
+            <Reparto>
               <Kpi
                 etiqueta="Ingreso promedio"
                 valor={<Monto valor={d.ingreso_promedio} moneda={moneda} decimales={false} />}
@@ -198,7 +206,7 @@ export default function SaludFinanciera() {
                 nota={`De ${formato(d.credito_limite)} de límite`}
               />
               <Kpi etiqueta="Meses con datos" valor={String(d.meses_con_datos)} />
-            </View>
+            </Reparto>
           </Tarjeta>
         </Seccion>
       ) : null}
@@ -229,8 +237,11 @@ function TarjetaDimension({ d }: { d: Dimension }) {
           <Texto rol="cuerpoFuerte" rolAccesible="header">
             {d.nombre}
           </Texto>
-          <Texto rol="nota" tono={bien ? 'exito' : 'aviso'}>
-            {bien ? 'Bien' : 'Puede subir'}
+          <Texto rol="nota" tono="suave">
+            <Texto rol="nota" tono={bien ? 'exito' : 'aviso'}>
+              {bien ? 'Bien. ' : 'Puede subir. '}
+            </Texto>
+            {d.frase}
           </Texto>
         </View>
         <Texto rol="cifra">{`${d.puntos} de ${d.maximo}`}</Texto>
@@ -241,16 +252,13 @@ function TarjetaDimension({ d }: { d: Dimension }) {
         motiva
         etiqueta={`${d.nombre}: ${d.puntos} de ${d.maximo} puntos`}
       />
-      <Texto rol="etiqueta" tono={bien ? 'suave' : 'normal'}>
-        {d.frase}
-      </Texto>
       {bien ? null : (
-        <>
-          <Texto rol="etiqueta" tono="suave">
-            {g.mejorar}
-          </Texto>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Texto rol="apoyo">{g.mejorar}</Texto>
+          </View>
           <Boton tamano="sm" etiqueta={g.accion.etiqueta} llamado alPresionar={ir} />
-        </>
+        </View>
       )}
     </Tarjeta>
   );

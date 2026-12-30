@@ -42,8 +42,15 @@ Una sola vez, con el proyecto de Supabase abierto:
 4. A los pocos segundos `select publica is not null from public.envio_notificaciones;` da `true`.
 
 No lleva claves: se crean solas. Hasta el paso 3 la app no muestra la opción. Para apagarlas:
-`delete from public.envio_notificaciones;`. Ojo: al volver a encender cambian las llaves y cada
-persona tiene que activarlas otra vez.
+`delete from public.envio_notificaciones;`. Al volver a encender cambian las llaves: cada equipo
+se registra otra vez solo, cuando su dueño abre Koontar.
+
+Si cambia `supabase/functions/notificar`, se publica la web primero y la función después: el
+mensaje nuevo lo entienden las dos versiones de la web.
+
+En iPhone solo llegan con Koontar instalada en la pantalla de inicio y iOS 16.4 o más. Para probar
+en un teléfono: instalarla, entrar, Ajustes, Avisos, encender y «Enviar una de prueba». Esa sale del
+mismo equipo; para probar el envío de verdad hay que esperar un aviso real.
 
 ## 3. Google Play
 

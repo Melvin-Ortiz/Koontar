@@ -8,8 +8,12 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import { validarContrasena } from '@/features/ajustes/logica';
+import { useInstalar } from '@/features/instalar/instalar';
 import { guardarAceptacion, recordarAceptacion } from '@/features/legal/aceptacion';
+import { almacen } from '@/lib/almacen';
 import { proveedoresActivos, supabase } from '@/lib/supabase';
 import { Boton, Campo, Divisor, Enlace, MensajeError, Texto } from '@/ui/componentes';
 import { Icono } from '@/ui/iconos';
@@ -24,10 +28,41 @@ const ESCENA = require('../../assets/escenas/entrar.webp');
 
 type Paso = 'correo' | 'codigo' | 'contrasena';
 
+/**
+ * A quién se le mandó el código. En el iPhone, ir a leer el correo cierra la app instalada: al
+ * volver tiene que seguir pidiendo el código y no el correo otra vez.
+ */
+const CLAVE_ESPERA = 'koontar.codigo.v1';
+const VALE_CODIGO = 15 * 60_000;
+
+function codigoPedido(): string | null {
+  try {
+    const p = JSON.parse(almacen.getItem(CLAVE_ESPERA) ?? 'null') as {
+      correo: string;
+      cuando: number;
+    } | null;
+    return p && Date.now() - p.cuando < VALE_CODIGO ? p.correo : null;
+  } catch {
+    return null;
+  }
+}
+
+function anotarCodigo(correo: string | null) {
+  try {
+    if (correo === null) almacen.removeItem(CLAVE_ESPERA);
+    else almacen.setItem(CLAVE_ESPERA, JSON.stringify({ correo, cuando: Date.now() }));
+  } catch {
+    // Sin almacenamiento, se pide el correo otra vez.
+  }
+}
+
 export default function Entrar() {
   const t = useTema();
   const v = useVentana();
-  const [paso, setPaso] = useState<Paso>('correo');
+  const ins = useSafeAreaInsets();
+  const [altoHoja, setAltoHoja] = useState(0);
+  const instalar = useInstalar();
+  const [paso, setPaso] = useState<Paso>(() => (codigoPedido() ? 'codigo' : 'correo'));
   const { data: proveedores } = useQuery({
     queryKey: ['proveedores-acceso'],
     queryFn: proveedoresActivos,
@@ -35,7 +70,7 @@ export default function Entrar() {
   });
   const conGoogle = proveedores?.google === true;
   const conApple = proveedores?.apple === true && Platform.OS !== 'android';
-  const [correo, setCorreo] = useState('');
+  const [correo, setCorreo] = useState(() => codigoPedido() ?? '');
   const [codigo, setCodigo] = useState('');
   const [clave, setClave] = useState('');
   const [nueva, setNueva] = useState(false);
@@ -76,8 +111,14 @@ export default function Entrar() {
         options: { shouldCreateUser: true, emailRedirectTo: Linking.createURL('/') },
       });
       if (e) throw e;
+      anotarCodigo(correo.trim().toLowerCase());
       setPaso('codigo');
     });
+
+  const cambiarCorreo = () => {
+    anotarCodigo(null);
+    setPaso('correo');
+  };
 
   const verificar = () =>
     ejecutar(async () => {
@@ -87,6 +128,7 @@ export default function Entrar() {
         type: 'email',
       });
       if (e) throw e;
+      anotarCodigo(null);
       await guardarConsentimiento();
     });
 
@@ -161,9 +203,9 @@ export default function Entrar() {
           </View>
           <Campo
             etiqueta="Código"
+            tipo="codigo"
             value={codigo}
-            onChangeText={(x) => setCodigo(x.replace(/\D/g, '').slice(0, 6))}
-            keyboardType="number-pad"
+            onChangeText={setCodigo}
             autoComplete="one-time-code"
             textContentType="oneTimeCode"
             autoFocus
@@ -180,7 +222,7 @@ export default function Entrar() {
             alPresionar={verificar}
           />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Enlace etiqueta="Cambiar correo" alPresionar={() => setPaso('correo')} />
+            <Enlace etiqueta="Cambiar correo" alPresionar={cambiarCorreo} />
             <Enlace etiqueta="Enviar otro código" alPresionar={pedirCodigo} />
           </View>
         </>
@@ -194,9 +236,9 @@ export default function Entrar() {
           </View>
           <Campo
             etiqueta="Correo"
+            tipo="correo"
             value={correo}
             onChangeText={setCorreo}
-            keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
             textContentType="emailAddress"
@@ -239,12 +281,12 @@ export default function Entrar() {
               ) : null}
             </View>
             <View style={{ flex: 1 }}>
-              <Texto rol="etiqueta" tono="suave">
+              <Texto rol="apoyo" tono="suave">
                 Acepto los términos y la política de privacidad.
               </Texto>
             </View>
           </Pressable>
-          <View style={{ flexDirection: 'row', gap: 16 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 }}>
             <Enlace
               etiqueta="Leer los términos"
               alPresionar={() => router.push('/legal/terminos')}
@@ -304,7 +346,14 @@ export default function Entrar() {
           {paso === 'correo' ? (
             <Enlace etiqueta="Usar contraseña" alPresionar={() => setPaso('contrasena')} />
           ) : (
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                columnGap: 16,
+                justifyContent: 'space-between',
+              }}
+            >
               <Enlace
                 etiqueta={nueva ? 'Ya tengo cuenta' : 'Crear cuenta con contraseña'}
                 alPresionar={() => setNueva(!nueva)}
@@ -312,6 +361,13 @@ export default function Entrar() {
               <Enlace etiqueta="Usar un código" alPresionar={() => setPaso('correo')} />
             </View>
           )}
+          {instalar?.ofrecer ? (
+            <Enlace
+              etiqueta="Instalar la app"
+              icono="device-mobile"
+              alPresionar={() => router.push('/instalar' as never)}
+            />
+          ) : null}
         </>
       )}
     </View>
@@ -321,9 +377,10 @@ export default function Entrar() {
   // sube sobre ella. Escritorio: el formulario a la izquierda y la escena a la derecha, a
   // toda la altura, con el mensaje en un bloque de color sólido (nunca texto sobre la foto).
   if (!v.grande) {
-    const altoEscena = Math.round(
-      Math.min(v.clase === 'tablet' ? 420 : 300, Math.max(200, v.alto * 0.34)),
-    );
+    // La escena cede sitio al formulario: al entrar se ve hasta el botón, en cualquier teléfono.
+    const comoda = Math.min(v.clase === 'tablet' ? 420 : 300, Math.max(200, v.alto * 0.34));
+    const libre = altoHoja > 0 ? v.alto - altoHoja + 28 : comoda;
+    const altoEscena = Math.round(Math.max(110, Math.min(comoda, libre)));
     return (
       <ScrollView
         style={{ flex: 1, backgroundColor: t.c.fondo }}
@@ -348,14 +405,20 @@ export default function Entrar() {
             alignItems: 'center',
             paddingHorizontal: t.esp.xl,
             paddingTop: t.esp.xl,
-            paddingBottom: t.esp.xxl,
-            gap: t.esp.xl,
+            paddingBottom: t.esp.xxl + ins.bottom,
           }}
         >
-          <View style={{ width: '100%', maxWidth: 420 }}>
-            <Marca tamano={40} />
+          <View
+            onLayout={(e) =>
+              setAltoHoja(e.nativeEvent.layout.height + t.esp.xl + t.esp.xxl + ins.bottom)
+            }
+            style={{ width: '100%', alignItems: 'center', gap: t.esp.xl }}
+          >
+            <View style={{ width: '100%', maxWidth: 420 }}>
+              <Marca tamano={40} />
+            </View>
+            {formulario}
           </View>
-          {formulario}
         </View>
       </ScrollView>
     );

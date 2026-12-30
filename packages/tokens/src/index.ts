@@ -72,7 +72,7 @@ export type Paleta = {
   paneles: Readonly<Record<TonoPanel, Panel>>;
 };
 
-export type TonoPanel = 'inicio' | 'patrimonio' | 'base';
+export type TonoPanel = 'inicio' | 'patrimonio' | 'viaje' | 'base';
 /** [arriba, abajo, medio, luz, segunda luz]. El texto se lee sobre los tres primeros. */
 export type Panel = readonly [string, string, string, string, string];
 
@@ -134,6 +134,7 @@ export const claro: Paleta = {
   paneles: {
     inicio: ['#1A3DB8', '#0A1440', '#10267A', '#35D3F5', '#5B8CFF'],
     patrimonio: ['#0B5C66', '#06203A', '#084050', '#3FE0B4', '#35B6E8'],
+    viaje: ['#53308F', '#1B1140', '#341F66', '#FFB27A', '#F07FA8'],
     base: ['#26345F', '#0E1630', '#182345', '#7FA8FF', '#8C9CD8'],
   },
 };
@@ -194,6 +195,7 @@ export const oscuro: Paleta = {
   paneles: {
     inicio: ['#2850CE', '#182C86', '#1C3BB0', '#4FDBF7', '#7FA8FF'],
     patrimonio: ['#0C626E', '#0C3A5C', '#0D5469', '#5FF0C4', '#58C8F2'],
+    viaje: ['#6339A6', '#2E1D63', '#46298A', '#FFC79A', '#FF9DBE'],
     base: ['#33478F', '#202E66', '#2A3B7C', '#8FB8FF', '#A9B8F5'],
   },
 };
@@ -240,8 +242,10 @@ export const familiaLecturaFacil = {
 export type Peso = keyof typeof familia;
 
 /**
- * Escala cerrada de 9 roles de texto y 3 de cifras. Mínimo 13 px; cuerpo 17, como en el
- * teléfono. Las cifras usan dígitos tabulares para que las columnas de dinero se alineen.
+ * Escala cerrada de 10 roles de texto y 3 de cifras. Mínimo 13 px; cuerpo 17, como en el
+ * teléfono. El peso dice el nivel: negrita, el título de la pantalla y la cifra que manda;
+ * seminegrita, los títulos de sección, los montos, la acción principal y lo elegido; media,
+ * los nombres de los campos y los controles; normal, todo lo que se lee o se escribe. Las cifras usan dígitos tabulares para que las columnas de dinero se alineen.
  */
 export const tipo = {
   display: { tamano: 36, linea: 42, peso: 'negrita', espaciado: -0.8, titular: true },
@@ -251,8 +255,9 @@ export const tipo = {
   cuerpo: { tamano: 17, linea: 24, peso: 'normal', espaciado: -0.1, titular: false },
   cuerpoFuerte: { tamano: 17, linea: 24, peso: 'seminegrita', espaciado: -0.1, titular: false },
   etiqueta: { tamano: 15, linea: 21, peso: 'media', espaciado: 0, titular: false },
+  apoyo: { tamano: 15, linea: 21, peso: 'normal', espaciado: 0, titular: false },
   nota: { tamano: 14, linea: 20, peso: 'normal', espaciado: 0, titular: false },
-  rotulo: { tamano: 13, linea: 17, peso: 'seminegrita', espaciado: 0, titular: false },
+  rotulo: { tamano: 13, linea: 17, peso: 'media', espaciado: 0, titular: false },
   cifraHeroe: { tamano: 50, linea: 56, peso: 'negrita', espaciado: -0.9, titular: true },
   cifraGrande: { tamano: 31, linea: 37, peso: 'negrita', espaciado: -0.8, titular: true },
   cifra: { tamano: 17, linea: 24, peso: 'seminegrita', espaciado: -0.1, titular: false },

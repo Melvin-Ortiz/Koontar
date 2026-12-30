@@ -118,8 +118,7 @@ export function hacerFichas(d: DatosParaTi): Ficha[] {
       id: `correos-${hoy}-${d.correos}`,
       icono: 'envelope',
       tono: 'normal',
-      titulo:
-        d.correos === 1 ? 'Llegó un aviso de tu banco' : `Llegaron ${d.correos} avisos de tu banco`,
+      titulo: d.correos === 1 ? 'Un aviso de tu banco' : `${d.correos} avisos de tu banco`,
       texto: 'Listos para guardar.',
       accion: { etiqueta: 'Revisar', ruta: '/anotar?de=correo' },
     });
@@ -164,8 +163,8 @@ export function hacerFichas(d: DatosParaTi): Ficha[] {
       id: `raro-${cat.id}-${mes}`,
       icono: 'chart-bar',
       tono: 'normal',
-      titulo: `Este mes vas más alto en ${cat.nombre}`,
-      texto: `Llevas ${d.dinero(raro.ahora)}. Lo normal: ${d.dinero(raro.normal)}.`,
+      titulo: cat.nombre,
+      texto: `Vas más alto: ${d.dinero(raro.ahora)}. Lo normal: ${d.dinero(raro.normal)}.`,
       accion: { etiqueta: 'Ver los gastos', ruta: `/movimientos?categoria=${cat.id}` },
     });
   }
@@ -190,8 +189,8 @@ export function hacerFichas(d: DatosParaTi): Ficha[] {
       id: `banco-${mes}`,
       icono: 'bank',
       tono: 'normal',
-      titulo: `El banco te ha cobrado ${d.dinero(deCentavos(banco))} este mes`,
-      texto: delMes.length === 1 ? 'Es un solo cargo. Mira cuál es.' : `${delMes.length} cargos.`,
+      titulo: 'Cobros del banco',
+      texto: `${d.dinero(deCentavos(banco))} este mes, en ${delMes.length === 1 ? 'un solo cargo' : `${delMes.length} cargos`}.`,
       accion: { etiqueta: 'Ver en qué', ruta: '/costos' },
     });
   }
@@ -211,10 +210,10 @@ export function hacerFichas(d: DatosParaTi): Ficha[] {
         id: `semana-${ini}`,
         icono: 'calendar',
         tono: 'normal',
-        titulo: `La semana pasada gastaste ${d.dinero(deCentavos(una))}`,
+        titulo: 'Tu semana pasada',
         texto: casi
-          ? 'Casi lo mismo que la semana anterior.'
-          : `Son ${d.dinero(deCentavos(positivo(dif)))} ${dif > 0n ? 'más' : 'menos'} que la semana anterior.`,
+          ? `Gastaste ${d.dinero(deCentavos(una))}, casi lo mismo que la anterior.`
+          : `Gastaste ${d.dinero(deCentavos(una))}: ${d.dinero(deCentavos(positivo(dif)))} ${dif > 0n ? 'más' : 'menos'} que la anterior.`,
         accion: { etiqueta: 'Ver el detalle', ruta: `/movimientos?desde=${ini}&hasta=${fin}` },
       });
     }

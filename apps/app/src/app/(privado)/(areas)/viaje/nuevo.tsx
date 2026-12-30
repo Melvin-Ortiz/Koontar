@@ -103,6 +103,7 @@ function Formulario({ viaje }: { viaje?: Viaje }) {
       <Cabecera titulo={viaje ? 'Editar viaje' : 'Nuevo viaje'} volver />
       <Campo
         etiqueta="A dónde"
+        tipo="titulo"
         obligatorio
         value={nombre}
         onChangeText={setNombre}
@@ -124,8 +125,7 @@ function Formulario({ viaje }: { viaje?: Viaje }) {
         moneda={moneda}
         guia={GUIAS.presupuestoViaje}
         value={presupuesto}
-        onChangeText={(x) => setPresupuesto(x.replace(/[^\d.,]/g, ''))}
-        keyboardType="decimal-pad"
+        onChangeText={(x) => setPresupuesto(x)}
         placeholder="1,000"
         error={err.presupuesto}
       />

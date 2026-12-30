@@ -143,7 +143,7 @@ export default function Cobros() {
 
   const heroe = (
     <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}>
-      <Texto rol="etiqueta" tono="sobreTintaSuave">
+      <Texto rol="apoyo" tono="sobreTintaSuave">
         Se te van al mes
       </Texto>
       <Monto
@@ -238,6 +238,7 @@ function FilaCobro({ c, alAbrir }: { c: CobroFijo; alAbrir: () => void }) {
   const subio = c.cambio && comparar(c.cambio.ahora, c.cambio.antes) > 0;
   return (
     <Fila
+      unaLinea
       icono={
         categoria && categoria.sistema === null
           ? categoria.icono
@@ -383,7 +384,7 @@ function DetalleCobro({
         <Boton
           variante="fantasma"
           etiqueta="No es un cobro fijo"
-          icono="eye-slash"
+          icono="x"
           cargando={quitar.isPending}
           alPresionar={sacar}
         />

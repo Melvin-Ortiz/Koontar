@@ -2,7 +2,7 @@
 // en las tablas que lo permiten (ver los grants en supabase/migrations).
 import { useMutation } from '@tanstack/react-query';
 
-import { claves, clienteConsultas, invalidarDinero } from '@/lib/consultas';
+import { claves, clienteConsultas } from '@/lib/consultas';
 import { useEspacio } from '@/lib/espacio';
 import { useUsuario } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
@@ -38,7 +38,6 @@ export function useMarcarAvisos() {
     onError: (_e, _v, ctx) => {
       if (ctx?.antes) clienteConsultas.setQueryData(clave, ctx.antes);
     },
-    onSettled: () => void clienteConsultas.invalidateQueries({ queryKey: clave }),
   });
 }
 
@@ -87,7 +86,6 @@ export function useCambiarPreferenciaAviso() {
     onError: (_e, _v, ctx) => {
       if (ctx?.antes) clienteConsultas.setQueryData(clave, ctx.antes);
     },
-    onSettled: () => void clienteConsultas.invalidateQueries({ queryKey: clave }),
   });
 }
 
@@ -108,16 +106,11 @@ export type CambioEspacio = Partial<
 >;
 
 export function useActualizarEspacio() {
-  const usuario = useUsuario();
   const { espacio } = useEspacio();
   return useMutation({
     mutationFn: async (cambio: CambioEspacio) => {
       const { error } = await supabase.from('espacios').update(cambio).eq('id', espacio.id);
       if (error) throw error;
-    },
-    onSuccess: () => {
-      void clienteConsultas.invalidateQueries({ queryKey: claves.perfil(usuario) });
-      invalidarDinero(espacio.id);
     },
   });
 }

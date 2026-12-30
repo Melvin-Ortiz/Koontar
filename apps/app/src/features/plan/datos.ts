@@ -1,7 +1,6 @@
 // Lecturas propias del área Plan (meta con sus aportes y cierres de mes). Las sumas de dinero
 // salen del servidor (apartado_meta, resumen_periodo); aquí no se suma nada.
 
-import { clienteConsultas } from '@/lib/consultas';
 import { useEspacio } from '@/lib/espacio';
 import { rpc, supabase } from '@/lib/supabase';
 import type { Meta } from '@/lib/tipos';
@@ -30,7 +29,7 @@ export type DetalleMeta = {
 /** Una meta (aunque esté archivada), lo apartado según el servidor y sus aportes, del más reciente al más viejo. */
 export function useMeta(id: string) {
   return useQuery({
-    // Empieza con 'metas' para que invalidarDinero la vuelva a leer al mover dinero.
+    // Empieza con 'metas' para que releerTodo la vuelva a leer al mover dinero.
     queryKey: clavesPlan.meta(id),
     enabled: id !== '',
     queryFn: async (): Promise<DetalleMeta> => {
@@ -90,8 +89,4 @@ export function useCierres() {
       return (data as Cierre[] | null) ?? [];
     },
   });
-}
-
-export function invalidarCierres() {
-  void clienteConsultas.invalidateQueries({ queryKey: ['cierre'] });
 }

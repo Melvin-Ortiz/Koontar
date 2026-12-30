@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { Balance } from '@/features/analisis/Balance';
 import { useAccion, useCategorias, usePresupuesto, useResumen } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
@@ -22,6 +23,8 @@ import {
   Seccion,
   Tarjeta,
   Texto,
+  Reparto,
+  useGuia,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
@@ -30,7 +33,7 @@ import { Icono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
-import { invalidarCierres, useCierre, useCierres } from '@/features/plan/datos';
+import { useCierre, useCierres } from '@/features/plan/datos';
 import {
   finPeriodo,
   inicioPeriodo,
@@ -42,6 +45,7 @@ import { fechaLarga, NavegadorMes } from '@/features/plan/ui';
 
 export default function Cierre() {
   const t = useTema();
+  const ayuda = useGuia(GUIAS.cierreMes, 'cerrar el mes');
   const v = useVentana();
   const emergente = useEmergente();
   const { espacio, completa, hoy, moneda } = useEspacio();
@@ -75,7 +79,6 @@ export default function Cierre() {
     try {
       if (accion === 'cerrar') await cerrar.mutateAsync(undefined);
       else await reabrir.mutateAsync(undefined);
-      invalidarCierres();
       setConfirmar(null);
       setNota('');
       emergente(
@@ -133,23 +136,26 @@ export default function Cierre() {
             tamano={24}
             color={c ? t.c.exito : t.c.textoSuave}
           />
-          <View style={{ flex: 1 }}>
+          <View style={{ flexShrink: 1 }}>
             <Texto rol="cuerpoFuerte">
               {c ? 'Mes cerrado' : terminado ? 'Listo para cerrar' : 'Todavía no termina'}
             </Texto>
           </View>
+          {ayuda.boton}
+          <View style={{ flex: 1 }} />
           <Insignia etiqueta={c ? 'Cerrado' : 'Abierto'} tono={c ? 'exito' : 'neutro'} />
         </View>
+        {ayuda.panel}
         {c ? (
           <>
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               Lo cerraste el{' '}
               {fechaLarga(fechas.hoyEn(espacio.zona_horaria, new Date(c.cerrado_en)))}. Sus
               movimientos ya no se pueden registrar, editar ni borrar.
             </Texto>
             {c.reflexion?.nota ? (
               <View style={{ gap: 4 }}>
-                <Texto rol="etiqueta" tono="suave">
+                <Texto rol="apoyo" tono="suave">
                   Lo que anotaste
                 </Texto>
                 <Texto rol="cuerpo">{c.reflexion.nota}</Texto>
@@ -164,7 +170,7 @@ export default function Cierre() {
           </>
         ) : terminado ? (
           <>
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               Al cerrarlo, sus movimientos quedan fijos.
             </Texto>
             <Campo
@@ -182,7 +188,7 @@ export default function Cierre() {
             />
           </>
         ) : (
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol="apoyo" tono="suave">
             Se puede cerrar desde el {fechaLarga(fechas.sumarDias(hasta, 1))}.
           </Texto>
         )}
@@ -196,7 +202,7 @@ export default function Cierre() {
         <View style={{ gap: t.esp.lg }}>
           <Balance entro={r.ingresos} salio={r.gastos} moneda={moneda} />
           {completa ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
+            <Reparto>
               <Kpi
                 etiqueta="Gastos fijos"
                 valor={<Monto valor={r.fijos} moneda={moneda} decimales={false} />}
@@ -206,10 +212,10 @@ export default function Cierre() {
                 valor={<Monto valor={r.flexibles} moneda={moneda} decimales={false} />}
               />
               <Kpi etiqueta="Movimientos" valor={String(r.movimientos)} />
-            </View>
+            </Reparto>
           ) : null}
           {r.movimientos === 0 ? (
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               No registraste movimientos en este mes.
             </Texto>
           ) : null}
@@ -311,7 +317,7 @@ export default function Cierre() {
                 Un mes cerrado no admite cambios: no podrás registrar, editar ni borrar movimientos
                 con fecha de {nombre.toLowerCase()}.
               </Texto>
-              <Texto rol="etiqueta" tono="suave">
+              <Texto rol="apoyo" tono="suave">
                 Puedes reabrirlo después.
               </Texto>
               {r.por_confirmar > 0 ? (

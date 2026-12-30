@@ -18,11 +18,12 @@ y `originales/` (el arte original y los maestros grandes con fondo transparente)
 
 `anterior/` guarda el logo que se usó hasta la 2.1.
 
-`fondos/dibuja.py` dibuja los fondos que se mueven en las tarjetas de montos. Cada uno son dos
-capas que se repiten a lo ancho sin costura:
+Los dibujos que se mueven en las tarjetas de montos están en `fondos/originales`, sobre negro.
+`fondos/monta.py` les quita el negro y saca de cada uno las dos capas que se repiten a lo ancho sin
+costura:
 
 ```
-python3 Branding/fondos/dibuja.py apps/app/assets/fondos inicio
+python3 Branding/fondos/monta.py Branding/fondos/originales apps/app/assets/fondos
 ```
 
-También `patrimonio` y `base`. Necesita numpy y Pillow.
+Cómo se piden está en [ilustracion.md](../docs/ilustracion.md). Necesita numpy y Pillow.

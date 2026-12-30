@@ -187,9 +187,9 @@ export default function Seguridad() {
         <Texto tono="suave">{`Ahora es ${correo}. Confirmas con un enlace al nuevo.`}</Texto>
         <Campo
           etiqueta="Correo nuevo"
+          tipo="correo"
           value={nuevoCorreo}
           onChangeText={setNuevoCorreo}
-          keyboardType="email-address"
           autoCapitalize="none"
           autoComplete="email"
           autoCorrect={false}
@@ -232,9 +232,9 @@ export default function Seguridad() {
         {pideCodigo ? (
           <Campo
             etiqueta={`Código que enviamos a ${correo}`}
+            tipo="codigo"
             value={codigo}
             onChangeText={setCodigo}
-            keyboardType="number-pad"
             autoComplete="one-time-code"
             autoFocus
           />

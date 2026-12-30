@@ -243,7 +243,7 @@ function DibujoBanco() {
         style={{ flexDirection: 'row', alignItems: 'center', gap: 10, justifyContent: 'center' }}
       >
         <Icono nombre="file-text" tamano={34} color={t.c.primario} />
-        <Texto rol="etiqueta" tono="suave">
+        <Texto rol="apoyo" tono="suave">
           Tu estado de cuenta
         </Texto>
       </View>

@@ -4,7 +4,9 @@ import { Platform } from 'react-native';
 
 import { almacen } from './almacen';
 import { clienteConsultas } from './consultas';
+import { prepararPendientes } from './cola';
 import { borrarLecturas } from './guardado';
+import { segundoPlano } from './segundoPlano';
 import { supabase } from './supabase';
 import { ponerUsuario } from './usuario';
 
@@ -68,6 +70,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     const salir = () => {
       clienteConsultas.clear();
       void borrarLecturas();
+      void segundoPlano.olvidar();
       poner(null);
     };
     alCerrar = salir;
@@ -78,6 +81,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     const { data } = supabase.auth.onAuthStateChange((evento, sesion) => {
       if (evento === 'SIGNED_OUT') return salir();
       poner(sesion ?? sesionGuardada());
+      if (evento === 'TOKEN_REFRESHED') prepararPendientes();
     });
     return () => {
       vivo = false;

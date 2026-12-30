@@ -162,10 +162,10 @@ reemplazada y se enlaza con la que la sustituye.
 
 - **Decisión:** al exportar la web, `scripts/sin-red.mjs` arma `app-sw.js` con la lista de archivos
   de esa versión y el navegador los guarda. Lo último que vio cada persona queda en su equipo
-  (IndexedDB, 7 días, una persona a la vez) y se borra al cerrar sesión.
+  (IndexedDB, 30 días, una persona a la vez) y se borra al cerrar sesión.
 - **Por qué:** la señal falla justo donde se gasta: el colmado, la guagua, el parqueo.
-- **Costo:** una versión nueva espera a que la persona toque «Actualizar» o cierre la app. Cada
-  archivo nuevo de la app entra solo; los del lector de PDF se guardan al usarlos.
+- **Costo:** los archivos del lector de PDF se guardan al usarlos. Las versiones nuevas entran como
+  dice la decisión 22.
 
 ## 18. El bloqueo es del equipo, no de la cuenta
 
@@ -226,3 +226,109 @@ próxima versión de Expo, no antes: forzarlas baja Expo seis versiones.
   dos tonos salen de los tokens y cambian con el tema.
 - **Costo:** un ícono nuevo hay que dibujarlo. Los nombres guardados en las categorías siguen siendo los
   mismos, así que la base no cambió.
+
+## 22. Instalada desde el navegador
+
+- **Decisión:** la web se instala como app en cualquier equipo. `/instalar` muestra un botón donde el
+  navegador lo permite (Chrome, Edge) y, si no, los pasos de ese equipo.
+- **iPhone:** las notificaciones van en el formato declarativo de Apple (`web_push: 8030`), que el
+  teléfono muestra y abre sin despertar a la app. En iOS 16.4 a 18.3 las muestra `avisos-sw.js`, y
+  como ahí el toque se puede perder, deja la ruta guardada y la app la abre al volver. Aun así, iOS
+  a veces solo trae la app al frente donde estaba (bug 268797 de WebKit, sin arreglar): al volver,
+  la app ofrece el aviso que llegó mientras tanto.
+- **Qué se ofrece al entrar** (`src/features/ofertas`): las notificaciones desde la primera visita y,
+  desde la tercera, instalarla; nunca las dos a la vez. Primero pregunta Koontar y solo con un sí
+  sale la del navegador, que casi no se puede repetir. «Ahora no» espera 1, 3, 7 y 30 días; entre
+  tanto queda una línea en Inicio. Guía: web.dev, «Web permissions best practices».
+- **Versión nueva:** entra sola al abrir la app o al volver a ella después de un minuto, si no hay nada
+  a medio hacer. Con la app a la vista se mira cada dos minutos y se avisa arriba, con «Actualizar
+  ahora»; dejarlo para luego la deja entrar la próxima vez. Nunca recarga encima de un formulario
+  (`src/lib/version.logica.ts`). Solo se bajan los archivos que cambiaron.
+- **Teclado:** Safari no achica la página cuando sale; `src/lib/teclado.web.ts` mide lo que queda a la
+  vista y `public/index.html` lo usa para la app y para las hojas.
+- **iPhone viejo:** una expresión con `(?<=` en cualquier archivo impide que Safari anterior a iOS 16.4
+  lea la app entera. `npm run guardas` las rechaza.
+- **Costo:** la app instalada en iPhone guarda su propia sesión, así que se entra otra vez. Es de Apple.
+
+## 23. La foto del perfil va en su fila, no en un almacén de archivos
+
+La foto se recorta y se achica a 256 por 256 en el equipo de la persona (unos 15 KB) y se guarda
+como texto en `perfiles.avatar`. Al dibujarla de nuevo se van los datos de la cámara, como el lugar.
+
+- **Por qué no un almacén:** harían falta enlaces que caducan, reglas aparte y una limpieza al
+  borrar la cuenta. Así la lee solo su dueña, se ve sin internet y se borra con el perfil.
+- **Avatares:** son dibujos hechos con código (`features/perfil/avatares.ts`). En la base va solo
+  la clave. Sin foto ni avatar, las iniciales.
+- **En la app de tiendas** se eligen avatares; subir una foto llega cuando se publique ahí.
+- La base rechaza enlaces de fuera, SVG y todo lo que pase de 80,000 letras.
+
+## 24. Las cifras de una tarjeta van en columnas iguales
+
+`Reparto` pone las cifras una al lado de la otra llenando la tarjeta. Una cifra nunca se parte ni
+se sale: si no caben juntas, la que sobra baja. Se prueba con cientos de millones en 320, 390 y
+1280 puntos. En las filas de una lista, el monto baja antes que partir una palabra del nombre.
+
+Si las cifras no caben enteras, las de 100,000 en adelante se acortan: K son miles y M millones. Los
+miles de millones van como «3,400 M» y no como «MM», que aquí muchos leen como millones. Un toque
+las muestra enteras y el lector de pantalla siempre dice el monto completo.
+
+## 25. Cada campo sabe qué acepta
+
+`ui/entrada.ts` tiene una regla por tipo de dato: dinero, tasa, porcentaje, entero, código, nombre
+de persona, título y correo. Lo que no va no entra, y el campo dice por qué: quitarlo en silencio
+confunde. Las comas las pone la app sin mover el cursor, y un monto pegado con su símbolo se
+entiende.
+
+## 26. La ronda de quien organiza un SAN
+
+- **Decisión:** `sanes.ronda_extra` dice si quien organiza se queda la primera ronda o la última. Hay
+  una ronda más que personas, y cada turno sigue recibiendo una cuota por persona.
+- Para un participante, esa cuota es un **gasto**: no vuelve en su turno. Para quien organiza, lo que
+  cobra es un **ingreso**, y si además tiene un turno, su propia ronda no se la paga.
+
+## 27. La ruta para salir de deudas parte de una fecha y de lo que de verdad queda libre
+
+- **Decisión:** se puede fijar una fecha y la app calcula el pago de cada mes, o fijar un extra y ver
+  la fecha. En los dos casos se compara con lo que queda libre: ingresos menos gastos, pagos de
+  deudas, metas con fecha y SAN, según los últimos meses terminados. Lo mismo para una meta.
+- Si no alcanza, lo que falta sale en este orden: metas que pueden esperar (el fondo de emergencia de
+  último, y solo con un mes de gastos ya guardado) y categorías, hasta su mes más bajo y nunca más de
+  un 30 %. Si ni así, se dice y se da la fecha más pronta posible. Nada cambia sin tocar el botón, y se
+  puede deshacer.
+- **Orden de pago:** avalancha, porque ninguna otra paga menos intereses, o bola de nieve. Si las dos
+  dan el mismo orden no se pregunta. Juntar deudas en un préstamo se compara con todo lo que cuesta.
+- **Tarjeta sin tasa:** se usa 58 %, el promedio del Banco Central en 2026, y se avisa. Antes contaba
+  como 0 % y quedaba de última. **Mínimo estimado:** interés del mes más 1/36 de la deuda.
+- **Tabla de un préstamo:** es un calendario, así que va en orden de fecha y abre en la próxima cuota.
+
+## 28. Se empieza desde como está todo hoy
+
+- **Decisión:** nadie tiene que copiar su pasado ni volver a empezar. La pantalla «Trae lo que ya
+  llevas» (`/traer`) dice qué anotar y qué tener a mano, y cada formulario acepta algo empezado.
+- **Préstamo:** con las cuotas pagadas y la próxima fecha sale la fecha de inicio; si no se sabe el
+  balance, lo que se debe hoy sale del plan. Lo que escriba la persona manda.
+- **SAN:** se dice cuántas rondas van, si se está al día y si ya se recibió. Las cuotas de antes
+  quedan en el saldo inicial del SAN (`crear_san`: `van`, `pagadas`, `recibido`, `cobrada`): no
+  salen de ninguna cuenta de hoy, y por eso tampoco se pueden devolver a una.
+- **Meta:** «Cuánto llevas ya» va al principio. Ese dinero tiene que estar en una cuenta de la app; si
+  no está, se ofrece agregarla.
+
+## 29. Lo anotado sin internet sale solo, aunque la app esté cerrada
+
+- **Decisión:** todo lo que se anota (movimientos, facturas, préstamos entre personas, aportes a metas
+  y cuotas del SAN) pasa por la misma cola, con su número de solicitud: enviarlo dos veces no lo
+  duplica. Lo demás, como crear una cuenta o cambiar un ajuste, dice en el acto que no hay internet.
+- Mientras haya algo pendiente, la cola y la sesión se copian a IndexedDB, que es lo que ve un service
+  worker (`lib/segundoPlano.ts`, `public/cola-sw.js`). Se borran al enviarse o al cerrar sesión.
+- **Con la app cerrada:** Chrome, Edge y Samsung Internet despiertan al service worker cuando vuelve la
+  red (Background Sync). Safari y Firefox no lo tienen: ahí sale al abrir la app o, en el iPhone, al
+  llegar una notificación. La app dice cuál de las dos aplica.
+- Si el service worker renueva la sesión, la app sigue con esa: la anterior ya no se puede renovar.
+
+## 30. Solo se ofrece lo que el equipo puede hacer
+
+- **Dictar:** tener `SpeechRecognition` no basta. Una app web instalada en el iPhone, Brave y las
+  ventanas de otras apps lo traen o lo simulan y fallan. En el teléfono el botón lleva entonces al
+  micrófono del teclado; en la computadora no sale. Un permiso negado dice dónde devolverlo.
+- **Pegar movimientos:** al copiar se pierden las columnas. `lectura/pegado.ts` prueba varias formas y
+  gana la que cuadra con los balances. Si no se sabe a qué fecha o moneda va un monto, no se adivina.

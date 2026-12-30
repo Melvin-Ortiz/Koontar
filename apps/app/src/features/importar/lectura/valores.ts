@@ -39,6 +39,9 @@ const MESES: Record<string, number> = {
 const MES =
   '(ene(?:ro)?|jan(?:uary)?|feb(?:rero|ruary)?|mar(?:zo|ch)?|abr(?:il)?|apr(?:il)?|may(?:o)?|jun(?:io|e)?|jul(?:io|y)?|ago(?:sto)?|aug(?:ust)?|sep(?:t|tiembre|tember)?|set(?:iembre)?|oct(?:ubre|ober)?|nov(?:iembre|ember)?|dic(?:iembre)?|dec(?:ember)?)';
 
+/** Tras "18 oct 19 oct" viene otra fecha: ese 19 no es el año. */
+const MES_SUELTO = MES.replace('(', '(?:');
+
 /** Una fecha a la que puede faltarle el año ("05NOV", "05/11"). */
 export type FechaParcial = { a: number | null; m: number; d: number };
 
@@ -60,7 +63,7 @@ const FORMAS: { re: RegExp; leer: (g: RegExpExecArray, f: FormatoFecha) => Fecha
   {
     // 5 de noviembre de 2026 · 05-NOV-26 · 05NOV26 · 05 NOV · 05NOV
     re: new RegExp(
-      String.raw`^(\d{1,2})(?: de |[ /.-])?${MES}\.?(?:(?: de(?:l)? |, |[ ,/.-]|)(\d{4}|\d{2})(?!\d|[.,:/]\d))?(?=$|[\s,])`,
+      String.raw`^(\d{1,2})(?: de |[ /.-])?${MES}\.?(?:(?: de(?:l)? |, |[ ,/.-]|)(\d{4}|\d{2})(?!\d|[.,:/]\d| ${MES_SUELTO}))?(?=$|[\s,])`,
       'i',
     ),
     leer: (g) => ({

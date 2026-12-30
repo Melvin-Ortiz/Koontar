@@ -1,5 +1,36 @@
 [
   {
+    "id": "2.6.0",
+    "titulo": "Como una app más",
+    "fecha": "2026-12-30",
+    "cambios": [
+      "Instálala con un botón, o con los pasos de tu equipo.",
+      "Te ofrece encender las notificaciones, y en iPhone te llevan a donde toca.",
+      "Se actualiza sola al abrirla, y si ya está abierta te avisa.",
+      "Pon tu foto, o elige un avatar.",
+      "Un signo de pregunta explica lo que puede confundir.",
+      "Los montos grandes se acortan si no caben: un toque los muestra enteros.",
+      "Cada campo acepta solo lo que va, y pone las comas por ti.",
+      "Pantallas más cortas en el teléfono, sin perder nada.",
+      "Al entrar en una pantalla nada sale cortado, en ningún teléfono.",
+      "La letra grande ya no aprieta ni corta los textos.",
+      "Fondos nuevos en las tarjetas, con uno propio para tus viajes.",
+      "Di para cuándo quieres salir de deudas y te traza la ruta.",
+      "Tus metas y viajes te dicen si te alcanza, y de dónde sale.",
+      "La tabla de un préstamo abre en tu próxima cuota.",
+      "¿Ya llevas tus cuentas en otro lado? Trae todo como está hoy.",
+      "Préstamos, metas y SAN empezados siguen desde donde van.",
+      "Un SAN puede tener la ronda de quien organiza.",
+      "El convertidor dice de dónde sale la tasa.",
+      "Títulos cortos, en una sola línea.",
+      "Lo que cambias en un equipo se ve igual en los demás.",
+      "Los avisos de tus pagos salen cada mañana.",
+      "Pega movimientos copiados de la web, el PDF o la app de tu banco.",
+      "Lo que anotes sin internet sale solo al volver.",
+      "Dictar solo sale donde funciona, y si falla te dice qué hacer."
+    ]
+  },
+  {
     "id": "2.5.2",
     "titulo": "Tarjetas con vida",
     "fecha": "2026-12-30",

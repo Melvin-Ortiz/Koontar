@@ -14,6 +14,13 @@ const PALMA =
   'M6.8 14.6c1.9-1.3 4.2-1.2 6 .1h2.9c1 0 1.8.8 1.8 1.7 0 .3 0 .5-.1.7l2.9-1.5c.9-.5 2-.1 2.4.7.4.8.1 1.7-.6 2.2l-5.6 3.2a5 5 0 0 1-3.6.5l-6.1-1.4z';
 const MANO = caja(1.6, 13.8, 3.8, 7.8, 1.2) + PALMA;
 const DISCO = disco(12, 12, 9.8);
+/** Monedas apiladas: la de arriba entera y, debajo, el canto de las demás. */
+const pila = (x: number, y: number, rx: number, cantos: number) => {
+  const ry = rx * 0.4;
+  const canto = (k: number) =>
+    `M${x - rx} ${y + 0.9 + k * 3}a${rx} ${ry} 0 0 0 ${2 * rx} 0v1.9a${rx} ${ry} 0 0 1 ${-2 * rx} 0z`;
+  return elipse(x, y, rx, ry) + Array.from({ length: cantos }, (_, k) => canto(k)).join('');
+};
 const HOJA =
   'M6.6 2h6v4.6a2.8 2.8 0 0 0 2.8 2.8H20V19a3 3 0 0 1-3 3H6.6a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3z';
 const DOBLEZ_HOJA = 'M14.6 2.2 19.8 7.4h-4a1.2 1.2 0 0 1-1.2-1.2z';
@@ -647,9 +654,10 @@ export const PRINCIPAL = {
       )}${disco(17.8, 16, 1.2)}`,
     ],
   },
+  // Dos pilas de monedas.
   coins: {
-    atras: disco(15.6, 8.4, 6.4),
-    frente: disco(8.8, 14.6, 7) + aro(8.8, 14.6, 4.7, 3.1),
+    atras: pila(16.4, 5, 5.6, 5),
+    frente: pila(8, 11.4, 6.4, 3),
   },
   'piggy-bank': {
     atras:
@@ -674,7 +682,7 @@ export const PRINCIPAL = {
   },
   'hand-coins': {
     atras: MANO,
-    frente: [disco(11.8, 6.2, 4.6) + aro(11.8, 6.2, 2.9, 1.7), disco(19.2, 9.6, 2.7)],
+    frente: [disco(11.8, 6.4, 4.8) + caja(11, 4.2, 1.6, 4.4, 0.8), disco(19.2, 9.6, 2.7)],
   },
   money: {
     atras: disco(12, 12, 3.3),
@@ -742,36 +750,36 @@ export const PRINCIPAL = {
     ],
   },
   'currency-dollar': {
-    atras: disco(14.4, 12, 7.8),
+    atras: disco(14, 12, 8),
     frente:
-      disco(10, 12, 8.8) +
+      disco(11.2, 12, 8.8) +
       linea(
         [
-          [13, 8.9],
-          [11.6, 7.9],
-          [9, 7.9],
-          [7.4, 9.2],
-          [7.7, 10.9],
-          [10, 12],
-          [12.3, 13.1],
-          [12.6, 14.8],
-          [11, 16.1],
-          [8.4, 16.1],
-          [7, 15.1],
+          [14.2, 8.9],
+          [12.8, 7.9],
+          [10.2, 7.9],
+          [8.6, 9.2],
+          [8.9, 10.9],
+          [11.2, 12],
+          [13.5, 13.1],
+          [13.8, 14.8],
+          [12.2, 16.1],
+          [9.6, 16.1],
+          [8.2, 15.1],
         ],
         1.8,
       ) +
       linea(
         [
-          [10, 5.5],
-          [10, 6.3],
+          [11.2, 5.5],
+          [11.2, 6.3],
         ],
         1.6,
       ) +
       linea(
         [
-          [10, 17.7],
-          [10, 18.5],
+          [11.2, 17.7],
+          [11.2, 18.5],
         ],
         1.6,
       ),
@@ -1139,14 +1147,14 @@ export const PRINCIPAL = {
     frente: [disco(7.3, 12, 1.7), disco(12, 12, 1.7), disco(16.7, 12, 1.7)],
   },
   'check-circle': {
-    atras: disco(13.8, 12, 8.6),
+    atras: disco(13.6, 12, 8.4),
     frente:
-      disco(10.6, 12, 9.2) +
+      disco(11.2, 12, 9.2) +
       linea(
         [
-          [6.6, 12.2],
-          [9.5, 15.1],
-          [14.8, 9.2],
+          [7.2, 12.2],
+          [10.1, 15.1],
+          [15.4, 9.2],
         ],
         2.2,
       ),
@@ -1481,3 +1489,27 @@ export const PRINCIPAL = {
     ],
   },
 } as const satisfies Record<string, Doblez>;
+
+/**
+ * Lo que se corre cada dibujo para que se vea en el centro de su cuadro. El medio de la caja no
+ * basta: la capa llena pesa más que la clara, y el ojo sigue a la llena. Sale de medir los dos.
+ */
+export const CENTRO: Partial<Record<keyof typeof PRINCIPAL, readonly [number, number]>> = {
+  basket: [0, -0.5],
+  'gas-pump': [0.8, 0],
+  car: [0, -0.8],
+  airplane: [0.7, -0.7],
+  'wifi-high': [0, -0.5],
+  couch: [0, -0.9],
+  hammer: [-1.7, 2.1],
+  rocket: [0.8, -0.8],
+  calendar: [0, 0.6],
+  star: [0, 0.4],
+  lock: [0, -0.6],
+  fingerprint: [0, 1.1],
+  'trend-down': [0, -0.7],
+  warning: [0, -0.4],
+  moon: [0.7, -1.1],
+  microphone: [0, 0.8],
+  gauge: [0, 1.2],
+};

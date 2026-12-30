@@ -185,7 +185,7 @@ function descripcionDeEleccion(
   if (e.trato === 'ajuste') return { texto: NOMBRE_TRATO.ajuste, icono: 'sliders' };
   const cual = otra?.nombre ?? 'otra cuenta';
   if (e.trato === 'pago_deuda') {
-    return { texto: sale ? `Pago de ${cual}` : `Pago desde ${cual}`, icono: 'credit-card' };
+    return { texto: sale ? `Pago de ${cual}` : `Pago desde ${cual}`, icono: 'hand-coins' };
   }
   return { texto: sale ? `Pasa a ${cual}` : `Viene de ${cual}`, icono: 'transfer' };
 }

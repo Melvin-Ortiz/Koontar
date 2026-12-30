@@ -4,8 +4,6 @@
 import {
   aMensaje,
   comparar,
-  costoDelMinimo,
-  pisoDelMinimo,
   esCero,
   fechas,
   formatear,
@@ -19,6 +17,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { HojaCuadrar } from '@/features/patrimonio/HojaCuadrar';
 import { HojaCobrar } from '@/features/me-deben/HojaCobrar';
 import { CamposCuenta } from '@/features/patrimonio/CamposCuenta';
@@ -34,6 +33,7 @@ import {
   useValoraciones,
 } from '@/features/patrimonio/datos';
 import {
+  costoDePagarMinimo,
   aCambiosCuenta,
   amortizacion,
   esPasivo,
@@ -76,6 +76,7 @@ import {
   Tarjeta,
   Texto,
   CampoFecha,
+  Reparto,
 } from '@/ui/componentes';
 import { Monto, simbolo, textoMonto, TituloConOjo } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
@@ -368,7 +369,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
   const tasa = numero(e.tasa_anual ?? c.tasa_anual);
   const minimo =
     !esCero(deuda) && tasa !== null
-      ? costoDelMinimo(deuda, tasa, 3, pisoDelMinimo(c.moneda))
+      ? costoDePagarMinimo({ ...c, saldo: deuda, tasa_anual: tasa })
       : null;
 
   if (!e.configurada) {
@@ -384,7 +385,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
   }
   const sinIntereses = monto(e.pago_sin_intereses);
   return (
-    <Seccion titulo="Tu tarjeta este mes" sinCaja>
+    <Seccion titulo="Tu tarjeta este mes" guia={GUIAS.estaTarjeta} sinCaja>
       <Tarjeta estilo={{ gap: t.esp.lg }}>
         {e.sin_corte ? (
           <View style={{ gap: t.esp.xs }}>
@@ -394,7 +395,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
             </Texto>
           </View>
         ) : (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
+          <Reparto>
             <Kpi
               etiqueta="Para no pagar intereses"
               valor={<Monto valor={sinIntereses} moneda={c.moneda} rol="cifraGrande" />}
@@ -415,14 +416,14 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
             />
             <Kpi
               etiqueta="Pago mínimo"
-              valor={<Monto valor={monto(e.pago_minimo)} moneda={c.moneda} rol="cifraGrande" />}
+              valor={<Monto valor={monto(e.pago_minimo)} moneda={c.moneda} />}
               nota={
                 esCero(monto(e.pago_minimo)) && !esCero(sinIntereses)
                   ? 'Ya lo cubriste.'
                   : 'Genera intereses.'
               }
             />
-          </View>
+          </Reparto>
         )}
         {e.del_banco && e.ultimo_corte ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
@@ -448,7 +449,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
                 flexWrap: 'wrap',
               }}
             >
-              <Texto rol="etiqueta" tono="suave">
+              <Texto rol="apoyo" tono="suave">
                 {`Te quedan ${textoMonto(monto(e.disponible), c.moneda, { decimales: false })} de ${textoMonto(limite, c.moneda, { decimales: false })}`}
               </Texto>
             </View>
@@ -469,7 +470,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
         {completa && !e.sin_corte ? (
           <>
             <Divisor />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
+            <Reparto>
               <Kpi
                 etiqueta="Deuda al último corte"
                 valor={<Monto valor={monto(e.deuda_al_corte)} moneda={c.moneda} />}
@@ -484,7 +485,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
                     : undefined
                 }
               />
-            </View>
+            </Reparto>
           </>
         ) : null}
       </Tarjeta>
@@ -544,7 +545,8 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
   const { filas, pagadas, estimado } = r;
   const ultima = filas[filas.length - 1];
   const intereses = sumar(filas.map((f) => f.interes));
-  const desde = todas ? 0 : Math.max(0, pagadas - 1);
+  // Es un calendario: abre en la cuota que viene y sigue en orden de fecha. Las pagadas, en «toda».
+  const desde = todas ? 0 : Math.max(0, Math.min(pagadas, filas.length - 1));
   const visibles = todas ? filas : filas.slice(desde, desde + (completa ? 8 : 5));
   const cuota = montoONulo(c.cuota) ?? filas[0]?.cuota ?? '0';
   return (
@@ -552,7 +554,7 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
       {informal}
       <Seccion titulo="Tus pagos" sinCaja>
         <Tarjeta estilo={{ gap: t.esp.lg }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
+          <Reparto>
             <Kpi
               etiqueta="Cuota"
               valor={<Monto valor={cuota} moneda={c.moneda} rol="cifraGrande" />}
@@ -569,7 +571,7 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
                 valor={<Monto valor={intereses} moneda={c.moneda} />}
               />
             ) : null}
-          </View>
+          </Reparto>
           <Barra
             valor={filas.length ? Math.min(pagadas, filas.length) / filas.length : 0}
             tono="entrada"
@@ -584,10 +586,11 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
       </Seccion>
       <Seccion
         titulo="Tabla de amortización"
+        guia={GUIAS.amortizacion}
         accion={
           filas.length > visibles.length || todas
             ? {
-                etiqueta: todas ? 'Ver menos' : 'Ver toda la tabla',
+                etiqueta: todas ? 'Ver menos' : 'Ver toda',
                 alPresionar: () => setTodas((x) => !x),
               }
             : undefined
@@ -613,7 +616,7 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
                   <FilaTabla
                     pagada={f.numero <= pagadas}
                     celdas={[
-                      f.numero <= pagadas ? `${f.numero} · pagada` : String(f.numero),
+                      `${f.numero}${f.numero <= pagadas ? ' · pagada' : f.numero === pagadas + 1 ? ' · próxima' : ''}`,
                       fechas.corta(f.fecha, hoy),
                       // La moneda va en la cabecera para que las cifras quepan enteras.
                       ...(oculto
@@ -638,6 +641,7 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
                   moneda={c.moneda}
                   hoy={hoy}
                   pagada={f.numero <= pagadas}
+                  proxima={f.numero === pagadas + 1}
                   oculto={oculto}
                 />
               </View>
@@ -655,6 +659,7 @@ function FilaCuota({
   moneda,
   hoy,
   pagada,
+  proxima,
   oculto,
 }: {
   f: {
@@ -668,6 +673,7 @@ function FilaCuota({
   moneda: string;
   hoy: string;
   pagada: boolean;
+  proxima: boolean;
   oculto: boolean;
 }) {
   const t = useTema();
@@ -681,8 +687,8 @@ function FilaCuota({
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.esp.md }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Texto rol="cuerpo">{fechas.corta(f.fecha, hoy)}</Texto>
-          <Texto rol="nota" tono="tenue">
-            {`Cuota ${f.numero}${pagada ? ' · pagada' : ''}`}
+          <Texto rol="nota" tono={proxima ? 'primario' : 'tenue'}>
+            {`Cuota ${f.numero}${pagada ? ' · pagada' : proxima ? ' · próxima' : ''}`}
           </Texto>
         </View>
         <Monto valor={f.cuota} moneda={moneda} />
@@ -732,7 +738,7 @@ function FilaTabla({
           }}
         >
           <Texto
-            rol={cabecera ? 'rotulo' : i >= 2 ? 'cifra' : 'etiqueta'}
+            rol={cabecera ? 'rotulo' : i >= 2 ? 'cifra' : 'apoyo'}
             tono={cabecera ? 'suave' : pagada ? 'tenue' : 'normal'}
             lineas={1}
           >
@@ -783,9 +789,9 @@ function BloqueCertificado({ c, alEditar }: { c: CuentaConSaldo; alEditar: () =>
     );
   }
   return (
-    <Seccion titulo="Rendimiento" sinCaja>
+    <Seccion titulo="Rendimiento" guia={GUIAS.rendimiento} sinCaja>
       <Tarjeta estilo={{ gap: t.esp.lg }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
+        <Reparto>
           <Kpi
             etiqueta="Te queda cada mes"
             valor={<Monto valor={r.neto} moneda={c.moneda} tipo="entrada" rol="cifraGrande" />}
@@ -800,7 +806,7 @@ function BloqueCertificado({ c, alEditar }: { c: CuentaConSaldo; alEditar: () =>
               nota={`En ${textoMeses(r.meses)}, si no retiras los intereses.`}
             />
           ) : null}
-        </View>
+        </Reparto>
         {c.fecha_vencimiento ? (
           <Fila
             icono="hourglass"
@@ -875,7 +881,7 @@ function BloqueValoraciones({ c }: { c: CuentaConSaldo }) {
   const lista = q.data ?? [];
   const visibles = completa ? lista : lista.slice(0, 5);
   return (
-    <Seccion titulo="Valoraciones" pie="Cuenta la más reciente.">
+    <Seccion titulo="Valoraciones" guia={GUIAS.valoraciones} pie="Cuenta la más reciente.">
       {q.isPending ? (
         <View style={{ padding: t.esp.lg }}>
           <Esqueleto alto={48} />
@@ -930,7 +936,6 @@ function BloqueValoraciones({ c }: { c: CuentaConSaldo }) {
           obligatorio
           value={valor}
           onChangeText={setValor}
-          keyboardType="decimal-pad"
           placeholder="0.00"
           error={mostrarErrores ? errores.valor : undefined}
         />
@@ -1019,7 +1024,7 @@ function UltimosMovimientos({ c }: { c: CuentaConSaldo }) {
         <EstadoVacio
           compacto
           icono="list"
-          titulo="Todavía no hay movimientos aquí"
+          titulo="Todavía no hay movimientos"
           texto={c.archivada_en ? undefined : esCero(monto(c.saldo)) ? undefined : undefined}
           accion={
             !c.archivada_en && OPERABLES.has(c.tipo)
@@ -1058,6 +1063,7 @@ function UltimosMovimientos({ c }: { c: CuentaConSaldo }) {
             <View key={m.id}>
               {i > 0 ? <Divisor sangria={70} /> : null}
               <Fila
+                unaLinea
                 icono={
                   cat?.icono ??
                   (m.tipo === 'transferencia'

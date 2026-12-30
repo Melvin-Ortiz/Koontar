@@ -41,6 +41,12 @@ describe('SAN', () => {
       '2027-02-15',
       '2027-02-28',
     ]);
+    const extra = calendarioSan('2027-01-15', 'quincenal', 4, 'primera');
+    expect(extra.map((r) => r.recibe)).toEqual([0, 1, 2, 3, 4]);
+    expect(extra[1]?.fecha).toBe('2027-01-30');
+    expect(calendarioSan('2027-01-15', 'quincenal', 4, 'ultima').at(-1)?.recibe).toBe(0);
+    // Quien organiza no se debe a sí mismo su ronda; los demás sí.
+    expect(quienDebe(extra, 2, [], '2027-01-15', 1)).toEqual([{ turno: 2, rondas: [1] }]);
     const debe = quienDebe(
       rondas,
       4,

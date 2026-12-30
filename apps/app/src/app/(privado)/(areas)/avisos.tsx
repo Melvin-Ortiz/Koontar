@@ -154,6 +154,7 @@ export default function Avisos() {
           style={{
             flexDirection: 'row',
             alignItems: 'center',
+            flexWrap: 'wrap',
             gap: t.esp.md,
             justifyContent: 'space-between',
           }}

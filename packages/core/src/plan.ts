@@ -81,32 +81,50 @@ export function repartir(ingreso: TextoMonto, r: Reparto = REPARTO_SUGERIDO) {
 
 export type RondaSan = { ronda: number; fecha: Fecha; recibe: number };
 
-/** Calendario de un SAN: una ronda por periodo; en la ronda n recibe el turno n. */
+/** La ronda que se queda quien organiza, si se queda una: todos pagan una cuota más. */
+export type RondaExtra = 'primera' | 'ultima' | null;
+
+/** Quien recibe la ronda del organizador: no es ningún turno. */
+export const ORGANIZADOR = 0;
+
+/**
+ * Calendario de un SAN: una ronda por periodo y los turnos en orden. Con ronda del organizador
+ * hay una más, al principio o al final, y `recibe` es `ORGANIZADOR`.
+ */
 export function calendarioSan(
   inicio: Fecha,
   frecuencia: Exclude<Frecuencia, 'anual'>,
   participantes: number,
+  extra: RondaExtra = null,
 ): RondaSan[] {
-  return Array.from({ length: participantes }, (_, i) => ({
+  const turnos = Array.from({ length: participantes }, (_, i) => i + 1);
+  if (extra === 'primera') turnos.unshift(ORGANIZADOR);
+  if (extra === 'ultima') turnos.push(ORGANIZADOR);
+  return turnos.map((recibe, i) => ({
     ronda: i + 1,
     fecha: sumarPeriodo(inicio, frecuencia, i),
-    recibe: i + 1,
+    recibe,
   }));
 }
 
-/** Rondas vencidas en las que un turno no ha pagado: "quién debe". */
+/**
+ * Rondas vencidas en las que un turno no ha pagado: "quién debe". `organizador` es el turno de quien
+ * organiza, si tiene: su propia ronda no se la paga a sí mismo.
+ */
 export function quienDebe(
   rondas: RondaSan[],
   participantes: number,
   pagos: readonly { ronda: number; turno: number }[],
   hoy: Fecha,
+  organizador: number | null = null,
 ): { turno: number; rondas: number[] }[] {
-  const vencidas = rondas.filter((r) => r.fecha <= hoy).map((r) => r.ronda);
+  const vencidas = rondas.filter((r) => r.fecha <= hoy);
   const res: { turno: number; rondas: number[] }[] = [];
   for (let turno = 1; turno <= participantes; turno++) {
-    const debe = vencidas.filter(
-      (ronda) => !pagos.some((p) => p.ronda === ronda && p.turno === turno),
-    );
+    const debe = vencidas
+      .filter((r) => !(r.recibe === ORGANIZADOR && turno === organizador))
+      .map((r) => r.ronda)
+      .filter((ronda) => !pagos.some((p) => p.ronda === ronda && p.turno === turno));
     if (debe.length > 0) res.push({ turno, rondas: debe });
   }
   return res;

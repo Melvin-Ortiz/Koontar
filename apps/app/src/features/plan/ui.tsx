@@ -121,7 +121,7 @@ export function TarjetaMeta({
             </Texto>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
               <View style={{ flex: 1 }}>
-                <Texto rol="nota" tono="tenue" lineas={2}>
+                <Texto rol="nota" tono="tenue" lineas={t.escalaLetra > 1 ? 3 : 2}>
                   {meta.fecha_objetivo
                     ? `Para ${fechas.nombreMes(meta.fecha_objetivo)}`
                     : 'Sin fecha límite'}
@@ -133,7 +133,7 @@ export function TarjetaMeta({
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
           <Monto valor={meta.apartado} moneda={moneda} rol="cifraGrande" decimales={false} />
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol="apoyo" tono="suave">
             de {textoMonto(meta.objetivo, moneda, { decimales: false })} · {pct} %
           </Texto>
         </View>

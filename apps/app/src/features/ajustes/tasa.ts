@@ -1,10 +1,11 @@
 // La tasa del día: la app la pide a su propio servidor (api/tasa.mjs) y la guarda para las
 // monedas que la persona usa, si no apagó la automática. Las demás sirven para convertir.
+import { fechas } from '@koontar/core';
 import { useCallback } from 'react';
 import { Platform } from 'react-native';
 
 import { almacen } from '@/lib/almacen';
-import { clienteConsultas, invalidarDinero, claves } from '@/lib/consultas';
+import { releerTodo } from '@/lib/consultas';
 import { useCuentas, useTasas, useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { rpc, supabase } from '@/lib/supabase';
@@ -96,11 +97,7 @@ export function useTasaDelDia() {
     retry: false,
     queryFn: async () => {
       const cambio = await actualizarTasas(espacio.id, moneda, usa).catch(() => false);
-      if (cambio) {
-        invalidarDinero(espacio.id);
-        void clienteConsultas.invalidateQueries({ queryKey: claves.tasas(espacio.id) });
-        void clienteConsultas.invalidateQueries({ queryKey: claves.cuentas(espacio.id) });
-      }
+      if (cambio) releerTodo();
       return cambio;
     },
   });
@@ -110,8 +107,13 @@ export function useTasaDelDia() {
  * Cuánta moneda principal vale una unidad de cualquier moneda. Manda la tasa que la persona
  * tiene guardada (es con la que se cuentan sus totales); para las que no usa, la del día.
  */
-export function useCambio(): { tasaDe: (m: string) => string | null; cargando: boolean } {
-  const { moneda } = useEspacio();
+export function useCambio(): {
+  tasaDe: (m: string) => string | null;
+  /** De dónde sale y de cuándo es: "Tasa del Banco Central del 30 dic". */
+  origenDe: (m: string) => string | null;
+  cargando: boolean;
+} {
+  const { moneda, hoy } = useEspacio();
   const guardadas = useTasas();
   const publicadas = useQuery({
     queryKey: ['tasas-publicadas', moneda],
@@ -128,5 +130,24 @@ export function useCambio(): { tasaDe: (m: string) => string | null; cargando: b
     },
     [moneda, guardadas.data, publicadas.data],
   );
-  return { tasaDe, cargando: guardadas.isPending || publicadas.isPending };
+  const origenDe = useCallback(
+    (m: string): string | null => {
+      if (m === moneda) return null;
+      const mia = guardadas.data?.find((x) => x.moneda === m);
+      const oficial = mia
+        ? mia.origen === 'banco_central'
+        : !!publicadas.data?.oficiales.includes(m);
+      if (!mia && !publicadas.data?.tasas[m]) return null;
+      const quien =
+        mia?.origen === 'persona'
+          ? 'La tasa que pusiste'
+          : oficial
+            ? 'Tasa del Banco Central'
+            : 'Tasa de referencia del mercado';
+      if (!mia) return `${quien}, la última publicada`;
+      return mia.fecha === hoy ? `${quien} de hoy` : `${quien} del ${fechas.corta(mia.fecha, hoy)}`;
+    },
+    [moneda, hoy, guardadas.data, publicadas.data],
+  );
+  return { tasaDe, origenDe, cargando: guardadas.isPending || publicadas.isPending };
 }

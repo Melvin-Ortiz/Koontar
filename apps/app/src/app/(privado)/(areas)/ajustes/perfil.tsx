@@ -13,6 +13,7 @@ import {
   validarNombre,
   type FrecuenciaCobro,
 } from '@/features/ajustes/logica';
+import { FotoEditable } from '@/features/perfil/HojaFoto';
 import { useMonedas, usePaises } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import {
@@ -120,20 +121,27 @@ export default function Perfil() {
   const datos = (
     <View style={{ gap: t.esp.xl }}>
       <Seccion titulo="Tú" sinCaja>
-        <Campo
-          etiqueta="Tu nombre"
-          obligatorio
-          value={nombre}
-          onChangeText={setNombre}
-          autoComplete="name"
-          maxLength={60}
-          error={errores.nombre}
-          ayuda="Así te saludamos en Inicio."
-        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.lg }}>
+          <FotoEditable tamano={64} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Campo
+              etiqueta="Tu nombre"
+              tipo="persona"
+              obligatorio
+              value={nombre}
+              onChangeText={setNombre}
+              autoComplete="name"
+              maxLength={60}
+              error={errores.nombre}
+              ayuda="Así te saludamos en Inicio."
+            />
+          </View>
+        </View>
       </Seccion>
       <Seccion titulo="Tu espacio" sinCaja>
         <Campo
           etiqueta="Nombre del espacio"
+          tipo="titulo"
           obligatorio
           guia={GUIAS.espacio}
           value={nombreEspacio}
@@ -145,7 +153,7 @@ export default function Perfil() {
       <Seccion titulo="País y moneda" pie="El país y la moneda principal no se cambian.">
         <Fila icono="globe-hemisphere-west" titulo="País" valor={pais?.nombre ?? espacio.pais} />
         <Fila
-          icono="coins"
+          icono="money"
           titulo="Moneda principal"
           valor={
             moneda && v.amplia
@@ -174,8 +182,6 @@ export default function Perfil() {
           guia={GUIAS.sueldo}
           value={salario}
           onChangeText={setSalario}
-          keyboardType="decimal-pad"
-          inputMode="decimal"
           placeholder="0.00"
           error={errores.salario}
           ayuda="Para estimar tu fin de mes, regalía y sueldo neto."
@@ -203,13 +209,11 @@ export default function Perfil() {
                         : 'Día de cobro'
                     }
                     value={d ? String(d) : ''}
-                    keyboardType="number-pad"
-                    inputMode="numeric"
-                    maxLength={2}
-                    onChangeText={(x) => {
-                      const n = parseInt(x.replace(/\D/g, '').slice(0, 2) || '0', 10);
-                      setDias((prev) => prev.map((p, i) => (i === k ? n : p)));
-                    }}
+                    tipo="entero"
+                    maximo={31}
+                    onChangeText={(x) =>
+                      setDias((prev) => prev.map((p, i) => (i === k ? Number(x) : p)))
+                    }
                   />
                 </View>
               ))}

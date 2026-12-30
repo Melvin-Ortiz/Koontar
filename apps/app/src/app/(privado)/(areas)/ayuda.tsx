@@ -1,12 +1,13 @@
 // Ayuda: cómo se hace cada cosa, con un buscador y un botón que lleva al sitio.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { ComoFunciona } from '@/features/ayuda/ComoFunciona';
 import { cambiarGuia, useGuia } from '@/features/ayuda/estado';
 import { buscarTemas, GLOSARIO, TEMAS, type Tema } from '@/features/ayuda/temas';
 import { CORREO_CONTACTO } from '@/features/legal/documentos';
+import { escribirA } from '@/lib/enlaces';
 import { useEspacio } from '@/lib/espacio';
 import { Boton, Campo, Divisor, FichaIcono, Fila, Seccion, Tarjeta, Texto } from '@/ui/componentes';
 import { Cabecera, EstadoVacio, Pantalla, useEmergente } from '@/ui/estructura';
@@ -44,7 +45,7 @@ export default function Ayuda() {
           {k > 0 ? <Divisor /> : null}
           <View style={{ paddingHorizontal: t.esp.lg, paddingVertical: 12, gap: 2 }}>
             <Texto rol="cuerpoFuerte">{x.palabra}</Texto>
-            <Texto rol="etiqueta" tono="suave" equilibrado>
+            <Texto rol="apoyo" tono="suave" equilibrado>
               {x.dice}
             </Texto>
           </View>
@@ -67,7 +68,7 @@ export default function Ayuda() {
         icono="envelope"
         titulo="Escríbenos"
         subtitulo={CORREO_CONTACTO}
-        alPresionar={() => void Linking.openURL(`mailto:${CORREO_CONTACTO}?subject=Koontar`)}
+        alPresionar={() => escribirA(`mailto:${CORREO_CONTACTO}?subject=Koontar`)}
       />
     </Seccion>
   );
@@ -103,7 +104,7 @@ export default function Ayuda() {
             accion={{
               etiqueta: 'Escribirnos',
               icono: 'envelope',
-              alPresionar: () => void Linking.openURL(`mailto:${CORREO_CONTACTO}?subject=Koontar`),
+              alPresionar: () => escribirA(`mailto:${CORREO_CONTACTO}?subject=Koontar`),
             }}
           />
         )
@@ -114,7 +115,7 @@ export default function Ayuda() {
               <Texto rol="subtitulo" tono="sobreTinta">
                 Koontar en cuatro láminas
               </Texto>
-              <Texto rol="etiqueta" tono="sobreTintaSuave">
+              <Texto rol="apoyo" tono="sobreTintaSuave">
                 Lo esencial, en menos de un minuto.
               </Texto>
             </View>
@@ -196,11 +197,15 @@ function Pregunta({ x, abiertaAlInicio }: { x: Tema; abiertaAlInicio?: boolean }
         >
           {x.pasos.map((p, k) => (
             <View key={p} style={{ flexDirection: 'row', gap: 10 }}>
-              <Texto rol="etiqueta" tono="primario" estilo={{ fontFamily: t.fuente('negrita') }}>
+              <Texto
+                rol="etiqueta"
+                tono="primario"
+                estilo={{ fontFamily: t.fuente('seminegrita') }}
+              >
                 {String(k + 1)}
               </Texto>
               <View style={{ flex: 1 }}>
-                <Texto rol="etiqueta" tono="suave">
+                <Texto rol="apoyo" tono="suave">
                   {p}
                 </Texto>
               </View>

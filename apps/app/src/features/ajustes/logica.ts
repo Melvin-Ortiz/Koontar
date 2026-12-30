@@ -75,7 +75,7 @@ export const GRUPOS_AVISO: readonly {
       {
         tipo: 'regalia',
         nombre: 'Regalía',
-        descripcion: 'En noviembre',
+        descripcion: 'Te avisa en noviembre, para planificarla',
       },
     ],
   },
@@ -84,7 +84,7 @@ export const GRUPOS_AVISO: readonly {
     tipos: [
       {
         tipo: 'por_confirmar',
-        nombre: 'Movimientos por confirmar',
+        nombre: 'Por confirmar',
         descripcion: 'Pagos que esperan por ti',
       },
       {
@@ -146,6 +146,8 @@ export function textoAviso(a: { tipo: string; titulo: string; cuerpo: string }):
   if (a.tipo === 'presupuesto_80') {
     const m = /^(.*): vas por el (\d+) ?%$/.exec(a.titulo);
     if (m) return { titulo: m[1]!, cuerpo: `Ya usaste el ${m[2]} % de lo planificado.` };
+    const c = /^(.*): llegaste al 100 ?%$/.exec(a.titulo);
+    if (c) return { titulo: c[1]!, cuerpo: 'Ya usaste todo lo planificado.' };
     const p = /^(.*): te pasaste del presupuesto$/.exec(a.titulo);
     if (p) return { titulo: p[1]!, cuerpo: a.cuerpo };
   }
@@ -153,6 +155,10 @@ export function textoAviso(a: { tipo: string; titulo: string; cuerpo: string }):
     const titulo = a.titulo.replace(/^Cuota (· |de )/, '');
     if (titulo !== a.titulo)
       return { titulo, cuerpo: a.cuerpo.replace(/^Es (hoy|mañana)\.?$/, 'La cuota es $1.') };
+  }
+  if (a.tipo === 'meta_riesgo') {
+    const m = /^(.*) va atrasada$/.exec(a.titulo);
+    if (m) return { titulo: m[1]!, cuerpo: 'Va atrasada. Aporta algo más o mueve la fecha.' };
   }
   if (a.tipo === 'por_confirmar') return { titulo: a.titulo, cuerpo: 'Toca para revisarlos.' };
   return { titulo: a.titulo, cuerpo: a.cuerpo };

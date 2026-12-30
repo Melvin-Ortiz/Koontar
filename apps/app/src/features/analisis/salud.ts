@@ -19,7 +19,7 @@ export const GUIA_SALUD: Record<Dimension['clave'], Guia> = {
     accion: { etiqueta: 'Revisar mi presupuesto', ruta: '/plan' },
   },
   deuda: {
-    icono: 'bank',
+    icono: 'percent',
     explicacion: 'Cuotas bajo el 35 % de tu ingreso.',
     mejorar: 'Paga primero la de tasa más alta.',
     bien: 'Mantén tus cuotas así.',

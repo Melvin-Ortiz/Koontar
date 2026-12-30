@@ -1,7 +1,14 @@
 // Anotar un SAN: nombre, cuota, cada cuánto, cuántos participantes y tu turno. Muestra el
 // calendario de rondas (calendarioSan) antes de guardarlo.
-import { aMensaje, calendarioSan, fechas, leerEntrada, multiplicar } from '@koontar/core';
-import { router } from 'expo-router';
+import {
+  aMensaje,
+  calendarioSan,
+  ORGANIZADOR,
+  fechas,
+  leerEntrada,
+  multiplicar,
+} from '@koontar/core';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -33,7 +40,9 @@ import { useVentana } from '@/ui/ventana';
 
 import {
   cuerpoSan,
+  montoOrganizador,
   montoTurno,
+  pasadoSan,
   turnosANombrar,
   validarSan,
   type FormularioSan,
@@ -47,6 +56,7 @@ export default function NuevoSan() {
   const v = useVentana();
   const emergente = useEmergente();
   const { espacio, hoy, moneda } = useEspacio();
+  const params = useLocalSearchParams<{ empezado?: string }>();
   const [f, setF] = useState<FormularioSan>({
     nombre: '',
     cuota: '',
@@ -55,7 +65,12 @@ export default function NuevoSan() {
     participantes: 10,
     miTurno: null,
     organizo: false,
+    extra: null,
     nombres: [],
+    empezado: params.empezado ? { van: '', proxima: fechas.sumarPeriodo(hoy, 'quincenal') } : null,
+    pagadas: null,
+    recibido: true,
+    cobrada: true,
   });
   const [otraFecha, setOtraFecha] = useState(false);
   const [conNombres, setConNombres] = useState(false);
@@ -66,25 +81,39 @@ export default function NuevoSan() {
   const [error, setError] = useState<string | null>(null);
   const cambiar = (c: Partial<FormularioSan>) => setF((x) => ({ ...x, ...c }));
 
-  const errores = validarSan(f);
+  const errores = validarSan(f, hoy);
   const err = intento ? errores : {};
   const cuota = leerEntrada(f.cuota);
-  const fechaOk = fechas.esFecha(f.fechaInicio.trim());
+  const inicio = inicioSan(f);
+  const fechaOk = fechas.esFecha(inicio);
+  const antes = pasadoSan(f, hoy);
+  const yaRecibio = antes.meToco && f.recibido;
   const rondas =
     fechaOk && f.participantes >= 2 && f.participantes <= 60
-      ? calendarioSan(inicioSan(f), f.frecuencia, f.participantes)
+      ? calendarioSan(inicio, f.frecuencia, f.participantes, f.extra)
       : [];
   const recibe = cuota ? montoTurno(cuota, f.participantes) : null;
-  const miRonda = f.miTurno ? rondas[f.miTurno - 1] : undefined;
+  const miRonda = f.miTurno ? rondas.find((r) => r.recibe === f.miTurno) : undefined;
+  // Los turnos que se pueden elegir: la ronda del organizador no es de nadie más.
+  const deTurno = rondas.filter((r) => r.recibe !== ORGANIZADOR);
   // Cuatro turnos a la vista y uno más para escribir el que sea: con sesenta no hay que buscar.
-  const turnosALaVista = rondas.length <= 5 ? rondas : rondas.slice(0, 4);
-  const escribeTurno = rondas.length > turnosALaVista.length && (otroTurno || (f.miTurno ?? 0) > 4);
+  const turnosALaVista = deTurno.length <= 5 ? deTurno : deTurno.slice(0, 4);
+  const escribeTurno =
+    deTurno.length > turnosALaVista.length && (otroTurno || (f.miTurno ?? 0) > 4);
   // Los nombres salen de uno en uno: al escribir uno aparece el siguiente.
   const turnosConNombre = turnosANombrar(f, todosNombres);
   const nombreTurno = (n: number) =>
-    n === f.miTurno ? 'Tú' : (f.nombres[n - 1] ?? '').trim() || `Turno ${n}`;
+    n === ORGANIZADOR
+      ? f.organizo
+        ? 'tú, por organizar'
+        : 'quien organiza'
+      : n === f.miTurno
+        ? 'Tú'
+        : (f.nombres[n - 1] ?? '').trim() || `Turno ${n}`;
 
-  const crear = useAccion(() => rpc<string>('crear_san', { p: cuerpoSan(f, espacio.id) }));
+  const esMio = (n: number) => n === f.miTurno || (n === ORGANIZADOR && f.organizo);
+
+  const crear = useAccion(() => rpc<string>('crear_san', { p: cuerpoSan(f, espacio.id, hoy) }));
 
   async function guardar() {
     setIntento(true);
@@ -109,10 +138,18 @@ export default function NuevoSan() {
     cambiar({ participantes: p, miTurno: f.miTurno && f.miTurno > p ? null : f.miTurno });
   }
 
+  // Lo de quien organiza, para la frase de "Así queda tu SAN".
+  const extra =
+    !f.extra || !cuota
+      ? ''
+      : f.organizo
+        ? ` Por organizar cobras ${textoMonto(montoOrganizador(cuota, f.participantes, f.miTurno), moneda)}.`
+        : ` Entrar te cuesta ${textoMonto(cuota, moneda)}: una cuota es para quien organiza.`;
   const formulario = (
     <View style={{ gap: t.esp.xl }}>
       <Campo
         etiqueta="Nombre del SAN"
+        tipo="titulo"
         obligatorio
         guia={GUIAS.san}
         value={f.nombre}
@@ -128,7 +165,6 @@ export default function NuevoSan() {
         guia={GUIAS.cuotaSan}
         value={f.cuota}
         onChangeText={(x) => cambiar({ cuota: x })}
-        keyboardType="decimal-pad"
         placeholder="0.00"
         error={err.cuota}
       />
@@ -138,7 +174,15 @@ export default function NuevoSan() {
           etiqueta="Frecuencia del SAN"
           ancho
           valor={f.frecuencia}
-          alCambiar={(x) => cambiar({ frecuencia: x })}
+          alCambiar={(x) =>
+            cambiar({
+              frecuencia: x,
+              // La próxima ronda sugerida sigue a la frecuencia, si nadie la ha tocado.
+              ...(f.empezado?.proxima === fechas.sumarPeriodo(hoy, f.frecuencia)
+                ? { empezado: { ...f.empezado, proxima: fechas.sumarPeriodo(hoy, x) } }
+                : null),
+            })
+          }
           opciones={[
             { valor: 'semanal', etiqueta: 'Semanal' },
             { valor: 'quincenal', etiqueta: 'Quincenal' },
@@ -147,9 +191,9 @@ export default function NuevoSan() {
         />
       </View>
       <View style={{ gap: 8 }}>
-        <Etiqueta>Fecha de la primera ronda</Etiqueta>
+        <Etiqueta guia={GUIAS.sanEmpieza}>¿Cuándo empieza?</Etiqueta>
         <Chips
-          etiqueta="Fecha de la primera ronda"
+          etiqueta="Cuándo empieza el SAN"
           opciones={[
             { valor: 'hoy', etiqueta: 'Hoy' },
             {
@@ -157,11 +201,18 @@ export default function NuevoSan() {
               etiqueta: otraFecha && fechaOk ? fechas.corta(f.fechaInicio, hoy) : 'Otra fecha',
               icono: 'calendar',
             },
+            { valor: 'antes', etiqueta: 'Ya empezó', icono: 'clock' },
           ]}
-          activos={[otraFecha ? 'otra' : 'hoy']}
+          activos={[f.empezado ? 'antes' : otraFecha ? 'otra' : 'hoy']}
           alCambiar={(x) => {
             setOtraFecha(x === 'otra');
-            if (x === 'hoy') cambiar({ fechaInicio: hoy });
+            cambiar({
+              empezado:
+                x === 'antes'
+                  ? (f.empezado ?? { van: '', proxima: fechas.sumarPeriodo(hoy, f.frecuencia) })
+                  : null,
+              ...(x === 'hoy' ? { fechaInicio: hoy } : null),
+            });
           }}
         />
         {otraFecha ? (
@@ -170,12 +221,33 @@ export default function NuevoSan() {
             value={f.fechaInicio}
             onChangeText={(x) => cambiar({ fechaInicio: x })}
             error={err.fechaInicio}
-            ayuda="Si ya empezó, pon la de entonces."
           />
         ) : null}
-        {fechaOk && inicioSan(f) !== f.fechaInicio.trim() ? (
+        {f.empezado ? (
+          <View style={{ gap: t.esp.lg, paddingTop: t.esp.sm }}>
+            <Campo
+              etiqueta="Rondas que ya pasaron"
+              tipo="entero"
+              maximo={60}
+              maxLength={2}
+              obligatorio
+              value={f.empezado.van}
+              onChangeText={(x) => cambiar({ empezado: { ...f.empezado!, van: x } })}
+              placeholder="4"
+              error={err.van}
+            />
+            <CampoFecha
+              etiqueta="Próxima ronda"
+              value={f.empezado.proxima}
+              onChangeText={(x) => cambiar({ empezado: { ...f.empezado!, proxima: x } })}
+              min={hoy}
+              error={err.proxima}
+            />
+          </View>
+        ) : null}
+        {fechaOk && !f.empezado && inicio !== f.fechaInicio.trim() ? (
           <Texto rol="nota" tono="tenue">
-            {`La primera ronda queda el ${fechas.larga(inicioSan(f))}.`}
+            {`La primera ronda queda el ${fechas.larga(inicio)}.`}
           </Texto>
         ) : null}
       </View>
@@ -211,7 +283,10 @@ export default function NuevoSan() {
           </Texto>
         ) : (
           <Texto rol="nota" tono="tenue">
-            Una ronda por participante: el SAN dura {f.participantes}{' '}
+            {f.extra
+              ? 'Una ronda por participante y la del organizador'
+              : 'Una ronda por participante'}
+            : el SAN dura {f.participantes + (f.extra ? 1 : 0)}{' '}
             {f.frecuencia === 'semanal'
               ? 'semanas'
               : f.frecuencia === 'quincenal'
@@ -223,12 +298,32 @@ export default function NuevoSan() {
       </View>
 
       <FilaInterruptor
-        icono="handshake"
+        icono="clipboard"
         titulo="Yo lo organizo"
         subtitulo="Marcas los pagos de los demás."
+        guia={GUIAS.organizo}
         valor={f.organizo}
         alCambiar={(x) => cambiar({ organizo: x })}
       />
+
+      <View style={{ gap: 8 }}>
+        <Etiqueta guia={GUIAS.rondaExtra}>
+          {f.organizo
+            ? '¿Te quedas una ronda por organizar?'
+            : '¿El organizador se queda una ronda?'}
+        </Etiqueta>
+        <Segmentado<'no' | 'primera' | 'ultima'>
+          etiqueta="Ronda del organizador"
+          ancho
+          valor={f.extra ?? 'no'}
+          alCambiar={(x) => cambiar({ extra: x === 'no' ? null : x })}
+          opciones={[
+            { valor: 'no', etiqueta: 'No' },
+            { valor: 'primera', etiqueta: 'La primera' },
+            { valor: 'ultima', etiqueta: 'La última' },
+          ]}
+        />
+      </View>
 
       <View style={{ gap: 8 }}>
         <Etiqueta obligatorio guia={GUIAS.turno} listo={!!f.miTurno}>
@@ -242,7 +337,7 @@ export default function NuevoSan() {
               valor: String(r.recibe),
               etiqueta: `${r.recibe} · ${fechas.corta(r.fecha, hoy)}`,
             })),
-            ...(rondas.length > turnosALaVista.length
+            ...(deTurno.length > turnosALaVista.length
               ? [{ valor: 'otro', etiqueta: 'Otro turno' }]
               : []),
           ]}
@@ -255,12 +350,13 @@ export default function NuevoSan() {
         {escribeTurno ? (
           <Campo
             etiqueta="Número de tu turno"
+            tipo="entero"
+            maximo={f.participantes}
             value={f.miTurno ? String(f.miTurno) : ''}
             onChangeText={(x) => {
               const n = Number(x.replace(/\D/g, ''));
               cambiar({ miTurno: n >= 1 ? Math.min(n, f.participantes) : null });
             }}
-            keyboardType="number-pad"
             maxLength={2}
             placeholder={`Del 1 al ${f.participantes}`}
           />
@@ -271,10 +367,56 @@ export default function NuevoSan() {
           </Texto>
         ) : (
           <Texto rol="nota" tono="tenue">
-            {miRonda ? `Recibes el ${fechaLarga(miRonda.fecha)}.` : 'La ronda en que recibes.'}
+            {miRonda
+              ? `${yaRecibio ? 'Recibiste' : 'Recibes'} el ${fechaLarga(miRonda.fecha)}.`
+              : 'La ronda en que recibes.'}
           </Texto>
         )}
       </View>
+
+      {antes.van > 0 && (antes.mias > 0 || antes.organizadorCobro) ? (
+        <Seccion titulo="Lo que ya pasó" pie="Queda anotado sin mover el dinero que tienes hoy.">
+          {antes.mias > 0 ? (
+            <FilaInterruptor
+              icono="check-circle"
+              titulo="Estoy al día"
+              subtitulo={`Pagué ${antes.mias === 1 ? 'mi cuota' : `mis ${antes.mias} cuotas`}.`}
+              valor={f.pagadas === null}
+              alCambiar={(x) => cambiar({ pagadas: x ? null : '' })}
+            />
+          ) : null}
+          {antes.mias > 0 && f.pagadas !== null ? (
+            <View style={{ paddingHorizontal: t.esp.lg, paddingBottom: t.esp.md }}>
+              <Campo
+                etiqueta="Cuotas que ya pagaste"
+                tipo="entero"
+                maximo={antes.mias}
+                maxLength={2}
+                value={f.pagadas}
+                onChangeText={(x) => cambiar({ pagadas: x })}
+                placeholder="0"
+              />
+            </View>
+          ) : null}
+          {antes.meToco ? (
+            <FilaInterruptor
+              icono="hand-coins"
+              titulo="Ya recibí mi turno"
+              valor={f.recibido}
+              alCambiar={(x) => cambiar({ recibido: x })}
+            />
+          ) : null}
+          {antes.organizadorCobro ? (
+            <FilaInterruptor
+              icono="clipboard"
+              titulo="Ya cobré mi ronda"
+              subtitulo="La que te quedas por organizar."
+              valor={f.cobrada}
+              alCambiar={(x) => cambiar({ cobrada: x })}
+            />
+          ) : null}
+        </Seccion>
+      ) : null}
 
       {conNombres ? (
         <View style={{ gap: t.esp.md }}>
@@ -283,6 +425,7 @@ export default function NuevoSan() {
             n === f.miTurno ? null : (
               <Campo
                 key={n}
+                tipo="persona"
                 etiqueta={`Turno ${n}`}
                 value={f.nombres[n - 1] ?? ''}
                 maxLength={40}
@@ -313,14 +456,18 @@ export default function NuevoSan() {
     </View>
   );
 
+  // La mía no me la pago yo si soy quien organiza.
+  const misCuotas = rondas.length - (f.extra && f.organizo ? 1 : 0);
   const visibles = todas || v.grande ? rondas : rondas.slice(0, 3);
   const calendario = (
     <View style={{ gap: t.esp.lg }}>
       {cuota && recibe ? (
         <Aviso titulo="Así queda tu SAN">
-          {f.miTurno && miRonda
-            ? `Pagas ${f.participantes} cuotas de ${textoMonto(cuota, moneda)}. Recibes ${textoMonto(recibe, moneda)} el ${fechaLarga(miRonda.fecha)}.`
-            : `Cada turno recibe ${textoMonto(recibe, moneda)}. En total se mueven ${textoMonto(multiplicar(recibe, String(f.participantes)), moneda)}.`}
+          {f.miTurno && miRonda && antes.van > 0
+            ? `Te quedan ${misCuotas - antes.pagadas} cuotas de ${textoMonto(cuota, moneda)}. ${yaRecibio ? 'Recibiste' : 'Recibes'} ${textoMonto(recibe, moneda)} el ${fechaLarga(miRonda.fecha)}.${extra}`
+            : f.miTurno && miRonda
+              ? `Pagas ${misCuotas} cuotas de ${textoMonto(cuota, moneda)}. Recibes ${textoMonto(recibe, moneda)} el ${fechaLarga(miRonda.fecha)}.${extra}`
+              : `Cada turno recibe ${textoMonto(recibe, moneda)}. En total se mueven ${textoMonto(multiplicar(recibe, String(f.participantes)), moneda)}.${extra}`}
         </Aviso>
       ) : null}
       {rondas.length > 0 ? (
@@ -330,12 +477,22 @@ export default function NuevoSan() {
               {i > 0 ? <Divisor sangria={70} /> : null}
               <Fila
                 icono={r.recibe === f.miTurno ? 'hand-coins' : 'calendar'}
-                titulo={`Ronda ${r.ronda} · ${fechaLarga(r.fecha)}`}
-                subtitulo={`Recibe ${nombreTurno(r.recibe)}`}
+                titulo={`Ronda ${r.ronda} · ${fechas.corta(r.fecha, hoy)}`}
+                subtitulo={`${esMio(r.recibe) ? 'Recibes' : 'Recibe'} ${nombreTurno(r.recibe).toLowerCase() === 'tú' ? 'tú' : nombreTurno(r.recibe)}`}
                 valor={
-                  recibe ? <Monto valor={recibe} moneda={moneda} decimales={false} /> : undefined
+                  cuota && recibe ? (
+                    <Monto
+                      valor={
+                        r.recibe === ORGANIZADOR && f.organizo
+                          ? montoOrganizador(cuota, f.participantes, f.miTurno)
+                          : recibe
+                      }
+                      moneda={moneda}
+                      decimales={false}
+                    />
+                  ) : undefined
                 }
-                seleccionada={r.recibe === f.miTurno}
+                seleccionada={esMio(r.recibe)}
               />
             </View>
           ))}
