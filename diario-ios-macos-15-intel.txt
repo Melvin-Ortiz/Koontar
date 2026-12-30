@@ -1,0 +1,18 @@
+PAGINA /instalar CAMBIA ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=430x739 vista=430x739+0 root=0/739 foco=BODY
+PIDE 13:53.276 /manifest.webmanifest Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple
+PAGINA /instalar ABRE ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=430x739 vista=430x739+0 root=0/739 foco=BODY
+PIDE 13:59.042 /app-sw.js Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple
+PIDE 14:08.890 /manifest.webmanifest Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple
+PIDE 14:11.604 /apple-touch-icon-precomposed.png NetworkingExtension/8621.2.5.10.10 Network/4277.122.6 iOS/18
+PIDE 14:11.616 /apple-touch-icon.png NetworkingExtension/8621.2.5.10.10 Network/4277.122.6 iOS/18
+PIDE 14:12.321 /iconos/apple-touch-icon.png NetworkingExtension/8621.2.5.10.10 Network/4277.122.6 iOS/18
+CIERRA 14:12.514 /apple-touch-icon-precomposed.png true
+CIERRA 14:12.529 /apple-touch-icon.png true
+CIERRA 14:12.530 /iconos/apple-touch-icon.png true
+PIDE 14:46.041 /iconos/apple-touch-icon.png SafariViewService/8621.2.5.10.10 CFNetwork/3826.500.131 Darw
+PIDE 14:46.054 /iconos/arranque/1290x2796-claro.png SafariViewService/8621.2.5.10.10 CFNetwork/3826.500.131 Darw
+CIERRA 14:46.071 /iconos/apple-touch-icon.png true
+CIERRA 14:46.073 /iconos/arranque/1290x2796-claro.png true
+PAGINA /instalar CAMBIA ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=430x725 vista=430x511+14 root=-14/511 foco=BODY
+PAGINA /instalar CAMBIA ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=430x739 vista=430x739+0 root=0/739 foco=BODY
+PAGINA /instalar VISIBLE hidden ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=430x739 vista=430x739+0 root=0/739 foco=BODY
