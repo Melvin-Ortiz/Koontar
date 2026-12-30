@@ -1,0 +1,52 @@
+name: App nativa
+on:
+  push: { branches: ['dispositivos/nativa'] }
+permissions: { contents: write }
+concurrency: { group: 'nativa-${{ github.run_id }}' }
+env: { EXPO_PUBLIC_SUPABASE_URL: 'http://localhost:5999', EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: x }
+jobs:
+  nativa-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - run: cd apps/app && npx expo prebuild --platform android --no-install && cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon 2>&1 | tail -60
+      - run: ls -la apps/app/android/app/build/outputs/apk/release
+      - name: Abrir
+        run: |
+          mkdir -p /tmp/fotos; export PATH=$PATH:$ANDROID_HOME/platform-tools
+          bash dispositivos/emulador.sh 'system-images;android-34;google_apis;x86_64'
+          adb install apps/app/android/app/build/outputs/apk/release/app-release.apk; adb reverse tcp:5999 tcp:5999; adb logcat -c
+          adb shell monkey -p com.quisoftone.koontar -c android.intent.category.LAUNCHER 1; sleep 3; adb exec-out screencap -p > /tmp/fotos/nativa-android-1.png; sleep 12; adb exec-out screencap -p > /tmp/fotos/nativa-android-2.png
+          adb logcat -d | grep -E "ReactNativeJS|FATAL|AndroidRuntime" | tail -30; adb shell pidof com.quisoftone.koontar && echo SIGUE ABIERTA
+      - if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p /tmp/fotos; cp /tmp/emu.txt /tmp/diario.txt /tmp/fotos/ 2>/dev/null || true; cd /tmp/fotos
+          git init -q -b fotos; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -A; git commit -qm "Fotos de la corrida"; git push -qf https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }} fotos:dispositivos/fotos-nativa-android
+  nativa-ios:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: cd apps/app && npx expo prebuild --platform ios --no-install && cd ios && pod install 2>&1 | tail -5
+      - run: |
+          cd apps/app/ios; ESQ=$(ls -d *.xcworkspace | sed 's/.xcworkspace//'); ID=$(xcrun simctl list devices available | grep -m1 "iPhone 17 (" | grep -oE "[0-9A-F-]{36}")
+          xcodebuild -workspace $ESQ.xcworkspace -scheme $ESQ -configuration Release -sdk iphonesimulator -destination "id=$ID" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build 2>&1 | grep -E "error|BUILD|warning: .*Koontar" | tail -30
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID | tail -1; xcrun simctl install $ID /tmp/dd/Build/Products/Release-iphonesimulator/*.app; mkdir -p /tmp/fotos
+          xcrun simctl launch $ID com.quisoftone.koontar; sleep 3; xcrun simctl io $ID screenshot /tmp/fotos/nativa-ios-1.png; sleep 12; xcrun simctl io $ID screenshot /tmp/fotos/nativa-ios-2.png; xcrun simctl spawn $ID launchctl list | grep koontar || echo SE CERRO
+      - if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p /tmp/fotos; cd /tmp/fotos
+          git init -q -b fotos; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -A; git commit -qm "Fotos de la corrida"; git push -qf https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }} fotos:dispositivos/fotos-nativa-ios
