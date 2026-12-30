@@ -164,8 +164,8 @@ reemplazada y se enlaza con la que la sustituye.
   de esa versión y el navegador los guarda. Lo último que vio cada persona queda en su equipo
   (IndexedDB, 7 días, una persona a la vez) y se borra al cerrar sesión.
 - **Por qué:** la señal falla justo donde se gasta: el colmado, la guagua, el parqueo.
-- **Costo:** una versión nueva espera a que la persona toque «Actualizar» o cierre la app. Cada
-  archivo nuevo de la app entra solo; los del lector de PDF se guardan al usarlos.
+- **Costo:** los archivos del lector de PDF se guardan al usarlos. Las versiones nuevas entran como
+  dice la decisión 22.
 
 ## 18. El bloqueo es del equipo, no de la cuenta
 
@@ -236,6 +236,10 @@ próxima versión de Expo, no antes: forzarlas baja Expo seis versiones.
   como ahí el toque se puede perder, deja la ruta guardada y la app la abre al volver. Aun así, iOS
   a veces solo trae la app al frente donde estaba (bug 268797 de WebKit, sin arreglar): al volver,
   la app ofrece el aviso que llegó mientras tanto.
+- **Qué se ofrece al entrar** (`src/features/ofertas`): las notificaciones desde la primera visita y,
+  desde la tercera, instalarla; nunca las dos a la vez. Primero pregunta Koontar y solo con un sí
+  sale la del navegador, que casi no se puede repetir. «Ahora no» espera 1, 3, 7 y 30 días; entre
+  tanto queda una línea en Inicio. Guía: web.dev, «Web permissions best practices».
 - **Versión nueva:** entra sola al abrir la app o al volver a ella después de un minuto, si no hay nada
   a medio hacer. Con la app a la vista se mira cada dos minutos y se avisa arriba, con «Actualizar
   ahora»; dejarlo para luego la deja entrar la próxima vez. Nunca recarga encima de un formulario

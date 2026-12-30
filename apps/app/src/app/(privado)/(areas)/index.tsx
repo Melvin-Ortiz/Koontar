@@ -5,12 +5,10 @@ import { AtajoAnotar, ParaTi } from '@/features/parati/ParaTi';
 import { montoPorCobro } from '@/features/analisis/logica';
 import { Balance } from '@/features/analisis/Balance';
 import { ICONO_AVISO, rutaAviso, textoAviso } from '@/features/ajustes/logica';
-import { PedirAvisos } from '@/features/ajustes/PedirAvisos';
 import { useGuia } from '@/features/ayuda/estado';
 import { AvisoNovedades } from '@/features/ayuda/Novedades';
 import { PrimerosPasos } from '@/features/ayuda/PrimerosPasos';
-import { useInstalar } from '@/features/instalar/instalar';
-import { TarjetaInstalar } from '@/features/instalar/Tarjeta';
+import { HojaOferta, LineaOferta, useOfertas } from '@/features/ofertas/Ofertas';
 import { TarjetaViaje } from '@/features/viajes/TarjetaViaje';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
@@ -89,7 +87,7 @@ export default function Inicio() {
   const q = useInicio();
   const avisos = useAvisos();
   const viajes = useViajes();
-  const instalar = useInstalar();
+  const ofertas = useOfertas();
   const guia = useGuia(espacio.id);
   const deViaje = (viajes.data ?? []).filter((x) => x.desde <= hoy && hoy <= x.hasta);
 
@@ -356,8 +354,8 @@ export default function Inicio() {
       </View>
       {porConfirmar}
       {d.tiene_movimientos ? <PrimerosPasos /> : null}
-      {!d.tiene_movimientos ? null : instalar?.ofrecer ? (
-        <TarjetaInstalar alQuitar={instalar.quitar} />
+      {!d.tiene_movimientos ? null : ofertas.linea ? (
+        <LineaOferta o={ofertas} />
       ) : (
         <AvisoNovedades />
       )}
@@ -374,7 +372,7 @@ export default function Inicio() {
     <Pantalla alRefrescar={() => void q.refetch()} refrescando={q.isRefetching}>
       {cabecera}
       {/* A quien acaba de llegar le toca primero la bienvenida. */}
-      {d.tiene_movimientos || guia.bienvenida ? <PedirAvisos ejemplo={ejemplo} /> : null}
+      {d.tiene_movimientos || guia.bienvenida ? <HojaOferta o={ofertas} ejemplo={ejemplo} /> : null}
       {v.grande ? (
         <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
           {columnaPrincipal}
