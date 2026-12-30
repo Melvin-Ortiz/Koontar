@@ -42,13 +42,21 @@ http.createServer(async (q, r) => {
     let v = R[`${q.method} ${p}${decodeURIComponent(u.search)} ${t}`] ?? porRuta.get(`${q.method} ${p}`) ?? (p.includes('/rpc/') ? 'null' : '[]');
     return j(200, v);
   }
+  if (/arranque|apple-touch|manifest|avisos-sw|app-sw/.test(p)) diario('PIDE', p, (q.headers['user-agent'] ?? '').slice(0, 60));
   let f = path.join(DIST, path.normalize(p));
   if (!f.startsWith(DIST) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(DIST, 'index.html');
+  if (p === '/avisos-sw.js') {
+    r.writeHead(200, { ...CAB, 'content-type': 'text/javascript', 'cache-control': 'no-cache' });
+    return r.end(fs.readFileSync(f, 'utf8') + `
+const dice=(x)=>fetch('/__diario',{method:'POST',body:'SW '+x}).catch(()=>{});
+self.addEventListener('push',(e)=>e.waitUntil(dice('PUSH declarativo='+!!e.notification+' '+(e.data?e.data.text().slice(0,90):''))));
+self.addEventListener('notificationclick',(e)=>e.waitUntil(dice('CLICK '+e.notification.title)));`);
+  }
   if (p === '/tema.js') {
     // Entra solo: aquí no se prueba el correo. Y cuenta lo que pasa dentro de la app instalada.
     r.writeHead(200, { ...CAB, 'content-type': 'text/javascript', 'cache-control': 'no-cache' });
     return r.end(`try{if(!localStorage.getItem('sb-localhost-auth-token'))localStorage.setItem('sb-localhost-auth-token',${JSON.stringify(JSON.stringify(sesion()))})}catch(e){}
-(function(){var di=function(x){try{fetch('/__diario',{method:'POST',body:location.pathname+' '+x})}catch(e){}};var est=function(q){var v=visualViewport;var r=document.getElementById('root');di(q+' ua='+navigator.userAgent.slice(13,60)+' instalada='+matchMedia('(display-mode: standalone)').matches+' push='+('PushManager' in window)+' permiso='+(window.Notification&&Notification.permission)+' ventana='+innerWidth+'x'+innerHeight+' vista='+Math.round(v.width)+'x'+Math.round(v.height)+'+'+Math.round(v.offsetTop)+' root='+(r&&Math.round(r.getBoundingClientRect().top)+'/'+Math.round(r.getBoundingClientRect().height))+' foco='+(document.activeElement&&document.activeElement.tagName))};
+(function(){var di=function(x){try{fetch('/__diario',{method:'POST',body:location.pathname+location.search+' '+x}).catch(function(){})}catch(e){}};var est=function(q){var v=visualViewport;var r=document.getElementById('root');di(q+' ua='+navigator.userAgent.slice(13,60)+' instalada='+matchMedia('(display-mode: standalone)').matches+' push='+('PushManager' in window)+' permiso='+(window.Notification&&Notification.permission)+' ventana='+innerWidth+'x'+innerHeight+' vista='+Math.round(v.width)+'x'+Math.round(v.height)+'+'+Math.round(v.offsetTop)+' root='+(r&&Math.round(r.getBoundingClientRect().top)+'/'+Math.round(r.getBoundingClientRect().height))+' foco='+(document.activeElement&&document.activeElement.tagName))};
 addEventListener('error',function(e){di('ERROR '+e.message)});addEventListener('unhandledrejection',function(e){di('RECHAZO '+(e.reason&&(e.reason.name+' '+e.reason.message)))});setTimeout(function(){est('ABRE')},3000);visualViewport.addEventListener('resize',function(){setTimeout(function(){est('CAMBIA')},700)});document.addEventListener('visibilitychange',function(){est('VISIBLE '+document.visibilityState)});})();
 ` + fs.readFileSync(f, 'utf8'));
   }

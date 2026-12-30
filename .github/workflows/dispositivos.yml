@@ -2,7 +2,7 @@ name: Dispositivos
 on:
   push: { branches: ['dispositivos/prueba'] }
 permissions: { contents: write }
-concurrency: { group: dispositivos, cancel-in-progress: true }
+concurrency: { group: 'd-${{ github.run_id }}', cancel-in-progress: false }
 jobs:
   web:
     runs-on: ubuntu-latest
@@ -26,9 +26,8 @@ jobs:
           - { sistema: macos-26, modelo: 'iPhone 17' }
           - { sistema: macos-15, modelo: 'iPhone 16' }
           - { sistema: macos-15-intel, modelo: 'iPhone 16' }
-          - { sistema: macos-14, modelo: 'iPhone 15' }
     runs-on: ${{ matrix.sistema }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

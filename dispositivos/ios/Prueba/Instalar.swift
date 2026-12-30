@@ -79,7 +79,7 @@ final class Instalar: XCTestCase {
     XCTAssert(icono.exists, "no se instaló")
     guard icono.exists else { ver(inicio, "inicio"); return }
     foto("icono"); icono.tap(); usleep(350_000); foto("abriendo-1"); usleep(500_000); foto("abriendo-2")
-    sleep(8); foto("instalada")
+    for k in 1...6 { sleep(6); foto("abriendo-lento\(k)"); if XCUIApplication(bundleIdentifier: "com.apple.webapp").buttons["Encender notificaciones"].exists { break } }; sleep(2); foto("instalada")
     var web = inicio
     for id in ["com.apple.webapp", "com.apple.WebAppRuntime", "com.apple.mobilesafari"] {
       let a = XCUIApplication(bundleIdentifier: id)
@@ -87,19 +87,20 @@ final class Instalar: XCTestCase {
       if a.state == .runningForeground { web = a; break }
     }
     ver(web, "instalada")
-    if !toca(web, ["Encender notificaciones"], 5) { ver(inicio, "sin hoja") }
-    sleep(2); foto("permiso"); toca(inicio, ["Permitir", "Allow"], 5); sleep(5); foto("encendidas")
+    if !boton(web, ["Encender notificaciones"], 60) { ver(web, "sin hoja") }
+    sleep(2); foto("permiso"); if !boton(inicio, ["Permitir", "Allow"], 15) { ver(inicio, "sin permiso") }; sleep(12); foto("encendidas")
     XCUIDevice.shared.press(.home); sleep(2)
     let _ = try? String(contentsOf: URL(string: "http://localhost:5999/__enviar")!)
-    sleep(8); foto("llego")
-    if !toca(inicio, ["Visa corta", "Así te avisa"], 3) {
+    sleep(4); foto("llego"); sleep(8); foto("llego2")
+    if !toca(inicio, ["Visa corta", "Así te avisa"], 6) {
       let c = inicio.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0)); c.press(forDuration: 0.1, thenDragTo: inicio.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.9))); sleep(2); foto("centro")
-      if !toca(inicio, ["Visa corta", "Así te avisa"], 3) { ver(inicio, "centro") }
+      if !toca(inicio, ["Visa corta", "Así te avisa"], 6) { ver(inicio, "centro") }
     }
     sleep(7); foto("tras-tocar")
-    web.activate(); sleep(2)
-    toca(web, ["Volver"], 2); toca(web, ["Inicio"], 2); sleep(2)
-    if toca(web, ["500 de comida"], 4) { sleep(3); let e = web.textViews.firstMatch; if e.exists { e.tap() } else { toca(web, ["Escribe"], 2) }; sleep(2); foto("teclado"); if web.keyboards.count > 0 { e.typeText("500 de comida y 200 de pasaje"); sleep(3); foto("teclado-escrito") } }
-    XCUIDevice.shared.orientation = .landscapeLeft; sleep(3); foto("acostada"); XCUIDevice.shared.orientation = .portrait; sleep(1)
+    web.activate(); sleep(4); foto("vuelve")
+    boton(web, ["Volver"], 3); boton(web, ["Inicio"], 3); sleep(3)
+    if toca(web, ["500 de comida", "Anótalo", "Anotar"], 6) { sleep(3); let e = web.textViews.firstMatch; if e.exists { e.tap() } else { toca(web, ["Escribe"], 2) }; sleep(2); foto("teclado"); if web.keyboards.count > 0 { e.typeText("500 de comida y 200 de pasaje"); sleep(3); foto("teclado-escrito") } }
+    XCUIDevice.shared.orientation = .landscapeLeft; sleep(3); foto("acostada"); XCUIDevice.shared.orientation = .portrait; sleep(2)
+    boton(web, ["Volver"], 3); if boton(web, ["Movimientos"], 4) { sleep(3); let b = web.textFields.firstMatch; if b.exists { b.tap(); sleep(3); foto("buscar") } }
   }
 }
