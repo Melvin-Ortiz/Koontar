@@ -236,7 +236,9 @@ export default function Deudas() {
             alElegir={() => cambiarPref({ estrategia: 'bola_de_nieve' })}
           />
         </View>
-        {!esCero(comp.ahorroAvalancha) ? (
+        {/* Unos pesos en años de pagos no deciden nada: se cuentan desde el 1 % de los intereses. */}
+        {Number(comp.ahorroAvalancha) >= Number(comp.bola.intereses) * 0.01 &&
+        !esCero(comp.ahorroAvalancha) ? (
           <Aviso
             tono="info"
             titulo={`La avalancha te ahorra ${textoMonto(comp.ahorroAvalancha, moneda, { decimales: false })}`}

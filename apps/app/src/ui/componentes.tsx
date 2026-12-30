@@ -542,8 +542,9 @@ export function Fila({
   const v = useVentana();
   const sinIcono = !v.amplia && t.escalaLetra > 1.15 && valor !== undefined;
   const finFuera = !!alPresionar && !!fin && !!finTocable;
-  // En el teléfono el nombre largo baja a otra línea: cortado no se sabe de qué es el monto.
-  const maxLineas = lineas ?? (valor !== undefined && v.amplia && t.escalaLetra <= 1.15 ? 1 : 2);
+  // Donde hay poco sitio el nombre baja a otra línea: cortado no se sabe de qué es el monto.
+  const apretado = !v.amplia || !!fin;
+  const maxLineas = lineas ?? (valor !== undefined && !apretado && t.escalaLetra <= 1.15 ? 1 : 2);
   const contenido = (
     <>
       {inicio ??
@@ -1305,7 +1306,12 @@ export function Chips<T extends string>({
   const desplazador = useRef<ComponentRef<typeof ScrollView>>(null);
   const yaCentrado = useRef(false);
   const [orilla, setOrilla] = useState({ x: 0, ancho: 0, total: 0 });
-  const chips = opciones.map((o) => {
+  // Con sitio para varias filas, una lista larga sale corta: lo elegido queda siempre a la vista.
+  const [todas, setTodas] = useState(false);
+  const larga = v.amplia && opciones.length > 14;
+  const visibles =
+    larga && !todas ? opciones.filter((o, i) => i < 9 || activos.includes(o.valor)) : opciones;
+  const chips = visibles.map((o) => {
     const activo = activos.includes(o.valor);
     return (
       <Tocable
@@ -1356,6 +1362,13 @@ export function Chips<T extends string>({
         style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 2 }}
       >
         {chips}
+        {larga ? (
+          <Enlace
+            etiqueta={todas ? 'Ver menos' : `Ver todo (${opciones.length})`}
+            icono={todas ? 'caret-up' : 'caret-down'}
+            alPresionar={() => setTodas((x) => !x)}
+          />
+        ) : null}
       </View>
     );
   }

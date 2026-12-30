@@ -277,7 +277,9 @@ begin
       where m.espacio_id = p_espacio and m.estado = 'confirmado' and m.borrado_en is null
         and m.fecha between p_desde and p_hasta and m.tipo <> 'apertura'),
     'por_confirmar', (select count(*) from public.movimientos m
-      where m.espacio_id = p_espacio and m.estado = 'por_confirmar' and m.borrado_en is null)
+      where m.espacio_id = p_espacio and m.estado = 'por_confirmar' and m.borrado_en is null
+        -- Los de este periodo: los de otro mes no tienen que ver con cerrarlo.
+        and m.fecha between p_desde and p_hasta)
   ) into r;
   return r;
 end;

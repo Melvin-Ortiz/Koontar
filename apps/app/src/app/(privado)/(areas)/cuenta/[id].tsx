@@ -722,7 +722,7 @@ function FilaTabla({
         <View
           key={i}
           style={{
-            flex: i === 0 ? 1 : i === 1 ? 1.1 : 1.15,
+            flex: i === 0 ? 1.35 : i === 1 ? 1.1 : 1.15,
             alignItems: i >= 2 ? 'flex-end' : 'flex-start',
           }}
         >

@@ -402,6 +402,10 @@ begin
   if m.estado = 'confirmado' then
     return;
   end if;
+  -- Confirmarlo le cambiaría las cifras a un mes que la persona ya cerró.
+  if public.periodo_cerrado(m.espacio_id, m.fecha) then
+    raise exception 'periodo_cerrado' using errcode = '22023';
+  end if;
   if p ? 'monto' or p ? 'fecha' or p ? 'cuenta_id' then
     select cuenta_id into v_destino from public.partidas
     where movimiento_id = p_id and importe > 0 and m.tipo in ('transferencia', 'pago_deuda') limit 1;

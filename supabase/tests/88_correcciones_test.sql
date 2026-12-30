@@ -297,6 +297,23 @@ select public.mover_meta((select id from public.metas where espacio_id = (select
 select prueba.ok(public.apartado_meta((select id from public.metas where espacio_id = (select e from gd))) = :'todo'::numeric, 'reintentar un aporte ni falla ni lo repite');
 reset role;
 
+-- ------------------------------------------------------------------ un mes cerrado no cambia
+select prueba.como(:'gil');
+select public.registrar_movimiento(jsonb_build_object('espacio_id', e, 'tipo', 'gasto', 'cuenta_id', banco, 'monto', '70',
+  'fecha', (date_trunc('month', current_date) - interval '20 days')::date)) as viejo from gd \gset
+reset role;
+update public.movimientos set estado = 'por_confirmar' where id = :'viejo';
+select prueba.como(:'gil');
+select prueba.ok((public.resumen_periodo(e, date_trunc('month', current_date)::date, current_date) ->> 'por_confirmar')::int
+  = (select count(*) from public.movimientos m where m.espacio_id = gd.e and m.estado = 'por_confirmar' and m.borrado_en is null
+     and m.fecha between date_trunc('month', current_date)::date and current_date), 'lo pendiente de otro mes no sale en este') from gd;
+select public.cerrar_mes((select e from gd), (select date_trunc('month', fecha)::date from public.movimientos where id = :'viejo'));
+select prueba.falla(format('select public.confirmar_movimiento(%L)', :'viejo'), 'periodo_cerrado', 'confirmar no cambia un mes cerrado');
+select public.reabrir_mes((select e from gd), (select date_trunc('month', fecha)::date from public.movimientos where id = :'viejo'));
+select public.confirmar_movimiento(:'viejo');
+select prueba.ok((select estado from public.movimientos where id = :'viejo') = 'confirmado', 'al reabrirlo sí se confirma');
+reset role;
+
 -- ------------------------------------------------------------------ descargar todo
 insert into public.san_participantes (espacio_id, san_id, turno, nombre) select gd.e, sg.id, 1, 'Ana' from gd, sg;
 select prueba.como(:'gil');
