@@ -277,7 +277,7 @@ export default function Entrar() {
               ) : null}
             </View>
             <View style={{ flex: 1 }}>
-              <Texto rol="etiqueta" tono="suave">
+              <Texto rol="apoyo" tono="suave">
                 Acepto los términos y la política de privacidad.
               </Texto>
             </View>

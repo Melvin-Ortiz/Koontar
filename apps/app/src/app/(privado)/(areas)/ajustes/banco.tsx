@@ -106,7 +106,7 @@ export default function AvisosDelBanco() {
       ) : (
         <>
           <Tarjeta estilo={{ gap: t.esp.md }}>
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               Tu dirección
             </Texto>
             <Texto rol="cuerpoFuerte" seleccionable>

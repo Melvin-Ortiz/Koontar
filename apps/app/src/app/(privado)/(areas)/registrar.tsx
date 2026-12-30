@@ -70,6 +70,7 @@ import { TecladoNumerico } from '@/ui/teclado';
 import { hapticos } from '@/ui/hapticos';
 import { Icono, type NombreIcono } from '@/ui/iconos';
 import { usePlegable } from '@/ui/plegable';
+import { usePrimeraVista } from '@/ui/primeraVista';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -311,8 +312,6 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
 
   // Dos filas con las que más usa; el resto, con un toque. La elegida siempre queda a la vista.
   const elegidaCat = f.categoriaId ?? sugerida;
-  const enDosFilas = v.clase === 'telefono' ? 6 : 8;
-  const catsVisibles = primerasCon(cats, todasCats ? cats.length : enDosFilas, elegidaCat);
 
   // Pago de préstamo: el interés del mes con la tasa de la cuenta, como sugerencia.
   const montoLeido = leerEntrada(f.monto);
@@ -323,6 +322,23 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     cambiar({ monto, montoCuenta: '' });
   };
   const conMoneda = f.tipo === 'gasto' || f.tipo === 'ingreso';
+  // En el teléfono, el teclado y las categorías se reparten el alto: al entrar nada sale cortado.
+  const {
+    reparto,
+    apretada,
+    refInicio,
+    refTeclado,
+    refRejilla,
+    refFin,
+    refCuenta,
+    refFecha,
+    refPie,
+  } = usePrimeraVista(
+    conMoneda && f.divisiones.length === 0 ? cats.length : 0,
+    [f.tipo, f.divisiones.length > 0, corrigiendo, !!sugerida, !!cuentas.data].join(),
+  );
+  const cortas = v.clase === 'telefono' ? (reparto?.filas ?? 2) * 3 : 8;
+  const catsVisibles = primerasCon(cats, todasCats ? cats.length : cortas, elegidaCat);
   const monedaCuenta = cuenta?.moneda ?? moneda;
   const monedaMonto = (conMoneda ? f.moneda : null) ?? monedaCuenta;
   const cobro = cobroEnCuenta(f, cuenta?.moneda, tasaDe);
@@ -430,8 +446,45 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   const bloqueMonto = (
     <>
       {/* Monto */}
-      <View style={{ alignItems: 'center', gap: 4, paddingVertical: 8 }}>
-        {tecladoPropio ? (
+      <View
+        style={{
+          alignItems: 'center',
+          gap: 4,
+          paddingVertical: (apretada ? 0 : 8) + (reparto?.aire ?? 0) / 2,
+          marginVertical: apretada ? -6 : 0,
+        }}
+      >
+        {tecladoPropio && apretada && conMoneda ? (
+          // En un teléfono bajito la moneda se cambia en el símbolo, sin un botón aparte.
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Moneda del monto: ${monedaMonto}. Cambiar`}
+              hitSlop={8}
+              onPress={() => setEligiendoMoneda(true)}
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                paddingHorizontal: 10,
+                minHeight: 38,
+                borderRadius: t.radio.md,
+                backgroundColor: pressed ? t.c.controlPresionado : t.c.control,
+              })}
+            >
+              <Texto rol="subtitulo">{simbolo(monedaMonto)}</Texto>
+              <Icono nombre="caret-down" tamano={14} color={t.c.textoSuave} />
+            </Pressable>
+            <Texto
+              rol="cifraHeroe"
+              tono={f.tipo === 'ingreso' ? 'entrada' : 'normal'}
+              rolAccesible="summary"
+              estilo={tamCifra(`${simbolo(monedaMonto)} ${montoMostrado}`)}
+            >
+              {montoMostrado}
+            </Texto>
+          </View>
+        ) : tecladoPropio ? (
           <Texto
             rol="cifraHeroe"
             tono={f.tipo === 'ingreso' ? 'entrada' : 'normal'}
@@ -475,7 +528,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             {err.monto}
           </Texto>
         ) : null}
-        {conMoneda ? (
+        {conMoneda && !(tecladoPropio && apretada) ? (
           <View style={{ alignSelf: 'center', marginTop: 8 }}>
             <Boton
               variante="secundario"
@@ -520,7 +573,12 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         />
       ) : null}
       {tecladoPropio ? (
-        <TecladoNumerico alTeclear={(k) => ponerMonto(teclear(f.monto, k))} />
+        <View ref={refTeclado}>
+          <TecladoNumerico
+            alto={reparto?.tecla}
+            alTeclear={(k) => ponerMonto(teclear(f.monto, k))}
+          />
+        </View>
       ) : null}
     </>
   );
@@ -542,10 +600,18 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
               alCambiar={() => cambiar({ devolucion: !f.devolucion, categoriaId: null })}
             />
           ) : null}
-          <Texto rol="etiqueta" tono="suave">
-            {sugerida ? 'Categoría, elegida por el nombre' : 'Categoría'}
-          </Texto>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Texto rol="etiqueta" tono="suave">
+                {sugerida ? 'Categoría, elegida por el nombre' : 'Categoría'}
+              </Texto>
+            </View>
+            {cats.length > cortas && !todasCats ? (
+              <Enlace etiqueta={`Ver las ${cats.length}`} alPresionar={alternar} />
+            ) : null}
+          </View>
           <View
+            ref={refRejilla}
             style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
             accessibilityRole="radiogroup"
             accessibilityLabel="Categoría"
@@ -572,10 +638,10 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                         : Platform.OS === 'web'
                           ? ('calc((100% - 24px) / 4)' as unknown as number)
                           : '23%',
-                    minHeight: 88,
-                    paddingVertical: 8,
+                    minHeight: reparto?.ficha ?? 88,
+                    paddingVertical: 4,
                     paddingHorizontal: 4,
-                    gap: 4,
+                    gap: 2,
                     borderRadius: t.radio.md,
                     borderWidth: 2,
                     borderColor: activa ? t.c.primario : 'transparent',
@@ -586,7 +652,12 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                   }}
                 >
                   <IconoCategoria nombre={c.icono} tamano={26} />
-                  <View style={{ height: 40, justifyContent: 'center' }}>
+                  <View
+                    style={{
+                      height: 2 * Number(t.texto('nota').lineHeight),
+                      justifyContent: 'center',
+                    }}
+                  >
                     <Texto
                       rol="nota"
                       alinear="center"
@@ -600,12 +671,8 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
               );
             })}
           </View>
-          {cats.length > enDosFilas ? (
-            <Enlace
-              etiqueta={todasCats ? 'Ver menos' : `Ver las ${cats.length} categorías`}
-              icono={todasCats ? 'caret-up' : 'caret-down'}
-              alPresionar={alternar}
-            />
+          {todasCats && cats.length > cortas ? (
+            <Enlace etiqueta="Ver menos" icono="caret-up" alPresionar={alternar} />
           ) : null}
         </View>
       ) : null}
@@ -614,7 +681,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   const bloqueCuenta = (
     <>
       {/* Cuenta de origen */}
-      <View style={{ gap: 8 }}>
+      <View ref={refCuenta} style={{ gap: 8 }}>
         <Texto rol="etiqueta" tono="suave">
           {f.tipo === 'ingreso' ? 'Entra a' : 'Sale de'}
         </Texto>
@@ -656,16 +723,18 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
               alPresionar={() => router.push('/cuenta/nueva')}
             />
           ) : (
-            <Chips
-              etiqueta={f.tipo === 'pago_deuda' ? 'Deuda que pagas' : 'Cuenta destino'}
-              opciones={destinos.map((c) => ({
-                valor: c.id,
-                etiqueta: nombreConMoneda(c, moneda),
-                icono: iconoCuenta(c),
-              }))}
-              activos={f.destinoId ? [f.destinoId] : []}
-              alCambiar={(id) => cambiar({ destinoId: id })}
-            />
+            <View ref={refFin}>
+              <Chips
+                etiqueta={f.tipo === 'pago_deuda' ? 'Deuda que pagas' : 'Cuenta destino'}
+                opciones={destinos.map((c) => ({
+                  valor: c.id,
+                  etiqueta: nombreConMoneda(c, moneda),
+                  icono: iconoCuenta(c),
+                }))}
+                activos={f.destinoId ? [f.destinoId] : []}
+                alCambiar={(id) => cambiar({ destinoId: id })}
+              />
+            </View>
           )}
           {err.destino ? (
             <Texto rol="nota" tono="peligro">
@@ -689,21 +758,23 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             />
           ) : null}
           {f.tipo === 'pago_deuda' ? (
-            <Campo
-              etiqueta="De eso, intereses y cargos (opcional)"
-              moneda={moneda}
-              guia={GUIAS.intereses}
-              value={f.interes}
-              onChangeText={(x) => cambiar({ interes: x })}
-              error={err.interes}
-              ayuda={
-                interesSugerido && !f.interes
-                  ? interesMes && montoLeido && comparar(montoLeido, interesMes) <= 0
-                    ? `No cubre los intereses del mes: ${textoMonto(interesMes, destino?.moneda ?? moneda)}.`
-                    : `Unos ${textoMonto(interesSugerido, destino?.moneda ?? moneda)} según la tasa.`
-                  : 'El resto baja lo que debes.'
-              }
-            />
+            <View style={{ marginTop: 8 }}>
+              <Campo
+                etiqueta="De eso, intereses y cargos (opcional)"
+                moneda={moneda}
+                guia={GUIAS.intereses}
+                value={f.interes}
+                onChangeText={(x) => cambiar({ interes: x })}
+                error={err.interes}
+                ayuda={
+                  interesSugerido && !f.interes
+                    ? interesMes && montoLeido && comparar(montoLeido, interesMes) <= 0
+                      ? `No cubre los intereses del mes: ${textoMonto(interesMes, destino?.moneda ?? moneda)}.`
+                      : `Unos ${textoMonto(interesSugerido, destino?.moneda ?? moneda)} según la tasa.`
+                    : 'El resto baja lo que debes.'
+                }
+              />
+            </View>
           ) : null}
         </View>
       ) : null}
@@ -730,7 +801,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   const bloqueFecha = (
     <>
       {/* Fecha */}
-      <View style={{ gap: 8 }}>
+      <View ref={refFecha} style={{ gap: 8 }}>
         <Texto rol="etiqueta" tono="suave">
           Fecha
         </Texto>
@@ -851,12 +922,47 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     </>
   );
 
+  const lugar = `${f.tipo === 'ingreso' ? 'Entra a' : 'Sale de'} ${cuenta?.nombre ?? ''} · ${
+    f.fecha === hoy
+      ? 'Hoy'
+      : f.fecha === fechas.sumarDias(hoy, -1)
+        ? 'Ayer'
+        : fechas.corta(f.fecha, hoy)
+  }`;
+
   return (
     <Pantalla
       ancho={dosColumnas ? 'completo' : 'formulario'}
+      refPie={refPie}
+      junta={apretada}
       pie={
         <View style={{ gap: 8 }}>
           <MensajeError>{error}</MensajeError>
+          {/* Lo que no se ve al entrar ya va puesto: aquí se lee y, al tocarlo, se cambia. */}
+          {v.clase === 'telefono' && conMoneda && cuenta ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${lugar}. Cambiar la cuenta o la fecha`}
+              hitSlop={8}
+              onPress={() =>
+                (refCuenta.current as unknown as HTMLElement | null)?.scrollIntoView?.({
+                  block: 'center',
+                  behavior: 'smooth',
+                })
+              }
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 4,
+              }}
+            >
+              <Texto rol="nota" tono="suave" lineas={1}>
+                {lugar}
+              </Texto>
+              <Icono nombre="caret-down" tamano={14} color={t.c.textoSuave} />
+            </Pressable>
+          ) : null}
           <Boton
             etiqueta={
               params.id
@@ -871,7 +977,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         </View>
       }
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View ref={refInicio} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <BotonIcono
           icono="x"
           etiqueta="Cerrar"

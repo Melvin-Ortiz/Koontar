@@ -125,7 +125,7 @@ function Pregunta({ b, alResponder }: { b: EnLista; alResponder: (c: Partial<Bor
         gap: t.esp.sm,
       }}
     >
-      <Texto rol="cuerpoFuerte">{b.pregunta!.texto}</Texto>
+      <Texto rol="etiqueta">{b.pregunta!.texto}</Texto>
       <Chips
         etiqueta={b.pregunta!.texto}
         opciones={b.pregunta!.respuestas.map((r, i) => ({
@@ -270,7 +270,7 @@ function FilaBorrador({
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <View style={{ flexDirection: 'row', gap: t.esp.md, alignItems: 'flex-start' }}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Texto rol="cuerpoFuerte" lineas={2} tono={b.incluido ? 'normal' : 'suave'}>
+              <Texto lineas={2} tono={b.incluido ? 'normal' : 'suave'}>
                 {nombre}
               </Texto>
             </View>

@@ -156,7 +156,7 @@ function FichaParaTi({ f, alOcultar }: { f: Ficha; alOcultar: () => void }) {
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Texto rol="cuerpoFuerte">{f.titulo}</Texto>
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol="apoyo" tono="suave">
             {f.texto}
           </Texto>
           <View style={{ alignItems: 'flex-start' }}>

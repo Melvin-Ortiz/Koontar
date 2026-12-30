@@ -30,13 +30,13 @@ export function TarjetaViaje({ v }: { v: Viaje }) {
             {v.nombre}
           </Texto>
         </View>
-        <Texto rol="etiqueta" tono="suave">
+        <Texto rol="apoyo" tono="suave">
           {cuando}
         </Texto>
       </View>
       <Reparto>
         <View style={{ gap: 2 }}>
-          <Texto rol="etiqueta" tono={e.pasado ? 'peligro' : 'suave'}>
+          <Texto rol="apoyo" tono={e.pasado ? 'peligro' : 'suave'}>
             {!e.queda ? 'Gastado' : e.pasado ? 'Te pasaste por' : 'Te quedan'}
           </Texto>
           <Monto
@@ -49,7 +49,7 @@ export function TarjetaViaje({ v }: { v: Viaje }) {
         </View>
         {e.porDia ? (
           <View style={{ gap: 2 }}>
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               Por día
             </Texto>
             <Monto valor={e.porDia} moneda={v.moneda} decimales={false} />

@@ -449,7 +449,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
                 flexWrap: 'wrap',
               }}
             >
-              <Texto rol="etiqueta" tono="suave">
+              <Texto rol="apoyo" tono="suave">
                 {`Te quedan ${textoMonto(monto(e.disponible), c.moneda, { decimales: false })} de ${textoMonto(limite, c.moneda, { decimales: false })}`}
               </Texto>
             </View>
@@ -738,7 +738,7 @@ function FilaTabla({
           }}
         >
           <Texto
-            rol={cabecera ? 'rotulo' : i >= 2 ? 'cifra' : 'etiqueta'}
+            rol={cabecera ? 'rotulo' : i >= 2 ? 'cifra' : 'apoyo'}
             tono={cabecera ? 'suave' : pagada ? 'tenue' : 'normal'}
             lineas={1}
           >

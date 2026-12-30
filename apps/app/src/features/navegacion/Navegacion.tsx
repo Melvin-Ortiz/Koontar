@@ -110,7 +110,12 @@ function BarraInferior({ area }: { area: string }) {
         <Brinca activo={activa}>
           <Icono nombre={a.icono} tamano={25} color={activa ? t.c.primario : color} />
         </Brinca>
-        <Texto rol="rotulo" color={color} lineas={1} estilo={rotulo}>
+        <Texto
+          rol="rotulo"
+          color={color}
+          lineas={1}
+          estilo={[rotulo, activa && { fontFamily: t.fuente('seminegrita') }]}
+        >
           {a.etiqueta}
         </Texto>
       </Tocable>
@@ -125,6 +130,7 @@ function BarraInferior({ area }: { area: string }) {
     >
       <Desvanecido alto={abajo + 84} />
       <View
+        testID="barra"
         accessibilityRole="tablist"
         style={{
           flexDirection: 'row',
@@ -199,7 +205,12 @@ function Riel({ area, actual }: { area: string; actual: string }) {
                 />
               </View>
               {bajo ? null : (
-                <Texto rol="rotulo" color={activa ? t.c.primario : t.c.textoSuave} lineas={1}>
+                <Texto
+                  rol="rotulo"
+                  color={activa ? t.c.primario : t.c.textoSuave}
+                  lineas={1}
+                  estilo={activa ? { fontFamily: t.fuente('seminegrita') } : undefined}
+                >
                   {a.etiqueta}
                 </Texto>
               )}
@@ -309,7 +320,7 @@ function BarraLateral({ area, actual }: { area: string; actual: string }) {
             setBuscar('');
           }}
           style={[
-            t.texto('etiqueta'),
+            t.texto('apoyo'),
             {
               flex: 1,
               color: t.c.texto,
@@ -346,7 +357,10 @@ function BarraLateral({ area, actual }: { area: string; actual: string }) {
                   tamano={22}
                   color={activa ? t.c.primario : t.c.textoSuave}
                 />
-                <Texto rol="cuerpoFuerte" color={activa ? t.c.primario : t.c.texto}>
+                <Texto
+                  rol={activa ? 'cuerpoFuerte' : 'cuerpo'}
+                  color={activa ? t.c.primario : t.c.texto}
+                >
                   {a.etiqueta}
                 </Texto>
               </Pressable>
@@ -434,7 +448,11 @@ function BarraLateral({ area, actual }: { area: string; actual: string }) {
                   backgroundColor: vista === op ? t.c.controlActivo : 'transparent',
                 }}
               >
-                <Texto rol="etiqueta" tono={vista === op ? 'normal' : 'suave'}>
+                <Texto
+                  rol="etiqueta"
+                  tono={vista === op ? 'normal' : 'suave'}
+                  estilo={{ fontFamily: t.fuente(vista === op ? 'seminegrita' : 'normal') }}
+                >
                   {op === 'sencilla' ? 'Sencilla' : 'Completa'}
                 </Texto>
               </Pressable>

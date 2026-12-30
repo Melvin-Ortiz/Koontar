@@ -285,7 +285,7 @@ export default function Ajustes() {
           />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Texto rol="etiqueta">{`Te falta: ${pendientes[0].texto.replace(/^./, (c) => c.toLowerCase())}.`}</Texto>
+              <Texto rol="apoyo">{`Te falta: ${pendientes[0].texto.replace(/^./, (c) => c.toLowerCase())}.`}</Texto>
             </View>
             <Boton
               etiqueta="Poner"

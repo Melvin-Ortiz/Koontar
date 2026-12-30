@@ -134,7 +134,7 @@ export default function CalculadoraSueldo() {
   const resultado = r ? (
     <View style={{ gap: t.esp.lg }}>
       <Tarjeta tono="tinta" estilo={{ gap: t.esp.sm, padding: t.esp.xl }}>
-        <Texto rol="etiqueta" tono="sobreTintaSuave">
+        <Texto rol="apoyo" tono="sobreTintaSuave">
           Te llega al mes
         </Texto>
         <Monto
@@ -253,7 +253,7 @@ function Descuento({
     <View style={{ gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
         <View style={{ flex: 1 }}>
-          <Texto rol="etiqueta">{nombre}</Texto>
+          <Texto rol="apoyo">{nombre}</Texto>
         </View>
         <Monto valor={valor} moneda="DOP" tipo="salida" />
       </View>

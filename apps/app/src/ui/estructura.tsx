@@ -11,6 +11,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentRef,
   type ReactNode,
 } from 'react';
 import {
@@ -34,6 +35,8 @@ import { Boton, BotonIcono, Texto } from './componentes';
 import { Icono, type NombreIcono } from './iconos';
 import { Aparece } from './movimiento';
 import { Ilustracion, type NombreIlustracion } from './ilustraciones';
+import type { RefVista } from './primeraVista';
+import { useRespiro } from './respiro';
 import { useTema } from './tema';
 import { useVentana } from './ventana';
 
@@ -51,6 +54,9 @@ export function Pantalla({
   refrescando,
   estilo,
   pie,
+  refPie,
+  junta,
+  respira,
   cabecera,
 }: {
   children: ReactNode;
@@ -62,12 +68,23 @@ export function Pantalla({
   refrescando?: boolean;
   estilo?: StyleProp<ViewStyle>;
   pie?: ReactNode;
+  /** Para medir hasta dónde se ve sin bajar. */
+  refPie?: RefVista;
+  /** Los bloques van más juntos: en un teléfono bajito cabe más sin bajar. */
+  junta?: boolean;
+  /** Una lista propia, sin el desplazamiento de esta pantalla, que también se acomoda. */
+  respira?: boolean;
 }) {
   const t = useTema();
   const v = useVentana();
   const ins = useSafeAreaInsets();
   const relleno = v.clase === 'telefono' ? t.esp.lg : v.clase === 'tablet' ? t.esp.xl : t.esp.xxl;
-  const separa = v.clase === 'telefono' ? 20 : t.esp.xl;
+  const telefono = v.clase === 'telefono';
+  const separa = !telefono ? t.esp.xl : junta ? 14 : 20;
+  // Donde un teclado ya reparte el alto a la medida, no hace falta.
+  const acomoda = telefono && (respira ?? desplazar) && !refPie;
+  const raiz = useRef<ComponentRef<typeof View>>(null);
+  useRespiro(raiz, acomoda, `${!!alRefrescar}${!!cabecera}`);
   const maximo =
     ancho === 'lectura' ? anchoLectura : ancho === 'formulario' ? anchoFormulario : undefined;
   const interior: StyleProp<ViewStyle> = [
@@ -83,7 +100,7 @@ export function Pantalla({
     estilo,
   ];
   return (
-    <View style={{ flex: 1, backgroundColor: t.c.fondo }}>
+    <View ref={raiz} style={{ flex: 1, backgroundColor: t.c.fondo }}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -105,17 +122,24 @@ export function Pantalla({
             {cabecera ? (
               <>
                 {cabecera}
-                <Aparece estilo={interior}>{children}</Aparece>
+                <Aparece marca="contenido" estilo={interior}>
+                  {children}
+                </Aparece>
               </>
             ) : (
-              <Aparece estilo={{ gap: separa }}>{children}</Aparece>
+              <Aparece marca="contenido" estilo={{ gap: separa }}>
+                {children}
+              </Aparece>
             )}
           </ScrollView>
         ) : (
-          <View style={[{ flex: 1 }, interior]}>{children}</View>
+          <View testID="contenido" style={[{ flex: 1 }, interior]}>
+            {children}
+          </View>
         )}
         {pie ? (
           <View
+            ref={refPie}
             style={{
               paddingHorizontal: relleno,
               paddingTop: t.esp.md,
@@ -188,7 +212,7 @@ export function Cabecera({
             {titulo}
           </Texto>
           {subtitulo ? (
-            <Texto rol="etiqueta" tono="suave" lineas={1}>
+            <Texto rol="apoyo" tono="suave" lineas={1}>
               {subtitulo}
             </Texto>
           ) : null}
@@ -241,7 +265,7 @@ export function EstadoVacio({
         {titulo}
       </Texto>
       {texto ? (
-        <Texto rol="etiqueta" tono="suave" alinear="center" estilo={{ maxWidth: 420 }}>
+        <Texto rol="apoyo" tono="suave" alinear="center" estilo={{ maxWidth: 420 }}>
           {texto}
         </Texto>
       ) : null}
@@ -330,9 +354,7 @@ export function EstadoError({
         />
         <View style={{ flex: 1 }}>
           {/* Al lado está Reintentar: basta con la primera frase, lo que pasó. */}
-          <Texto rol="etiqueta">
-            {/^.*?\.(?= |$)/.exec(aMensaje(error))?.[0] ?? aMensaje(error)}
-          </Texto>
+          <Texto rol="apoyo">{/^.*?\.(?= |$)/.exec(aMensaje(error))?.[0] ?? aMensaje(error)}</Texto>
         </View>
         {reintentar ? (
           <Boton
@@ -646,10 +668,7 @@ export function ProveedorEmergente({ children }: { children: ReactNode }) {
           }}
         >
           <View style={{ flex: 1 }}>
-            <Texto
-              rol="etiqueta"
-              color={actual.tono === 'error' ? t.c.sobrePeligro : t.c.sobreTinta}
-            >
+            <Texto rol="apoyo" color={actual.tono === 'error' ? t.c.sobrePeligro : t.c.sobreTinta}>
               {actual.texto}
             </Texto>
           </View>

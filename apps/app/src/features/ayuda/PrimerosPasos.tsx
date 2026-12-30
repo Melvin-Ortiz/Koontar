@@ -86,7 +86,7 @@ export function PrimerosPasos() {
             {completo ? 'Ya tienes lo básico' : 'Empieza por aquí'}
           </Texto>
         </View>
-        <Texto rol="etiqueta" tono="suave">
+        <Texto rol="apoyo" tono="suave">
           {`${hechos} de ${pasos.length}`}
         </Texto>
       </View>

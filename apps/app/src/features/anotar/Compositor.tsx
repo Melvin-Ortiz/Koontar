@@ -58,6 +58,8 @@ export function Compositor({
             accessibilityLabel="Escribe lo que gastaste o recibiste"
             style={[
               t.texto('subtitulo'),
+              // Lo que se escribe va en letra normal: el peso queda para el botón de abajo.
+              { fontFamily: t.fuente('normal'), letterSpacing: -0.1 },
               {
                 flex: 1,
                 minWidth: 0,
@@ -65,7 +67,10 @@ export function Compositor({
                 minHeight: grande ? 140 : 88,
                 maxHeight: 280,
                 textAlignVertical: 'top',
-                ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as object) : null),
+                ...(Platform.OS === 'web'
+                  ? // Crece con lo escrito, para que no quede una línea cortada arriba.
+                    ({ outlineStyle: 'none', fieldSizing: 'content' } as unknown as object)
+                  : null),
               },
             ]}
           />
@@ -144,7 +149,7 @@ export function Ejemplos({ alUsar }: { alUsar: (t: string) => void }) {
   const t = useTema();
   return (
     <View style={{ gap: t.esp.md }}>
-      <Texto rol="etiqueta" tono="suave">
+      <Texto rol="apoyo" tono="suave">
         Así de fácil
       </Texto>
       <View style={{ gap: t.esp.lg }}>

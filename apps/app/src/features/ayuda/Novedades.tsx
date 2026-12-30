@@ -127,7 +127,7 @@ function Ficha({ f, k, ancho }: { f: Destacado; k: number; ancho: number }) {
         <Texto rol="cuerpoFuerte" lineas={1}>
           {f.titulo}
         </Texto>
-        <Texto rol="etiqueta" tono="suave" lineas={2} estilo={{ minHeight: 42 }}>
+        <Texto rol="apoyo" tono="suave" lineas={2} estilo={{ minHeight: 42 }}>
           {f.texto}
         </Texto>
         <View style={{ alignItems: 'flex-start', marginTop: 4 }}>
@@ -195,7 +195,7 @@ function Hito({ x, ultimo }: { x: Version; ultimo: boolean }) {
         {abierta ? (
           <Aparece sube={4} estilo={{ gap: 4 }}>
             {x.cambios.map((c) => (
-              <Texto key={c} rol="etiqueta" tono="suave">
+              <Texto key={c} rol="apoyo" tono="suave">
                 {c}
               </Texto>
             ))}

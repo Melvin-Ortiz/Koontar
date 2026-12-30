@@ -491,6 +491,7 @@ export default function Movimientos() {
   const lista = (
     <View style={{ flex: 1, marginHorizontal: v.amplia ? -4 : -t.esp.lg }}>
       <FlatList
+        testID="lista"
         style={{ flex: 1 }}
         data={q.isPending ? [] : grupos}
         keyExtractor={(d) => d.fecha}
@@ -526,7 +527,11 @@ export default function Movimientos() {
   );
 
   return (
-    <Pantalla desplazar={false} estilo={v.amplia ? undefined : { paddingBottom: 0 }}>
+    <Pantalla
+      desplazar={false}
+      respira={!v.amplia}
+      estilo={v.amplia ? undefined : { paddingBottom: 0 }}
+    >
       {cabecera}
       <Consejo de={v.grande ? 'movimientosPc' : 'movimientos'} />
       {pestanas}
@@ -1040,7 +1045,7 @@ function FilaPendiente({
           }}
         >
           <View style={{ flex: 1, minWidth: 180 }}>
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               No se podrá recuperar.
             </Texto>
           </View>

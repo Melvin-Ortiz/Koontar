@@ -195,7 +195,7 @@ export default function DetalleMeta() {
             flexWrap: 'wrap',
           }}
         >
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol="apoyo" tono="suave">
             Llevas apartado
           </Texto>
           <Insignia etiqueta={info.texto} tono={info.tono} />
@@ -232,13 +232,13 @@ export default function DetalleMeta() {
           ) : null}
         </Reparto>
         {e.estado === 'en_riesgo' ? (
-          <Texto rol="etiqueta" tono="aviso">
+          <Texto rol="apoyo" tono="aviso">
             Aparta un poco más o mueve la fecha.
           </Texto>
         ) : e.estado === 'completada' ? (
           <View style={{ alignItems: 'center', gap: t.esp.sm }}>
             <Ilustracion nombre="meta-lograda" tamano={200} />
-            <Texto rol="etiqueta" tono="exito" alinear="center">
+            <Texto rol="apoyo" tono="exito" alinear="center">
               Lograste esta meta.
             </Texto>
           </View>

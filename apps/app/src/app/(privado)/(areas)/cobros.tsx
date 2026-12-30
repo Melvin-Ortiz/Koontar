@@ -143,7 +143,7 @@ export default function Cobros() {
 
   const heroe = (
     <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}>
-      <Texto rol="etiqueta" tono="sobreTintaSuave">
+      <Texto rol="apoyo" tono="sobreTintaSuave">
         Se te van al mes
       </Texto>
       <Monto

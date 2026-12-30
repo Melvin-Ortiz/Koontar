@@ -367,7 +367,7 @@ function PresupuestoSencillo({
         />
         {sinPlan ? (
           <>
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               Todavía sin presupuesto.
             </Texto>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
@@ -495,7 +495,7 @@ function PresupuestoCompleto({
       {baseCero ? (
         <Tarjeta tono="suave">
           <View style={{ gap: t.esp.sm }}>
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               Por asignar (base cero)
             </Texto>
             <Monto
@@ -505,7 +505,7 @@ function PresupuestoCompleto({
               decimales={false}
               tipo={cmp < 0 ? 'peligro' : 'neutro'}
             />
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               {cmp === 0
                 ? 'Todo tu dinero tiene destino.'
                 : cmp > 0
@@ -830,7 +830,7 @@ function HojaAsignar({
             Categoría
           </Texto>
           {opciones.length === 0 ? (
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               Todas tus categorías ya tienen monto.
             </Texto>
           ) : (
@@ -932,7 +932,7 @@ function HojaIngreso({
         </View>
       }
     >
-      <Texto rol="etiqueta" tono="suave">
+      <Texto rol="apoyo" tono="suave">
         Cuánto esperas recibir en {nombrePeriodo(periodo).toLowerCase()}: tu sueldo y cualquier otro
         ingreso fijo. Con esto sabes cuánto te queda por asignar.
       </Texto>

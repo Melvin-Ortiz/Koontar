@@ -134,7 +134,7 @@ export default function DetalleViaje() {
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Texto rol="etiqueta" tono="sobreTintaSuave">
+            <Texto rol="apoyo" tono="sobreTintaSuave">
               {!e.queda ? 'Llevas gastado' : e.pasado ? 'Te pasaste por' : 'Te quedan'}
             </Texto>
           </View>

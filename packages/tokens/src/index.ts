@@ -242,8 +242,10 @@ export const familiaLecturaFacil = {
 export type Peso = keyof typeof familia;
 
 /**
- * Escala cerrada de 9 roles de texto y 3 de cifras. Mínimo 13 px; cuerpo 17, como en el
- * teléfono. Las cifras usan dígitos tabulares para que las columnas de dinero se alineen.
+ * Escala cerrada de 10 roles de texto y 3 de cifras. Mínimo 13 px; cuerpo 17, como en el
+ * teléfono. El peso dice el nivel: negrita, el título de la pantalla y la cifra que manda;
+ * seminegrita, los títulos de sección, los montos, la acción principal y lo elegido; media,
+ * los nombres de los campos y los controles; normal, todo lo que se lee o se escribe. Las cifras usan dígitos tabulares para que las columnas de dinero se alineen.
  */
 export const tipo = {
   display: { tamano: 36, linea: 42, peso: 'negrita', espaciado: -0.8, titular: true },
@@ -253,8 +255,9 @@ export const tipo = {
   cuerpo: { tamano: 17, linea: 24, peso: 'normal', espaciado: -0.1, titular: false },
   cuerpoFuerte: { tamano: 17, linea: 24, peso: 'seminegrita', espaciado: -0.1, titular: false },
   etiqueta: { tamano: 15, linea: 21, peso: 'media', espaciado: 0, titular: false },
+  apoyo: { tamano: 15, linea: 21, peso: 'normal', espaciado: 0, titular: false },
   nota: { tamano: 14, linea: 20, peso: 'normal', espaciado: 0, titular: false },
-  rotulo: { tamano: 13, linea: 17, peso: 'seminegrita', espaciado: 0, titular: false },
+  rotulo: { tamano: 13, linea: 17, peso: 'media', espaciado: 0, titular: false },
   cifraHeroe: { tamano: 50, linea: 56, peso: 'negrita', espaciado: -0.9, titular: true },
   cifraGrande: { tamano: 31, linea: 37, peso: 'negrita', espaciado: -0.8, titular: true },
   cifra: { tamano: 17, linea: 24, peso: 'seminegrita', espaciado: -0.1, titular: false },

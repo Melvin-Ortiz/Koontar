@@ -87,7 +87,7 @@ function Acceso({
       >
         <Icono nombre={icono} tamano={24} color={t.c.primario} />
         <View style={{ gap: 2 }}>
-          <Texto rol="etiqueta" tono="suave" lineas={1}>
+          <Texto rol="apoyo" tono="suave" lineas={1}>
             {titulo}
           </Texto>
           {typeof valor === 'string' ? (

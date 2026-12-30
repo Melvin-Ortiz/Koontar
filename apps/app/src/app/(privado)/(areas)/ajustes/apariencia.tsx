@@ -124,7 +124,7 @@ export default function Apariencia() {
   const muestra = (
     <Seccion titulo="Así se ve" sinCaja>
       <Tarjeta estilo={{ gap: t.esp.sm }}>
-        <Texto rol="etiqueta" tono="suave">
+        <Texto rol="apoyo" tono="suave">
           Puedes gastar
         </Texto>
         <Monto valor="12450.75" moneda={moneda} rol="cifraGrande" />

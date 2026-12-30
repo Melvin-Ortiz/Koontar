@@ -208,12 +208,12 @@ export function DetalleMovimiento({
           tipo={r.sentido === 'neutro' ? 'neutro' : r.sentido}
         />
         {m.moneda_original ? (
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol="apoyo" tono="suave">
             {`${r.sentido === 'entrada' ? 'Entraron' : 'Te cobraron'} ${textoMonto(r.monto, moneda)}`}
           </Texto>
         ) : null}
         {moneda !== base && partidaOrigen ? (
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol="apoyo" tono="suave">
             {`Equivale a ${textoMonto(partidaOrigen.importe_base.replace('-', ''), base)}`}
           </Texto>
         ) : null}

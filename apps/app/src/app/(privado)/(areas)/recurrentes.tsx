@@ -662,7 +662,7 @@ function Editor({
           {alBorrar ? (
             confirmarBorrar ? (
               <View style={{ gap: t.esp.sm }}>
-                <Texto rol="etiqueta" tono="suave">
+                <Texto rol="apoyo" tono="suave">
                   Los que ya llegaron se quedan.
                 </Texto>
                 <View style={{ flexDirection: 'row', gap: t.esp.sm, flexWrap: 'wrap' }}>

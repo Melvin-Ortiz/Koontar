@@ -215,7 +215,7 @@ function HojaDe({
           <Texto rol="cuerpoFuerte" lineas={1}>
             {muestra.titulo}
           </Texto>
-          <Texto rol="etiqueta" tono="suave" lineas={2}>
+          <Texto rol="apoyo" tono="suave" lineas={2}>
             {muestra.cuerpo}
           </Texto>
         </View>

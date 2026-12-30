@@ -152,7 +152,7 @@ export function TituloConOjo({ children, guia }: { children: string; guia?: Guia
   const ayuda = useGuia(guia, children, t.c.sobreTintaSuave);
   const linea = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginVertical: -8 }}>
-      <Text style={[t.texto('etiqueta'), { color: t.c.sobreTintaSuave }]}>{children}</Text>
+      <Text style={[t.texto('apoyo'), { color: t.c.sobreTintaSuave }]}>{children}</Text>
       <Tocable
         accessibilityRole="button"
         accessibilityLabel={ocultarMontos ? 'Mostrar montos' : 'Ocultar montos'}

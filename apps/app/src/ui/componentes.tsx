@@ -268,6 +268,16 @@ export function Divisor({ sangria = 0 }: { sangria?: number }) {
 
 // ------------------------------------------------------------------ acciones
 
+/** La acción principal pesa más que las demás: en una pantalla se ve cuál es de un vistazo. */
+const PESO_BOTON = {
+  primario: 'seminegrita',
+  tinta: 'seminegrita',
+  peligro: 'seminegrita',
+  secundario: 'media',
+  borrar: 'media',
+  fantasma: 'media',
+} as const;
+
 export function Boton({
   etiqueta,
   alPresionar,
@@ -352,7 +362,7 @@ export function Boton({
             color={texto}
             alinear="center"
             equilibrado
-            estilo={[s.botonTexto, tamano === 'sm' && { fontFamily: t.fuente('seminegrita') }]}
+            estilo={[s.botonTexto, { fontFamily: t.fuente(PESO_BOTON[variante]) }]}
           >
             {etiqueta}
           </Texto>
@@ -856,10 +866,10 @@ function PanelGuia({ guia }: { guia: Guia }) {
       >
         <Icono nombre="lightbulb" tamano={24} color={t.c.primario} />
         <View style={{ flex: 1, gap: 6 }}>
-          {guia.texto ? <Texto rol="etiqueta">{guia.texto}</Texto> : null}
+          {guia.texto ? <Texto rol="apoyo">{guia.texto}</Texto> : null}
           {guia.puntos?.map(([nombre, dice]) => (
-            <Texto key={nombre} rol="etiqueta">
-              <RNText style={{ fontFamily: t.fuente('negrita') }}>{`${nombre}: `}</RNText>
+            <Texto key={nombre} rol="apoyo">
+              <RNText style={{ fontFamily: t.fuente('seminegrita') }}>{`${nombre}: `}</RNText>
               {dice}
             </Texto>
           ))}
@@ -1219,7 +1229,7 @@ export function MensajeError({ children }: { children?: ReactNode }) {
     >
       <Icono nombre="warning-circle" tamano={20} color={t.c.peligro} />
       <View style={{ flex: 1 }}>
-        <Texto rol="etiqueta" tono="peligro">
+        <Texto rol="apoyo" tono="peligro">
           {children}
         </Texto>
       </View>
@@ -1264,7 +1274,7 @@ export function Aviso({
           </Texto>
         ) : null}
         {children ? (
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol="apoyo" tono="suave">
             {children}
           </Texto>
         ) : null}
@@ -1346,7 +1356,7 @@ export function Segmentado<T extends string>({
               rol="etiqueta"
               tono={activo ? 'normal' : 'suave'}
               lineas={1}
-              estilo={activo ? { fontFamily: t.fuente('seminegrita') } : undefined}
+              estilo={{ fontFamily: t.fuente(activo ? 'seminegrita' : 'normal') }}
             >
               {o.etiqueta}
             </Texto>
@@ -1458,7 +1468,11 @@ export function Chips<T extends string>({
         {o.icono ? (
           <Icono nombre={o.icono} tamano={18} color={activo ? t.c.sobreAccion : t.c.textoSuave} />
         ) : null}
-        <Texto rol="etiqueta" color={activo ? t.c.sobreAccion : t.c.texto}>
+        <Texto
+          rol="etiqueta"
+          color={activo ? t.c.sobreAccion : t.c.texto}
+          estilo={{ fontFamily: t.fuente(activo ? 'seminegrita' : 'normal') }}
+        >
           {o.etiqueta}
         </Texto>
       </Tocable>
@@ -1621,7 +1635,7 @@ export function Kpi({
 }) {
   return (
     <View style={{ gap: 4 }}>
-      <Texto rol="etiqueta" tono="suave">
+      <Texto rol="apoyo" tono="suave">
         {etiqueta}
       </Texto>
       {typeof valor === 'string' ? (

@@ -45,7 +45,7 @@ export default function Ayuda() {
           {k > 0 ? <Divisor /> : null}
           <View style={{ paddingHorizontal: t.esp.lg, paddingVertical: 12, gap: 2 }}>
             <Texto rol="cuerpoFuerte">{x.palabra}</Texto>
-            <Texto rol="etiqueta" tono="suave" equilibrado>
+            <Texto rol="apoyo" tono="suave" equilibrado>
               {x.dice}
             </Texto>
           </View>
@@ -115,7 +115,7 @@ export default function Ayuda() {
               <Texto rol="subtitulo" tono="sobreTinta">
                 Koontar en cuatro láminas
               </Texto>
-              <Texto rol="etiqueta" tono="sobreTintaSuave">
+              <Texto rol="apoyo" tono="sobreTintaSuave">
                 Lo esencial, en menos de un minuto.
               </Texto>
             </View>
@@ -197,11 +197,15 @@ function Pregunta({ x, abiertaAlInicio }: { x: Tema; abiertaAlInicio?: boolean }
         >
           {x.pasos.map((p, k) => (
             <View key={p} style={{ flexDirection: 'row', gap: 10 }}>
-              <Texto rol="etiqueta" tono="primario" estilo={{ fontFamily: t.fuente('negrita') }}>
+              <Texto
+                rol="etiqueta"
+                tono="primario"
+                estilo={{ fontFamily: t.fuente('seminegrita') }}
+              >
                 {String(k + 1)}
               </Texto>
               <View style={{ flex: 1 }}>
-                <Texto rol="etiqueta" tono="suave">
+                <Texto rol="apoyo" tono="suave">
                   {p}
                 </Texto>
               </View>

@@ -40,7 +40,7 @@ export function Balance({
       <View style={{ gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           {falta ? null : punto(sinIngreso ? rojo : t.c.entrada)}
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol="apoyo" tono="suave">
             {sinIngreso ? 'Gastaste' : falta ? 'Gastaste de más' : 'Te quedó'}
           </Texto>
         </View>

@@ -337,7 +337,7 @@ function Ajustes({ a }: { a: ResultadoAlcance }) {
       ))}
       <View style={{ padding: t.esp.lg, paddingTop: t.esp.sm }}>
         {presupuesto.isPending ? null : hecho ? (
-          <Texto rol="etiqueta" tono="exito">
+          <Texto rol="apoyo" tono="exito">
             {`Ya están en tu presupuesto de ${enero(mes)}.`}
           </Texto>
         ) : (

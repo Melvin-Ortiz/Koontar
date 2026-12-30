@@ -284,7 +284,7 @@ function Evolucion() {
     return (
       <Seccion titulo="Evolución" sinCaja>
         <Tarjeta>
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol="apoyo" tono="suave">
             Se llena al cerrar tu primer mes.
           </Texto>
         </Tarjeta>

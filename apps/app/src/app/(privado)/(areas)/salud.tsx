@@ -80,7 +80,7 @@ export default function SaludFinanciera() {
         estilo={{ gap: t.esp.md, padding: v.amplia ? t.esp.xxl : t.esp.xl }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-          <Texto rol="etiqueta" tono="sobreTintaSuave">
+          <Texto rol="apoyo" tono="sobreTintaSuave">
             Tu puntaje
           </Texto>
           {ayuda.boton}
@@ -255,7 +255,7 @@ function TarjetaDimension({ d }: { d: Dimension }) {
       {bien ? null : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Texto rol="etiqueta">{g.mejorar}</Texto>
+            <Texto rol="apoyo">{g.mejorar}</Texto>
           </View>
           <Boton tamano="sm" etiqueta={g.accion.etiqueta} llamado alPresionar={ir} />
         </View>

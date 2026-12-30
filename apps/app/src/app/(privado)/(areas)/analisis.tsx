@@ -287,7 +287,7 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
         <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
           <FichaIcono nombre="chart-pie" />
           <View style={{ flex: 1 }}>
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               Con tu primer gasto, aquí ves en qué se va cada peso.
             </Texto>
           </View>
@@ -510,7 +510,7 @@ function LlegoAFinDeMes() {
       <Seccion titulo={titulo}>
         <View style={{ padding: 18, paddingBottom: t.esp.sm, gap: t.esp.xs }}>
           <Texto rol="subtitulo">Todavía no lo sabemos</Texto>
-          <Texto rol="etiqueta" tono="suave" equilibrado>
+          <Texto rol="apoyo" tono="suave" equilibrado>
             Con estos datos te lo decimos día a día.
           </Texto>
         </View>
@@ -731,7 +731,7 @@ function SaludResumen() {
       >
         <Tarjeta estilo={{ gap: t.esp.xs }}>
           <Texto rol="subtitulo">Aún sin puntaje</Texto>
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol="apoyo" tono="suave">
             {TEXTO_FALTA[s.falta ?? 'mes']}
           </Texto>
         </Tarjeta>
@@ -758,7 +758,7 @@ function SaludResumen() {
           etiqueta={`Puntaje ${s.score} de 100`}
         >
           <Texto rol="cifraHeroe">{String(s.score)}</Texto>
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol="apoyo" tono="suave">
             {nivel.titulo}
           </Texto>
         </Medidor>

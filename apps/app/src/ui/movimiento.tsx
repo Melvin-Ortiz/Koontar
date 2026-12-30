@@ -81,11 +81,13 @@ export function Aparece({
   estilo,
   retraso = 0,
   sube = 10,
+  marca,
 }: {
   children: ReactNode;
   estilo?: StyleProp<ViewStyle>;
   retraso?: number;
   sube?: number;
+  marca?: string;
 }) {
   const t = useTema();
   const quieto = t.movimientoReducido;
@@ -108,6 +110,7 @@ export function Aparece({
   }, [x, quieto, duracion, retraso]);
   return (
     <Animated.View
+      testID={marca}
       style={[
         estilo,
         {

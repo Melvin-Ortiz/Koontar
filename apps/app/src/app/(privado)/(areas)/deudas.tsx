@@ -268,7 +268,7 @@ export default function Deudas() {
     <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
         <View style={{ flex: 1 }}>
-          <Texto rol="etiqueta" tono="sobreTintaSuave">
+          <Texto rol="apoyo" tono="sobreTintaSuave">
             {elegido.libreEn ? 'Quedas libre de deudas en' : 'Con estos pagos'}
           </Texto>
         </View>
@@ -336,7 +336,7 @@ export default function Deudas() {
               />
             ) : null}
             {conFecha ? (
-              <Texto rol="etiqueta" tono="suave">
+              <Texto rol="apoyo" tono="suave">
                 {esCero(extra)
                   ? 'Con lo que ya pagas llegas a esa fecha.'
                   : `Paga ${d(elegido.alMes)} al mes: tus pagos de siempre y ${d(extra)} de más.`}
@@ -626,7 +626,7 @@ function ResultadoEstrategia({
           <Texto rol="cuerpoFuerte">{NOMBRE_ESTRATEGIA[nombre]}</Texto>
           {elegida ? <Insignia etiqueta="Elegida" tono="primario" /> : null}
         </View>
-        <Texto rol="etiqueta" tono="suave">
+        <Texto rol="apoyo" tono="suave">
           {EXPLICACION[nombre]}
         </Texto>
         <Reparto>

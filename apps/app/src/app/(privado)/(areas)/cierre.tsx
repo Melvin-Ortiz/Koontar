@@ -148,14 +148,14 @@ export default function Cierre() {
         {ayuda.panel}
         {c ? (
           <>
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               Lo cerraste el{' '}
               {fechaLarga(fechas.hoyEn(espacio.zona_horaria, new Date(c.cerrado_en)))}. Sus
               movimientos ya no se pueden registrar, editar ni borrar.
             </Texto>
             {c.reflexion?.nota ? (
               <View style={{ gap: 4 }}>
-                <Texto rol="etiqueta" tono="suave">
+                <Texto rol="apoyo" tono="suave">
                   Lo que anotaste
                 </Texto>
                 <Texto rol="cuerpo">{c.reflexion.nota}</Texto>
@@ -170,7 +170,7 @@ export default function Cierre() {
           </>
         ) : terminado ? (
           <>
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               Al cerrarlo, sus movimientos quedan fijos.
             </Texto>
             <Campo
@@ -188,7 +188,7 @@ export default function Cierre() {
             />
           </>
         ) : (
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol="apoyo" tono="suave">
             Se puede cerrar desde el {fechaLarga(fechas.sumarDias(hasta, 1))}.
           </Texto>
         )}
@@ -215,7 +215,7 @@ export default function Cierre() {
             </Reparto>
           ) : null}
           {r.movimientos === 0 ? (
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               No registraste movimientos en este mes.
             </Texto>
           ) : null}
@@ -317,7 +317,7 @@ export default function Cierre() {
                 Un mes cerrado no admite cambios: no podrás registrar, editar ni borrar movimientos
                 con fecha de {nombre.toLowerCase()}.
               </Texto>
-              <Texto rol="etiqueta" tono="suave">
+              <Texto rol="apoyo" tono="suave">
                 Puedes reabrirlo después.
               </Texto>
               {r.por_confirmar > 0 ? (

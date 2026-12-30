@@ -89,7 +89,7 @@ export default function MeDeben() {
     >
       {cabecera}
       <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.sm }}>
-        <Texto rol="etiqueta" tono="sobreTintaSuave">
+        <Texto rol="apoyo" tono="sobreTintaSuave">
           {deben.length === 1 ? 'Te debe 1 persona' : `Te deben ${deben.length} personas`}
         </Texto>
         <Monto

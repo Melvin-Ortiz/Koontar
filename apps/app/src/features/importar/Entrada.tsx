@@ -323,7 +323,7 @@ function ArchivoFila({
         />
       ) : null}
       {fallo ? (
-        <Texto rol="etiqueta" tono="suave">
+        <Texto rol="apoyo" tono="suave">
           {fallo[1]}
         </Texto>
       ) : null}
@@ -424,7 +424,7 @@ function ComoComprueba() {
         <View key={texto} style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
           <Icono nombre={icono} tamano={20} color={t.c.primario} />
           <View style={{ flex: 1 }}>
-            <Texto rol="etiqueta">{texto}</Texto>
+            <Texto rol="apoyo">{texto}</Texto>
           </View>
         </View>
       ))}
@@ -611,11 +611,15 @@ function FilaBanco({ b }: { b: Banco }) {
         >
           {como.map((p, k) => (
             <View key={p} style={{ flexDirection: 'row', gap: 10 }}>
-              <Texto rol="etiqueta" tono="primario" estilo={{ fontFamily: t.fuente('negrita') }}>
+              <Texto
+                rol="etiqueta"
+                tono="primario"
+                estilo={{ fontFamily: t.fuente('seminegrita') }}
+              >
                 {String(k + 1)}
               </Texto>
               <View style={{ flex: 1 }}>
-                <Texto rol="etiqueta" tono="suave">
+                <Texto rol="apoyo" tono="suave">
                   {p}
                 </Texto>
               </View>

@@ -196,7 +196,7 @@ export default function DetalleSan() {
       <View style={{ gap: t.esp.md }}>
         {san.mi_turno && miRonda ? (
           <>
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               {san.recibido_en
                 ? `Recibiste el SAN el ${fechaLarga(san.recibido_en)}`
                 : `Recibes el ${fechaLarga(miRonda.fecha)}`}
@@ -212,7 +212,7 @@ export default function DetalleSan() {
           <View style={{ gap: t.esp.md }}>
             <View style={{ gap: 6 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Texto rol="etiqueta" tono="suave">
+                <Texto rol="apoyo" tono="suave">
                   Cuotas pagadas
                 </Texto>
                 <Texto rol="cifra">{`${pagadas} de ${misCuotas}`}</Texto>
@@ -250,7 +250,7 @@ export default function DetalleSan() {
             <Divisor />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Texto rol="etiqueta" tono="suave">
+                <Texto rol="apoyo" tono="suave">
                   {cobrada
                     ? `Por organizar, cobraste el ${fechas.corta(cobrada, hoy)}`
                     : `Por organizar, el ${fechas.corta(rondaMia.fecha, hoy)}`}
@@ -683,7 +683,7 @@ function HojaRecibir({
       }
     >
       <View style={{ gap: 4 }}>
-        <Texto rol="etiqueta" tono="suave">
+        <Texto rol="apoyo" tono="suave">
           Recibes
         </Texto>
         <Monto valor={monto} moneda={moneda} rol="cifraGrande" />
@@ -807,7 +807,7 @@ function HojaRonda({
       pie={<MensajeError>{error}</MensajeError>}
     >
       <View style={{ gap: 4 }}>
-        <Texto rol="etiqueta" tono="suave">
+        <Texto rol="apoyo" tono="suave">
           {fechaLarga(fecha)} ·{' '}
           {recibe === san.mi_turno
             ? 'recibes tú'

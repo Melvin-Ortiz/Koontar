@@ -133,7 +133,7 @@ export function TarjetaMeta({
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
           <Monto valor={meta.apartado} moneda={moneda} rol="cifraGrande" decimales={false} />
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol="apoyo" tono="suave">
             de {textoMonto(meta.objetivo, moneda, { decimales: false })} · {pct} %
           </Texto>
         </View>
