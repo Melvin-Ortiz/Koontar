@@ -1,10 +1,11 @@
 // Acerca de Koontar: la versión INSTALADA, las notas de cada versión, los documentos legales
 // y cómo escribirnos.
 import { router } from 'expo-router';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { CORREO_CONTACTO, RESPONSABLE } from '@/features/legal/documentos';
 import { INSTALADA, Novedades } from '@/features/ayuda/Novedades';
+import { escribirA } from '@/lib/enlaces';
 import { Fila, Seccion, Tarjeta, Texto } from '@/ui/componentes';
 import { Cabecera, Pantalla } from '@/ui/estructura';
 import { useTema } from '@/ui/tema';
@@ -50,7 +51,7 @@ export default function Acerca() {
           titulo="Escríbenos"
           subtitulo={CORREO_CONTACTO}
           alPresionar={() =>
-            void Linking.openURL(
+            escribirA(
               `mailto:${CORREO_CONTACTO}?subject=${encodeURIComponent(`Koontar ${INSTALADA}`)}`,
             )
           }
