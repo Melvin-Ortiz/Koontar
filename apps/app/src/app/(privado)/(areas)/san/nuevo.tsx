@@ -135,7 +135,7 @@ export default function NuevoSan() {
       ? ''
       : f.organizo
         ? ` Por organizar cobras ${textoMonto(montoOrganizador(cuota, f.participantes, f.miTurno), moneda)}.`
-        : ' Una de las cuotas es para quien organiza.';
+        : ` Entrar te cuesta ${textoMonto(cuota, moneda)}: una cuota es para quien organiza.`;
   const formulario = (
     <View style={{ gap: t.esp.xl }}>
       <Campo

@@ -238,7 +238,9 @@ export default function DetalleSan() {
               {san.recibido_en
                 ? 'Ya recibiste: lo que falta es deuda.'
                 : 'Antes de tu turno, lo pagado es ahorro.'}
-              {extra && !san.organizo ? ' Una cuota es para quien organiza.' : ''}
+              {extra && !san.organizo
+                ? ` Entrar te cuesta ${textoMonto(san.cuota, moneda, { decimales: false })}, la cuota de quien organiza.`
+                : ''}
             </Texto>
           </View>
         ) : null}
