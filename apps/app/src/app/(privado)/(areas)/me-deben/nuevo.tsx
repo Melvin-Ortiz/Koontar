@@ -198,12 +198,17 @@ export default function NuevoMeDeben() {
           ) : null}
         </View>
         {sugeridas.length > 0 ? (
-          <Chips
-            etiqueta="Personas"
-            opciones={sugeridas.map((n) => ({ valor: n, etiqueta: n }))}
-            activos={[]}
-            alCambiar={(n) => (dividir ? agregar(n) : setNombre(n))}
-          />
+          <View style={{ gap: 6 }}>
+            <Texto rol="nota" tono="tenue">
+              Ya anotadas
+            </Texto>
+            <Chips
+              etiqueta="Personas que ya anotaste"
+              opciones={sugeridas.map((n) => ({ valor: n, etiqueta: n }))}
+              activos={[]}
+              alCambiar={(n) => (dividir ? agregar(n) : setNombre(n))}
+            />
+          </View>
         ) : null}
       </View>
 
