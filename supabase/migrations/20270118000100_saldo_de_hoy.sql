@@ -123,6 +123,13 @@ begin
       raise exception 'cuenta_con_saldo' using errcode = '22023';
     end if;
   end if;
+  -- Lo que se paga solo desde esta cuenta pasa a la que recibe el saldo; si no hay, se apaga. Antes
+  -- seguía encendido y fallaba cada día sin que nadie lo supiera.
+  update public.recurrentes set cuenta_id = p_destino
+  where cuenta_id = p_cuenta and p_destino is not null and cuenta_destino_id is distinct from p_destino;
+  update public.recurrentes set activo = false where p_cuenta in (cuenta_id, cuenta_destino_id);
+  update public.metas set cuenta_id = p_destino where cuenta_id = p_cuenta;
+  update public.favoritos set cuenta_id = p_destino where cuenta_id = p_cuenta;
   update public.cuentas set archivada_en = now(), principal = false where id = p_cuenta;
   perform public._anotar(c.espacio_id, 'archivar', 'cuenta', p_cuenta);
 end;
@@ -190,12 +197,14 @@ begin
   select coalesce(sum(pa.importe), 0) into pagos_desde_corte
   from public.partidas pa join public.movimientos m on m.id = pa.movimiento_id
   where pa.cuenta_id = p_cuenta and m.estado = 'confirmado' and m.borrado_en is null
-    and m.fecha > ult_corte and m.fecha <= hoy and pa.importe > 0;
+    and m.fecha > ult_corte and m.fecha <= hoy and pa.importe > 0
+    -- La devolución de una compra baja lo que debes, pero el banco te sigue cobrando ese corte.
+    and m.tipo <> 'ingreso';
   -- Un pago con fecha futura no la da por pagada hoy, pero ya está previsto.
   select coalesce(sum(pa.importe), 0) into pagos_programados
   from public.partidas pa join public.movimientos m on m.id = pa.movimiento_id
   where pa.cuenta_id = p_cuenta and m.estado = 'confirmado' and m.borrado_en is null
-    and m.fecha > hoy and pa.importe > 0;
+    and m.fecha > hoy and pa.importe > 0 and m.tipo <> 'ingreso';
   select exists (
     select 1 from public.partidas pa join public.movimientos m on m.id = pa.movimiento_id
     where pa.cuenta_id = p_cuenta and m.estado = 'confirmado' and m.borrado_en is null
@@ -673,3 +682,8 @@ begin
   return r;
 end;
 $function$;
+
+-- Los programados de una cuenta que ya se archivó no podían entrar nunca.
+update public.recurrentes r set activo = false
+where r.activo and exists (select 1 from public.cuentas c
+  where c.id in (r.cuenta_id, r.cuenta_destino_id) and c.archivada_en is not null);

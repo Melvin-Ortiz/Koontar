@@ -314,6 +314,36 @@ select public.confirmar_movimiento(:'viejo');
 select prueba.ok((select estado from public.movimientos where id = :'viejo') = 'confirmado', 'al reabrirlo sí se confirma');
 reset role;
 
+-- ------------------------------------------------------------------ archivar no deja pagos rotos
+select prueba.como(:'gil');
+create temp table ar as select e, public.crear_cuenta(jsonb_build_object('espacio_id', e, 'nombre', 'Vieja', 'tipo', 'banco', 'moneda', 'DOP', 'saldo', '500')) as vieja,
+  public.crear_cuenta(jsonb_build_object('espacio_id', e, 'nombre', 'Otra', 'tipo', 'banco', 'moneda', 'DOP')) as otra, banco from gd;
+insert into public.categorias (espacio_id, nombre, tipo, icono, grupo) select e, 'Gimnasio viejo', 'gasto', 'tag', 'flexible' from ar;
+insert into public.recurrentes (espacio_id, tipo, descripcion, monto, frecuencia, proxima_fecha, cuenta_id, categoria_id)
+  select e, 'gasto', 'Se muda', 10, 'mensual', (now() at time zone 'America/Santo_Domingo')::date, vieja, (select id from public.categorias where espacio_id = ar.e and nombre = 'Gimnasio viejo') from ar;
+insert into public.recurrentes (espacio_id, tipo, descripcion, monto, frecuencia, proxima_fecha, cuenta_id)
+  select e, 'gasto', 'Se apaga', 10, 'mensual', (now() at time zone 'America/Santo_Domingo')::date, otra from ar;
+update public.categorias set archivada_en = now() where nombre = 'Gimnasio viejo';
+select public.archivar_cuenta(vieja, banco) from ar;
+select public.archivar_cuenta(otra) from ar;
+select prueba.ok((select cuenta_id = banco and activo from public.recurrentes, ar where descripcion = 'Se muda'), 'el pago programado se va con el saldo');
+select prueba.ok((select not activo from public.recurrentes where descripcion = 'Se apaga'), 'sin cuenta que lo reciba, se apaga');
+reset role;
+select public.trabajo_recurrentes();
+select prueba.ok((select errores from public.ejecuciones where trabajo = 'recurrentes' order by id desc limit 1) = 0, 'nada falla en silencio');
+select prueba.ok(exists (select 1 from public.movimientos where descripcion = 'Se muda'), 'y entra aunque su categoría ya no exista');
+
+-- ------------------------------------------------------------------ una devolución no paga el corte
+select prueba.como(:'gil');
+create temp table tj as select e, public.crear_cuenta(jsonb_build_object('espacio_id', e, 'nombre', 'Master', 'tipo', 'tarjeta', 'moneda', 'DOP',
+  'saldo', '10000', 'fecha_saldo', ((now() at time zone 'America/Santo_Domingo')::date - 40)::text, 'dia_corte', extract(day from (now() at time zone 'America/Santo_Domingo')::date - 2)::int, 'dia_pago', extract(day from (now() at time zone 'America/Santo_Domingo')::date + 15)::int)) as id, banco from gd;
+select public.registrar_movimiento(jsonb_build_object('espacio_id', e, 'tipo', 'ingreso', 'devolucion', true, 'cuenta_id', id, 'monto', '2000')) from tj;
+select prueba.ok((public.estado_tarjeta(id) ->> 'pago_sin_intereses')::numeric = 10000 and (public.estado_tarjeta(id) ->> 'deuda')::numeric = 8000,
+  'la devolución baja la deuda, no lo que toca pagar') from tj;
+select public.registrar_movimiento(jsonb_build_object('espacio_id', e, 'tipo', 'pago_deuda', 'cuenta_id', banco, 'cuenta_destino_id', id, 'monto', '4000')) from tj;
+select prueba.ok((public.estado_tarjeta(id) ->> 'pago_sin_intereses')::numeric = 6000, 'el pago sí') from tj;
+reset role;
+
 -- ------------------------------------------------------------------ descargar todo
 insert into public.san_participantes (espacio_id, san_id, turno, nombre) select gd.e, sg.id, 1, 'Ana' from gd, sg;
 select prueba.como(:'gil');

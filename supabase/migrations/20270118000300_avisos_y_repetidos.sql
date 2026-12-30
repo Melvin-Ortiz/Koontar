@@ -369,7 +369,8 @@ begin
               'tipo', r.tipo, 'fecha', r.proxima_fecha, 'cuenta_id', r.cuenta_id,
               'cuenta_destino_id', r.cuenta_destino_id, 'monto', r.monto::text,
               'monto_destino', public._monto_en_destino(r.espacio_id, r.cuenta_id, r.cuenta_destino_id, r.monto, r.proxima_fecha),
-              'categoria_id', r.categoria_id));
+              -- Una categoría archivada no detiene el pago: entra sin categoría.
+              'categoria_id', (select k.id from public.categorias k where k.id = r.categoria_id and k.archivada_en is null)));
             n := n + 1;
           end if;
         end if;

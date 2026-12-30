@@ -407,11 +407,15 @@ function Desglose({
 function Favoritos() {
   const f = useFavoritos();
   const cats = useCategorias();
-  if (!f.data?.length) return null;
+  // El atajo de una categoría archivada abriría un gasto que no se puede guardar.
+  const vivos = (f.data ?? []).filter(
+    (x) => !cats.data?.find((k) => k.id === x.categoria_id)?.archivada_en,
+  );
+  if (!vivos.length) return null;
   return (
     <Acciones
       iguales
-      opciones={f.data.slice(0, 4).map((x) => {
+      opciones={vivos.slice(0, 4).map((x) => {
         const c = cats.data?.find((k) => k.id === x.categoria_id);
         return {
           etiqueta: x.nombre,
