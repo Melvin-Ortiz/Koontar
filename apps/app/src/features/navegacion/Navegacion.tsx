@@ -85,7 +85,8 @@ function BarraInferior({ area }: { area: string }) {
     letterSpacing: -0.1,
   };
   const ins = useSafeAreaInsets();
-  const abajo = Math.max(ins.bottom, 12);
+  // La barra flota: puede quedar un poco sobre la raya de inicio, como las del sistema.
+  const abajo = Math.max(ins.bottom - 10, 12);
   // Con el teclado abierto se quita: subida encima de él, tapaba lo que se está buscando.
   const teclado = useTeclado();
   const pestana = (a: (typeof AREAS)[number]) => {

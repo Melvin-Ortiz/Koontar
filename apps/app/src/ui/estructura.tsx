@@ -27,7 +27,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { alCambiarRed } from '@/lib/red';
 
@@ -41,6 +41,9 @@ import { useTema } from './tema';
 import { useVentana } from './ventana';
 
 // ------------------------------------------------------------------ pantalla
+
+/** Un botón de abajo: su aire de siempre, o justo encima de la raya de inicio si la hay. */
+const sobreLaRaya = (aire: number, raya: number) => Math.max(aire, raya > 0 ? raya + 4 : 0);
 
 /**
  * Contenedor de una pantalla. Usa todo el ancho (las pantallas de datos no se encajonan);
@@ -143,7 +146,7 @@ export function Pantalla({
             style={{
               paddingHorizontal: relleno,
               paddingTop: t.esp.md,
-              paddingBottom: t.esp.md + ins.bottom,
+              paddingBottom: sobreLaRaya(t.esp.md, ins.bottom),
               backgroundColor: t.c.superficie,
               borderTopLeftRadius: v.amplia ? 0 : t.radio.xl,
               borderTopRightRadius: v.amplia ? 0 : t.radio.xl,
@@ -394,29 +397,37 @@ export function EstadoError({
 }
 
 /** Banda fija cuando no hay red: lo registrado se guarda y se envía al volver. */
-export function BandaSinConexion() {
+export function BandaSinConexion({ children }: { children: ReactNode }) {
   const t = useTema();
+  const ins = useSafeAreaInsets();
   const [sinRed, setSinRed] = useState(false);
   useEffect(() => alCambiarRed((conectado) => setSinRed(!conectado)), []);
-  if (!sinRed) return null;
+  // La banda ya deja libre la barra de estado: la pantalla de debajo no la vuelve a dejar.
+  const debajo = useMemo(() => (sinRed ? { ...ins, top: 0 } : ins), [sinRed, ins]);
   return (
-    <View
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        paddingHorizontal: 16,
-        paddingVertical: 8,
-        backgroundColor: t.c.tinta,
-      }}
-    >
-      <Icono nombre="wifi-slash" tamano={18} color={t.c.sobreTinta} />
-      <Texto rol="nota" tono="sobreTinta">
-        Sin internet. Lo que anotes se enviará solo.
-      </Texto>
-    </View>
+    <>
+      {sinRed ? (
+        <View
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            paddingHorizontal: 16,
+            paddingTop: 8 + ins.top,
+            paddingBottom: 8,
+            backgroundColor: t.c.tinta,
+          }}
+        >
+          <Icono nombre="wifi-slash" tamano={18} color={t.c.sobreTinta} />
+          <Texto rol="nota" tono="sobreTinta">
+            Sin internet. Lo que anotes se enviará solo.
+          </Texto>
+        </View>
+      ) : null}
+      <SafeAreaInsetsContext.Provider value={debajo}>{children}</SafeAreaInsetsContext.Provider>
+    </>
   );
 }
 
@@ -575,7 +586,7 @@ export function Hoja({
             <View
               style={{
                 padding: t.esp.lg,
-                paddingBottom: t.esp.lg + ins.bottom,
+                paddingBottom: sobreLaRaya(t.esp.lg, ins.bottom),
                 backgroundColor: t.c.superficie,
                 boxShadow: t.sombra.flotante,
               }}

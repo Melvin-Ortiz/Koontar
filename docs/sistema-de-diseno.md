@@ -107,6 +107,9 @@ En el teléfono, lo primero que se ve queda entero aunque la pantalla siga hacia
 
 Se revisa con el alto de la app instalada: la ventana menos la barra de estado y la de gestos.
 
+Los bordes del equipo los mide `ui/base.web.tsx`: Expo Router los da en cero en la web, y con la app
+instalada en un iPhone los botones de abajo quedaban sobre la raya de inicio.
+
 ### Profundidad
 
 Tres alturas, en `t.sombra`: `tarjeta` (sobre el fondo), `flotante` (la barra de abajo, una hoja de
