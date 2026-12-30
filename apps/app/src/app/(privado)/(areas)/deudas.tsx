@@ -4,6 +4,7 @@
 import {
   comparar,
   costoDelMinimo,
+  pisoDelMinimo,
   esCero,
   fechas,
   leerEntrada,
@@ -445,7 +446,11 @@ function CostoMinimo() {
     .map((c) => {
       const tasa = numero(c.tasa_anual);
       const deuda = abs(monto(c.saldo));
-      return { c, deuda, r: tasa === null ? null : costoDelMinimo(deuda, tasa) };
+      return {
+        c,
+        deuda,
+        r: tasa === null ? null : costoDelMinimo(deuda, tasa, 3, pisoDelMinimo(c.moneda)),
+      };
     });
   if (tarjetas.length === 0) return null;
   return (

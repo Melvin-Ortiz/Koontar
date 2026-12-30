@@ -198,8 +198,8 @@ export default function Regalia() {
       ) : null}
       <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
         {pasada
-          ? `Debían pagártela antes del ${fechaLarga(limite)}.`
-          : `Te la pagan antes del ${fechaLarga(limite)}, ${fechas.plazo(limite, hoy)}.`}
+          ? `Debían pagártela a más tardar el ${fechaLarga(limite)}.`
+          : `Te la pagan a más tardar el ${fechaLarga(limite)}, ${fechas.plazo(limite, hoy)}.`}
       </Texto>
     </Tarjeta>
   );

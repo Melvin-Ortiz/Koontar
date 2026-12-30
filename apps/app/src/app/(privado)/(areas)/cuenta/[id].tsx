@@ -5,6 +5,7 @@ import {
   aMensaje,
   comparar,
   costoDelMinimo,
+  pisoDelMinimo,
   esCero,
   fechas,
   formatear,
@@ -365,7 +366,10 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
   const limite = montoONulo(e.limite);
   const uso = limite && !esCero(limite) ? Math.min(1, proporcion(deuda, limite)) : null;
   const tasa = numero(e.tasa_anual ?? c.tasa_anual);
-  const minimo = !esCero(deuda) && tasa !== null ? costoDelMinimo(deuda, tasa) : null;
+  const minimo =
+    !esCero(deuda) && tasa !== null
+      ? costoDelMinimo(deuda, tasa, 3, pisoDelMinimo(c.moneda))
+      : null;
 
   if (!e.configurada) {
     return (

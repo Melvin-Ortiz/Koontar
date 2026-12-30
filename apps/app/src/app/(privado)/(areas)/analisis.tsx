@@ -299,6 +299,8 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
   const porId = new Map((cats.data ?? []).map((c) => [c.id, c]));
   const anteriorNombre = nombreAnterior(periodo);
   const maximo = completa ? undefined : 5;
+  // Sin nada anotado antes, todo sería «nuevo»: no dice nada.
+  const hayAntes = !!anterior.data && filas.some((f) => Number(f.anterior) > 0);
   const lista = filas.map((f) => {
     const c = porId.get(f.categoria_id);
     const vr = variacion(f.total, f.anterior);
@@ -312,7 +314,7 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
           ? { sube: vr.direccion === 'sube', texto: `${vr.pct} % contra ${anteriorNombre}` }
           : undefined,
       nota:
-        anterior.data && vr.direccion === 'nuevo'
+        hayAntes && vr.direccion === 'nuevo'
           ? 'Nuevo'
           : anterior.data && vr.direccion === 'igual'
             ? 'Igual que antes'

@@ -89,6 +89,14 @@ export function redito(capital: TextoMonto, reditoPct: number, pagoPorPeriodo: T
 }
 
 /**
+ * El piso del pago mínimo de una tarjeta, en su propia moneda: RD$ 500 en pesos, 10 en dólares
+ * o euros. En otra moneda no se inventa uno.
+ */
+export function pisoDelMinimo(moneda: string): TextoMonto {
+  return { DOP: '500', USD: '10', EUR: '10' }[moneda] ?? '0';
+}
+
+/**
  * Lo que cuesta pagar solo el mínimo de una tarjeta: meses hasta saldarla e intereses
  * totales. El mínimo se modela como los intereses del mes más `minimoPct` del saldo,
  * con un piso de `minimoFijo` (así lo calculan los bancos en RD).

@@ -63,6 +63,9 @@ describe('deudas', () => {
     expect(minimoEstimado('tarjeta', '-20000.00', 5, null)).toBe('1000.00');
     expect(minimoEstimado('tarjeta', '-4000.00', null, null)).toBe('500.00');
     expect(minimoEstimado('tarjeta', '-300.00', null, null)).toBe('300.00');
+    // El piso de RD$ 500 no vale para una tarjeta en dólares: pagaría la deuda entera.
+    expect(minimoEstimado('tarjeta', '-184.20', 5, null, undefined, 'USD')).toBe('10.00');
+    expect(minimoEstimado('tarjeta', '-2000.00', 5, null, undefined, 'USD')).toBe('100.00');
     expect(minimoEstimado('prestamo', '-50000.00', null, '2500')).toBe('2500.00');
     expect(minimoEstimado('prestamo', '-1000.00', null, '2500')).toBe('1000.00');
     expect(minimoEstimado('otra_deuda', '-1000.00', null, null)).toBe('0.00');

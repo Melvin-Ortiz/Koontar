@@ -25,7 +25,6 @@ const MARCA = {
   },
   soporte: 'soporte@koontar.com',
   empresa: 'Quisoft One',
-  anio: 2026,
 };
 
 /** Colores de packages/tokens (claro y oscuro). */
@@ -174,7 +173,7 @@ function pagina({ asunto, preencabezado, titulo, cuerpo }) {
               <a href="${LEGAL}/terminos" class="kt-suave" style="color:${C.tenue};text-decoration:underline;">Términos</a>
               &nbsp;·&nbsp;
               <a href="${LEGAL}/privacidad" class="kt-suave" style="color:${C.tenue};text-decoration:underline;">Privacidad</a>
-              &nbsp;·&nbsp; © ${MARCA.anio} ${MARCA.empresa}
+              &nbsp;·&nbsp; © ${MARCA.empresa}
             </p>
           </td>
         </tr>
