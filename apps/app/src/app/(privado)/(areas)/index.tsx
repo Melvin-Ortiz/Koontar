@@ -5,6 +5,8 @@ import { AtajoAnotar, ParaTi } from '@/features/parati/ParaTi';
 import { montoPorCobro } from '@/features/analisis/logica';
 import { Balance } from '@/features/analisis/Balance';
 import { ICONO_AVISO, rutaAviso, textoAviso } from '@/features/ajustes/logica';
+import { PedirAvisos } from '@/features/ajustes/PedirAvisos';
+import { useGuia } from '@/features/ayuda/estado';
 import { AvisoNovedades } from '@/features/ayuda/Novedades';
 import { PrimerosPasos } from '@/features/ayuda/PrimerosPasos';
 import { useInstalar } from '@/features/instalar/instalar';
@@ -88,6 +90,7 @@ export default function Inicio() {
   const avisos = useAvisos();
   const viajes = useViajes();
   const instalar = useInstalar();
+  const guia = useGuia(espacio.id);
   const deViaje = (viajes.data ?? []).filter((x) => x.desde <= hoy && hoy <= x.hasta);
 
   const hayNuevos = (avisos.data ?? []).some((a) => !a.leido_en);
@@ -182,6 +185,15 @@ export default function Inicio() {
       ) : null}
     </Tarjeta>
   );
+
+  // El aviso de muestra es de algo suyo, si hay un pago cerca.
+  const pago = d.proximos.find((e) => e.tipo !== 'cobro');
+  const ejemplo = pago
+    ? {
+        titulo: pago.titulo.replace(/^Cuota (· |de )/, ''),
+        cuerpo: `Se paga ${fechas.relativa(pago.fecha, d.hoy).toLowerCase()}.`,
+      }
+    : { titulo: 'Tu tarjeta corta mañana', cuerpo: 'Paga antes y no cobran intereses.' };
 
   const porConfirmar =
     d.por_confirmar > 0 ? (
@@ -361,6 +373,8 @@ export default function Inicio() {
   return (
     <Pantalla alRefrescar={() => void q.refetch()} refrescando={q.isRefetching}>
       {cabecera}
+      {/* A quien acaba de llegar le toca primero la bienvenida. */}
+      {d.tiene_movimientos || guia.bienvenida ? <PedirAvisos ejemplo={ejemplo} /> : null}
       {v.grande ? (
         <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
           {columnaPrincipal}
