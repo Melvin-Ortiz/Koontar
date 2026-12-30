@@ -27,6 +27,7 @@ import {
   FichaIcono,
   Divisor,
   Fila,
+  Reparto,
 } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
 import { Cabecera, EstadoError, Pantalla } from '@/ui/estructura';
@@ -167,7 +168,7 @@ export default function SaludFinanciera() {
       {completa && s.confianza !== 'baja' ? (
         <Seccion titulo="De dónde salen las cifras" sinCaja pie="Promedio de tres meses.">
           <Tarjeta>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
+            <Reparto>
               <Kpi
                 etiqueta="Ingreso promedio"
                 valor={<Monto valor={d.ingreso_promedio} moneda={moneda} decimales={false} />}
@@ -198,7 +199,7 @@ export default function SaludFinanciera() {
                 nota={`De ${formato(d.credito_limite)} de límite`}
               />
               <Kpi etiqueta="Meses con datos" valor={String(d.meses_con_datos)} />
-            </View>
+            </Reparto>
           </Tarjeta>
         </Seccion>
       ) : null}

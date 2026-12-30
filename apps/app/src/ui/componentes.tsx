@@ -3,6 +3,7 @@
 // y su accesibilidad. Se ven todos juntos en /sistema.
 import { claro, type RolTexto, tactilMinimo, type TonoPanel } from '@koontar/tokens';
 import {
+  Children,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -546,32 +547,41 @@ export function Fila({
   const finFuera = !!alPresionar && !!fin && !!finTocable;
   // Si no cabe, el nombre baja a otra línea: cortado no se sabe de qué es el monto.
   const maxLineas = lineas ?? 2;
+  // Con un monto de millones en un teléfono estrecho, el monto baja antes que partir una palabra.
+  // Una palabra larguísima (la referencia de un banco) sí se parte: no cabría ni sola.
+  const cabeEntera = `${titulo} ${subtitulo ?? ''}`.split(/\s+/).every((x) => x.length < 16);
+  const palabraEntera =
+    Platform.OS === 'web' && valor !== undefined && cabeEntera
+      ? { minWidth: 'min-content' as never }
+      : undefined;
   const contenido = (
     <>
       {inicio ??
         (icono && !sinIcono ? (
           <FichaIcono nombre={icono} tono={destructiva ? 'peligro' : undefined} />
         ) : null)}
-      <View style={s.filaTexto}>
-        <Texto rol="cuerpo" tono={destructiva ? 'peligro' : 'normal'} lineas={maxLineas}>
-          {titulo}
-        </Texto>
-        {subtitulo ? (
-          <Texto rol="nota" tono="tenue" lineas={maxLineas}>
-            {subtitulo}
+      <View style={s.filaCuerpo}>
+        <View style={[s.filaTexto, palabraEntera]}>
+          <Texto rol="cuerpo" tono={destructiva ? 'peligro' : 'normal'} lineas={maxLineas}>
+            {titulo}
           </Texto>
-        ) : null}
-      </View>
-      {valor !== undefined ? (
-        <View style={s.filaValor}>
-          {typeof valor === 'string' ? <Texto rol="cifra">{valor}</Texto> : valor}
-          {valorSub ? (
-            <Texto rol="nota" tono="tenue">
-              {valorSub}
+          {subtitulo ? (
+            <Texto rol="nota" tono="tenue" lineas={maxLineas}>
+              {subtitulo}
             </Texto>
           ) : null}
         </View>
-      ) : null}
+        {valor !== undefined ? (
+          <View style={s.filaValor}>
+            {typeof valor === 'string' ? <Texto rol="cifra">{valor}</Texto> : valor}
+            {valorSub ? (
+              <Texto rol="nota" tono="tenue">
+                {valorSub}
+              </Texto>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
       {finFuera || !fin ? null : <View style={{ justifyContent: 'center' }}>{fin}</View>}
       {/* En el teléfono, con un monto al lado, ese ancho le hace más falta al nombre. */}
       {flecha || (alPresionar && flecha !== false && (v.amplia || valor === undefined)) ? (
@@ -1499,10 +1509,7 @@ export function Kpi({
   nota,
   tonoNota,
   grande,
-  estrecho,
 }: {
-  /** Va con otros dos en una sola fila del teléfono. */
-  estrecho?: boolean;
   etiqueta: string;
   valor: ReactNode;
   nota?: string;
@@ -1510,8 +1517,7 @@ export function Kpi({
   grande?: boolean;
 }) {
   return (
-    // Ancho según su cifra: si dos no caben en la fila, la segunda baja en vez de partir el monto.
-    <View style={{ gap: 4, minWidth: estrecho ? 0 : 140, flexGrow: 1, flexBasis: 'auto' }}>
+    <View style={{ gap: 4 }}>
       <Texto rol="etiqueta" tono="suave">
         {etiqueta}
       </Texto>
@@ -1525,6 +1531,53 @@ export function Kpi({
           {nota}
         </Texto>
       ) : null}
+    </View>
+  );
+}
+
+/**
+ * Cifras una al lado de la otra, en columnas iguales que llenan la tarjeta. Una cifra nunca se
+ * parte ni se sale: si no caben juntas, la que sobra baja a otra fila.
+ */
+export function Reparto({
+  children,
+  separa,
+  entre,
+}: {
+  children: ReactNode;
+  /** Entre columnas. */
+  separa?: number;
+  /** Entre filas, si alguna baja. */
+  entre?: number;
+}) {
+  const t = useTema();
+  const hijos = Children.toArray(children);
+  const n = Math.min(hijos.length, 4);
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        columnGap: separa ?? t.esp.lg,
+        rowGap: entre ?? t.esp.lg,
+      }}
+    >
+      {hijos.map((x, k) => (
+        <View
+          key={k}
+          style={{
+            flexGrow: 1,
+            flexShrink: 1,
+            maxWidth: '100%',
+            // En la web la columna mide al menos lo que su cifra; en el teléfono, lo que ocupa.
+            ...(Platform.OS === 'web'
+              ? { flexBasis: `${Math.floor(100 / n) - 5}%`, minWidth: 'min-content' as never }
+              : { flexBasis: 'auto', minWidth: n > 2 ? 96 : 128 }),
+          }}
+        >
+          {x}
+        </View>
+      ))}
     </View>
   );
 }
@@ -1754,8 +1807,17 @@ const useEstilosBase = crearEstilos((t) => ({
     paddingHorizontal: t.esp.lg,
     paddingVertical: 10,
   },
+  filaCuerpo: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    flexWrap: Platform.OS === 'web' ? 'wrap' : 'nowrap',
+    alignItems: 'center',
+    columnGap: t.esp.md,
+    rowGap: 2,
+  },
   filaTexto: { flex: 1, minWidth: 0, gap: 2 },
-  filaValor: { alignItems: 'flex-end', gap: 2 },
+  filaValor: { alignItems: 'flex-end', marginLeft: 'auto', gap: 2 },
   campo: { gap: 6 },
   campoCaja: {
     flexDirection: 'row',

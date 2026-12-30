@@ -35,6 +35,7 @@ import {
   Seccion,
   Tarjeta,
   Texto,
+  Reparto,
 } from '@/ui/componentes';
 import { Monto, textoMonto, TituloConOjo } from '@/ui/dinero';
 import { Cabecera, EstadoError, Pantalla } from '@/ui/estructura';
@@ -169,9 +170,7 @@ export default function Inicio() {
         </Texto>
       ) : null}
       {completa || !esCero(d.comprometido) || !esCero(d.apartado_metas) ? (
-        <View
-          style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl, marginTop: t.esp.xs }}
-        >
+        <Reparto>
           <Desglose etiqueta="En tus cuentas" valor={d.saldo_disponible} moneda={moneda} />
           {!esCero(d.comprometido) ? (
             <Desglose etiqueta="Ya comprometido" valor={d.comprometido} moneda={moneda} menos />
@@ -179,7 +178,7 @@ export default function Inicio() {
           {!esCero(d.apartado_metas) ? (
             <Desglose etiqueta="Apartado en metas" valor={d.apartado_metas} moneda={moneda} menos />
           ) : null}
-        </View>
+        </Reparto>
       ) : null}
     </Tarjeta>
   );

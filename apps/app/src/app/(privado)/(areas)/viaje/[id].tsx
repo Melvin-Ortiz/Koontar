@@ -20,6 +20,7 @@ import {
   Seccion,
   Tarjeta,
   Texto,
+  Reparto,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
@@ -134,13 +135,7 @@ export default function DetalleViaje() {
             etiqueta={`Usaste ${Math.round(e.uso * 100)} % del presupuesto`}
           />
         ) : null}
-        <View
-          style={{
-            flexDirection: 'row',
-            gap: v.amplia ? t.esp.xxl : t.esp.md,
-            justifyContent: v.amplia ? 'flex-start' : 'space-between',
-          }}
-        >
+        <Reparto>
           {e.queda ? (
             <Dato
               etiqueta="Gastado"
@@ -159,7 +154,7 @@ export default function DetalleViaje() {
               valor={textoMonto(x.gastado_base, base, { decimales: false })}
             />
           ) : null}
-        </View>
+        </Reparto>
       </Tarjeta>
 
       {x.categorias.length > 0 ? (

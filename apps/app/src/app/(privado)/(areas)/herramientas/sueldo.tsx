@@ -21,6 +21,7 @@ import {
   Seccion,
   Tarjeta,
   Texto,
+  Reparto,
 } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
@@ -169,33 +170,28 @@ export default function CalculadoraSueldo() {
             bruto={r.bruto}
             nota={aCentavos(r.isr) === 0n ? 'Tu sueldo está exento.' : undefined}
           />
-          <View
-            style={{
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              gap: t.esp.xl,
-              paddingTop: t.esp.sm,
-              borderTopWidth: 1,
-              borderTopColor: t.c.divisor,
-            }}
-          >
-            <Kpi
-              etiqueta="Total de descuentos"
-              valor={<Monto valor={r.descuentos} moneda={moneda} />}
-              nota={`${Math.round(proporcion(r.descuentos, r.bruto) * 1000) / 10} % del bruto`}
-            />
-            <Kpi etiqueta="Neto mensual" valor={<Monto valor={r.neto} moneda={moneda} />} />
-            <Kpi
-              etiqueta="Neto por quincena"
-              valor={<Monto valor={r.quincena} moneda={moneda} />}
-            />
-            {completa ? (
+          <View style={{ borderTopWidth: 1, borderTopColor: t.c.divisor, paddingTop: t.esp.lg }}>
+            <Reparto>
               <Kpi
-                etiqueta="Neto al año"
-                valor={<Monto valor={multiplicarDoce(r.neto)} moneda={moneda} decimales={false} />}
-                nota="Sin contar la regalía."
+                etiqueta="Total de descuentos"
+                valor={<Monto valor={r.descuentos} moneda={moneda} />}
+                nota={`${Math.round(proporcion(r.descuentos, r.bruto) * 1000) / 10} % del bruto`}
               />
-            ) : null}
+              <Kpi etiqueta="Neto mensual" valor={<Monto valor={r.neto} moneda={moneda} />} />
+              <Kpi
+                etiqueta="Neto por quincena"
+                valor={<Monto valor={r.quincena} moneda={moneda} />}
+              />
+              {completa ? (
+                <Kpi
+                  etiqueta="Neto al año"
+                  valor={
+                    <Monto valor={multiplicarDoce(r.neto)} moneda={moneda} decimales={false} />
+                  }
+                  nota="Sin contar la regalía."
+                />
+              ) : null}
+            </Reparto>
           </View>
         </Tarjeta>
       </Seccion>

@@ -17,13 +17,16 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 
-import { FichaIcono, Texto } from './componentes';
+import { FichaIcono, Reparto, Texto } from './componentes';
 import { hapticos } from './hapticos';
 import { Icono, tinteDe } from './iconos';
 import { useEntrada } from './movimiento';
 import { useTema, type Tema } from './tema';
 
 const num = (m: TextoMonto) => Number(aCentavos(m)) / 100;
+/** El sitio que piden las cifras del eje: con millones y signo no caben en el de siempre. */
+const anchoEje = (cifras: number[]) =>
+  Math.max(46, ...cifras.map((c) => 12 + formatearCompacto(String(Math.round(c))).length * 7));
 const compacto = (m: TextoMonto) => formatearCompacto(String(Math.round(num(m))));
 
 function useAncho(inicial = 0): [number, (e: LayoutChangeEvent) => void] {
@@ -104,9 +107,9 @@ function Lectura({
         </Texto>
         {nota}
       </View>
-      <View style={{ flexDirection: 'row', gap: 10 }}>
+      <Reparto separa={10} entre={6}>
         {datos.map((d) => (
-          <View key={d.etiqueta} style={{ flex: 1, minWidth: 0, gap: 1 }}>
+          <View key={d.etiqueta} style={{ gap: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               {d.color ? (
                 <View
@@ -129,7 +132,7 @@ function Lectura({
             </Texto>
           </View>
         ))}
-      </View>
+      </Reparto>
     </View>
   );
 }
@@ -176,7 +179,7 @@ export function GraficoBarras({
   };
   const entrada = useEntrada(760, `${n}`);
   const max = techo(Math.max(0, ...valores.flat().map(num)));
-  const izq = 46;
+  const izq = anchoEje([max * 0.5, max]);
   const arriba = 14;
   const abajo = 26;
   const util = alto - abajo - arriba;
@@ -424,22 +427,22 @@ export function GraficoLinea({
   const elegido = Math.min(n - 1, propio ?? n - 1);
   const entrada = useEntrada(900, `${n}`);
   const vals = useMemo(() => puntos.map(num), [puntos]);
-  const izq = 46;
   const arriba = 14;
   const abajo = etiquetas ? 26 : 8;
   const util = alto - abajo - arriba;
+  const menor = n ? Math.min(...vals) : 0;
+  const mayor = n ? Math.max(...vals) : 0;
+  // Si todo está lejos de cero, el eje se acerca: si no, un año bueno parece una raya.
+  const cerca = menor > 0 && mayor > 0 && (mayor - menor) / mayor < 0.6;
+  const suelo = cerca ? Math.max(0, menor - (mayor - menor || mayor) * 0.35) : Math.min(0, menor);
+  const cima = mayor + (mayor - suelo || 1) * 0.08;
+  const izq = anchoEje([suelo, (suelo + cima) / 2, cima]);
   const paso = n > 1 ? (ancho - izq - 12) / (n - 1) : 0;
   // Cada punto manda en la mitad de camino hacia sus vecinos.
   const senal = useSenal(n, izq - paso / 2, paso * n, (i) => {
     if (i !== elegido) setPropio(i);
   });
   if (n === 0) return null;
-  const menor = Math.min(...vals);
-  const mayor = Math.max(...vals);
-  // Si todo está lejos de cero, el eje se acerca: si no, un año bueno parece una raya.
-  const cerca = menor > 0 && mayor > 0 && (mayor - menor) / mayor < 0.6;
-  const suelo = cerca ? Math.max(0, menor - (mayor - menor || mayor) * 0.35) : Math.min(0, menor);
-  const cima = mayor + (mayor - suelo || 1) * 0.08;
   const x = (i: number) => (n <= 1 ? (ancho + izq) / 2 : izq + 4 + i * paso);
   const y = (v: number) => arriba + util * (1 - (v - suelo) / (cima - suelo || 1));
   const pts = vals.map((v, i) => [x(i), y(v)] as const);
@@ -469,7 +472,8 @@ export function GraficoLinea({
           ...(elegido !== base
             ? [
                 {
-                  etiqueta: cambio < 0n ? 'Bajó' : 'Subió',
+                  // Desde cuándo: Patrimonio dice arriba lo de este mes, y sin fecha parecen contradecirse.
+                  etiqueta: `${cambio < 0n ? 'Bajó' : 'Subió'}${etiquetas?.[base] ? ` desde ${etiquetas[base]}` : ''}`,
                   valor: formato(`${abs / 100n}.${String(abs % 100n).padStart(2, '0')}`),
                   color: cambio < 0n === !!subirEsMalo ? t.c.entrada : t.c.peligro,
                 },
@@ -741,7 +745,7 @@ export function BarrasHorizontales({
                       tamano={15}
                       color={f.cambio.sube ? t.c.aviso : t.c.entrada}
                     />
-                    <Texto rol="nota" tono={f.cambio.sube ? 'aviso' : 'entrada'} lineas={1}>
+                    <Texto rol="nota" tono={f.cambio.sube ? 'aviso' : 'entrada'}>
                       {f.cambio.texto}
                     </Texto>
                   </View>
@@ -857,6 +861,7 @@ export function Rosca({
   const w = tamano * 0.13;
   const r = c - w / 2 - 6;
   const foco = partes.find((x) => x.clave === activa);
+  const cifra = formato(foco ? foco.valor : total.toFixed(2));
   const elegir = (clave: string) => {
     hapticos.toque();
     const nueva = clave === activa ? null : clave;
@@ -894,15 +899,22 @@ export function Rosca({
           inset: 0,
           alignItems: 'center',
           justifyContent: 'center',
-          paddingHorizontal: w + 16,
+          paddingHorizontal: w + 12,
           gap: 1,
         }}
       >
         <Texto rol="nota" tono="suave" lineas={1}>
           {foco ? foco.nombre : titulo}
         </Texto>
-        <Texto rol="subtitulo" lineas={1}>
-          {formato(foco ? foco.valor : total.toFixed(2))}
+        <Texto
+          rol="subtitulo"
+          lineas={1}
+          // Un monto largo se encoge: cortado en el centro no dice cuánto es.
+          estilo={{
+            fontSize: (t.texto('subtitulo').fontSize ?? 20) * Math.min(1, 12 / cifra.length),
+          }}
+        >
+          {cifra}
         </Texto>
         {foco ? (
           <Texto rol="rotulo" tono="tenue">

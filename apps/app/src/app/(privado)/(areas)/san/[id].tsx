@@ -28,6 +28,7 @@ import {
   Tarjeta,
   Texto,
   Barra,
+  Reparto,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
@@ -186,7 +187,7 @@ export default function DetalleSan() {
                 etiqueta={`Pagaste ${pagadas} de ${san.participantes} cuotas`}
               />
             </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.lg }}>
+            <Reparto>
               <Kpi
                 etiqueta="Llevas pagado"
                 valor={<Monto valor={pagado} moneda={moneda} decimales={false} />}
@@ -195,7 +196,7 @@ export default function DetalleSan() {
                 etiqueta={san.recibido_en ? 'Debes todavía' : 'Te falta pagar'}
                 valor={<Monto valor={faltaPagar} moneda={moneda} decimales={false} />}
               />
-            </View>
+            </Reparto>
             <Texto rol="nota" tono="tenue">
               {san.recibido_en
                 ? 'Ya recibiste: lo que falta es deuda.'

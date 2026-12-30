@@ -1,12 +1,11 @@
 // Cómo se movió una cuenta en los últimos treinta días: lo que entró, lo que salió y su curva.
 import { fechas, sumar } from '@koontar/core';
 import { useQuery } from '@tanstack/react-query';
-import { View } from 'react-native';
 
 import { useEspacio } from '@/lib/espacio';
 import { rpc } from '@/lib/supabase';
 import type { CuentaConSaldo, MovimientoFila, PaginaMovimientos } from '@/lib/tipos';
-import { Kpi, Seccion, Tarjeta } from '@/ui/componentes';
+import { Kpi, Seccion, Tarjeta, Reparto } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { GraficoLinea } from '@/ui/graficos';
 import { useTema } from '@/ui/tema';
@@ -70,20 +69,16 @@ export function SaldoReciente({ c }: { c: CuentaConSaldo }) {
   return (
     <Seccion titulo="Últimos 30 días" sinCaja>
       <Tarjeta estilo={{ gap: t.esp.lg }}>
-        <View style={{ flexDirection: 'row', gap: t.esp.lg }}>
-          <View style={{ flex: 1 }}>
-            <Kpi
-              etiqueta={deuda ? 'Pagaste' : 'Entró'}
-              valor={<Monto valor={total(1)} moneda={c.moneda} decimales={false} />}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Kpi
-              etiqueta={deuda ? 'Cargaste' : 'Salió'}
-              valor={<Monto valor={total(-1)} moneda={c.moneda} decimales={false} />}
-            />
-          </View>
-        </View>
+        <Reparto>
+          <Kpi
+            etiqueta={deuda ? 'Pagaste' : 'Entró'}
+            valor={<Monto valor={total(1)} moneda={c.moneda} decimales={false} />}
+          />
+          <Kpi
+            etiqueta={deuda ? 'Cargaste' : 'Salió'}
+            valor={<Monto valor={total(-1)} moneda={c.moneda} decimales={false} />}
+          />
+        </Reparto>
         <GraficoLinea
           puntos={puntos}
           etiquetas={serie.map((x) => fechas.corta(x.fecha, hoy))}

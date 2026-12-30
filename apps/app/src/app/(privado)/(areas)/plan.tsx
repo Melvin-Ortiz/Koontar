@@ -49,6 +49,7 @@ import {
   Texto,
   Acciones,
   FichaIcono,
+  Reparto,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
@@ -338,13 +339,10 @@ function PresupuestoSencillo({
   return (
     <Tarjeta>
       <View style={{ gap: t.esp.md }}>
-        {/* Kpi crece a lo ancho (flexBasis 0): dentro de una columna va en su propia fila. */}
-        <View style={{ flexDirection: 'row' }}>
-          <Kpi
-            etiqueta="Gastaste este mes"
-            valor={<Monto valor={d.gastos} moneda={moneda} rol="cifraGrande" decimales={false} />}
-          />
-        </View>
+        <Kpi
+          etiqueta="Gastaste este mes"
+          valor={<Monto valor={d.gastos} moneda={moneda} rol="cifraGrande" decimales={false} />}
+        />
         {sinPlan ? (
           <>
             <Texto rol="etiqueta" tono="suave">
@@ -370,7 +368,7 @@ function PresupuestoSencillo({
               tono={pasado ? 'peligro' : p >= 0.9 ? 'aviso' : 'primario'}
               etiqueta={`Gastaste el ${Math.round(p * 100)} % de lo planificado`}
             />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
+            <Reparto>
               <Kpi
                 etiqueta="Planificaste"
                 valor={<Monto valor={d.planificado} moneda={moneda} decimales={false} />}
@@ -388,7 +386,7 @@ function PresupuestoSencillo({
                 nota={pasado ? 'Te pasaste del plan.' : undefined}
                 tonoNota="peligro"
               />
-            </View>
+            </Reparto>
           </>
         )}
         <Enlace
@@ -433,15 +431,8 @@ function PresupuestoCompleto({
   return (
     <>
       <Tarjeta>
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: v.amplia ? undefined : 'space-between',
-            gap: v.amplia ? t.esp.xl : t.esp.sm,
-          }}
-        >
+        <Reparto>
           <Kpi
-            estrecho={!v.amplia}
             etiqueta="Entró"
             valor={
               <Monto
@@ -455,7 +446,6 @@ function PresupuestoCompleto({
             }
           />
           <Kpi
-            estrecho={!v.amplia}
             etiqueta="Asignaste"
             valor={
               <Monto
@@ -467,7 +457,6 @@ function PresupuestoCompleto({
             }
           />
           <Kpi
-            estrecho={!v.amplia}
             etiqueta="Gastaste"
             valor={
               <Monto
@@ -478,7 +467,7 @@ function PresupuestoCompleto({
               />
             }
           />
-        </View>
+        </Reparto>
       </Tarjeta>
 
       {baseCero ? (

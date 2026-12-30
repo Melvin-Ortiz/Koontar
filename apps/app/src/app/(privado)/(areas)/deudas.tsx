@@ -44,6 +44,7 @@ import {
   Segmentado,
   Tarjeta,
   Texto,
+  Reparto,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
@@ -417,7 +418,7 @@ function ResultadoEstrategia({
           <Texto rol="cuerpoFuerte">{NOMBRE_ESTRATEGIA[nombre]}</Texto>
           {elegida ? <Insignia etiqueta="Tu elección" tono="primario" /> : null}
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.lg }}>
+        <Reparto>
           <Kpi
             etiqueta="Libre en"
             valor={r.libreEn ? fechas.nombreMes(r.libreEn) : 'Nunca'}
@@ -435,7 +436,7 @@ function ResultadoEstrategia({
             }
             nota={r.libreEn ? 'En total' : 'Crecen cada mes'}
           />
-        </View>
+        </Reparto>
       </Tarjeta>
     </View>
   );

@@ -76,6 +76,7 @@ import {
   Tarjeta,
   Texto,
   CampoFecha,
+  Reparto,
 } from '@/ui/componentes';
 import { Monto, simbolo, textoMonto, TituloConOjo } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
@@ -394,7 +395,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
             </Texto>
           </View>
         ) : (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
+          <Reparto>
             <Kpi
               etiqueta="Para no pagar intereses"
               valor={<Monto valor={sinIntereses} moneda={c.moneda} rol="cifraGrande" />}
@@ -422,7 +423,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
                   : 'Genera intereses.'
               }
             />
-          </View>
+          </Reparto>
         )}
         {e.del_banco && e.ultimo_corte ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
@@ -469,7 +470,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
         {completa && !e.sin_corte ? (
           <>
             <Divisor />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
+            <Reparto>
               <Kpi
                 etiqueta="Deuda al último corte"
                 valor={<Monto valor={monto(e.deuda_al_corte)} moneda={c.moneda} />}
@@ -484,7 +485,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
                     : undefined
                 }
               />
-            </View>
+            </Reparto>
           </>
         ) : null}
       </Tarjeta>
@@ -552,7 +553,7 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
       {informal}
       <Seccion titulo="Tus pagos" sinCaja>
         <Tarjeta estilo={{ gap: t.esp.lg }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
+          <Reparto>
             <Kpi
               etiqueta="Cuota"
               valor={<Monto valor={cuota} moneda={c.moneda} rol="cifraGrande" />}
@@ -569,7 +570,7 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
                 valor={<Monto valor={intereses} moneda={c.moneda} />}
               />
             ) : null}
-          </View>
+          </Reparto>
           <Barra
             valor={filas.length ? Math.min(pagadas, filas.length) / filas.length : 0}
             tono="entrada"
@@ -785,7 +786,7 @@ function BloqueCertificado({ c, alEditar }: { c: CuentaConSaldo; alEditar: () =>
   return (
     <Seccion titulo="Rendimiento" sinCaja>
       <Tarjeta estilo={{ gap: t.esp.lg }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
+        <Reparto>
           <Kpi
             etiqueta="Te queda cada mes"
             valor={<Monto valor={r.neto} moneda={c.moneda} tipo="entrada" rol="cifraGrande" />}
@@ -800,7 +801,7 @@ function BloqueCertificado({ c, alEditar }: { c: CuentaConSaldo; alEditar: () =>
               nota={`En ${textoMeses(r.meses)}, si no retiras los intereses.`}
             />
           ) : null}
-        </View>
+        </Reparto>
         {c.fecha_vencimiento ? (
           <Fila
             icono="hourglass"

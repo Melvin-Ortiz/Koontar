@@ -43,6 +43,7 @@ import {
   CampoFecha,
   Etiqueta,
   Acciones,
+  Reparto,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
@@ -186,7 +187,7 @@ export default function DetalleMeta() {
           motiva
           etiqueta={`Progreso: ${Math.round(p * 100)} %`}
         />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
+        <Reparto>
           <Kpi
             etiqueta="Te falta"
             valor={<Monto valor={e.falta} moneda={moneda} decimales={false} />}
@@ -203,7 +204,7 @@ export default function DetalleMeta() {
               }
             />
           ) : null}
-        </View>
+        </Reparto>
         {e.estado === 'en_riesgo' ? (
           <Texto rol="etiqueta" tono="aviso">
             Aparta un poco más o mueve la fecha.

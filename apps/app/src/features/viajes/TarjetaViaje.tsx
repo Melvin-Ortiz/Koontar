@@ -4,8 +4,8 @@ import { View } from 'react-native';
 
 import { useEspacio } from '@/lib/espacio';
 import type { Viaje } from '@/lib/tipos';
-import { Barra, Tarjeta, Texto } from '@/ui/componentes';
-import { Monto, textoMonto } from '@/ui/dinero';
+import { Barra, Tarjeta, Texto, Reparto } from '@/ui/componentes';
+import { Monto } from '@/ui/dinero';
 import { Icono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 
@@ -41,23 +41,28 @@ export function TarjetaViaje({ v }: { v: Viaje }) {
           {cuando}
         </Texto>
       </View>
-      <View style={{ gap: 2 }}>
-        <Texto rol="etiqueta" tono={e.pasado ? 'peligro' : 'suave'}>
-          {!e.queda ? 'Gastado' : e.pasado ? 'Te pasaste por' : 'Te quedan'}
-        </Texto>
-        <Monto
-          valor={e.queda ? abs(e.queda) : v.gastado}
-          moneda={v.moneda}
-          rol="cifraGrande"
-          decimales={false}
-          tipo={e.pasado ? 'peligro' : 'neutro'}
-        />
-        {e.porDia ? (
-          <Texto rol="etiqueta" tono="suave">
-            {`${textoMonto(e.porDia, v.moneda, { decimales: false })} por día`}
+      <Reparto>
+        <View style={{ gap: 2 }}>
+          <Texto rol="etiqueta" tono={e.pasado ? 'peligro' : 'suave'}>
+            {!e.queda ? 'Gastado' : e.pasado ? 'Te pasaste por' : 'Te quedan'}
           </Texto>
+          <Monto
+            valor={e.queda ? abs(e.queda) : v.gastado}
+            moneda={v.moneda}
+            rol="cifraGrande"
+            decimales={false}
+            tipo={e.pasado ? 'peligro' : 'neutro'}
+          />
+        </View>
+        {e.porDia ? (
+          <View style={{ gap: 2 }}>
+            <Texto rol="etiqueta" tono="suave">
+              Por día
+            </Texto>
+            <Monto valor={e.porDia} moneda={v.moneda} rol="cifraGrande" decimales={false} />
+          </View>
         ) : null}
-      </View>
+      </Reparto>
       {e.uso !== null ? (
         <Barra
           valor={e.uso}

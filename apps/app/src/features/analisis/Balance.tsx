@@ -3,7 +3,7 @@
 import { aCentavos, comparar, deCentavos, type TextoMonto } from '@koontar/core';
 import { View } from 'react-native';
 
-import { BRILLO_BARRA, Texto } from '@/ui/componentes';
+import { BRILLO_BARRA, Texto, Reparto } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
 import { useEntrada } from '@/ui/movimiento';
 import { useTema } from '@/ui/tema';
@@ -78,8 +78,8 @@ export function Balance({
           Anota lo que entra y verás cuánto te queda.
         </Texto>
       ) : (
-        <View style={{ flexDirection: 'row', gap: t.esp.lg }}>
-          <View style={{ flex: 1, gap: 2 }}>
+        <Reparto>
+          <View style={{ gap: 2 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               {punto(falta ? t.c.peligro : rojo)}
               <Texto rol="nota" tono="suave">
@@ -88,13 +88,13 @@ export function Balance({
             </View>
             <Monto valor={salio} moneda={moneda} rol="cifra" decimales={false} />
           </View>
-          <View style={{ flex: 1, gap: 2 }}>
+          <View style={{ gap: 2 }}>
             <Texto rol="nota" tono="suave">
               De lo que entró
             </Texto>
             <Monto valor={entro} moneda={moneda} rol="cifra" decimales={false} />
           </View>
-        </View>
+        </Reparto>
       )}
       {nota ? (
         <Texto rol="nota" tono={tonoNota ?? 'suave'}>

@@ -36,6 +36,7 @@ import {
   Seccion,
   Tarjeta,
   Texto,
+  Reparto,
 } from '@/ui/componentes';
 import { Monto, simbolo, textoMonto, TituloConOjo } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
@@ -221,10 +222,10 @@ function Heroe({ ind }: { ind: ReturnType<typeof useIndicadores> }) {
           Debes más de lo que tienes.
         </Texto>
       ) : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl, marginTop: t.esp.xs }}>
+      <Reparto>
         <Desglose etiqueta="Lo que tienes" valor={activos} moneda={moneda} />
         <Desglose etiqueta="Lo que debes" valor={pasivos} moneda={moneda} />
-      </View>
+      </Reparto>
       {cambio && !esCero(cambio.cambio) ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
           <Icono

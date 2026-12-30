@@ -60,6 +60,8 @@ export function usePerfilYEspacio() {
     queryKey: claves.perfil(usuario),
     queryFn: () => leerPerfilYEspacio(usuario),
     enabled: !!usuario,
+    // Al abrir la app se confirma siempre: pudo cambiar hace un momento en otro equipo.
+    refetchOnMount: 'always',
   });
 }
 

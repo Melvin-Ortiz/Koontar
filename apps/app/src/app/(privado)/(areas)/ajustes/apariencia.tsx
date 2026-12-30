@@ -4,7 +4,7 @@
 import { Platform, View } from 'react-native';
 
 import { useEspacio } from '@/lib/espacio';
-import { FilaInterruptor, Seccion, Segmentado, Tarjeta, Texto } from '@/ui/componentes';
+import { FilaInterruptor, Seccion, Segmentado, Tarjeta, Texto, Reparto } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
 import { Cabecera, Pantalla } from '@/ui/estructura';
 import {
@@ -124,10 +124,10 @@ export default function Apariencia() {
     <Seccion titulo="Así se ve" sinCaja>
       <Tarjeta estilo={{ gap: t.esp.sm }}>
         <Texto rol="etiqueta" tono="suave">
-          Disponible para gastar
+          Puedes gastar
         </Texto>
         <Monto valor="12450.75" moneda={moneda} rol="cifraGrande" />
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, flexWrap: 'wrap' }}>
+        <Reparto>
           <View style={{ gap: 2 }}>
             <Texto rol="nota" tono="tenue">
               Entró
@@ -140,7 +140,7 @@ export default function Apariencia() {
             </Texto>
             <Monto valor="850" moneda={moneda} tipo="salida" />
           </View>
-        </View>
+        </Reparto>
         <Texto tono="suave">Así se lee.</Texto>
       </Tarjeta>
     </Seccion>

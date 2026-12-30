@@ -22,6 +22,7 @@ import {
   Seccion,
   Tarjeta,
   Texto,
+  Reparto,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
@@ -195,7 +196,7 @@ export default function Cierre() {
         <View style={{ gap: t.esp.lg }}>
           <Balance entro={r.ingresos} salio={r.gastos} moneda={moneda} />
           {completa ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
+            <Reparto>
               <Kpi
                 etiqueta="Gastos fijos"
                 valor={<Monto valor={r.fijos} moneda={moneda} decimales={false} />}
@@ -205,7 +206,7 @@ export default function Cierre() {
                 valor={<Monto valor={r.flexibles} moneda={moneda} decimales={false} />}
               />
               <Kpi etiqueta="Movimientos" valor={String(r.movimientos)} />
-            </View>
+            </Reparto>
           ) : null}
           {r.movimientos === 0 ? (
             <Texto rol="etiqueta" tono="suave">
