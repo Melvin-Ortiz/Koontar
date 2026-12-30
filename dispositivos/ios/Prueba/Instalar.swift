@@ -31,29 +31,48 @@ final class Instalar: XCTestCase {
     e.tap(); usleep(900_000); return true
   }
 
+  /** Un botón con ese nombre exacto: la página también dice Compartir. */
+  @discardableResult func boton(_ a: XCUIApplication, _ textos: [String], _ espera: TimeInterval = 5) -> Bool {
+    let limite = Date().addingTimeInterval(espera)
+    while Date() < limite {
+      for t in textos {
+        for q in [a.buttons, a.cells, a.menuItems, a.collectionViews.buttons, a.staticTexts] {
+          if let e = q.matching(NSPredicate(format: "label ==[c] %@ OR identifier ==[c] %@", t, t)).allElementsBoundByIndex.last(where: { $0.exists && $0.isHittable }) {
+            print("BOTON \(t) \(e.elementType.rawValue) \(e.frame)"); e.tap(); usleep(1_200_000); return true
+          }
+        }
+      }
+      usleep(400_000)
+    }
+    print("SIN BOTON \(textos)"); return false
+  }
+
   func testInstalar() throws {
     continueAfterFailure = true
     safari.launch()
     sleep(2)
     XCUIDevice.shared.system.open(URL(string: "http://localhost:5999/")!)
-    sleep(9); foto("safari-inicio")
+    sleep(20); foto("safari-inicio")
     XCUIDevice.shared.system.open(URL(string: "http://localhost:5999/instalar")!)
     sleep(5); foto("safari-instalar")
-    if !toca(safari, ["ShareButton", "Compartir"], 3) {
-      ver(safari, "safari")
-      toca(safari, ["PageFormatMenuButton", "MoreMenuButton", "Más", "Menú"], 4); foto("menu")
-      if !toca(safari, ["ShareButton", "Compartir"], 4) { ver(safari, "menu") }
+    for intento in 0..<4 {
+      if safari.cells.containing(NSPredicate(format: "label CONTAINS[c] 'Agregar a Inicio'")).firstMatch.exists || safari.otherElements["ActivityListView"].exists { break }
+      if !boton(safari, ["ShareButton"], 1) {
+        boton(safari, ["MoreMenuButton", "Más", "More"], 3); foto("menu\(intento)")
+        boton(safari, ["Compartir", "Share"], 3)
+      }
+      sleep(2); foto("compartir\(intento)")
     }
-    sleep(2); foto("compartir")
+    ver(safari, "tras-compartir")
     var hay = false
     for _ in 0..<5 {
-      if toca(safari, ["Agregar a Inicio", "Agregar a la pantalla", "Añadir a pantalla"], 2) { hay = true; break }
+      if boton(safari, ["Agregar a Inicio", "Agregar a pantalla de inicio", "Añadir a pantalla de inicio"], 2) { hay = true; break }
       safari.swipeUp(); sleep(1)
     }
-    if !hay { toca(safari, ["Ver más", "Más"], 2); foto("mas"); hay = toca(safari, ["Agregar a Inicio"], 3) }
+    if !hay { boton(safari, ["Ver más"], 2); foto("mas"); safari.swipeUp(); hay = boton(safari, ["Agregar a Inicio"], 3) }
     if !hay { ver(safari, "compartir") }
     sleep(2); foto("agregar"); 
-    if !toca(safari, ["Agregar", "Añadir"], 4) { ver(safari, "agregar"); toca(inicio, ["Agregar"], 3) }
+    if !boton(safari, ["Agregar", "Añadir"], 4) { ver(safari, "agregar"); boton(inicio, ["Agregar"], 3) }
     sleep(3); XCUIDevice.shared.press(.home); sleep(2); foto("pantalla-inicio")
     var icono = inicio.icons["Koontar"]
     for _ in 0..<3 where !(icono.exists && icono.isHittable) { inicio.swipeLeft(); sleep(1); icono = inicio.icons["Koontar"] }

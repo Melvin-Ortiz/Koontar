@@ -48,7 +48,7 @@ jobs:
       - name: Instalar y abrir
         run: |
           cd dispositivos/ios && xcodegen -q
-          TEST_RUNNER_MODELO=$(echo "${{ matrix.modelo }}" | tr -d ' ') xcodebuild test -project Prueba.xcodeproj -scheme Prueba -destination "id=$ID" -derivedDataPath /tmp/dd 2>&1 | grep -E "TOCA|NO ESTA|ESTADO|APP WEB|error:|failed|passed|ARBOL|FIN |^ *(→|Button|Cell|StaticText|Switch|TextField|TextView|Icon|Other|Application|Window|WebView|Alert|Link)|identifier:|label:" | cut -c1-240 | tail -700
+          TEST_RUNNER_MODELO=$(echo "${{ matrix.modelo }}" | tr -d ' ') xcodebuild test -project Prueba.xcodeproj -scheme Prueba -destination "id=$ID" -derivedDataPath /tmp/dd 2>&1 | grep -E "BOTON|TOCA|NO ESTA|ESTADO|APP WEB|error:|failed|passed|ARBOL|FIN |^ *(→|Button|Cell|StaticText|Switch|TextField|TextView|Icon|Other|Application|Window|WebView|Alert|Link)|identifier:|label:" | cut -c1-240 | tail -700
       - if: always()
         run: mkdir -p /tmp/fotos; cp /tmp/diario.txt /tmp/fotos/diario-ios-${{ matrix.sistema }}.txt || true
       - if: always()
