@@ -1,0 +1,42 @@
+PAGINA / CAMBIA ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=402x714 vista=402x714+0 root=0/714 foco=BODY
+PIDE /manifest.webmanifest Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple
+PAGINA / ABRE ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=402x714 vista=402x714+0 root=0/714 foco=BODY
+PIDE /app-sw.js Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple
+PAGINA / VISIBLE hidden ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=402x714 vista=402x714+0 root=0/714 foco=BODY
+PIDE /manifest.webmanifest Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple
+PAGINA /instalar CAMBIA ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=402x714 vista=402x714+0 root=0/714 foco=BODY
+PAGINA /instalar ABRE ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=402x714 vista=402x714+0 root=0/714 foco=BODY
+PIDE /apple-touch-icon-precomposed.png NetworkingExtension/8623.1.14.10.9 Network/5569.60.39.0.3 iO
+PIDE /apple-touch-icon.png NetworkingExtension/8623.1.14.10.9 Network/5569.60.39.0.3 iO
+PIDE /iconos/apple-touch-icon.png NetworkingExtension/8623.1.14.10.9 Network/5569.60.39.0.3 iO
+PIDE /iconos/apple-touch-icon.png SafariViewService/8623.1.14.10.9 CFNetwork/3860.300.31 Darwi
+PIDE /iconos/arranque/1206x2622-claro.png SafariViewService/8623.1.14.10.9 CFNetwork/3860.300.31 Darwi
+PAGINA /instalar CAMBIA ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=402x677 vista=402x477+37 root=-37/477 foco=BODY
+PAGINA /instalar CAMBIA ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=402x677 vista=402x477+37 root=-37/477 foco=BODY
+PAGINA /instalar CAMBIA ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=402x714 vista=402x714+0 root=0/714 foco=BODY
+PAGINA /instalar VISIBLE hidden ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=402x714 vista=402x714+0 root=0/714 foco=BODY
+PIDE /manifest.webmanifest Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple
+PAGINA / CAMBIA ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=true push=true permiso=default ventana=402x812 vista=402x812+0 root=0/812 foco=BODY
+PIDE /app-sw.js Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple
+PAGINA / ABRE ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=true push=true permiso=default ventana=402x812 vista=402x812+0 root=0/812 foco=DIV
+PIDE /manifest.webmanifest Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple
+PIDE /avisos-sw.js Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple
+PAGINA SUSCRIBIR FALLA NotAllowedError: User denied push permission
+EQUIPO web.push.apple.com
+PAGINA MOSTRADA Así te avisa Koontar
+PAGINA / VISIBLE hidden ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=true push=true permiso=granted ventana=402x812 vista=402x812+0 root=0/812 foco=BODY
+ENVIAR ENVIO 200 {"enviados":0,"fallos":1,"quitados":0}
+ (node:15374) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/runner/work/Koontar/Koontar/supabase/functions/notificar/logica.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/runner/work/Koontar/Koontar/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ 
+PAGINA / VISIBLE visible ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=true push=true permiso=granted ventana=402x812 vista=402x812+0 root=0/812 foco=BODY
+PIDE /app-sw.js Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple
+PAGINA /anotar CAMBIA ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=true push=true permiso=granted ventana=402x812 vista=402x409+0 root=0/409 foco=TEXTAREA
+PAGINA /anotar CAMBIA ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=true push=true permiso=granted ventana=402x812 vista=402x409+0 root=0/409 foco=TEXTAREA
+PAGINA /anotar CAMBIA ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=true push=true permiso=granted ventana=402x812 vista=402x409+0 root=0/409 foco=TEXTAREA
+PAGINA /anotar CAMBIA ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=true push=true permiso=granted ventana=402x812 vista=402x409+0 root=0/409 foco=TEXTAREA
+PAGINA / CAMBIA ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=true push=true permiso=granted ventana=402x812 vista=402x812+0 root=0/812 foco=BODY
+PAGINA /movimientos CAMBIA ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=true push=true permiso=granted ventana=402x812 vista=402x436+0 root=0/436 foco=INPUT
+PIDE /app-sw.js Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple
