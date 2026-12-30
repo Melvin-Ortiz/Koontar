@@ -66,6 +66,9 @@ const ESTADO: Record<EstadoRonda, { texto: string; tono: 'exito' | 'aviso' | 'ne
   mia: { texto: 'Para ti', tono: 'exito' },
 };
 
+/** "SAN Vecinos", sin repetir la palabra si el nombre ya la trae. */
+const conSan = (n: string) => (/^san\b/i.test(n) ? n : `SAN ${n}`);
+
 type Pago = { ronda: number; turno: number; pagado_en: string };
 
 export default function DetalleSan() {
@@ -279,7 +282,8 @@ export default function DetalleSan() {
                 alPresionar={() => setHoja({ tipo: 'pagar', ronda: porPagar })}
               />
             ) : null}
-            {/* Antes de tu turno es la excepción: no compite con pagar la cuota. */}
+            {/* Antes de tu turno es la excepción: no compite con pagar la cuota ni se confunde con
+                recibirlo a tiempo. */}
             {san.recibido_en ? null : miRonda && miRonda.fecha <= hoy ? (
               <Boton
                 ancho={!v.amplia}
@@ -291,8 +295,7 @@ export default function DetalleSan() {
               <Boton
                 ancho={!v.amplia}
                 variante="fantasma"
-                icono="arrow-down"
-                etiqueta="Recibir el SAN"
+                etiqueta="Me lo adelantaron"
                 alPresionar={() => setHoja({ tipo: 'recibir' })}
               />
             )}
@@ -609,15 +612,26 @@ function HojaRecibir({
       p_cuenta: cuenta,
     }),
   );
+  const antes = !!fechaTurno && fechaTurno > hoy;
   const monto = porOrganizar ?? montoTurno(san.cuota, san.participantes);
 
   async function enviar() {
     if (!cuentaId) return setError('Elige a qué cuenta entra.');
     setError(null);
     try {
-      await recibir.mutateAsync(cuentaId);
+      const mov = await recibir.mutateAsync(cuentaId);
       hapticos.exito();
-      emergente(`Recibiste ${textoMonto(monto, moneda)} del SAN ${san.nombre}`);
+      emergente(`Recibiste ${textoMonto(monto, moneda)} de ${conSan(san.nombre)}`, {
+        // Borrar ese movimiento deja el SAN como estaba.
+        deshacer: async () => {
+          try {
+            await rpc('borrar_movimiento', { p_id: mov });
+            releerTodo();
+          } catch (e) {
+            emergente(aMensaje(e), { error: true });
+          }
+        },
+      });
       alCerrar();
     } catch (e) {
       setError(aMensaje(e));
@@ -629,12 +643,18 @@ function HojaRecibir({
       corta
       visible
       alCerrar={alCerrar}
-      titulo={porOrganizar ? 'Cobrar tu ronda' : 'Recibir el SAN'}
+      titulo={
+        antes ? '¿Ya te dieron el dinero?' : porOrganizar ? 'Cobrar tu ronda' : 'Recibir el SAN'
+      }
       pie={
         <View style={{ gap: t.esp.sm }}>
           <MensajeError>{error}</MensajeError>
           <Boton
-            etiqueta={`Recibir ${textoMonto(monto, moneda)}`}
+            etiqueta={
+              antes
+                ? `Sí, recibí ${textoMonto(monto, moneda)}`
+                : `Recibir ${textoMonto(monto, moneda)}`
+            }
             ancho
             tamano="lg"
             cargando={recibir.isPending}
@@ -649,10 +669,10 @@ function HojaRecibir({
         </Texto>
         <Monto valor={monto} moneda={moneda} rol="cifraGrande" />
       </View>
-      {fechaTurno && fechaTurno > hoy ? (
-        <Aviso tono="aviso" titulo="Todavía no es tu turno">
-          {porOrganizar ? 'Tu ronda' : 'Tu turno'} es el {fechaLarga(fechaTurno)}. Regístralo solo
-          si ya te entregaron el dinero.
+      {antes ? (
+        <Aviso tono="aviso" titulo={`Te toca el ${fechaLarga(fechaTurno)}`}>
+          Sigue solo si te lo adelantaron o cambiaste el turno.{' '}
+          {porOrganizar ? '' : 'Desde hoy, lo que falte pagar es deuda.'}
         </Aviso>
       ) : null}
       <View style={{ gap: 8 }}>
@@ -674,9 +694,11 @@ function HojaRecibir({
           />
         )}
       </View>
-      <Texto rol="nota" tono="tenue">
-        {porOrganizar ? 'Cuenta como ingreso.' : 'Lo que falte pagar ya es deuda.'}
-      </Texto>
+      {porOrganizar || !antes ? (
+        <Texto rol="nota" tono="tenue">
+          {porOrganizar ? 'Cuenta como ingreso.' : 'Lo que falte pagar ya es deuda.'}
+        </Texto>
+      ) : null}
     </Hoja>
   );
 }
