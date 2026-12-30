@@ -2,7 +2,6 @@
 // public/tema.js, porque llega antes de que cargue la app); en los demás hay que decir los pasos.
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
-import { almacen } from '@/lib/almacen';
 import { equipo, estaInstalada } from '@/lib/equipo';
 
 import { comoInstalar, seOfrece, type Instalacion } from './logica';
@@ -13,7 +12,6 @@ type Pregunta = Event & {
 };
 type Ventana = Window & { koontarInstalar?: Pregunta | null };
 
-const CLAVE = 'koontar.instalar.v1';
 const EVENTO = 'koontar-instalar';
 const ventana = () => (typeof window === 'undefined' ? null : (window as Ventana));
 
@@ -30,7 +28,6 @@ export function useInstalar() {
     () => ventana()?.koontarInstalar ?? null,
     () => null,
   );
-  const [quitada, setQuitada] = useState(() => almacen.getItem(CLAVE) !== null);
   const [recien, setRecien] = useState(false);
   useEffect(() => {
     const w = ventana();
@@ -47,16 +44,8 @@ export function useInstalar() {
   return {
     como,
     equipo: e,
-    /** La tarjeta de Inicio: una vez, y nunca más si la quitan. */
-    ofrecer: !quitada && seOfrece(e, como),
-    quitar: () => {
-      setQuitada(true);
-      try {
-        almacen.setItem(CLAVE, '1');
-      } catch {
-        // Sin almacenamiento, dura lo que dure la página.
-      }
-    },
+    /** Si vale la pena ofrecerla sin que la pidan. */
+    ofrecer: seOfrece(e, como),
     instalar: async () => {
       if (!pregunta) return;
       await pregunta.prompt();

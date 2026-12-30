@@ -75,7 +75,7 @@ export const GRUPOS_AVISO: readonly {
       {
         tipo: 'regalia',
         nombre: 'Regalía',
-        descripcion: 'En noviembre',
+        descripcion: 'Te avisa en noviembre, para planificarla',
       },
     ],
   },
