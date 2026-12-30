@@ -274,6 +274,8 @@ export function buscarMontos(s: string): MontoLeido[] {
     }
     let centavos = n.centavos;
     if (m) fin += m.largo + salto;
+    // "2 mil y pico": el pico no se sabe, y no es en qué se gastó.
+    if (p[fin + 1]?.t === 'y' && p[fin + 2]?.t === 'pico') fin += 2;
     // "500 pesos con 50 centavos"
     const c = /^(?:con|y)$/.test(p[fin + 1]?.t ?? '') ? numeroEn(p, fin + 2) : null;
     if (c && /^centavos?$/.test(p[c.fin + 1]?.t ?? '') && c.centavos < 10_000n) {

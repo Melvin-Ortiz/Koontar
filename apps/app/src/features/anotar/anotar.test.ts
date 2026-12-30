@@ -75,6 +75,44 @@ let n = 0;
 const id = () => `s${++n}`;
 const frase = (t: string) => leerFrase(t, CUENTAS, HOY);
 
+describe('frases que parecían entendidas y no lo estaban', () => {
+  it.each([
+    ['500 pa la pasola', { tipo: 'gasto', monto: '500.00', descripcion: 'Pasola' }],
+    ['2 mil y pico en el súper', { monto: '2000.00', descripcion: 'Súper' }],
+    ['500 menos 100 de descuento', { tipo: 'gasto', monto: '400.00', descripcion: '' }],
+    ['el banco me cobró 175 de comisión', { tipo: 'gasto', descripcion: 'Comisión' }],
+    ['me robaron 3,000', { tipo: 'gasto', descripcion: 'Robo' }],
+    ['200 de propina que me dieron', { tipo: 'ingreso', descripcion: 'Propina' }],
+    ['pagué 5,000 de la visa', { tipo: 'pago_deuda', otraCuentaId: 'visa' }],
+    ['abono de 2,000 a la visa', { tipo: 'pago_deuda', otraCuentaId: 'visa' }],
+    ['pagué 300 de luz con la visa', { tipo: 'gasto', cuentaId: 'visa', descripcion: 'Luz' }],
+    ['pagué 300 en el popular', { tipo: 'gasto', otraCuentaId: null }],
+  ])('%s', (t, x) => {
+    const r = frase(t);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ ...x, pregunta: null });
+  });
+  it.each([
+    ['deposité 10,000 en el popular', '¿A cuál cuenta?', ['Ahorro Popular', 'Visa Popular']],
+    ['almuerzo 800 entre 4', '¿Cuánto salió de tu dinero?', ['Mi parte: 200', 'Todo: 800']],
+    [
+      '1,500 de la cena, la mitad es de Luis',
+      '¿Cuánto salió de tu dinero?',
+      ['Mi parte: 750', 'Todo: 1,500'],
+    ],
+    ['20% de 3000 de itbis', '¿Cuánto fue?', ['El 20 %: 600', 'Todo: 3,000']],
+    [
+      '100 euros del regalo de mi tía',
+      '¿Ese dinero te entró o te salió?',
+      ['Me entró', 'Me salió'],
+    ],
+  ])('%s', (t, texto, respuestas) => {
+    const q = frase(t)[0]!.pregunta!;
+    expect(q.texto).toBe(texto);
+    expect(q.respuestas.map((r) => r.etiqueta)).toEqual(respuestas);
+  });
+});
+
 describe('lo que la persona escribe o dicta', () => {
   it.each([
     ['500 de comida', '500.00', 'Comida'],
