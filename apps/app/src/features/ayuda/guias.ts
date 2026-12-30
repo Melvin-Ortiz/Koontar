@@ -179,8 +179,16 @@ export const GUIAS = {
   },
   extraDeuda: {
     texto:
-      'Lo que puedes poner cada mes además de tus cuotas. Todo va a una sola deuda, la primera.',
+      'Lo que pones además de tus cuotas. Va todo a la primera deuda. En un préstamo, pregunta si cobran por adelantar.',
     ejemplo: '1,000',
+  },
+  fechaLibre: {
+    texto:
+      'Elige cuándo quieres no deber nada y te decimos cuánto pagar al mes, si te alcanza y de dónde puede salir.',
+  },
+  gastosPrestamo: {
+    texto: 'Lo que cobran por darte el préstamo: cierre, seguro o papeleo. Pregúntalo antes.',
+    ejemplo: '3,500',
   },
   estrategia: {
     puntos: [

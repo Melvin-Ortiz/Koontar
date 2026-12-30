@@ -1,6 +1,6 @@
 // Crear una meta: tipo (fondo de emergencia, viaje, compra, deuda u otra), nombre, cuánto,
 // para cuándo y dónde se guarda. Muestra cuánto apartar al mes y permite apartar algo ya.
-import { aMensaje, comparar, fechas, leerEntrada } from '@koontar/core';
+import { aMensaje, comparar, fechas, leerEntrada, restar } from '@koontar/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -35,6 +35,8 @@ import {
   type TipoMetaUI,
 } from '@/features/plan/logica';
 import { fechaLarga, iconoCuenta, SelectorIcono } from '@/features/plan/ui';
+import { AlcanceMeta } from '@/features/ruta/AlcanceMeta';
+import { useDeudas } from '@/features/ruta/datos';
 
 type Atajo = 'ninguna' | '3' | '6' | '12' | 'otra';
 
@@ -50,18 +52,25 @@ export default function NuevaMeta() {
   const t = useTema();
   const emergente = useEmergente();
   const { espacio, completa, hoy, moneda } = useEspacio();
-  const params = useLocalSearchParams<{ tipo?: string; objetivo?: string }>();
+  const params = useLocalSearchParams<{
+    tipo?: string;
+    objetivo?: string;
+    nombre?: string;
+    fecha?: string;
+  }>();
   const cuentas = useCuentas();
   const inicialTipo = tipoMeta(params.tipo);
   const info = TIPOS_META.find((x) => x.valor === inicialTipo)!;
   const [tipo, setTipo] = useState<TipoMetaUI>(inicialTipo);
-  const [nombre, setNombre] = useState(info.nombre);
+  const [nombre, setNombre] = useState(params.nombre?.slice(0, 40) || info.nombre);
   const [icono, setIcono] = useState<string>(info.icono);
   const [objetivo, setObjetivo] = useState(
     params.objetivo ? (leerEntrada(params.objetivo) ?? '') : '',
   );
-  const [atajo, setAtajo] = useState<Atajo>(inicialTipo === 'emergencia' ? 'ninguna' : '6');
-  const [fechaEscrita, setFechaEscrita] = useState('');
+  const [atajo, setAtajo] = useState<Atajo>(
+    params.fecha ? 'otra' : inicialTipo === 'emergencia' ? 'ninguna' : '6',
+  );
+  const [fechaEscrita, setFechaEscrita] = useState(params.fecha ?? '');
   const [cuentaId, setCuentaId] = useState<string | null>(null);
   const [inicial, setInicial] = useState('');
   const [mostrarErrores, setMostrarErrores] = useState(false);
@@ -72,6 +81,11 @@ export default function NuevaMeta() {
   const errores = validarMeta({ nombre, objetivo, fecha, atajoFecha: atajo, inicial }, hoy);
   const err = mostrarErrores ? errores : {};
   const aporte = aporteMensual(objetivo, leerEntrada(inicial) ?? '0', fecha, hoy, hoy);
+  const lista = useDeudas().data?.deudas ?? [];
+  // Ningún ahorro paga tanto como cobra una deuda cara. Solo se dice de tasas que puso la persona.
+  const cara = lista
+    .filter((d) => d.tieneTasa && d.tasaAnual >= 25)
+    .sort((a, b) => b.tasaAnual - a.tasaAnual)[0];
   const guardables = (cuentas.data ?? []).filter(
     (c) =>
       ['efectivo', 'banco', 'ahorro', 'certificado', 'inversion'].includes(c.tipo) &&
@@ -178,6 +192,22 @@ export default function NuevaMeta() {
           {AYUDA[tipo]}
         </Texto>
       </View>
+      {tipo === 'deuda' && lista.length > 0 ? (
+        <Aviso
+          titulo="Para tus deudas hay una ruta lista"
+          accion={{ etiqueta: 'Abrir Salir de deudas', alPresionar: () => router.push('/deudas') }}
+        >
+          Pagar poco a poco cuesta menos que juntar el dinero aparte: la deuda sigue cobrando
+          intereses.
+        </Aviso>
+      ) : tipo !== 'emergencia' && cara ? (
+        <Aviso
+          titulo={`Tu ${cara.nombre} cobra ${cara.tasaAnual} % al año`}
+          accion={{ etiqueta: 'Ver cómo salir de ella', alPresionar: () => router.push('/deudas') }}
+        >
+          Pagarla primero te rinde más que ahorrar para otra cosa.
+        </Aviso>
+      ) : null}
 
       <Campo
         etiqueta="Nombre"
@@ -235,16 +265,20 @@ export default function NuevaMeta() {
         ) : null}
         {fecha && !err.fecha ? (
           <Texto rol="nota" tono="tenue">
-            Fecha límite: {fechaLarga(fecha)}.
+            {`Fecha límite: ${fechaLarga(fecha)}.${aporte ? ` Aparta unos ${textoMonto(aporte, moneda, { decimales: false })} cada mes.` : ''}`}
           </Texto>
         ) : null}
       </View>
 
       {aporte ? (
-        <Aviso tono="exito" titulo="Aporte sugerido">
-          Aparta unos {textoMonto(aporte, moneda, { decimales: false })} cada mes para llegar a
-          tiempo.
-        </Aviso>
+        <AlcanceMeta
+          aporte={aporte}
+          falta={restar(leerEntrada(objetivo)!, leerEntrada(inicial) ?? '0')}
+          alCambiarFecha={(f) => {
+            setAtajo('otra');
+            setFechaEscrita(f);
+          }}
+        />
       ) : fecha === null && leerEntrada(objetivo) ? (
         <Aviso titulo="Sin fecha límite">Con una fecha te decimos cuánto apartar al mes.</Aviso>
       ) : null}

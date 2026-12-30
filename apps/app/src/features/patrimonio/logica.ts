@@ -3,7 +3,9 @@
 // decimal o centavos enteros (@koontar/core).
 import {
   aCentavos,
+  CAPITAL_MINIMO_PCT,
   comparar,
+  costoDelMinimo,
   cuotaFija,
   deCentavos,
   esCero,
@@ -11,11 +13,13 @@ import {
   leerEntrada,
   multiplicar,
   normalizar,
+  minimoTarjeta,
   pisoDelMinimo,
   planDeSalida,
   redito,
   restar,
   sumar,
+  TASA_TARJETA_USUAL,
   tablaAmortizacion,
   type Cuota,
   type DeudaPlan,
@@ -261,29 +265,37 @@ export type CuentaDeuda = {
   tasa_anual: unknown;
   pago_minimo_pct: unknown;
   cuota: unknown;
+  redito_pct?: unknown;
   monto_original?: unknown;
   plazo_meses?: unknown;
 };
 
 /**
- * Pago mínimo estimado de una deuda en su moneda. Tarjeta: el porcentaje de la cuenta (5 %
- * si no hay) con el piso de su moneda (RD$ 500, US$ 10) o lo que se deba. Préstamo y otras: la cuota.
+ * Pago mensual estimado de una deuda en su moneda. Tarjeta: los intereses del mes más la parte 36
+ * de lo que se debe, o el porcentaje de la cuenta (5 % si no hay) si es mayor, con el piso de su
+ * moneda. Préstamo y otras: la cuota.
  */
 export function minimoEstimado(
   tipo: TipoCuenta,
   deuda: TextoMonto,
   pct: unknown,
   cuota: unknown,
-  prestamo?: { monto_original?: unknown; tasa_anual?: unknown; plazo_meses?: unknown },
+  prestamo?: {
+    monto_original?: unknown;
+    tasa_anual?: unknown;
+    plazo_meses?: unknown;
+    redito_pct?: unknown;
+  },
   moneda = 'DOP',
 ): TextoMonto {
   const d = abs(monto(deuda));
-  if (tipo === 'tarjeta') {
-    const p = numero(pct) ?? 5;
-    const c = Math.round((Number(aCentavos(d)) * p) / 100);
-    const piso = Math.min(Number(aCentavos(pisoDelMinimo(moneda))), Number(aCentavos(d)));
-    return deCentavos(BigInt(Math.max(c, piso)));
-  }
+  if (tipo === 'tarjeta')
+    return minimoTarjeta(
+      d,
+      numero(prestamo?.tasa_anual) ?? 0,
+      numero(pct) ?? 5,
+      pisoDelMinimo(moneda),
+    );
   let q = montoONulo(cuota);
   // Un préstamo sin cuota escrita paga la cuota fija que sale de su monto, tasa y plazo.
   if (!q && prestamo) {
@@ -293,6 +305,9 @@ export function minimoEstimado(
     if (capital && !esCero(capital) && tasa !== null && plazo && plazo > 0)
       q = cuotaFija(capital, tasa, plazo);
   }
+  // Sin cuota acordada, lo que se paga de un préstamo informal es el rédito.
+  const pctRedito = numero(prestamo?.redito_pct);
+  if (!q && pctRedito) q = redito(d, pctRedito, '0').redito;
   if (!q) return '0.00';
   return comparar(q, d) > 0 ? d : q;
 }
@@ -300,9 +315,22 @@ export function minimoEstimado(
 export type DeudaConPlan = DeudaPlan & {
   tipo: TipoCuenta;
   moneda: string;
+  /** La puso la persona. Si no, una tarjeta usa la que suelen cobrar y lo demás va en cero. */
   tieneTasa: boolean;
   tieneMinimo: boolean;
 };
+
+/** La tasa anual de una deuda: la suya, su rédito de doce meses, o la usual si es una tarjeta. */
+export function tasaDeDeuda(c: Pick<CuentaDeuda, 'tipo' | 'tasa_anual' | 'redito_pct'>): {
+  tasa: number;
+  propia: boolean;
+} {
+  const anual = numero(c.tasa_anual);
+  if (anual !== null) return { tasa: anual, propia: true };
+  const mensual = numero(c.redito_pct);
+  if (mensual !== null) return { tasa: mensual * 12, propia: true };
+  return { tasa: c.tipo === 'tarjeta' ? TASA_TARJETA_USUAL : 0, propia: false };
+}
 
 /**
  * Deudas listas para planDeSalida, en moneda base. `cambio` da la tasa de cada cuenta
@@ -324,21 +352,38 @@ export function deudasDelPlan(
       sinCambio.push(c.id);
       continue;
     }
-    const minimoMoneda = minimoEstimado(c.tipo, saldo, c.pago_minimo_pct, c.cuota, c, c.moneda);
-    const tasaAnual = numero(c.tasa_anual);
+    const { tasa: tasaAnual, propia } = tasaDeDeuda(c);
+    const minimoMoneda = minimoEstimado(
+      c.tipo,
+      saldo,
+      c.pago_minimo_pct,
+      c.cuota,
+      { ...c, tasa_anual: propia || c.tipo === 'tarjeta' ? tasaAnual : null },
+      c.moneda,
+    );
     deudas.push({
       id: c.id,
       nombre: c.nombre,
       tipo: c.tipo,
       moneda: c.moneda,
       saldo: abs(monto(base)),
-      tasaAnual: tasaAnual ?? 0,
+      tasaAnual,
       minimo: multiplicar(minimoMoneda, tasa),
-      tieneTasa: tasaAnual !== null,
+      tieneTasa: propia,
       tieneMinimo: !esCero(minimoMoneda),
     });
   }
   return { deudas, sinCambio };
+}
+
+/** Lo que cuesta pagar solo el mínimo de una tarjeta, con el mismo mínimo del plan de deudas. */
+export function costoDePagarMinimo(
+  c: Pick<CuentaDeuda, 'tipo' | 'moneda' | 'saldo' | 'tasa_anual' | 'pago_minimo_pct'>,
+) {
+  const { tasa } = tasaDeDeuda(c);
+  // El porcentaje de la cuenta ya trae los intereses dentro: aquí va solo lo que baja la deuda.
+  const capital = Math.max(CAPITAL_MINIMO_PCT, (numero(c.pago_minimo_pct) ?? 5) - tasa / 12);
+  return costoDelMinimo(abs(monto(c.saldo)), tasa, capital, pisoDelMinimo(c.moneda));
 }
 
 export type Comparacion = {

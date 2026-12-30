@@ -56,6 +56,7 @@ import { useVentana } from '@/ui/ventana';
 import { useMeta, type Aporte } from '@/features/plan/datos';
 import { aporteMensual, ESTADO_META, fechaLimite, validarMeta } from '@/features/plan/logica';
 import { fechaLarga, iconoCuenta, SelectorIcono } from '@/features/plan/ui';
+import { AlcanceMeta } from '@/features/ruta/AlcanceMeta';
 
 type FilaMeta = Omit<Meta, 'apartado'>;
 
@@ -75,6 +76,11 @@ export default function DetalleMeta() {
       .from('metas')
       .update({ archivada_en: x.archivada ? new Date().toISOString() : null })
       .eq('id', id);
+    if (error) throw error;
+  });
+
+  const cambiarFecha = useAccion(async (fecha: string | null) => {
+    const { error } = await supabase.from('metas').update({ fecha_objetivo: fecha }).eq('id', id);
     if (error) throw error;
   });
 
@@ -152,6 +158,25 @@ export default function DetalleMeta() {
       } else {
         emergente('Meta restaurada');
       }
+    } catch (err) {
+      emergente(aMensaje(err), { error: true });
+    }
+  }
+
+  async function moverFecha(fecha: string) {
+    const antes = meta!.fecha_objetivo;
+    try {
+      await cambiarFecha.mutateAsync(fecha);
+      hapticos.exito();
+      emergente(`Nueva fecha: ${fechas.nombreMes(fecha)}`, {
+        deshacer: async () => {
+          try {
+            await cambiarFecha.mutateAsync(antes);
+          } catch (err) {
+            emergente(aMensaje(err), { error: true });
+          }
+        },
+      });
     } catch (err) {
       emergente(aMensaje(err), { error: true });
     }
@@ -266,6 +291,16 @@ export default function DetalleMeta() {
     </Seccion>
   );
 
+  const alcanza =
+    !archivada && e.aportePorPeriodo ? (
+      <AlcanceMeta
+        meta={meta.id}
+        aporte={e.aportePorPeriodo}
+        falta={e.falta}
+        alCambiarFecha={(f) => void moverFecha(f)}
+      />
+    ) : null;
+
   const historial =
     aportes.length === 0 ? (
       <Seccion titulo="Aportes" sinCaja>
@@ -348,6 +383,7 @@ export default function DetalleMeta() {
         <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
           <View style={{ flex: 3, gap: t.esp.xl, minWidth: 0 }}>
             {heroe}
+            {alcanza}
             {historial}
           </View>
           <View style={{ flex: 2, gap: t.esp.xl, minWidth: 280 }}>{detalles}</View>
@@ -355,6 +391,7 @@ export default function DetalleMeta() {
       ) : (
         <>
           {heroe}
+          {alcanza}
           {detalles}
           {historial}
         </>

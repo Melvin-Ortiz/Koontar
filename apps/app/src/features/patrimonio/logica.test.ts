@@ -141,8 +141,57 @@ describe('deudas', () => {
     const r = deudasDelPlan(cuentas, (id) => tasas[id] ?? null);
     expect(r.sinCambio).toEqual(['c']);
     expect(r.deudas.map((d) => [d.id, d.saldo, d.minimo, d.tasaAnual])).toEqual([
-      ['a', '20000.00', '1000.00', 60],
+      ['a', '20000.00', '1555.56', 60],
       ['b', '60000.00', '6000.00', 12],
+    ]);
+  });
+
+  it('una tarjeta sin tasa no pasa por gratis: usa la usual y va antes que un préstamo barato', () => {
+    const base = { moneda: 'DOP', pago_minimo_pct: 5, cuota: null };
+    const { deudas } = deudasDelPlan(
+      [
+        {
+          ...base,
+          id: 'carro',
+          nombre: 'Carro',
+          tipo: 'prestamo',
+          saldo: '-600000',
+          valor_base: '-600000',
+          tasa_anual: 14.5,
+          cuota: '20000',
+        },
+        {
+          ...base,
+          id: 'visa',
+          nombre: 'Visa',
+          tipo: 'tarjeta',
+          saldo: '-60000',
+          valor_base: '-60000',
+          tasa_anual: null,
+        },
+        {
+          ...base,
+          id: 'tio',
+          nombre: 'Tío',
+          tipo: 'otra_deuda',
+          saldo: '-20000',
+          valor_base: '-20000',
+          tasa_anual: null,
+          redito_pct: 10,
+        },
+      ],
+      () => '1',
+    );
+    expect(deudas.map((d) => [d.id, d.tasaAnual, d.tieneTasa, d.minimo])).toEqual([
+      ['carro', 14.5, true, '20000.00'],
+      ['visa', 58, false, '4566.67'],
+      // Un rédito del 10 % al mes es un 120 % al año: es la más cara de todas.
+      ['tio', 120, true, '2000.00'],
+    ]);
+    expect(compararEstrategias(deudas, '0', '2027-01-15').avalancha.orden).toEqual([
+      'tio',
+      'visa',
+      'carro',
     ]);
   });
 

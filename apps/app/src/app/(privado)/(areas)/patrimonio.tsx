@@ -1,7 +1,7 @@
 // Patrimonio: lo que tienes menos lo que debes, en moneda base. Su evolución, las cuentas
 // agrupadas (disponible, deudas, ahorro e inversión, bienes) y un resumen del plan para
 // salir de deudas. En escritorio, dos columnas.
-import { esCero, fechas, leerEntrada, sumar } from '@koontar/core';
+import { esCero, fechas } from '@koontar/core';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -9,11 +9,8 @@ import { View } from 'react-native';
 import { GUIAS } from '@/features/ayuda/guias';
 import { Consejo } from '@/features/ayuda/Consejo';
 import { Accesos } from '@/features/patrimonio/Accesos';
-import { leerPlanDeudas, useTasasCuentas } from '@/features/patrimonio/datos';
 import {
   agrupar,
-  compararEstrategias,
-  deudasDelPlan,
   ICONO_TIPO,
   juntarTarjetas,
   monto,
@@ -23,6 +20,7 @@ import {
   variacion,
   type Grupo,
 } from '@/features/patrimonio/logica';
+import { usePlanVigente } from '@/features/ruta/datos';
 import { useCuentas, useIndicadores, useInstituciones, usePatrimonio } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import type { CuentaConSaldo } from '@/lib/tipos';
@@ -396,23 +394,11 @@ function BloqueGrupo({ g }: { g: Grupo<CuentaConSaldo> }) {
 
 function ResumenPlan() {
   const t = useTema();
-  const { espacio, hoy, moneda } = useEspacio();
-  const cuentas = useCuentas();
-  const tasas = useTasasCuentas();
-  const resultado = useMemo(() => {
-    if (!cuentas.data || !tasas.data) return null;
-    const { deudas } = deudasDelPlan(cuentas.data, (id) => tasas.data.get(id) ?? null);
-    if (deudas.length === 0) return null;
-    const pref = leerPlanDeudas(espacio.id);
-    const extra = leerEntrada(pref.extra) ?? '0.00';
-    const comp = compararEstrategias(deudas, extra.startsWith('-') ? '0.00' : extra, hoy);
-    return { comp, pref, extra, sinTasa: deudas.filter((d) => !d.tieneTasa).length };
-  }, [cuentas.data, tasas.data, espacio.id, hoy]);
-
-  if (tasas.isPending) return <Esqueleto alto={140} radio={t.radio.lg} />;
-  if (!resultado) return null;
-  const { comp, pref, extra } = resultado;
-  const plan = pref.estrategia === 'avalancha' ? comp.avalancha : comp.bola;
+  const { moneda } = useEspacio();
+  const vigente = usePlanVigente();
+  if (vigente.isPending) return <Esqueleto alto={140} radio={t.radio.lg} />;
+  const plan = vigente.data;
+  if (!plan) return null;
   return (
     <Tarjeta
       alPresionar={() => router.push('/deudas')}
@@ -422,10 +408,12 @@ function ResumenPlan() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
         <Icono nombre="trend-down" tamano={24} color={t.c.primario} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Texto rol="cuerpoFuerte">Plan para salir de deudas</Texto>
+          <Texto rol="cuerpoFuerte">
+            {plan.seguido ? 'Tu plan para salir de deudas' : 'Plan para salir de deudas'}
+          </Texto>
           <Texto rol="nota" tono="suave">
             {plan.libreEn
-              ? `Sales en ${fechas.nombreMes(plan.libreEn)}, pagando ${textoMonto(sumar([comp.minimoTotal, extra]), moneda, { decimales: false })} al mes.`
+              ? `Sales en ${fechas.nombreMes(plan.libreEn)}, pagando ${textoMonto(plan.alMes, moneda, { decimales: false })} al mes.`
               : 'Con lo que pagas ahora no terminas.'}
           </Texto>
         </View>
@@ -436,11 +424,11 @@ function ResumenPlan() {
           {`${textoMonto(plan.intereses, moneda, { decimales: false })} en intereses.`}
         </Texto>
       ) : null}
-      {resultado.sinTasa > 0 ? (
+      {plan.sinTasa > 0 ? (
         <Texto rol="nota" tono="aviso">
-          {resultado.sinTasa === 1
+          {plan.sinTasa === 1
             ? 'A una deuda le falta la tasa.'
-            : `A ${resultado.sinTasa} deudas les falta la tasa.`}
+            : `A ${plan.sinTasa} deudas les falta la tasa.`}
         </Texto>
       ) : null}
     </Tarjeta>

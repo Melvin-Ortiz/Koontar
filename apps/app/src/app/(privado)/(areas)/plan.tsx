@@ -11,6 +11,7 @@ import {
   negar,
   proporcion,
   restar,
+  sumar,
 } from '@koontar/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -68,6 +69,7 @@ import {
   porAsignar,
   totalLinea,
 } from '@/features/plan/logica';
+import { usePlanVigente } from '@/features/ruta/datos';
 import { NavegadorMes, Rejilla, TarjetaMeta } from '@/features/plan/ui';
 
 const FRECUENCIA: Record<San['frecuencia'], string> = {
@@ -96,6 +98,7 @@ export default function Plan() {
     }
   }
 
+  const vigente = usePlanVigente().data;
   const cabecera = <Cabecera titulo="Plan" />;
 
   const presupuesto = (
@@ -106,6 +109,21 @@ export default function Plan() {
   );
   const herramientas = (
     <Seccion titulo="Herramientas">
+      {vigente ? (
+        <>
+          <Fila
+            icono="trend-down"
+            titulo="Salir de deudas"
+            subtitulo={
+              vigente.seguido && vigente.libreEn
+                ? `Tu plan: libre en ${fechas.nombreMes(vigente.libreEn)}`
+                : 'Arma tu ruta con una fecha'
+            }
+            alPresionar={() => router.push('/deudas')}
+          />
+          <Divisor sangria={70} />
+        </>
+      ) : null}
       <Fila
         icono="seal-check"
         titulo="Cierre de mes"
@@ -334,9 +352,12 @@ function PresupuestoSencillo({
 }) {
   const t = useTema();
   const { moneda } = useEspacio();
-  const queda = restar(d.planificado, d.gastos);
+  // Solo cuenta lo gastado donde hay límite: con dos categorías limitadas, el resto no se pasa.
+  const conLimite = d.lineas.filter((l) => !esCero(l.planificado));
+  const gastado = sumar(conLimite.map((l) => l.gastado));
+  const queda = restar(d.planificado, gastado);
   const pasado = comparar(queda, '0') < 0;
-  const p = proporcion(d.gastos, d.planificado);
+  const p = proporcion(gastado, d.planificado);
   return (
     <Tarjeta>
       <View style={{ gap: t.esp.md }}>

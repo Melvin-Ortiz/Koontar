@@ -87,6 +87,7 @@ borrados. Un pasivo (tarjeta, préstamo, otra deuda) tiene saldo normal negativo
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `presupuestos`      | Monto planificado por categoría y mes, con arrastre opcional al mes siguiente                                                         |
 | `planes`            | Ingreso esperado del mes y reparto en porcentajes (fijos, flexibles, metas) para la vista sencilla                                    |
+| `planes_deudas`     | Uno por espacio: orden de pago y, o un extra al mes, o la fecha para quedar libre                                                     |
 | `metas`             | Objetivo, fecha, tipo (`general`, `emergencia`, `anual`) y cuenta donde está el dinero apartado                                       |
 | `meta_aportes`      | Dinero apartado o retirado de una meta, idempotente por `solicitud_id`                                                                |
 | `sanes`             | Cuota, frecuencia, inicio, participantes, mi turno, si organizo, la ronda de quien organiza (`ronda_extra`) y su cuenta de tipo `san` |

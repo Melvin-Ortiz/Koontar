@@ -285,3 +285,18 @@ entiende.
   una ronda más que personas, y cada turno sigue recibiendo una cuota por persona.
 - Para un participante, esa cuota es un **gasto**: no vuelve en su turno. Para quien organiza, lo que
   cobra es un **ingreso**, y si además tiene un turno, su propia ronda no se la paga.
+
+## 27. La ruta para salir de deudas parte de una fecha y de lo que de verdad queda libre
+
+- **Decisión:** se puede fijar una fecha y la app calcula el pago de cada mes, o fijar un extra y ver
+  la fecha. En los dos casos se compara con lo que queda libre: ingresos menos gastos, pagos de
+  deudas, metas con fecha y SAN, según los últimos meses terminados. Lo mismo para una meta.
+- Si no alcanza, lo que falta sale en este orden: metas que pueden esperar (el fondo de emergencia de
+  último, y solo con un mes de gastos ya guardado) y categorías, hasta su mes más bajo y nunca más de
+  un 30 %. Si ni así, se dice y se da la fecha más pronta posible. Nada cambia sin tocar el botón, y se
+  puede deshacer.
+- **Orden de pago:** avalancha, porque ninguna otra paga menos intereses, o bola de nieve. Si las dos
+  dan el mismo orden no se pregunta. Juntar deudas en un préstamo se compara con todo lo que cuesta.
+- **Tarjeta sin tasa:** se usa 58 %, el promedio del Banco Central en 2026, y se avisa. Antes contaba
+  como 0 % y quedaba de última. **Mínimo estimado:** interés del mes más 1/36 de la deuda.
+- **Tabla de un préstamo:** es un calendario, así que va en orden de fecha y abre en la próxima cuota.

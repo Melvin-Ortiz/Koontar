@@ -4,8 +4,6 @@
 import {
   aMensaje,
   comparar,
-  costoDelMinimo,
-  pisoDelMinimo,
   esCero,
   fechas,
   formatear,
@@ -35,6 +33,7 @@ import {
   useValoraciones,
 } from '@/features/patrimonio/datos';
 import {
+  costoDePagarMinimo,
   aCambiosCuenta,
   amortizacion,
   esPasivo,
@@ -370,7 +369,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
   const tasa = numero(e.tasa_anual ?? c.tasa_anual);
   const minimo =
     !esCero(deuda) && tasa !== null
-      ? costoDelMinimo(deuda, tasa, 3, pisoDelMinimo(c.moneda))
+      ? costoDePagarMinimo({ ...c, saldo: deuda, tasa_anual: tasa })
       : null;
 
   if (!e.configurada) {
@@ -546,7 +545,8 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
   const { filas, pagadas, estimado } = r;
   const ultima = filas[filas.length - 1];
   const intereses = sumar(filas.map((f) => f.interes));
-  const desde = todas ? 0 : Math.max(0, pagadas - 1);
+  // Es un calendario: abre en la cuota que viene y sigue en orden de fecha. Las pagadas, en «toda».
+  const desde = todas ? 0 : Math.max(0, Math.min(pagadas, filas.length - 1));
   const visibles = todas ? filas : filas.slice(desde, desde + (completa ? 8 : 5));
   const cuota = montoONulo(c.cuota) ?? filas[0]?.cuota ?? '0';
   return (
@@ -616,7 +616,7 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
                   <FilaTabla
                     pagada={f.numero <= pagadas}
                     celdas={[
-                      f.numero <= pagadas ? `${f.numero} · pagada` : String(f.numero),
+                      `${f.numero}${f.numero <= pagadas ? ' · pagada' : f.numero === pagadas + 1 ? ' · próxima' : ''}`,
                       fechas.corta(f.fecha, hoy),
                       // La moneda va en la cabecera para que las cifras quepan enteras.
                       ...(oculto
@@ -641,6 +641,7 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
                   moneda={c.moneda}
                   hoy={hoy}
                   pagada={f.numero <= pagadas}
+                  proxima={f.numero === pagadas + 1}
                   oculto={oculto}
                 />
               </View>
@@ -658,6 +659,7 @@ function FilaCuota({
   moneda,
   hoy,
   pagada,
+  proxima,
   oculto,
 }: {
   f: {
@@ -671,6 +673,7 @@ function FilaCuota({
   moneda: string;
   hoy: string;
   pagada: boolean;
+  proxima: boolean;
   oculto: boolean;
 }) {
   const t = useTema();
@@ -684,8 +687,8 @@ function FilaCuota({
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.esp.md }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Texto rol="cuerpo">{fechas.corta(f.fecha, hoy)}</Texto>
-          <Texto rol="nota" tono="tenue">
-            {`Cuota ${f.numero}${pagada ? ' · pagada' : ''}`}
+          <Texto rol="nota" tono={proxima ? 'primario' : 'tenue'}>
+            {`Cuota ${f.numero}${pagada ? ' · pagada' : proxima ? ' · próxima' : ''}`}
           </Texto>
         </View>
         <Monto valor={f.cuota} moneda={moneda} />

@@ -1,12 +1,12 @@
 // Un viaje: cuánto queda, en qué se ha ido y sus gastos.
-import { aMensaje, esCero } from '@koontar/core';
+import { aMensaje, convertir, esCero } from '@koontar/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { FilaMovimiento, useCatalogos } from '@/features/movimientos/FilaMovimiento';
 import { cuandoViaje, estadoViaje, rangoFechas } from '@/features/viajes/logica';
-import { useAccion, useMovimientos, useViajes } from '@/lib/datos';
+import { useAccion, useMovimientos, useTasas, useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { rpc } from '@/lib/supabase';
 import {
@@ -41,6 +41,7 @@ export default function DetalleViaje() {
   const q = useViajes(id);
   const movs = useMovimientos({ viaje_id: id });
   const cat = useCatalogos();
+  const tasas = useTasas();
   const [borrando, setBorrando] = useState(false);
   const borrar = useAccion(() => rpc<void>('borrar_viaje', { p_id: id }));
 
@@ -77,6 +78,13 @@ export default function DetalleViaje() {
     );
 
   const e = estadoViaje(x, hoy);
+  // Lo que falta por juntar antes de salir, en la moneda de las metas.
+  const tasa = (m: string) => (m === base ? '1' : tasas.data?.find((y) => y.moneda === m)?.tasa);
+  const de = tasa(x.moneda);
+  const porJuntar =
+    e.fase === 'antes' && x.presupuesto && e.queda && !e.pasado && !esCero(e.queda) && de
+      ? convertir(e.queda, de, '1')
+      : null;
   const filas = movs.data?.pages.flatMap((p) => p.filas) ?? [];
   const registrar = () =>
     router.push({ pathname: '/registrar', params: { tipo: 'gasto', viaje: x.id } } as never);
@@ -174,6 +182,22 @@ export default function DetalleViaje() {
           ) : null}
         </Reparto>
       </Tarjeta>
+
+      {porJuntar ? (
+        <Seccion>
+          <Fila
+            icono="piggy-bank"
+            titulo="Juntar para este viaje"
+            subtitulo="Te decimos cuánto apartar cada mes"
+            alPresionar={() =>
+              router.push({
+                pathname: '/meta/nueva',
+                params: { tipo: 'viaje', nombre: x.nombre, objetivo: porJuntar, fecha: x.desde },
+              })
+            }
+          />
+        </Seccion>
+      ) : null}
 
       {x.categorias.length > 0 ? (
         <Seccion titulo="En qué se ha ido" sinCaja>
