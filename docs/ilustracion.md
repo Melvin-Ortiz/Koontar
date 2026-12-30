@@ -35,6 +35,20 @@ Las piezas sueltas están en `NombreIlustracion` (`vacio-*`, `meta-lograda`, `si
 recortarlas con alfa limpio: así no quedan bordes blancos en el tema oscuro. Las escenas de entrada
 y bienvenida son imágenes completas a todo el ancho en `assets/escenas/`.
 
+## Fondos de las tarjetas de montos
+
+Cada tarjeta principal lleva su dibujo, para saber dónde estás de un vistazo: en Inicio, cintas de
+vidrio azul como las del logo; en Patrimonio, lomas esmeralda que suben; en un viaje, nubes al
+atardecer con rutas de avión; en las demás, el grabado fino de un billete.
+
+- Se piden a un generador de imágenes en 16:9 sobre **negro puro**, con los bordes izquierdo y
+  derecho a la misma altura para que se repitan sin costura, y sin texto, logos, marcos ni gente.
+  El pedido nombra el motivo, los colores exactos y lo que no puede salir.
+- Los artes están en `Branding/fondos/originales`. `Branding/fondos/monta.py` les quita el negro,
+  casa los bordes y guarda dos capas transparentes por tarjeta en `apps/app/assets/fondos`.
+- `FondoPanel` las mueve despacio y a ritmos distintos. Con «reducir movimiento» se quedan quietas,
+  y donde van las cifras el dibujo se apaga para que se lean.
+
 ## Color
 
 - Toma como base la paleta de `@koontar/tokens`: azul marino de la marca, azul de acción, verde

@@ -15,8 +15,8 @@ function useIdSvg() {
 
 const TODO = { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 } as const;
 
-// Cada fondo son dos capas transparentes que se repiten a lo ancho sin costura. Las dibuja
-// Branding/fondos/dibuja.py; aquí solo se colocan y se mueven.
+// Cada fondo son dos capas transparentes que se repiten a lo ancho sin costura. Las prepara
+// Branding/fondos/monta.py; aquí solo se colocan y se mueven.
 const CAPAS: Record<TonoPanel, readonly [number, number]> = {
   inicio: [
     require('../../assets/fondos/inicio-1.webp'),
@@ -26,6 +26,7 @@ const CAPAS: Record<TonoPanel, readonly [number, number]> = {
     require('../../assets/fondos/patrimonio-1.webp'),
     require('../../assets/fondos/patrimonio-2.webp'),
   ],
+  viaje: [require('../../assets/fondos/viaje-1.webp'), require('../../assets/fondos/viaje-2.webp')],
   base: [require('../../assets/fondos/base-1.webp'), require('../../assets/fondos/base-2.webp')],
 };
 
@@ -33,6 +34,8 @@ const CAPAS: Record<TonoPanel, readonly [number, number]> = {
 const VUELTA: Record<TonoPanel, readonly [number, number]> = {
   inicio: [46, -36],
   patrimonio: [74, 42],
+  // Las nubes pasan despacio por debajo de las rutas.
+  viaje: [58, 96],
   base: [50, -38],
 };
 
@@ -44,7 +47,8 @@ const conAlfa = (color: string, alfa: number) =>
 
 /**
  * El fondo de una tarjeta de montos, siempre en movimiento: en Inicio, las cintas del logo; en
- * Patrimonio, lomas que suben; en las demás, el grabado de un billete. Con "reducir movimiento"
+ * Patrimonio, lomas que suben; en un viaje, nubes al atardecer con rutas de avión; en las demás, el
+ * grabado de un billete. Con "reducir movimiento"
  * se queda quieto.
  */
 export function FondoPanel({

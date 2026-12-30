@@ -72,7 +72,7 @@ export type Paleta = {
   paneles: Readonly<Record<TonoPanel, Panel>>;
 };
 
-export type TonoPanel = 'inicio' | 'patrimonio' | 'base';
+export type TonoPanel = 'inicio' | 'patrimonio' | 'viaje' | 'base';
 /** [arriba, abajo, medio, luz, segunda luz]. El texto se lee sobre los tres primeros. */
 export type Panel = readonly [string, string, string, string, string];
 
@@ -134,6 +134,7 @@ export const claro: Paleta = {
   paneles: {
     inicio: ['#1A3DB8', '#0A1440', '#10267A', '#35D3F5', '#5B8CFF'],
     patrimonio: ['#0B5C66', '#06203A', '#084050', '#3FE0B4', '#35B6E8'],
+    viaje: ['#53308F', '#1B1140', '#341F66', '#FFB27A', '#F07FA8'],
     base: ['#26345F', '#0E1630', '#182345', '#7FA8FF', '#8C9CD8'],
   },
 };
@@ -194,6 +195,7 @@ export const oscuro: Paleta = {
   paneles: {
     inicio: ['#2850CE', '#182C86', '#1C3BB0', '#4FDBF7', '#7FA8FF'],
     patrimonio: ['#0C626E', '#0C3A5C', '#0D5469', '#5FF0C4', '#58C8F2'],
+    viaje: ['#6339A6', '#2E1D63', '#46298A', '#FFC79A', '#FF9DBE'],
     base: ['#33478F', '#202E66', '#2A3B7C', '#8FB8FF', '#A9B8F5'],
   },
 };
