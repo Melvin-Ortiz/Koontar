@@ -296,3 +296,29 @@ select public.mover_meta((select id from public.metas where espacio_id = (select
 select public.mover_meta((select id from public.metas where espacio_id = (select e from gd)), :'todo', '00000000-0000-0000-0000-00000000ab01');
 select prueba.ok(public.apartado_meta((select id from public.metas where espacio_id = (select e from gd))) = :'todo'::numeric, 'reintentar un aporte ni falla ni lo repite');
 reset role;
+
+-- ------------------------------------------------------------------ descargar todo
+insert into public.san_participantes (espacio_id, san_id, turno, nombre) select gd.e, sg.id, 1, 'Ana' from gd, sg;
+select prueba.como(:'gil');
+insert into public.etiquetas (espacio_id, nombre) select e, 'navidad' from gd;
+select public.registrar_movimiento(jsonb_build_object('espacio_id', e, 'tipo', 'gasto', 'cuenta_id', banco, 'monto', '15',
+  'etiquetas', jsonb_build_array((select id from public.etiquetas where espacio_id = gd.e)))) from gd;
+create temp table ex as select public.exportar_datos() as d;
+select prueba.ok(jsonb_array_length(x -> 'san_participantes') = 1 and jsonb_array_length(x -> 'san_pagos') = 1
+  and jsonb_array_length(x -> 'favoritos') > 0 and jsonb_typeof(x -> 'planes') = 'array'
+  and exists (select 1 from jsonb_array_elements(x -> 'movimientos') m where jsonb_array_length(nullif(m -> 'etiquetas', 'null')) = 1),
+  'lo que faltaba al descargar ya sale') from (select d -> 'espacios' -> 0 as x from ex) q;
+select prueba.ok(position('ExponentPushToken' in d::text) = 0, 'sin las llaves de los equipos') from ex;
+reset role;
+-- Toda tabla con datos de la persona tiene su sitio en la descarga, con otro nombre o con el suyo.
+create temp table donde (tabla text primary key, clave text);
+insert into donde values ('aceptaciones_legales', 'aceptaciones'), ('perfiles', 'perfil'), ('meta_aportes', 'aportes'),
+  ('espacio_miembros', 'miembros'), ('bitacora', 'actividad'), ('buzones', 'buzon'),
+  ('partidas', 'movimientos'), ('movimiento_categorias', 'movimientos'), ('movimiento_etiquetas', 'movimientos');
+select prueba.ok(count(*) = 0, 'ninguna tabla se queda fuera de la descarga: ' || coalesce(string_agg(tabla, ', '), ''))
+from (
+  select distinct c.table_name as tabla from information_schema.columns c
+  join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name and t.table_type = 'BASE TABLE'
+  where c.table_schema = 'public' and c.column_name in ('espacio_id', 'usuario_id')
+) x left join donde using (tabla), ex
+where not (ex.d ? coalesce(donde.clave, x.tabla)) and not (ex.d -> 'espacios' -> 0 ? coalesce(donde.clave, x.tabla));
