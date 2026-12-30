@@ -130,3 +130,56 @@ select public.registrar_movimiento(jsonb_build_object('espacio_id', (select e fr
   'fecha', current_date + 40, 'cuenta_id', (select id from public.cuentas where espacio_id = (select e from ev) and nombre = 'Banco'), 'monto', '10'));
 select prueba.ok((public.indicadores((select e from ev)) ->> 'meses_con_datos')::int = 0, 'un mes futuro no es un mes con datos');
 reset role;
+
+-- ------------------------------------------------------------------ devoluciones y le debo
+\set fela '00000000-0000-0000-0000-0000000000f0'
+insert into auth.users (id, email) values (:'fela', 'fela@koontar.test');
+select prueba.como(:'fela');
+create temp table fe as select public.completar_onboarding(jsonb_build_object(
+  'pais', 'DO', 'frecuencia_cobro', 'mensual', 'usa_dolares', false,
+  'cuentas', jsonb_build_array(jsonb_build_object('nombre', 'Banco', 'tipo', 'banco', 'saldo', '10000')))) as e;
+create temp table fd as select (select e from fe) as e,
+  (select id from public.cuentas where espacio_id = (select e from fe) and nombre = 'Banco') as banco,
+  (select id from public.categorias where espacio_id = (select e from fe) and nombre = 'Ropa y cuidado personal') as ropa,
+  (select id from public.categorias where espacio_id = (select e from fe) and nombre = 'Sueldo') as sueldo;
+select public.guardar_viaje(jsonb_build_object('espacio_id', (select e from fd), 'nombre', 'Samaná', 'moneda', 'DOP',
+  'presupuesto', '5000', 'desde', current_date, 'hasta', current_date + 3)) as viaje \gset
+select public.registrar_movimiento(jsonb_build_object('espacio_id', (select e from fd), 'tipo', 'gasto', 'cuenta_id', (select banco from fd),
+  'monto', '3000', 'categoria_id', (select ropa from fd), 'viaje_id', :'viaje'));
+select public.registrar_movimiento(jsonb_build_object('espacio_id', (select e from fd), 'tipo', 'ingreso', 'devolucion', true,
+  'cuenta_id', (select banco from fd), 'monto', '1200', 'categoria_id', (select ropa from fd), 'viaje_id', :'viaje')) as devuelta \gset
+select prueba.ok((r ->> 'gastos')::numeric = 1800 and (r ->> 'ingresos')::numeric = 0,
+  'lo devuelto baja lo gastado y no es un ingreso')
+  from public.resumen_periodo((select e from fd), current_date, current_date) r;
+select prueba.ok((select (l ->> 'gastado')::numeric from jsonb_array_elements(public.presupuesto_mes((select e from fd), current_date) -> 'lineas') l
+  where l ->> 'categoria_id' = (select ropa::text from fd)) = 1800, 'también en el presupuesto');
+select prueba.ok((v ->> 'gastado')::numeric = 1800 and (v ->> 'gastos')::int = 1, 'y en el viaje')
+  from jsonb_array_elements(public.resumen_viajes((select e from fd), :'viaje')) v;
+select prueba.ok((public.buscar_movimientos((select e from fd)) -> 'dias' -> current_date::text ->> 'gastos')::numeric = 1800, 'y en el total del día');
+select prueba.ok((select saldo from public.saldos((select e from fd)) where cuenta_id = (select banco from fd)) = 8200, 'el dinero sí entra a la cuenta');
+select public.editar_movimiento(:'devuelta', jsonb_build_object('cuenta_id', (select banco from fd), 'monto', '1000', 'categoria_id', (select ropa from fd)));
+select prueba.ok((public.resumen_periodo((select e from fd), current_date, current_date) ->> 'gastos')::numeric = 2000,
+  'editarla desde una versión anterior no la vuelve ingreso');
+select prueba.falla(format($q$select public.registrar_movimiento(jsonb_build_object('espacio_id', %L, 'tipo', 'ingreso', 'devolucion', true,
+  'cuenta_id', %L, 'monto', '1', 'categoria_id', %L))$q$, (select e from fd), (select banco from fd), (select sueldo from fd)),
+  'categoria_invalida', 'una devolución no va en una categoría de ingreso');
+
+-- Las etiquetas no se pierden al editar otra cosa.
+insert into public.etiquetas (espacio_id, nombre) values ((select e from fd), 'fiesta');
+select public.registrar_movimiento(jsonb_build_object('espacio_id', (select e from fd), 'tipo', 'gasto', 'cuenta_id', (select banco from fd),
+  'monto', '10', 'etiquetas', jsonb_build_array((select id from public.etiquetas where espacio_id = (select e from fd))))) as conetiqueta \gset
+select public.editar_movimiento(:'conetiqueta', jsonb_build_object('cuenta_id', (select banco from fd), 'monto', '20'));
+select prueba.ok((select count(*) from public.movimiento_etiquetas where movimiento_id = :'conetiqueta') = 1, 'editar sin hablar de etiquetas las conserva');
+
+-- Me prestaron: entra a la cuenta y se debe. Le debo sin que entre nada: solo se debe.
+select public.anotar_le_debo(jsonb_build_object('espacio_id', (select e from fd), 'solicitud_id', '00000000-0000-0000-0000-00000000fe01',
+  'persona', 'Juan', 'monto', '1000', 'cuenta_id', (select banco from fd)));
+select public.anotar_le_debo(jsonb_build_object('espacio_id', (select e from fd), 'solicitud_id', '00000000-0000-0000-0000-00000000fe01',
+  'persona', 'Juan', 'monto', '1000', 'cuenta_id', (select banco from fd)));
+select public.anotar_le_debo(jsonb_build_object('espacio_id', (select e from fd), 'persona', 'juan', 'monto', '500'));
+select prueba.ok((select saldo from public.saldos((select e from fd)) s join public.cuentas c on c.id = s.cuenta_id where c.nombre = 'Juan') = -1500,
+  'lo que me prestaron se debe, a una sola persona y una sola vez');
+select prueba.ok((public.resumen_periodo((select e from fd), current_date, current_date) ->> 'ingresos')::numeric = 0, 'y no es un ingreso');
+select prueba.falla(format($q$select public.anotar_le_debo(jsonb_build_object('espacio_id', %L, 'persona', ' ', 'monto', '1'))$q$, (select e from fd)),
+  'persona_requerida', 'le debo pide a quién');
+reset role;

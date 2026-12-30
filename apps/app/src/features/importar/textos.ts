@@ -42,6 +42,7 @@ export const FALLOS: Record<
 export const NOMBRE_TRATO: Record<Trato, string> = {
   gasto: 'Gasto',
   ingreso: 'Ingreso',
+  devolucion: 'Devolución',
   transferencia: 'Entre mis cuentas',
   pago_deuda: 'Pago de tarjeta o deuda',
   ajuste: 'Solo cambia el saldo',

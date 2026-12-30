@@ -3,6 +3,7 @@ import { aCentavos, fechas, leerEntrada } from '@koontar/core';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import type { Categoria, CuentaConSaldo } from '@/lib/tipos';
 import {
@@ -10,6 +11,7 @@ import {
   Boton,
   Campo,
   CampoFecha,
+  Chips,
   Divisor,
   Insignia,
   Seccion,
@@ -29,7 +31,7 @@ import { Pildoras } from '../importar/ListaLineas';
 import { esDeuda } from '../importar/preparar';
 import { ICONO_CUENTA } from '../importar/ResumenEstado';
 
-import { falta, type Borrador, type FaltaBorrador } from './borrador';
+import { entrePersonas, falta, tipoCategoria, type Borrador, type FaltaBorrador } from './borrador';
 
 export type EnLista = Borrador & { error?: string | null };
 
@@ -38,13 +40,29 @@ const NOMBRE_FALTA: Record<FaltaBorrador, string> = {
   cuenta: 'Elige la cuenta',
   otra: 'Elige la otra cuenta',
   moneda: 'La cuenta es de otra moneda',
+  tasa: 'Falta la tasa de esa moneda',
+  persona: 'Falta a quién',
+  respuesta: 'Contesta la pregunta',
 };
+
+const TIPOS: Borrador['tipo'][] = [
+  'gasto',
+  'ingreso',
+  'devolucion',
+  'transferencia',
+  'pago_deuda',
+  'me_deben',
+  'le_debo',
+];
 
 const NOMBRE_TIPO: Record<Borrador['tipo'], string> = {
   gasto: 'Gasto',
   ingreso: 'Ingreso',
+  devolucion: 'Devolución',
   transferencia: 'Entre mis cuentas',
   pago_deuda: 'Pago de deuda',
+  me_deben: 'Me deben',
+  le_debo: 'Le debo',
 };
 
 export function ListaBorradores({
@@ -74,6 +92,7 @@ export function ListaBorradores({
               alMarcar={() => alCambiar(b.solicitud, { incluido: !b.incluido })}
               alAbrir={() => setAbierto(b.solicitud)}
             />
+            {b.pregunta ? <Pregunta b={b} alResponder={(c) => alCambiar(b.solicitud, c)} /> : null}
           </View>
         ))}
       </Seccion>
@@ -91,6 +110,35 @@ export function ListaBorradores({
         />
       ) : null}
     </>
+  );
+}
+
+/** Lo que se puede entender de dos formas se pregunta aquí mismo, sin abrir nada. */
+function Pregunta({ b, alResponder }: { b: EnLista; alResponder: (c: Partial<Borrador>) => void }) {
+  const t = useTema();
+  return (
+    <View
+      style={{
+        paddingLeft: 52,
+        paddingRight: t.esp.lg,
+        paddingBottom: t.esp.lg,
+        gap: t.esp.sm,
+      }}
+    >
+      <Texto rol="cuerpoFuerte">{b.pregunta!.texto}</Texto>
+      <Chips
+        etiqueta={b.pregunta!.texto}
+        opciones={b.pregunta!.respuestas.map((r, i) => ({
+          valor: String(i),
+          etiqueta: r.etiqueta,
+        }))}
+        activos={[]}
+        alCambiar={(i) => {
+          hapticos.toque();
+          alResponder(b.pregunta!.respuestas[Number(i)]!.cambio);
+        }}
+      />
+    </View>
   );
 }
 
@@ -116,17 +164,33 @@ function FilaBorrador({
   const categoria = categorias.find((c) => c.id === b.categoriaId);
   const doble = b.tipo === 'transferencia' || b.tipo === 'pago_deuda';
   const pendiente = b.incluido ? falta(b, cuentas, tasaDe) : null;
-  const icono = doble
-    ? b.tipo === 'pago_deuda'
-      ? 'credit-card'
-      : 'transfer'
-    : (categoria?.icono ?? 'question');
-  const nombre = b.descripcion || categoria?.nombre || NOMBRE_TIPO[b.tipo];
+  const personas = entrePersonas(b.tipo);
+  const icono = personas
+    ? 'hand-coins'
+    : doble
+      ? b.tipo === 'pago_deuda'
+        ? 'credit-card'
+        : 'transfer'
+      : (categoria?.icono ?? 'question');
+  const nombre = personas
+    ? `${NOMBRE_TIPO[b.tipo]}${b.persona ? `: ${b.persona}` : ''}`
+    : b.descripcion || categoria?.nombre || NOMBRE_TIPO[b.tipo];
   const detalle = [
-    doble
-      ? `${cuenta?.nombre ?? 'Sin cuenta'} a ${otra?.nombre ?? 'otra cuenta'}`
-      : (categoria?.nombre ?? 'Sin categoría'),
-    doble ? null : (cuenta?.nombre ?? null),
+    personas
+      ? cuenta
+        ? b.tipo === 'me_deben'
+          ? `Sale de ${cuenta.nombre}`
+          : `Entra a ${cuenta.nombre}`
+        : 'Solo la deuda'
+      : b.tipo === 'devolucion'
+        ? 'Devolución'
+        : null,
+    personas
+      ? null
+      : doble
+        ? `${cuenta?.nombre ?? 'Sin cuenta'} a ${otra?.nombre ?? 'otra cuenta'}`
+        : (categoria?.nombre ?? 'Sin categoría'),
+    doble || personas ? null : (cuenta?.nombre ?? null),
     fechas.relativa(b.fecha, hoy),
   ]
     .filter(Boolean)
@@ -136,7 +200,13 @@ function FilaBorrador({
       valor={b.monto}
       moneda={b.moneda}
       rol="cuerpoFuerte"
-      tipo={b.tipo === 'ingreso' ? 'entrada' : b.tipo === 'gasto' ? 'salida' : 'neutro'}
+      tipo={
+        b.tipo === 'ingreso' || b.tipo === 'devolucion'
+          ? 'entrada'
+          : b.tipo === 'gasto'
+            ? 'salida'
+            : 'neutro'
+      }
       estilo={b.incluido ? undefined : { opacity: 0.6 }}
     />
   );
@@ -209,9 +279,14 @@ function FilaBorrador({
           <Texto rol="nota" tono="suave">
             {detalle}
           </Texto>
-          {pendiente || b.repetido || b.error || (b.factura && !b.factura.seguro) ? (
+          {(pendiente && pendiente !== 'respuesta') ||
+          b.repetido ||
+          b.error ||
+          (b.factura && !b.factura.seguro) ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xs }}>
-              {pendiente ? <Insignia etiqueta={NOMBRE_FALTA[pendiente]} tono="aviso" /> : null}
+              {pendiente && pendiente !== 'respuesta' ? (
+                <Insignia etiqueta={NOMBRE_FALTA[pendiente]} tono="aviso" />
+              ) : null}
               {b.repetido ? <Insignia etiqueta="Parece que ya está" tono="aviso" /> : null}
               {b.factura && !b.factura.seguro && !pendiente ? (
                 <Insignia etiqueta="Revisa el total" tono="aviso" />
@@ -247,16 +322,23 @@ function EditarBorrador({
   const t = useTema();
   const { hoy } = useEspacio();
   const { tasaDe } = useCambio();
-  const [x, setX] = useState<Borrador>(b);
+  // Quien abre Corregir decide aquí: la pregunta ya no hace falta.
+  const [x, setX] = useState<Borrador>({ ...b, pregunta: null });
+  const todosLosViajes = useViajes();
   const [monto, setMonto] = useState(b.monto === '0' ? '' : b.monto);
   const poner = (c: Partial<Borrador>) => setX((y) => ({ ...y, ...c }));
 
   const doble = x.tipo === 'transferencia' || x.tipo === 'pago_deuda';
+  const personas = entrePersonas(x.tipo);
+  const clase = tipoCategoria(x.tipo);
+  const entra = x.tipo === 'ingreso' || x.tipo === 'devolucion' || x.tipo === 'le_debo';
   const vivas = cuentas.filter((c) => !c.archivada_en);
   const origenes = vivas.filter(
     (c) =>
-      ['efectivo', 'banco', 'ahorro', 'tarjeta', 'inversion'].includes(c.tipo) &&
-      !(x.tipo === 'ingreso' && c.tipo === 'tarjeta'),
+      // Lo que alguien te paga sale de lo que esa persona te debía.
+      (x.tipo === 'transferencia' && c.tipo === 'por_cobrar' && c.id === b.cuentaId) ||
+      (['efectivo', 'banco', 'ahorro', 'tarjeta', 'inversion'].includes(c.tipo) &&
+        !((x.tipo === 'ingreso' || x.tipo === 'le_debo') && c.tipo === 'tarjeta')),
   );
   const cuenta = vivas.find((c) => c.id === x.cuentaId);
   const destinos = vivas.filter(
@@ -267,7 +349,7 @@ function EditarBorrador({
   );
   const lista = categorias
     .filter(
-      (c) => c.tipo === x.tipo && !c.archivada_en && !c.padre_id && c.sistema !== 'sin_categoria',
+      (c) => c.tipo === clase && !c.archivada_en && !c.padre_id && c.sistema !== 'sin_categoria',
     )
     .sort((a, c) => a.orden - c.orden);
   const leido = leerEntrada(monto);
@@ -275,9 +357,12 @@ function EditarBorrador({
     ...x,
     monto: leido && aCentavos(leido) > 0n ? leido : '0',
     // Un pase va en la moneda de la cuenta; un gasto se queda en la que se escribió.
-    moneda: doble ? (cuenta?.moneda ?? x.moneda) : x.moneda,
+    moneda: doble || (personas && cuenta) ? (cuenta?.moneda ?? x.moneda) : x.moneda,
   };
   const pendiente = falta(listo, cuentas, tasaDe);
+  const viajes = (todosLosViajes.data ?? []).filter(
+    (v) => v.id === x.viajeId || (v.desde <= x.fecha && x.fecha <= v.hasta),
+  );
 
   return (
     <Hoja
@@ -299,24 +384,33 @@ function EditarBorrador({
           {`${b.repetido.nombre || 'Un movimiento igual'}, ${fechas.relativa(b.repetido.fecha, hoy)}, por el mismo monto.`}
         </Aviso>
       ) : null}
-      <Segmentado
-        etiqueta="Qué es"
-        ancho
-        valor={x.tipo}
-        opciones={[
-          { valor: 'gasto', etiqueta: 'Gasto' },
-          { valor: 'ingreso', etiqueta: 'Ingreso' },
-          { valor: 'transferencia', etiqueta: 'Pase' },
-          { valor: 'pago_deuda', etiqueta: 'Deuda' },
-        ]}
-        alCambiar={(tipo) =>
-          poner({
-            tipo,
-            categoriaId: tipo === b.tipo ? b.categoriaId : null,
-            otraCuentaId: tipo === b.tipo ? b.otraCuentaId : null,
-          })
-        }
-      />
+      <Seccion titulo="Qué es" sinCaja>
+        <Pildoras
+          etiqueta="Qué es"
+          opciones={TIPOS.map((valor) => ({ valor, etiqueta: NOMBRE_TIPO[valor] }))}
+          activos={[x.tipo]}
+          alCambiar={(tipo) =>
+            poner({
+              tipo,
+              categoriaId:
+                tipoCategoria(tipo) !== null && tipoCategoria(tipo) === tipoCategoria(b.tipo)
+                  ? b.categoriaId
+                  : null,
+              otraCuentaId: tipo === b.tipo ? b.otraCuentaId : null,
+            })
+          }
+        />
+      </Seccion>
+      {personas ? (
+        <Campo
+          etiqueta={x.tipo === 'me_deben' ? 'Quién te debe' : 'A quién le debes'}
+          obligatorio
+          value={x.persona ?? ''}
+          onChangeText={(persona) => poner({ persona })}
+          maxLength={40}
+          autoCapitalize="words"
+        />
+      ) : null}
       <Campo
         etiqueta="Monto"
         moneda={listo.moneda}
@@ -333,16 +427,28 @@ function EditarBorrador({
         onChangeText={(descripcion) => poner({ descripcion })}
         maxLength={80}
       />
-      <Seccion titulo={x.tipo === 'ingreso' ? 'Entra a' : 'Sale de'} sinCaja>
+      {cuenta && clase && b.moneda !== cuenta.moneda ? (
+        <Segmentado
+          etiqueta="Moneda del monto"
+          ancho
+          valor={x.moneda}
+          opciones={[b.moneda, cuenta.moneda].map((m) => ({ valor: m, etiqueta: m }))}
+          alCambiar={(moneda) => poner({ moneda })}
+        />
+      ) : null}
+      <Seccion titulo={entra ? 'Entra a' : 'Sale de'} sinCaja>
         <Pildoras
-          etiqueta={x.tipo === 'ingreso' ? 'Cuenta donde entra' : 'Cuenta de donde sale'}
-          opciones={origenes.map((c) => ({
-            valor: c.id,
-            etiqueta: c.nombre,
-            icono: ICONO_CUENTA[c.tipo],
-          }))}
-          activos={x.cuentaId ? [x.cuentaId] : []}
-          alCambiar={(cuentaId) => poner({ cuentaId })}
+          etiqueta={entra ? 'Cuenta donde entra' : 'Cuenta de donde sale'}
+          opciones={[
+            ...(personas ? [{ valor: '', etiqueta: 'Ninguna cuenta' }] : []),
+            ...origenes.map((c) => ({
+              valor: c.id,
+              etiqueta: c.nombre,
+              icono: ICONO_CUENTA[c.tipo],
+            })),
+          ]}
+          activos={x.cuentaId || personas ? [x.cuentaId ?? ''] : []}
+          alCambiar={(cuentaId) => poner({ cuentaId: cuentaId || null })}
         />
       </Seccion>
       {doble ? (
@@ -367,7 +473,7 @@ function EditarBorrador({
             </View>
           )}
         </Seccion>
-      ) : (
+      ) : personas ? null : (
         <Seccion titulo="Categoría" sinCaja>
           <Pildoras
             etiqueta="Categoría"
@@ -385,8 +491,29 @@ function EditarBorrador({
         etiqueta="Fecha"
         value={x.fecha}
         max={fechas.sumarDias(hoy, 365)}
-        onChangeText={(fecha) => poner({ fecha })}
+        onChangeText={(fecha) =>
+          poner({
+            fecha,
+            // El viaje es el de esa fecha.
+            viajeId:
+              todosLosViajes.data?.find((v) => v.desde <= fecha && fecha <= v.hasta)?.id ?? null,
+          })
+        }
       />
+      {viajes.length > 0 && clase === 'gasto' ? (
+        <Seccion titulo="Viaje" sinCaja>
+          <Pildoras
+            etiqueta="Viaje"
+            opciones={viajes.map((v) => ({
+              valor: v.id,
+              etiqueta: v.nombre,
+              icono: 'airplane' as NombreIcono,
+            }))}
+            activos={x.viajeId ? [x.viajeId] : []}
+            alCambiar={(id) => poner({ viajeId: x.viajeId === id ? null : id })}
+          />
+        </Seccion>
+      ) : null}
       {b.factura ? <DatosFactura b={b} /> : null}
     </Hoja>
   );

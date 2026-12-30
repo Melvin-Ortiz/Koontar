@@ -497,7 +497,7 @@ begin
     from generate_series(0, least(greatest(p_meses, 1), 36) - 1) g
   ),
   t as (
-    select date_trunc('month', m.fecha)::date as mes, case when m.tipo = 'ingreso' then 'ingreso' else 'gasto' end as tipo, sum(x.importe_base) as total
+    select date_trunc('month', m.fecha)::date as mes, case when m.tipo = 'ingreso' and x.importe_base > 0 then 'ingreso' else 'gasto' end as tipo, sum(x.importe_base) as total
     from public.movimiento_categorias x
     join public.movimientos m on m.id = x.movimiento_id
     where x.espacio_id = p_espacio and m.estado = 'confirmado' and m.borrado_en is null
@@ -530,7 +530,7 @@ begin
   hoy := public.hoy_espacio(p_espacio);
   ini3 := (date_trunc('month', hoy) - interval '3 months')::date;
   with t as (
-    select case when m.tipo = 'ingreso' then 'ingreso' else 'gasto' end as tipo, sum(x.importe_base) as total, count(distinct date_trunc('month', m.fecha)) as meses
+    select case when m.tipo = 'ingreso' and x.importe_base > 0 then 'ingreso' else 'gasto' end as tipo, sum(x.importe_base) as total, count(distinct date_trunc('month', m.fecha)) as meses
     from public.movimiento_categorias x
     join public.movimientos m on m.id = x.movimiento_id
     where x.espacio_id = p_espacio and m.estado = 'confirmado' and m.borrado_en is null
@@ -629,7 +629,7 @@ begin
     from public.movimiento_categorias x
     join public.movimientos m on m.id = x.movimiento_id
     where x.espacio_id = p_espacio and m.estado = 'confirmado' and m.borrado_en is null
-      and m.tipo <> 'ingreso'
+      and (m.tipo <> 'ingreso' or x.importe_base < 0)
       and m.fecha >= v_ini - interval '24 months' and m.fecha <= v_fin
     group by 1, 2
   ),

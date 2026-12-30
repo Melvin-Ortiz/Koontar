@@ -16,7 +16,14 @@ import { useVentana } from '@/ui/ventana';
 
 import { Opcion } from './Entrada';
 import type { LineaEstado } from './lectura/tipos';
-import { abs, comercioDe, tratosPosibles, type Eleccion, type Trato } from './preparar';
+import {
+  abs,
+  comercioDe,
+  tipoCategoriaTrato,
+  tratosPosibles,
+  type Eleccion,
+  type Trato,
+} from './preparar';
 import { ICONO_CUENTA } from './ResumenEstado';
 import { NOMBRE_TRATO } from './textos';
 
@@ -33,8 +40,7 @@ type Filtro = 'todas' | 'revisar' | 'sin_categoria';
 const DE_A = 60;
 
 const sinCategoria = (f: FilaRevision) =>
-  (f.eleccion.trato === 'gasto' || f.eleccion.trato === 'ingreso') &&
-  f.eleccion.categoriaId === null;
+  tipoCategoriaTrato(f.eleccion.trato) !== null && f.eleccion.categoriaId === null;
 
 const porRevisar = (f: FilaRevision) =>
   f.duplicada || f.linea.noCuadra || f.linea.signoDudoso || f.error !== null;
@@ -168,9 +174,12 @@ function descripcionDeEleccion(
   otra: CuentaConSaldo | undefined,
   sale: boolean,
 ): { texto: string; icono: NombreIcono | string } {
-  if (e.trato === 'gasto' || e.trato === 'ingreso') {
+  if (tipoCategoriaTrato(e.trato)) {
     return categoria
-      ? { texto: categoria.nombre, icono: categoria.icono }
+      ? {
+          texto: e.trato === 'devolucion' ? `Devolución · ${categoria.nombre}` : categoria.nombre,
+          icono: categoria.icono,
+        }
       : { texto: 'Sin categoría', icono: 'question' };
   }
   if (e.trato === 'ajuste') return { texto: NOMBRE_TRATO.ajuste, icono: 'sliders' };
@@ -385,7 +394,10 @@ function EditarLinea({
   );
   const pideCuenta = e.trato === 'transferencia' || e.trato === 'pago_deuda';
   const lista = [...categorias.values()]
-    .filter((c) => c.tipo === e.trato && !c.archivada_en && c.sistema !== 'sin_categoria')
+    .filter(
+      (c) =>
+        c.tipo === tipoCategoriaTrato(e.trato) && !c.archivada_en && c.sistema !== 'sin_categoria',
+    )
     .sort((a, b) => a.orden - b.orden);
   const elegirTrato = (trato: Trato) =>
     setE({
@@ -439,7 +451,7 @@ function EditarLinea({
           alCambiar={elegirTrato}
         />
       </Seccion>
-      {e.trato === 'gasto' || e.trato === 'ingreso' ? (
+      {tipoCategoriaTrato(e.trato) ? (
         <Seccion titulo="Categoría" sinCaja>
           <Pildoras
             etiqueta="Categoría"

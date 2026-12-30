@@ -10,7 +10,14 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { useCambio } from '@/features/ajustes/tasa';
-import { aEnvio, deFactura, falta, type Borrador } from '@/features/anotar/borrador';
+import {
+  aEnvio,
+  deFactura,
+  entrePersonas,
+  falta,
+  viajeDe,
+  type Borrador,
+} from '@/features/anotar/borrador';
 import { entregar, recoger, recogerCompartido } from '@/features/anotar/compartido';
 import { Compositor, Ejemplos } from '@/features/anotar/Compositor';
 import {
@@ -54,6 +61,7 @@ const IGNORADO = {
     'Esa transacción todavía está en proceso',
     'Pega el aviso que llegue al completarse.',
   ],
+  no_paso: ['Eso no pasó, así que no lo anotamos', 'Escribe lo que sí gastaste o recibiste.'],
   rechazada: ['Esa transacción no pasó', 'Tu banco la rechazó.'],
 } as const;
 
@@ -216,7 +224,14 @@ export default function Anotar() {
   const sinLeer = deCorreos.filter((x) => x.borradores.length === 0);
 
   const cambiar = (solicitud: string, c: Partial<Borrador>) =>
-    setCambios((x) => ({ ...x, [solicitud]: { ...x[solicitud], ...c } }));
+    setCambios((x) => {
+      const y = { ...x[solicitud], ...c };
+      const b = lista.find((z) => z.solicitud === solicitud);
+      // Al corregir el día o el tipo, el viaje es el de esa fecha, si la persona no eligió otro.
+      if (ctx && b && !('viajeId' in c) && ('fecha' in c || 'tipo' in c))
+        y.viajeId = viajeDe(c.tipo ?? b.tipo, c.fecha ?? b.fecha, ctx);
+      return { ...x, [solicitud]: y };
+    });
 
   // ---------------------------------------------------------------- guardar
 
@@ -298,12 +313,13 @@ export default function Anotar() {
   };
   const verFormulario = () => {
     const b = lista[0];
-    const e = b ? aEnvio(b, espacio.id) : null;
+    const e = b && !entrePersonas(b.tipo) ? aEnvio(b, espacio.id) : null;
     router.replace({
       pathname: '/registrar',
       params: e
         ? {
             tipo: e.tipo,
+            ...('devolucion' in e ? { devolucion: '1' } : {}),
             monto: e.monto,
             descripcion: e.descripcion ?? '',
             ...(e.cuenta_id ? { cuenta: e.cuenta_id } : {}),

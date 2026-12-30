@@ -22,6 +22,10 @@ export const NOMBRE_TIPO: Record<TipoMovimiento, string> = {
   apertura: 'Saldo inicial',
 };
 
+/** Dinero de una compra que volvió: entra a la cuenta y baja lo gastado en su categoría. */
+export const esDevolucion = (m: Pick<MovimientoFila, 'tipo' | 'categorias'>) =>
+  m.tipo === 'ingreso' && m.categorias.some((c) => c.importe_base.startsWith('-'));
+
 export type Resumen = {
   /** Monto sin signo, en la moneda de la cuenta de origen. */
   monto: TextoMonto;

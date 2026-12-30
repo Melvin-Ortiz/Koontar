@@ -21,6 +21,8 @@ export type Hecho = {
   otraCuentaId: string | null;
   categorias: { id: string; base: TextoMonto }[];
   recurrenteId: string | null;
+  /** Un ingreso que baja lo gastado en su categoría. */
+  devolucion?: boolean;
 };
 
 type Fila = {
@@ -55,6 +57,9 @@ export function aHecho(f: Fila): Hecho | null {
     otraCuentaId: p[1]?.cuenta_id ?? null,
     categorias: f.movimiento_categorias.map((c) => ({ id: c.categoria_id, base: c.importe_base })),
     recurrenteId: f.recurrente_id,
+    ...(f.tipo === 'ingreso' && f.movimiento_categorias.some((c) => c.importe_base.startsWith('-'))
+      ? { devolucion: true }
+      : null),
   };
 }
 
