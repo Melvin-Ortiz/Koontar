@@ -1,0 +1,24 @@
+name: Navegadores
+on:
+  push: { branches: ['dispositivos/navega'] }
+permissions: { contents: write }
+jobs:
+  navega:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: cd apps/app && npx expo export --platform web --output-dir dist-web
+        env: { EXPO_PUBLIC_SUPABASE_URL: 'http://localhost:5999', EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: x }
+      - run: mkdir /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright && npx playwright install --with-deps webkit firefox
+      - run: |
+          nohup node dispositivos/servidor.mjs $PWD/apps/app/dist-web > /tmp/srv.txt 2>&1 &
+          sleep 2; cp dispositivos/navega.mjs /tmp/pw/; cd /tmp/pw && node navega.mjs
+      - if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p /tmp/fotos; cd /tmp/fotos; git init -q -b fotos; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -A; git commit -qm "Fotos de la corrida"; git push -qf https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }} fotos:dispositivos/fotos-navegadores
