@@ -35,16 +35,20 @@ await p.evaluate((s) => localStorage.setItem('sb-localhost-auth-token', JSON.str
 await p.goto(B + '/'); await duerme(6000); foto('inicio');
 const d = await c.newCDPSession(p); console.log('INSTALABLE', JSON.stringify(await d.send('Page.getInstallabilityErrors').catch((e) => e.message)));
 await p.goto(B + '/instalar'); await duerme(4000); foto('instalar'); console.log('PREGUNTA', await p.evaluate(() => !!window.koontarInstalar));
-await toca(/^Instalar$/); await duerme(2500); foto('pregunta'); await toca(/^(Instalar|Install)$/); await duerme(14000); foto('instalada');
-await p.goto(B + '/registrar'); await duerme(4000); await p.evaluate(() => { const i = [...document.querySelectorAll('input,textarea')].at(-1); i?.scrollIntoView(); i?.focus(); }); 
-const caja = await p.evaluate(() => { const i = document.activeElement.getBoundingClientRect(); return [i.x + i.width / 2, i.y + i.height / 2]; }); await p.touchscreen.tap(...caja).catch((e) => console.log(e.message)); await duerme(2500); foto('teclado');
-console.log('TECLADO', await p.evaluate(() => [innerHeight, visualViewport.height, document.getElementById('root').getBoundingClientRect().height].join(' '))); sh('input keyevent 4');
-sh('input keyevent 3'); await duerme(1500); sh('input swipe 540 1700 540 500 200'); await duerme(2000); foto('cajon');
+await toca(/^Instalar$/); await duerme(2500); foto('pregunta'); await toca(/^(Instalar|Install)$/); await duerme(4000); await toca(/^Agregar a pantalla principal$/, 5); await duerme(3000); foto('instalada');
+sh('input keyevent 3'); await duerme(1500); foto('pantalla-inicio');
 if (await toca(/^Koontar$/)) { await duerme(1000); foto('abriendo'); await duerme(7000); foto('app'); console.log('ACTIVIDAD', sh('dumpsys activity activities | grep -m3 ResumedActivity')); }
-const q = c.pages().filter((x) => x.url().startsWith(B)).at(-1) ?? p; console.log('PAGINAS', c.pages().map((x) => x.url()).join(' '), await q.evaluate(() => matchMedia('(display-mode: standalone)').matches));
-await q.goto(B + '/ajustes/avisos').catch(() => {}); await duerme(5000); foto('avisos'); await toca(/^Notificaciones$/); await duerme(1500); foto('permiso'); await toca(/^(Permitir|Allow)$/i, 3); await duerme(1000); await toca(/^(Permitir|Allow)$/i, 1); await duerme(6000); foto('encendidas');
-console.log(await q.evaluate(async () => JSON.stringify([Notification.permission, (await (await navigator.serviceWorker.getRegistration('/avisos-sw'))?.getNotifications())?.map((n) => n.title)])));
-sh('input keyevent 3'); await duerme(1000); console.log(execSync('node dispositivos/enviar.mjs').toString()); await duerme(12000); foto('llego'); sh('cmd statusbar expand-notifications'); await duerme(2500); foto('panel');
+const q = c.pages().filter((x) => x.url().startsWith(B)).at(-1) ?? p; console.log('PAGINAS', c.pages().map((x) => x.url()).join(' '));
+for (const x of c.pages()) console.log('MODO', x.url(), await x.evaluate(() => matchMedia('(display-mode: standalone)').matches).catch((e) => e.message));
+await toca(/^Encender notificaciones$/, 5); await duerme(2000); foto('permiso');
+await toca(/^(Permitir|Allow)$/i, 3); await duerme(1500); foto('permiso2'); await toca(/^(Permitir|Allow|Continuar)$/i, 2); await duerme(9000); foto('encendidas');
+for (let i = 0; i < 20 && !(await (await fetch(B + '/__equipo')).json()).p_token?.includes('fcm'); i++) await duerme(1500);
+sh('input keyevent 3'); await duerme(1000); console.log(execSync('node dispositivos/enviar.mjs').toString()); await duerme(9000); foto('llego'); sh('cmd statusbar expand-notifications'); await duerme(2500); foto('panel');
 await toca(/Tu Visa corta/); await duerme(8000); foto('tras-tocar'); console.log('RUTA', c.pages().map((x) => x.url()).join(' '));
-sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await duerme(4000); foto('acostada');
+await toca(/^(Movimientos)$/); await duerme(3000); await toca(/^Buscar/); await duerme(3000); foto('teclado');
+for (const x of c.pages()) console.log('TECLADO', x.url(), await x.evaluate(() => [innerWidth, innerHeight, visualViewport.height, document.getElementById('root').getBoundingClientRect().height].join(' ')).catch(() => ''));
+sh('input keyevent 4'); await duerme(1000);
+sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await duerme(4000); foto('acostada'); sh('settings put system user_rotation 0'); await duerme(2500);
+// Atajos al mantener pulsado el icono, y sin internet.
+sh('svc wifi disable; svc data disable'); adb('reverse', '--remove-all'); sh('am force-stop com.android.chrome'); await duerme(1500); sh('input keyevent 3'); await duerme(1000); await toca(/^Koontar$/); await duerme(9000); foto('sin-internet');
 await b.close().catch(() => {}); process.exit(0);

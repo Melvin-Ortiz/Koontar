@@ -17,7 +17,7 @@ jobs:
       - run: cd dispositivos && npm init -y >/dev/null && npm i --no-save playwright-core 2>&1 | tail -1
       - run: LLAVE=$(node dispositivos/llave.mjs) nohup node dispositivos/servidor.mjs $PWD/apps/app/dist-web > /tmp/srv.txt 2>&1 &
       - name: Chrome y Edge
-        run: sleep 2; xvfb-run -a node dispositivos/chrome.mjs
+        run: sleep 2; xvfb-run -a node dispositivos/chrome.mjs; xvfb-run -a node dispositivos/firefox.mjs
       - name: Android
         run: |
           export PATH=$PATH:$ANDROID_HOME/platform-tools
