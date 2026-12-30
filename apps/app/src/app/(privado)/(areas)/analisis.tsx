@@ -338,6 +338,9 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
         <View
           style={{
             flexDirection: v.amplia ? 'row' : 'column',
+            // La lista baja debajo de la rosca si no le quedan 300: apretada cortaba los nombres.
+            flexWrap: v.amplia ? 'wrap' : 'nowrap',
+            justifyContent: 'center',
             alignItems: v.amplia ? 'center' : 'stretch',
             gap: v.amplia ? t.esp.xl : t.esp.md,
           }}
@@ -350,7 +353,7 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
               filas={lista}
             />
           ) : null}
-          <View style={{ flex: v.amplia ? 1 : undefined, minWidth: 0 }}>
+          <View style={v.amplia ? { flexGrow: 1, flexBasis: 300 } : { minWidth: 0 }}>
             <BarrasHorizontales
               formato={(m) => formato(m)}
               maximo={maximo}

@@ -236,7 +236,7 @@ export default function Regalia() {
   return (
     <Pantalla>
       <Cabecera titulo="Regalía pascual" volver />
-      {v.amplia ? (
+      {v.doble ? (
         <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
           <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
             {formulario}
@@ -266,7 +266,13 @@ function Acciones({ monto }: { monto: TextoMonto | null }) {
   return (
     <View style={{ gap: t.esp.md }}>
       <Aviso titulo="¿Ya la recibiste?">Anótala como ingreso.</Aviso>
-      <View style={{ flexDirection: v.amplia ? 'row' : 'column', gap: t.esp.sm }}>
+      <View
+        style={{
+          flexDirection: v.amplia ? 'row' : 'column',
+          flexWrap: v.amplia ? 'wrap' : 'nowrap',
+          gap: t.esp.sm,
+        }}
+      >
         <Boton
           ancho={!v.amplia}
           variante={monto ? 'primario' : 'secundario'}

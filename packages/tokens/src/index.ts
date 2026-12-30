@@ -272,8 +272,11 @@ export const movimiento = {
   curva: [0.2, 0, 0, 1] as const,
 } as const;
 
-/** Tamaños de ventana (ancho en px). */
-export const ventana = { tablet: 600, escritorio: 1024, ancho: 1440 } as const;
+/**
+ * Tamaños de ventana (ancho en px). Dos columnas de lectura piden 1100: con menos, la segunda
+ * cortaba los nombres.
+ */
+export const ventana = { tablet: 600, escritorio: 1100, ancho: 1440 } as const;
 export type ClaseVentana = 'telefono' | 'tablet' | 'escritorio' | 'ancho';
 
 export function claseVentana(ancho: number): ClaseVentana {

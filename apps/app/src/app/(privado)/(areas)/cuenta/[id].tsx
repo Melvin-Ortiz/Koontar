@@ -522,6 +522,9 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
   const v = useVentana();
   const { hoy, completa } = useEspacio();
   const [todas, setTodas] = useState(false);
+  // Decide el ancho de la tarjeta y no el de la ventana: al lado de otra columna, la tabla cortaba la fecha.
+  const [anchoTabla, setAnchoTabla] = useState<number | null>(null);
+  const enTabla = anchoTabla === null ? v.amplia && !v.grande : anchoTabla >= 640;
   const r = useMemo(() => amortizacion(c, hoy, esCero(c.saldo) ? null : abs(c.saldo)), [c, hoy]);
   const informal = c.informal ? <BloqueRedito c={c} /> : null;
   if ('falta' in r) {
@@ -590,55 +593,57 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
             : undefined
         }
       >
-        {v.amplia ? (
-          <View>
-            <FilaTabla
-              celdas={[
-                'Cuota',
-                'Fecha',
-                `Pago (${simbolo(c.moneda)})`,
-                'Interés',
-                'Capital',
-                'Queda',
-              ]}
-              cabecera
-            />
-            {visibles.map((f) => (
+        <View onLayout={(e) => setAnchoTabla(e.nativeEvent.layout.width)}>
+          {enTabla ? (
+            <View>
+              <FilaTabla
+                celdas={[
+                  'Cuota',
+                  'Fecha',
+                  `Pago (${simbolo(c.moneda)})`,
+                  'Interés',
+                  'Capital',
+                  'Queda',
+                ]}
+                cabecera
+              />
+              {visibles.map((f) => (
+                <View key={f.numero}>
+                  <Divisor />
+                  <FilaTabla
+                    pagada={f.numero <= pagadas}
+                    celdas={[
+                      f.numero <= pagadas ? `${f.numero} · pagada` : String(f.numero),
+                      fechas.corta(f.fecha, hoy),
+                      // La moneda va en la cabecera para que las cifras quepan enteras.
+                      ...(oculto
+                        ? ['••••', '••••', '••••', '••••']
+                        : [
+                            formatear(f.cuota),
+                            formatear(f.interes),
+                            formatear(f.capital),
+                            formatear(f.saldo, { decimales: false }),
+                          ]),
+                    ]}
+                  />
+                </View>
+              ))}
+            </View>
+          ) : (
+            visibles.map((f, i) => (
               <View key={f.numero}>
-                <Divisor />
-                <FilaTabla
+                {i > 0 ? <Divisor /> : null}
+                <FilaCuota
+                  f={f}
+                  moneda={c.moneda}
+                  hoy={hoy}
                   pagada={f.numero <= pagadas}
-                  celdas={[
-                    f.numero <= pagadas ? `${f.numero} · pagada` : String(f.numero),
-                    fechas.corta(f.fecha, hoy),
-                    // La moneda va en la cabecera para que las cifras quepan enteras.
-                    ...(oculto
-                      ? ['••••', '••••', '••••', '••••']
-                      : [
-                          formatear(f.cuota),
-                          formatear(f.interes),
-                          formatear(f.capital),
-                          formatear(f.saldo, { decimales: false }),
-                        ]),
-                  ]}
+                  oculto={oculto}
                 />
               </View>
-            ))}
-          </View>
-        ) : (
-          visibles.map((f, i) => (
-            <View key={f.numero}>
-              {i > 0 ? <Divisor /> : null}
-              <FilaCuota
-                f={f}
-                moneda={c.moneda}
-                hoy={hoy}
-                pagada={f.numero <= pagadas}
-                oculto={oculto}
-              />
-            </View>
-          ))
-        )}
+            ))
+          )}
+        </View>
       </Seccion>
     </View>
   );
@@ -722,7 +727,7 @@ function FilaTabla({
         <View
           key={i}
           style={{
-            flex: i === 0 ? 1.35 : i === 1 ? 1.1 : 1.15,
+            flex: i <= 1 ? 1.3 : 1.15,
             alignItems: i >= 2 ? 'flex-end' : 'flex-start',
           }}
         >

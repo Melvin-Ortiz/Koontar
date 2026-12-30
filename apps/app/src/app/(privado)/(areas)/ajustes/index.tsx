@@ -320,7 +320,7 @@ export default function Ajustes() {
             accion={{ etiqueta: 'Abrir Ayuda', alPresionar: () => router.push('/ayuda') }}
           />
         )
-      ) : v.amplia ? (
+      ) : v.doble ? (
         <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
           <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
             {tarjetaPerfil}

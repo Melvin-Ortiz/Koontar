@@ -214,7 +214,7 @@ select public._trabajo_avisos(prueba.a_las(9));
 select prueba.ok((select count(*) from public.avisos where espacio_id = (select e from gd)) > 0,
   'los avisos de las 8 salen a las 9, cuando termina el silencio');
 select prueba.ok((select titulo from public.avisos where espacio_id = (select e from gd) and clave like 'presupuesto_pasado:%') = 'Ropa y cuidado personal: te pasaste del presupuesto'
-  and (select cuerpo from public.avisos where espacio_id = (select e from gd) and clave like 'presupuesto_pasado:%') = 'Gastaste RD$ 400.00 de más este mes: el 500 % de lo planificado.',
+  and (select cuerpo from public.avisos where espacio_id = (select e from gd) and clave like 'presupuesto_pasado:%') = 'Gastaste RD$ 400.00 de más: el 500 % de lo planificado.',
   'con 500 de 100 dice 500 %, no 80 %');
 select prueba.ok((select titulo from public.avisos where espacio_id = (select e from gd) and clave like 'presupuesto_80:%') = 'Salidas: vas por el 83 %', 'y antes de pasarse, el porcentaje de verdad');
 select prueba.como(:'gil');

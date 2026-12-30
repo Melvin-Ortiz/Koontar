@@ -207,7 +207,7 @@ begin
           else ': vas por el ' || v_pct || ' %' end,
         case
           when v_paso and not v_sin_montos then 'Gastaste ' || public._en_moneda(v_gastado - v_total, e.moneda_base)
-            || ' de más este mes' || coalesce(': el ' || v_pct || ' % de lo planificado', '') || '.'
+            || ' de más' || coalesce(': el ' || v_pct || ' % de lo planificado', '') || '.'
           when v_paso then coalesce('Vas por el ' || v_pct || ' % de lo planificado.', 'Gastaste más de lo planificado.')
           when v_pct = 100 then 'Ya usaste todo lo planificado para este mes.'
           when v_sin_montos then 'Ya usaste casi todo lo planificado para este mes.'

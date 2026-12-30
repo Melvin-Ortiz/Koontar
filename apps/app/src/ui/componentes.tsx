@@ -531,7 +531,7 @@ export function Fila({
   finTocable?: boolean;
   /** Algo pide atención en esta fila: un punto sobre el icono. El texto de abajo dice qué. */
   pendiente?: boolean;
-  /** Cuántas líneas puede usar cada texto. Con un monto al lado y sitio de sobra, una. */
+  /** Cuántas líneas puede usar cada texto. Dos, si no se dice otra cosa. */
   lineas?: number;
 }) {
   const t = useTema();
@@ -542,9 +542,8 @@ export function Fila({
   const v = useVentana();
   const sinIcono = !v.amplia && t.escalaLetra > 1.15 && valor !== undefined;
   const finFuera = !!alPresionar && !!fin && !!finTocable;
-  // Donde hay poco sitio el nombre baja a otra línea: cortado no se sabe de qué es el monto.
-  const apretado = !v.amplia || !!fin;
-  const maxLineas = lineas ?? (valor !== undefined && !apretado && t.escalaLetra <= 1.15 ? 1 : 2);
+  // Si no cabe, el nombre baja a otra línea: cortado no se sabe de qué es el monto.
+  const maxLineas = lineas ?? 2;
   const contenido = (
     <>
       {inicio ??

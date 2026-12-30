@@ -186,7 +186,7 @@ export default function DetalleSan() {
                 etiqueta={`Pagaste ${pagadas} de ${san.participantes} cuotas`}
               />
             </View>
-            <View style={{ flexDirection: 'row', gap: t.esp.lg }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.lg }}>
               <Kpi
                 etiqueta="Llevas pagado"
                 valor={<Monto valor={pagado} moneda={moneda} decimales={false} />}
@@ -204,7 +204,13 @@ export default function DetalleSan() {
           </View>
         ) : null}
         {!san.terminado_en && san.mi_turno ? (
-          <View style={{ flexDirection: v.amplia ? 'row' : 'column', gap: t.esp.sm }}>
+          <View
+            style={{
+              flexDirection: v.amplia ? 'row' : 'column',
+              flexWrap: v.amplia ? 'wrap' : 'nowrap',
+              gap: t.esp.sm,
+            }}
+          >
             {porPagar ? (
               <Boton
                 ancho={!v.amplia}
@@ -322,7 +328,7 @@ export default function DetalleSan() {
           Ya no aparece entre tus SAN activos.
         </Aviso>
       ) : null}
-      {v.amplia ? (
+      {v.doble ? (
         <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
           <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
             {resumen}

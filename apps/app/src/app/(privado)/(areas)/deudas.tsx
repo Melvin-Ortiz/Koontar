@@ -408,6 +408,7 @@ function ResultadoEstrategia({
         <View
           style={{
             flexDirection: 'row',
+            flexWrap: 'wrap',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: t.esp.sm,

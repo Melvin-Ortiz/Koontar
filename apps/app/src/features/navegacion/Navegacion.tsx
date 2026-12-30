@@ -27,8 +27,9 @@ function useSinLeer(): number {
 export function Navegacion({ actual }: { actual: string }) {
   const v = useVentana();
   const area = areaDeRuta(actual);
-  if (v.grande) return <BarraLateral area={area} actual={actual} />;
-  if (v.clase === 'tablet') return <Riel area={area} actual={actual} />;
+  // Hasta 1280, los 160 puntos que ahorra el riel le hacen más falta al contenido.
+  if (v.ancho >= 1280) return <BarraLateral area={area} actual={actual} />;
+  if (v.amplia) return <Riel area={area} actual={actual} />;
   if (!ES_AREA.has(actual)) return null;
   return <BarraInferior area={area} />;
 }
