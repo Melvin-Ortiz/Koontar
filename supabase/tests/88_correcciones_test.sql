@@ -183,3 +183,116 @@ select prueba.ok((public.resumen_periodo((select e from fd), current_date, curre
 select prueba.falla(format($q$select public.anotar_le_debo(jsonb_build_object('espacio_id', %L, 'persona', ' ', 'monto', '1'))$q$, (select e from fd)),
   'persona_requerida', 'le debo pide a quién');
 reset role;
+
+-- ------------------------------------------------------------------ avisos y horas de silencio
+\set gil '00000000-0000-0000-0000-0000000000a9'
+insert into auth.users (id, email) values (:'gil', 'gil@koontar.test');
+select prueba.como(:'gil');
+create temp table gi as select public.completar_onboarding(jsonb_build_object(
+  'pais', 'DO', 'frecuencia_cobro', 'mensual', 'usa_dolares', true, 'tasa_usd', '60',
+  'cuentas', jsonb_build_array(jsonb_build_object('nombre', 'Banco', 'tipo', 'banco', 'saldo', '100000')))) as e;
+create temp table gd as select (select e from gi) as e,
+  (select id from public.cuentas where espacio_id = (select e from gi) and nombre = 'Banco') as banco,
+  (select id from public.categorias where espacio_id = (select e from gi) and nombre = 'Ropa y cuidado personal') as ropa,
+  (select id from public.categorias where espacio_id = (select e from gi) and nombre = 'Salidas') as salidas;
+insert into public.presupuestos (espacio_id, categoria_id, periodo, monto)
+  select e, ropa, date_trunc('month', current_date)::date, 100 from gd;
+insert into public.presupuestos (espacio_id, categoria_id, periodo, monto)
+  select e, salidas, date_trunc('month', current_date)::date, 1000 from gd;
+select public.registrar_movimiento(jsonb_build_object('espacio_id', e, 'tipo', 'gasto', 'cuenta_id', banco, 'monto', '500', 'categoria_id', ropa)) from gd;
+select public.registrar_movimiento(jsonb_build_object('espacio_id', e, 'tipo', 'gasto', 'cuenta_id', banco, 'monto', '835', 'categoria_id', salidas)) from gd;
+reset role;
+grant select on gd to authenticated;
+update public.perfiles set hora_avisos = 8, silencio_desde = 21, silencio_hasta = 9 where usuario_id = :'gil';
+create function prueba.a_las(p_hora int, p_dias int default 0) returns timestamptz language sql as $$
+  select ((now() at time zone 'America/Santo_Domingo')::date + p_dias + make_interval(hours => p_hora, mins => 10))
+    at time zone 'America/Santo_Domingo';
+$$;
+select public._trabajo_avisos(prueba.a_las(8));
+select prueba.ok((select count(*) from public.avisos where espacio_id = (select e from gd)) = 0, 'a las 8 hay silencio: todavía nada');
+select public._trabajo_avisos(prueba.a_las(9));
+select prueba.ok((select count(*) from public.avisos where espacio_id = (select e from gd)) > 0,
+  'los avisos de las 8 salen a las 9, cuando termina el silencio');
+select prueba.ok((select titulo from public.avisos where espacio_id = (select e from gd) and clave like 'presupuesto_pasado:%') = 'Ropa y cuidado personal: te pasaste del presupuesto'
+  and (select cuerpo from public.avisos where espacio_id = (select e from gd) and clave like 'presupuesto_pasado:%') = 'Gastaste RD$ 400.00 de más este mes: el 500 % de lo planificado.',
+  'con 500 de 100 dice 500 %, no 80 %');
+select prueba.ok((select titulo from public.avisos where espacio_id = (select e from gd) and clave like 'presupuesto_80:%') = 'Salidas: vas por el 83 %', 'y antes de pasarse, el porcentaje de verdad');
+select prueba.como(:'gil');
+select public.registrar_movimiento(jsonb_build_object('espacio_id', e, 'tipo', 'gasto', 'cuenta_id', banco, 'monto', '200', 'categoria_id', salidas, 'fecha', current_date)) from gd;
+reset role;
+select public.evaluar_avisos_espacio((select e from gd));
+select prueba.ok((select count(*) from public.avisos where espacio_id = (select e from gd) and titulo like 'Salidas%') = 2, 'pasarse avisa aparte');
+select public.evaluar_avisos_espacio((select e from gd));
+select prueba.ok((select count(*) from public.avisos where espacio_id = (select e from gd) and titulo like 'Salidas%') = 2, 'una sola vez');
+
+-- El recordatorio de las 8 de la noche, con silencio desde las 7: sale en la mañana y pregunta por ayer.
+delete from public.avisos where espacio_id = (select e from gd);
+update public.perfiles set silencio_desde = 19, silencio_hasta = 7 where usuario_id = :'gil';
+delete from public.movimientos where espacio_id = (select e from gd) and tipo <> 'apertura' and fecha = current_date - 1;
+select public._trabajo_avisos(prueba.a_las(20));
+select prueba.ok((select count(*) from public.avisos where espacio_id = (select e from gd) and tipo = 'recordatorio') = 0, 'en silencio no interrumpe');
+select public._trabajo_avisos(prueba.a_las(7));
+select prueba.ok((select titulo from public.avisos where espacio_id = (select e from gd) and tipo = 'recordatorio') = '¿Anotaste lo de ayer?', 'y no se pierde');
+
+-- Lo creado en silencio espera; no se marca como enviado sin salir.
+update public.avisos set enviado_en = now() where enviado_en is null;
+delete from public.avisos where espacio_id = (select e from gd);
+insert into public.dispositivos (usuario_id, token, plataforma) values (:'gil', 'ExponentPushToken[gil]', 'android');
+update public.perfiles set silencio_desde = extract(hour from now() at time zone 'America/Santo_Domingo')::int,
+  silencio_hasta = (extract(hour from now() at time zone 'America/Santo_Domingo')::int + 1) % 24 where usuario_id = :'gil';
+insert into public.avisos (espacio_id, tipo, titulo, cuerpo, clave, fecha) values ((select e from gd), 'recordatorio', 'x', 'y', 'z', current_date);
+select prueba.ok(public.tomar_notificaciones() = '[]' and (select enviado_en is null from public.avisos where clave = 'z' and espacio_id = (select e from gd)),
+  'en silencio, la notificación espera');
+update public.perfiles set silencio_desde = null, silencio_hasta = null where usuario_id = :'gil';
+select prueba.ok(jsonb_array_length(public.tomar_notificaciones()) = 1, 'y sale al terminar');
+
+-- ------------------------------------------------------------------ lo que se repite
+select prueba.ok(public._en_su_dia(public.sumar_periodo('2027-02-28', 'mensual', 1), 'mensual', 31::smallint) = '2027-03-31',
+  'un pago del 31 vuelve al 31 después de febrero');
+select prueba.como(:'gil');
+insert into public.recurrentes (espacio_id, tipo, descripcion, monto, cuenta_id, frecuencia, proxima_fecha)
+  select e, 'gasto', 'Alquiler', 100, banco, 'mensual', '2027-01-31' from gd;
+reset role;
+update public.recurrentes set proxima_fecha = '2027-02-28' where descripcion = 'Alquiler' and espacio_id = (select e from gd);
+select prueba.ok((select dia from public.recurrentes where descripcion = 'Alquiler' and espacio_id = (select e from gd)) = 31, 'avanzar de mes no cambia el día');
+update public.recurrentes set proxima_fecha = '2027-03-10' where descripcion = 'Alquiler' and espacio_id = (select e from gd);
+select prueba.ok((select dia from public.recurrentes where descripcion = 'Alquiler' and espacio_id = (select e from gd)) = 10, 'pero la persona sí puede cambiarlo');
+
+-- Un pase programado de pesos a dólares se crea, y confirmarlo por otro monto también funciona.
+select prueba.como(:'gil');
+select public.crear_cuenta(jsonb_build_object('espacio_id', e, 'nombre', 'Dólares', 'tipo', 'ahorro', 'moneda', 'USD')) from gd;
+insert into public.recurrentes (espacio_id, tipo, descripcion, monto, cuenta_id, cuenta_destino_id, frecuencia, proxima_fecha)
+  select e, 'transferencia', 'Ahorro en dólares', 6000, banco,
+    (select id from public.cuentas where espacio_id = gd.e and nombre = 'Dólares'), 'mensual', current_date from gd;
+reset role;
+select public.trabajo_recurrentes();
+create temp table pase as select id from public.movimientos where espacio_id = (select e from gd) and descripcion = 'Ahorro en dólares';
+grant select on pase to authenticated;
+select prueba.ok((select max(importe) from public.partidas where movimiento_id = (select id from pase)) = 100, 'RD$6,000 llegan como US$100');
+select prueba.como(:'gil');
+select public.confirmar_movimiento((select id from pase), jsonb_build_object('monto', '9000'));
+select prueba.ok((select max(importe) from public.partidas where movimiento_id = (select id from pase)) = 150, 'al confirmar por 9,000 llegan 150');
+
+-- ------------------------------------------------------------------ SAN y metas
+create temp table sg as select public.crear_san(jsonb_build_object('espacio_id', e, 'nombre', 'Oficina', 'cuota', '1000',
+  'frecuencia', 'mensual', 'fecha_inicio', current_date, 'participantes', 5, 'mi_turno', 2)) as id from gd;
+select public.pagar_cuota_san((select id from sg), 1::smallint, (select banco from gd)) as cuota \gset
+select public.borrar_movimiento(:'cuota');
+select prueba.ok(not exists (select 1 from public.san_pagos where san_id = (select id from sg)), 'borrar la cuota la desmarca en el SAN');
+select public.restaurar_movimiento(:'cuota');
+select prueba.ok(exists (select 1 from public.san_pagos where san_id = (select id from sg) and movimiento_id = :'cuota'), 'y restaurarla la vuelve a marcar');
+select public.anular_cuota_san((select id from sg), 1::smallint);
+select public.pagar_cuota_san((select id from sg), 1::smallint, (select banco from gd));
+select prueba.falla(format('select public.restaurar_movimiento(%L)', :'cuota'), 'cuota_ya_pagada', 'la vieja no se cuenta dos veces');
+select public.recibir_san((select id from sg), (select banco from gd)) as recibido \gset
+select public.borrar_movimiento(:'recibido');
+select prueba.ok((select recibido_en is null from public.sanes where id = (select id from sg)), 'borrar lo recibido lo desmarca');
+select public.restaurar_movimiento(:'recibido');
+select prueba.ok((select recibido_en is not null from public.sanes where id = (select id from sg)), 'y restaurarlo lo marca');
+
+insert into public.metas (espacio_id, nombre, objetivo) select e, 'Viaje', 900000 from gd;
+select saldo::text as todo from public.saldos((select e from gd)) where cuenta_id = (select banco from gd) \gset
+select public.mover_meta((select id from public.metas where espacio_id = (select e from gd)), :'todo', '00000000-0000-0000-0000-00000000ab01');
+select public.mover_meta((select id from public.metas where espacio_id = (select e from gd)), :'todo', '00000000-0000-0000-0000-00000000ab01');
+select prueba.ok(public.apartado_meta((select id from public.metas where espacio_id = (select e from gd))) = :'todo'::numeric, 'reintentar un aporte ni falla ni lo repite');
+reset role;

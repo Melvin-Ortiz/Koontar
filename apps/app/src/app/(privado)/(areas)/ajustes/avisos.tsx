@@ -10,7 +10,7 @@ import {
   type PreferenciaAviso,
 } from '@/features/ajustes/datos';
 import { useNotificaciones } from '@/features/ajustes/notificaciones';
-import { GRUPOS_AVISO, ICONO_AVISO, textoHora } from '@/features/ajustes/logica';
+import { GRUPOS_AVISO, ICONO_AVISO, horaDeSalida, textoHora } from '@/features/ajustes/logica';
 import { useEspacio } from '@/lib/espacio';
 import type { Perfil } from '@/lib/tipos';
 import {
@@ -77,6 +77,7 @@ export default function PreferenciasAvisos() {
   const cambiarTipo = (p: PreferenciaAviso) =>
     cambiar.mutate(p, { onError: (e) => emergente(aMensaje(e), { error: true }) });
   const silencio = perfil.silencio_desde !== null && perfil.silencio_hasta !== null;
+  const sale = horaDeSalida(perfil.hora_avisos, perfil.silencio_desde, perfil.silencio_hasta);
 
   const cuando = (
     <View style={{ gap: t.esp.xl }}>
@@ -93,7 +94,9 @@ export default function PreferenciasAvisos() {
             alCambiar={(x) => void guardarPerfil({ hora_avisos: Number(x) })}
           />
           <Texto rol="nota" tono="tenue">
-            {`Una vez al día, cerca de las ${textoHora(perfil.hora_avisos).replace(/\.$/, '')}.`}
+            {sale === perfil.hora_avisos
+              ? `Una vez al día, cerca de las ${textoHora(sale).replace(/\.$/, '')}.`
+              : `Esa hora está en silencio: te llegan a las ${textoHora(sale).replace(/\.$/, '')}.`}
           </Texto>
         </View>
       </Seccion>

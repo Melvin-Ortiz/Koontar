@@ -278,8 +278,13 @@ export function proximaDesde(
   proxima: Fecha,
   frecuencia: Recurrente['frecuencia'],
   hoy: Fecha,
+  dia?: number | null,
 ): Fecha {
   let f = proxima;
-  for (let i = 0; i < 1000 && f < hoy; i++) f = fechas.sumarPeriodo(f, frecuencia, 1);
+  // Siempre desde la original: de mes en mes, el 31 se quedaría en 28 después de febrero.
+  for (let i = 1; i < 1000 && f < hoy; i++) {
+    f = fechas.sumarPeriodo(proxima, frecuencia, i);
+    if (dia && (frecuencia === 'mensual' || frecuencia === 'anual')) f = fechas.diaDelMes(f, dia);
+  }
   return f;
 }

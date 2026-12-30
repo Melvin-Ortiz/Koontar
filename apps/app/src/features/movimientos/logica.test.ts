@@ -159,5 +159,8 @@ describe('pagos programados', () => {
     expect(proximaDesde('2026-11-05', 'mensual', '2027-01-10')).toBe('2027-02-05');
     expect(proximaDesde('2027-01-10', 'mensual', '2027-01-10')).toBe('2027-01-10');
     expect(proximaDesde('2027-01-01', 'semanal', '2027-01-10')).toBe('2027-01-15');
+    // El 31 no se queda en 28 por pasar por febrero.
+    expect(proximaDesde('2027-01-31', 'mensual', '2027-03-15')).toBe('2027-03-31');
+    expect(proximaDesde('2027-02-28', 'mensual', '2027-03-15', 31)).toBe('2027-03-31');
   });
 });

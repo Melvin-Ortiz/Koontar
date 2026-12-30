@@ -296,7 +296,7 @@ begin
         return next;
       end if;
       n := n + 1;
-      d := public.sumar_periodo(r.proxima_fecha, r.frecuencia, n);
+      d := public._en_su_dia(public.sumar_periodo(r.proxima_fecha, r.frecuencia, n), r.frecuencia, r.dia);
     end loop;
   end loop;
 

@@ -64,8 +64,8 @@ export const GRUPOS_AVISO: readonly {
     tipos: [
       {
         tipo: 'presupuesto_80',
-        nombre: 'Presupuesto casi agotado',
-        descripcion: 'Al llegar al 80 % de una categoría',
+        nombre: 'Presupuesto',
+        descripcion: 'Al llegar al 80 % de una categoría y al pasarte',
       },
       {
         tipo: 'meta_riesgo',
@@ -146,6 +146,8 @@ export function textoAviso(a: { tipo: string; titulo: string; cuerpo: string }):
   if (a.tipo === 'presupuesto_80') {
     const m = /^(.*): vas por el (\d+) ?%$/.exec(a.titulo);
     if (m) return { titulo: m[1]!, cuerpo: `Ya usaste el ${m[2]} % de lo planificado.` };
+    const p = /^(.*): te pasaste del presupuesto$/.exec(a.titulo);
+    if (p) return { titulo: p[1]!, cuerpo: a.cuerpo };
   }
   if (a.tipo === 'cuota_san' || a.tipo === 'cuota_prestamo') {
     const titulo = a.titulo.replace(/^Cuota (· |de )/, '');
@@ -161,6 +163,13 @@ export function textoHora(h: number): string {
   const sufijo = h < 12 ? 'a. m.' : 'p. m.';
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}:00 ${sufijo}`;
+}
+
+/** A qué hora sale de verdad: lo que cae en las horas de silencio espera a que terminen. */
+export function horaDeSalida(hora: number, desde: number | null, hasta: number | null): number {
+  if (desde === null || hasta === null) return hora;
+  const dentro = desde <= hasta ? hora >= desde && hora < hasta : hora >= desde || hora < hasta;
+  return dentro ? hasta : hora;
 }
 
 // ------------------------------------------------------------------ perfil

@@ -323,6 +323,8 @@ export type Recurrente = {
   categoria_id: string | null;
   frecuencia: 'semanal' | 'quincenal' | 'mensual' | 'anual';
   proxima_fecha: Fecha;
+  /** El día del mes en que toca: en febrero, uno del 31 cae el 28 y en marzo vuelve al 31. */
+  dia?: number | null;
   hasta: Fecha | null;
   activo: boolean;
 };

@@ -6,6 +6,7 @@ import {
   confirmaBorrado,
   leerTasa,
   rutaAviso,
+  horaDeSalida,
   textoHora,
   validarCobro,
   validarContrasena,
@@ -65,6 +66,16 @@ describe('tasas, borrado y acceso', () => {
     expect(validarContrasena('abcd1234', 'abcd1234')).toBeNull();
     expect(validarCorreo('ana@correo.com')).toBeNull();
     expect(validarCorreo('ana@correo')).not.toBeNull();
+  });
+});
+
+describe('la hora de los avisos con horas de silencio', () => {
+  it('espera a que termine el silencio', () => {
+    expect(horaDeSalida(8, 21, 9)).toBe(9);
+    expect(horaDeSalida(8, 22, 7)).toBe(8);
+    expect(horaDeSalida(20, 18, 22)).toBe(22);
+    expect(horaDeSalida(7, 22, 7)).toBe(7);
+    expect(horaDeSalida(8, null, null)).toBe(8);
   });
 });
 
