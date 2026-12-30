@@ -31,7 +31,7 @@ function enIphone(e: Equipo): Instalacion {
       nueva && deSafari && !e.tableta
         ? { icono: 'dots-three', texto: 'Toca los tres puntos y luego Compartir.' }
         : COMPARTIR,
-      { icono: 'plus', texto: 'Baja en la lista y toca «Agregar a Inicio».' },
+      { icono: 'plus', texto: 'Baja en la lista, o toca Más, y elige «Agregar a Inicio».' },
       nueva
         ? { icono: 'check', texto: 'Deja encendido «Abrir como app web» y toca Agregar.' }
         : { icono: 'check', texto: 'Toca Agregar.' },
