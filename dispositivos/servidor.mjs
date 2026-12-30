@@ -27,6 +27,10 @@ http.createServer(async (q, r) => {
   for await (const c of q) t += c;
   const p = u.pathname;
   if (p === '/__equipo') return j(200, equipo ?? {});
+  if (p === '/__enviar') {
+    const { execFile } = await import('node:child_process');
+    return execFile('node', [new URL('./enviar.mjs', import.meta.url).pathname], (e, a, b) => { diario('ENVIAR', a, b, e?.message ?? ''); j(200, { a, b }); });
+  }
   if (p === '/__diario') { diario('PAGINA', t); return j(200, {}); }
   if (p === '/auth/v1/settings') return j(200, { external: { google: false, apple: false, email: true } });
   if (p === '/auth/v1/token' || p === '/auth/v1/verify') return j(200, sesion());
@@ -40,6 +44,14 @@ http.createServer(async (q, r) => {
   }
   let f = path.join(DIST, path.normalize(p));
   if (!f.startsWith(DIST) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(DIST, 'index.html');
+  if (p === '/tema.js') {
+    // Entra solo: aquí no se prueba el correo. Y cuenta lo que pasa dentro de la app instalada.
+    r.writeHead(200, { ...CAB, 'content-type': 'text/javascript', 'cache-control': 'no-cache' });
+    return r.end(`try{if(!localStorage.getItem('sb-localhost-auth-token'))localStorage.setItem('sb-localhost-auth-token',${JSON.stringify(JSON.stringify(sesion()))})}catch(e){}
+(function(){var di=function(x){try{fetch('/__diario',{method:'POST',body:location.pathname+' '+x})}catch(e){}};var est=function(q){var v=visualViewport;var r=document.getElementById('root');di(q+' ua='+navigator.userAgent.slice(13,60)+' instalada='+matchMedia('(display-mode: standalone)').matches+' push='+('PushManager' in window)+' permiso='+(window.Notification&&Notification.permission)+' ventana='+innerWidth+'x'+innerHeight+' vista='+Math.round(v.width)+'x'+Math.round(v.height)+'+'+Math.round(v.offsetTop)+' root='+(r&&Math.round(r.getBoundingClientRect().top)+'/'+Math.round(r.getBoundingClientRect().height))+' foco='+(document.activeElement&&document.activeElement.tagName))};
+addEventListener('error',function(e){di('ERROR '+e.message)});addEventListener('unhandledrejection',function(e){di('RECHAZO '+(e.reason&&(e.reason.name+' '+e.reason.message)))});setTimeout(function(){est('ABRE')},3000);visualViewport.addEventListener('resize',function(){setTimeout(function(){est('CAMBIA')},700)});document.addEventListener('visibilitychange',function(){est('VISIBLE '+document.visibilityState)});})();
+` + fs.readFileSync(f, 'utf8'));
+  }
   r.writeHead(200, { ...CAB, 'content-type': T[f.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-cache' });
   fs.createReadStream(f).pipe(r);
 }).listen(+PUERTO, () => console.log('listo'));
