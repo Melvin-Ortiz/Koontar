@@ -1,0 +1,69 @@
+name: Dispositivos
+on:
+  push: { branches: ['dispositivos/prueba'] }
+permissions: { contents: write }
+concurrency: { group: dispositivos, cancel-in-progress: true }
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: cd apps/app && npx expo export --platform web --output-dir dist-web
+        env: { EXPO_PUBLIC_SUPABASE_URL: 'http://localhost:5999', EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: x }
+      - run: node scripts/sin-red.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: apps/app/dist-web, retention-days: 2 }
+  iphone:
+    needs: web
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { sistema: macos-26, modelo: 'iPhone 17' }
+          - { sistema: macos-15, modelo: 'iPhone 16' }
+    runs-on: ${{ matrix.sistema }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: web, path: web }
+      - run: brew install xcodegen
+      - name: Servidor
+        run: LLAVE=$(node dispositivos/llave.mjs) nohup node dispositivos/servidor.mjs $PWD/web > /tmp/srv.txt 2>&1 &
+      - name: Teléfono
+        run: |
+          xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices available | grep -E "iPhone|--" | head -30
+          ID=$(xcrun simctl list devices available | grep -m1 "${{ matrix.modelo }} (" | grep -oE "[0-9A-F-]{36}")
+          echo "ID=$ID" >> $GITHUB_ENV
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID | tail -1
+          xcrun simctl spawn $ID defaults write -g AppleLanguages -array es-419
+          xcrun simctl spawn $ID defaults write -g AppleLocale -string es_DO
+          xcrun simctl shutdown $ID; xcrun simctl boot $ID; xcrun simctl bootstatus $ID | tail -1
+      - name: Instalar y abrir
+        run: |
+          cd dispositivos/ios && xcodegen -q
+          TEST_RUNNER_MODELO=$(echo "${{ matrix.modelo }}" | tr -d ' ') xcodebuild test -project Prueba.xcodeproj -scheme Prueba -destination "id=$ID" -quiet -derivedDataPath /tmp/dd 2>&1 | grep -vE "^\s*$|DVT|IDE" | tail -400
+      - if: always()
+        run: mkdir -p /tmp/fotos; cp /tmp/diario.txt /tmp/fotos/diario-ios-${{ matrix.sistema }}.txt || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'fotos-${{ matrix.sistema }}', path: /tmp/fotos, retention-days: 2 }
+  fotos:
+    needs: [iphone]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'fotos-*', path: f, merge-multiple: true }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd f; for x in *.png; do convert "$x" -resize 50% -quality 80 "${x%.png}.jpg" && rm "$x"; done || true
+          git init -q -b fotos; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -A; git commit -qm "Fotos de la corrida ${{ github.run_id }}"
+          git push -qf https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }} fotos:dispositivos/fotos

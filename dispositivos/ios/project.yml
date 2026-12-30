@@ -1,0 +1,18 @@
+name: Prueba
+options: { bundleIdPrefix: test.koontar, deploymentTarget: { iOS: '17.0' } }
+targets:
+  Vacia:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, CODE_SIGNING_ALLOWED: NO } }
+  Prueba:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Prueba]
+    dependencies: [{ target: Vacia }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, CODE_SIGNING_ALLOWED: NO, SWIFT_VERSION: '5.0' } }
+schemes:
+  Prueba:
+    build: { targets: { Vacia: all, Prueba: [test] } }
+    test: { targets: [Prueba] }

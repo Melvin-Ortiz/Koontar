@@ -1,0 +1,45 @@
+// Koontar con datos inventados y sin base: sirve la web exportada y responde lo grabado en
+// respuestas.json. Solo para probar en teléfonos simulados.
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+
+const [, , DIST, PUERTO = '5999'] = process.argv;
+const R = JSON.parse(fs.readFileSync(new URL('./respuestas.json', import.meta.url)));
+const porRuta = new Map();
+for (const [k, v] of Object.entries(R)) porRuta.set(k.split(' ').slice(0, 2).join(' ').split('?')[0], v);
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const user = { id: '00000000-0000-0000-0000-00000000000a', aud: 'authenticated', role: 'authenticated', email: 'ana@koontar.test', app_metadata: {}, user_metadata: { nombre: 'Ana' }, identities: [], created_at: '2026-01-01T00:00:00Z', email_confirmed_at: '2026-01-01T00:00:00Z' };
+const sesion = () => {
+  const exp = Math.floor(Date.now() / 1000) + 86400;
+  return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: user.id, role: 'authenticated', exp, aud: 'authenticated', session_id: 'x' })}.x`, token_type: 'bearer', expires_in: 86400, expires_at: exp, refresh_token: 'r', user };
+};
+const T = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', png: 'image/png', webp: 'image/webp', json: 'application/json', ttf: 'font/ttf', woff2: 'font/woff2', ico: 'image/x-icon', webmanifest: 'application/manifest+json', jpg: 'image/jpeg', svg: 'image/svg+xml' };
+const C = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' };
+const CAB = Object.fromEntries(JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url))).headers.find((h) => h.source === '/(.*)').headers.filter((h) => h.key !== 'Strict-Transport-Security').map((h) => [h.key, h.value.replace('; upgrade-insecure-requests', '')]));
+let equipo = null;
+const diario = (...x) => { console.log(...x); fs.appendFileSync('/tmp/diario.txt', x.join(' ') + '\n'); };
+http.createServer(async (q, r) => {
+  const u = new URL(q.url, 'http://x');
+  const j = (n, o) => { r.writeHead(n, { ...C, 'content-type': 'application/json' }); r.end(typeof o === 'string' ? o : JSON.stringify(o)); };
+  if (q.method === 'OPTIONS') return r.writeHead(204, C).end();
+  let t = '';
+  for await (const c of q) t += c;
+  const p = u.pathname;
+  if (p === '/__equipo') return j(200, equipo ?? {});
+  if (p === '/__diario') { diario('PAGINA', t); return j(200, {}); }
+  if (p === '/auth/v1/settings') return j(200, { external: { google: false, apple: false, email: true } });
+  if (p === '/auth/v1/token' || p === '/auth/v1/verify') return j(200, sesion());
+  if (p === '/auth/v1/user') return j(200, user);
+  if (p.startsWith('/auth/')) return j(200, {});
+  if (p.startsWith('/rest/') || p.startsWith('/api/')) {
+    if (p.endsWith('/registrar_dispositivo')) { equipo = JSON.parse(t); diario('EQUIPO', new URL(equipo.p_token).host); return j(200, 'null'); }
+    if (p.endsWith('/llave_notificaciones')) return j(200, JSON.stringify(process.env.LLAVE || JSON.parse(R['POST /rest/v1/rpc/llave_notificaciones {}'] ?? 'null')));
+    let v = R[`${q.method} ${p}${decodeURIComponent(u.search)} ${t}`] ?? porRuta.get(`${q.method} ${p}`) ?? (p.includes('/rpc/') ? 'null' : '[]');
+    return j(200, v);
+  }
+  let f = path.join(DIST, path.normalize(p));
+  if (!f.startsWith(DIST) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(DIST, 'index.html');
+  r.writeHead(200, { ...CAB, 'content-type': T[f.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-cache' });
+  fs.createReadStream(f).pipe(r);
+}).listen(+PUERTO, () => console.log('listo'));
