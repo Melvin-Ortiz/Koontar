@@ -3,21 +3,29 @@
 //  - Una página se pide a la red y, si no responde pronto, se abre la guardada.
 //  - Los archivos con huella en el nombre no cambian nunca: primero los guardados.
 //  - Lo de Supabase y cualquier otro sitio no pasa por aquí.
-//  - Una versión nueva espera: quien tiene la app abierta sigue con la suya, completa, hasta que
-//    toca "Actualizar" o la cierra. Mezclar dos versiones rompería las pantallas a medio cargar.
+//  - Una versión nueva espera a que la app diga cuándo (src/lib/appSinRed.ts): mezclar dos
+//    versiones rompería las pantallas a medio cargar.
 const VERSION = '__VERSION__';
 const ARCHIVOS = /* __ARCHIVOS__ */ [];
 const CAJA = `koontar-app-${VERSION}`;
 const CAJA_LECTOR = 'koontar-lector-1';
 const ESPERA_RED = 3500;
+/** El nombre cambia con el contenido. */
+const CON_HUELLA = /^\/(_expo\/static|assets)\//;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
     (async () => {
       const caja = await caches.open(CAJA);
-      // De la red y no del caché del navegador: index.html podría ser el de la versión anterior.
-      const pedidos = ARCHIVOS.map((ruta) => new Request(ruta, { cache: 'reload' }));
-      for (let i = 0; i < pedidos.length; i += 8) await caja.addAll(pedidos.slice(i, i + 8));
+      const traer = async (ruta) => {
+        // Lo que no cambió desde la versión anterior no se vuelve a bajar: son varios MB.
+        const hay = CON_HUELLA.test(ruta) && (await caches.match(ruta));
+        if (hay) return caja.put(ruta, hay);
+        // De la red y no del caché del navegador: index.html podría ser el de la anterior.
+        return caja.add(new Request(ruta, { cache: 'reload' }));
+      };
+      for (let i = 0; i < ARCHIVOS.length; i += 8)
+        await Promise.all(ARCHIVOS.slice(i, i + 8).map(traer));
     })(),
   );
 });
@@ -36,6 +44,8 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('message', (e) => {
   if (e.data === 'actualizar') void self.skipWaiting();
+  // La app pregunta si ya es de esta versión.
+  if (e.data?.tienes) e.ports[0]?.postMessage(ARCHIVOS.includes(e.data.tienes));
 });
 
 const guardada = (ruta) => caches.open(CAJA).then((c) => c.match(ruta));
@@ -68,8 +78,7 @@ self.addEventListener('fetch', (e) => {
   if (request.method !== 'GET' || u.origin !== self.location.origin) return;
   if (u.pathname.startsWith('/correo/') || u.pathname.startsWith('/vitrina/')) return;
   if (request.mode === 'navigate') return e.respondWith(pagina(request));
-  if (u.pathname.startsWith('/_expo/static/') || u.pathname.startsWith('/assets/'))
-    return e.respondWith(primeroGuardado(request, CAJA));
+  if (CON_HUELLA.test(u.pathname)) return e.respondWith(primeroGuardado(request, CAJA));
   if (u.pathname.startsWith('/lector/'))
     return e.respondWith(primeroGuardado(request, CAJA_LECTOR));
   if (ARCHIVOS.includes(u.pathname))

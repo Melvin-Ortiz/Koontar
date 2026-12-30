@@ -37,7 +37,7 @@ const HORAS_HASTA = [5, 6, 7, 8, 9];
 const DESBLOQUEAR = {
   ios: 'Permítelas en Ajustes, Notificaciones, Koontar.',
   instalada: 'Permítelas en los ajustes de tu equipo, en las notificaciones de Koontar.',
-  navegador: 'Toca el candado junto a la dirección y permite las notificaciones.',
+  navegador: 'Toca el icono a la izquierda de la dirección y permite las notificaciones.',
 };
 
 /** El interruptor de las notificaciones, o qué falta para poder encenderlas aquí. */

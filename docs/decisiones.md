@@ -236,6 +236,10 @@ próxima versión de Expo, no antes: forzarlas baja Expo seis versiones.
   como ahí el toque se puede perder, deja la ruta guardada y la app la abre al volver. Aun así, iOS
   a veces solo trae la app al frente donde estaba (bug 268797 de WebKit, sin arreglar): al volver,
   la app ofrece el aviso que llegó mientras tanto.
+- **Versión nueva:** entra sola al abrir la app o al volver a ella después de un minuto, si no hay nada
+  a medio hacer. Con la app a la vista se mira cada dos minutos y se avisa arriba, con «Actualizar
+  ahora»; dejarlo para luego la deja entrar la próxima vez. Nunca recarga encima de un formulario
+  (`src/lib/version.logica.ts`). Solo se bajan los archivos que cambiaron.
 - **Teclado:** Safari no achica la página cuando sale; `src/lib/teclado.web.ts` mide lo que queda a la
   vista y `public/index.html` lo usa para la app y para las hojas.
 - **iPhone viejo:** una expresión con `(?<=` en cualquier archivo impide que Safari anterior a iOS 16.4
