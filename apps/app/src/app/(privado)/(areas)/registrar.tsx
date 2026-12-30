@@ -24,7 +24,9 @@ import {
   cobroEnCuenta,
   momentoDe,
   ordenarPorUso,
+  partesGuardadas,
   teclear,
+  tipoCategoriaDe,
   validar,
   type Formulario,
   type TipoRegistro,
@@ -42,6 +44,7 @@ import {
   useViajes,
 } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { primerasCon } from '@/lib/listas';
 import { nuevaSolicitud } from '@/lib/ids';
 import { invalidarDinero } from '@/lib/consultas';
 import { rpc } from '@/lib/supabase';
@@ -122,6 +125,7 @@ type Params = {
   descripcion?: string;
   moneda?: string;
   viaje?: string;
+  devolucion?: string;
 };
 
 /** El formulario con que abre la pantalla: parámetros, favorito o el movimiento que se edita. */
@@ -161,6 +165,7 @@ function formularioInicial(
     moneda: params.moneda ?? null,
     montoCuenta: '',
     viajeId: params.viaje ?? null,
+    devolucion: params.devolucion === '1',
   };
   // De viaje, lo normal es pagar en la moneda del destino: se abre así, y se cambia de un toque.
   const enCurso = viajes.find((v) =>
@@ -208,6 +213,7 @@ function formularioInicial(
       f.montoCuenta = f.monto;
       f.monto = edicion.monto_original;
     }
+    Object.assign(f, partesGuardadas(edicion, edicion.categorias, f.monto));
   }
   return f;
 }
@@ -263,6 +269,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   const [error, setError] = useState<string | null>(null);
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const [mas, setMas] = useState(false);
+  const [todasCats, setTodasCats] = useState(false);
   const [verFecha, setVerFecha] = useState(false);
   const [eligiendoMoneda, setEligiendoMoneda] = useState(false);
   const [corrigiendo, setCorrigiendo] = useState(!!inicial.montoCuenta);
@@ -278,7 +285,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     f.divisiones.length === 0 &&
     (f.tipo === 'gasto' || f.tipo === 'ingreso') &&
     f.descripcion.trim().length >= 3
-      ? categoriaPara(f.descripcion, f.tipo, ctx)
+      ? categoriaPara(f.descripcion, tipoCategoriaDe(f), ctx)
       : null;
   // Una fecha que no es hoy, ayer ni anteayer se muestra en su propio campo.
   const fechaPropia = ![hoy, fechas.sumarDias(hoy, -1), fechas.sumarDias(hoy, -2)].includes(
@@ -287,8 +294,8 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
 
   const cuenta = cuentas.data?.find((c) => c.id === f.cuentaId);
   const destino = cuentas.data?.find((c) => c.id === f.destinoId);
+  const tipoCat = tipoCategoriaDe(f);
   const cats = useMemo(() => {
-    const tipoCat = f.tipo === 'ingreso' ? 'ingreso' : 'gasto';
     const lista = (categorias.data ?? []).filter(
       (c) => c.tipo === tipoCat && !c.archivada_en && !c.padre_id && c.sistema !== 'intereses',
     );
@@ -297,7 +304,12 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     return sugerida
       ? [...orden.filter((c) => c.id === sugerida), ...orden.filter((c) => c.id !== sugerida)]
       : orden;
-  }, [categorias.data, f.tipo, sugerida]);
+  }, [categorias.data, tipoCat, sugerida]);
+
+  // Dos filas con las que más usa; el resto, con un toque. La elegida siempre queda a la vista.
+  const elegidaCat = f.categoriaId ?? sugerida;
+  const enDosFilas = v.clase === 'telefono' ? 6 : 8;
+  const catsVisibles = primerasCon(cats, todasCats ? cats.length : enDosFilas, elegidaCat);
 
   // Pago de préstamo: el interés del mes con la tasa de la cuenta, como sugerencia.
   const montoLeido = leerEntrada(f.monto);
@@ -322,6 +334,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   const quedaria =
     !params.id &&
     f.tipo !== 'ingreso' &&
+    f.fecha <= hoy &&
     cuenta &&
     ['efectivo', 'banco', 'ahorro'].includes(cuenta.tipo) &&
     montoReal &&
@@ -364,11 +377,11 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
       if (params.id) {
         await rpc('editar_movimiento', { p_id: params.id, p: cuerpo });
         invalidarDinero(espacio.id);
-        emergente(`${NOMBRES[f.tipo]} actualizado`);
+        emergente('Cambios guardados');
       } else {
         const r = await registrar(cuerpo as Parameters<typeof registrar>[0]);
         if (fEnvio.categoriaId) contarUso(fEnvio.categoriaId);
-        const texto = `${NOMBRES[f.tipo]} de ${textoMonto(leerEntrada(f.monto) ?? '0', monedaMonto)}`;
+        const texto = `${f.devolucion ? 'Devolución' : NOMBRES[f.tipo]} de ${textoMonto(leerEntrada(f.monto) ?? '0', monedaMonto)}`;
         if (r.estado === 'en_cola') {
           emergente(`${texto} guardado sin conexión. Se enviará al volver la red.`);
         } else {
@@ -520,6 +533,19 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
       {/* Categoría (gasto e ingreso) */}
       {(f.tipo === 'gasto' || f.tipo === 'ingreso') && f.divisiones.length === 0 ? (
         <View style={{ gap: 8 }}>
+          {f.tipo === 'ingreso' ? (
+            <Chips
+              etiqueta="Qué clase de ingreso"
+              opciones={[
+                {
+                  valor: 'devolucion',
+                  etiqueta: 'Es la devolución de una compra',
+                },
+              ]}
+              activos={f.devolucion ? ['devolucion'] : []}
+              alCambiar={() => cambiar({ devolucion: !f.devolucion, categoriaId: null })}
+            />
+          ) : null}
           <Texto rol="etiqueta" tono="suave">
             {sugerida ? 'Categoría, elegida por el nombre' : 'Categoría'}
           </Texto>
@@ -528,7 +554,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             accessibilityRole="radiogroup"
             accessibilityLabel="Categoría"
           >
-            {cats.slice(0, completa ? 24 : 12).map((c) => {
+            {catsVisibles.map((c) => {
               const activa = (f.categoriaId ?? sugerida) === c.id;
               return (
                 <Pressable
@@ -577,6 +603,13 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
               );
             })}
           </View>
+          {cats.length > enDosFilas ? (
+            <Enlace
+              etiqueta={todasCats ? 'Ver menos' : `Ver las ${cats.length} categorías`}
+              icono={todasCats ? 'caret-up' : 'caret-down'}
+              alPresionar={() => setTodasCats((x) => !x)}
+            />
+          ) : null}
         </View>
       ) : null}
     </>
@@ -680,7 +713,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         </View>
       ) : null}
 
-      {viajesDeEseDia.length > 0 && f.tipo === 'gasto' ? (
+      {viajesDeEseDia.length > 0 && tipoCategoriaDe(f) === 'gasto' && conMoneda ? (
         <View style={{ gap: 8 }}>
           <Texto rol="etiqueta" tono="suave">
             Viaje
@@ -828,7 +861,11 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         <View style={{ gap: 8 }}>
           <MensajeError>{error}</MensajeError>
           <Boton
-            etiqueta={params.id ? 'Guardar cambios' : `Guardar ${NOMBRES[f.tipo].toLowerCase()}`}
+            etiqueta={
+              params.id
+                ? 'Guardar cambios'
+                : `Guardar ${f.devolucion ? 'devolución' : NOMBRES[f.tipo].toLowerCase()}`
+            }
             ancho
             tamano="lg"
             cargando={enviando}
@@ -871,6 +908,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             divisiones: [],
             interes: '',
             montoCuenta: '',
+            devolucion: false,
           })
         }
         opciones={[
@@ -929,10 +967,7 @@ function Division({
 }) {
   const categorias = useCategorias();
   const opciones = (categorias.data ?? []).filter(
-    (c) =>
-      c.tipo === (f.tipo === 'ingreso' ? 'ingreso' : 'gasto') &&
-      !c.archivada_en &&
-      c.sistema !== 'intereses',
+    (c) => c.tipo === tipoCategoriaDe(f) && !c.archivada_en && c.sistema !== 'intereses',
   );
   if (f.divisiones.length === 0) {
     return (

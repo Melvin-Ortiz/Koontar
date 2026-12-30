@@ -11,6 +11,7 @@ import {
   leerEntrada,
   multiplicar,
   normalizar,
+  pisoDelMinimo,
   planDeSalida,
   redito,
   restar,
@@ -266,7 +267,7 @@ export type CuentaDeuda = {
 
 /**
  * Pago mínimo estimado de una deuda en su moneda. Tarjeta: el porcentaje de la cuenta (5 %
- * si no hay) con un piso de RD$ 500 o lo que se deba. Préstamo y otras: la cuota.
+ * si no hay) con el piso de su moneda (RD$ 500, US$ 10) o lo que se deba. Préstamo y otras: la cuota.
  */
 export function minimoEstimado(
   tipo: TipoCuenta,
@@ -274,12 +275,13 @@ export function minimoEstimado(
   pct: unknown,
   cuota: unknown,
   prestamo?: { monto_original?: unknown; tasa_anual?: unknown; plazo_meses?: unknown },
+  moneda = 'DOP',
 ): TextoMonto {
   const d = abs(monto(deuda));
   if (tipo === 'tarjeta') {
     const p = numero(pct) ?? 5;
     const c = Math.round((Number(aCentavos(d)) * p) / 100);
-    const piso = Math.min(50_000, Number(aCentavos(d)));
+    const piso = Math.min(Number(aCentavos(pisoDelMinimo(moneda))), Number(aCentavos(d)));
     return deCentavos(BigInt(Math.max(c, piso)));
   }
   let q = montoONulo(cuota);
@@ -322,7 +324,7 @@ export function deudasDelPlan(
       sinCambio.push(c.id);
       continue;
     }
-    const minimoMoneda = minimoEstimado(c.tipo, saldo, c.pago_minimo_pct, c.cuota, c);
+    const minimoMoneda = minimoEstimado(c.tipo, saldo, c.pago_minimo_pct, c.cuota, c, c.moneda);
     const tasaAnual = numero(c.tasa_anual);
     deudas.push({
       id: c.id,
@@ -748,7 +750,7 @@ export function nombreConMoneda(c: { nombre: string; moneda: string }, base: str
 
 /**
  * El saldo de una cuenta al cierre de cada día, contado hacia atrás desde el de hoy. Lo que falta
- * por confirmar no cuenta, igual que en el saldo; lo fechado después de hoy se descuenta primero.
+ * por confirmar y lo fechado después de hoy no cuentan, igual que en el saldo.
  */
 export function saldoPorDia(
   saldo: TextoMonto,
@@ -759,10 +761,8 @@ export function saldoPorDia(
   const delDia = new Map<string, bigint>();
   let actual = aCentavos(saldo);
   for (const m of movimientos) {
-    if (m.estado !== 'confirmado') continue;
-    const x = aCentavos(m.importe);
-    if (m.fecha > hoy) actual -= x;
-    else delDia.set(m.fecha, (delDia.get(m.fecha) ?? 0n) + x);
+    if (m.estado !== 'confirmado' || m.fecha > hoy) continue;
+    delDia.set(m.fecha, (delDia.get(m.fecha) ?? 0n) + aCentavos(m.importe));
   }
   const salida: { fecha: string; saldo: TextoMonto }[] = [];
   for (let i = 0; i < dias; i++) {

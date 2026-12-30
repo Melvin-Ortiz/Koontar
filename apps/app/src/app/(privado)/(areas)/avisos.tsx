@@ -223,6 +223,7 @@ export default function Avisos() {
                     </View>
                   }
                   titulo={textoAviso(a).titulo}
+                  lineas={4}
                   // El día ya está en el título del grupo si es hoy o ayer.
                   subtitulo={
                     grupo === 'Hoy' || grupo === 'Ayer'

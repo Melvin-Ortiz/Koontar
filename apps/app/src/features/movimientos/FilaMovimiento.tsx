@@ -12,7 +12,7 @@ import type { NombreIcono } from '@/ui/iconos';
 import { usePreferencias } from '@/ui/preferencias';
 import { useVentana } from '@/ui/ventana';
 
-import { NOMBRE_TIPO, resumir } from './logica';
+import { esDevolucion, NOMBRE_TIPO, partirCuota, resumir } from './logica';
 
 export type Catalogos = {
   cuentas: Map<string, CuentaConSaldo>;
@@ -51,7 +51,7 @@ export function tituloMovimiento(m: MovimientoFila, cat: Catalogos): string {
   return (
     m.descripcion ??
     m.comercio ??
-    (m.categorias.length === 1 ? primera?.nombre : undefined) ??
+    (esDevolucion(m) ? 'Devolución' : m.categorias.length === 1 ? primera?.nombre : undefined) ??
     NOMBRE_TIPO[m.tipo]
   );
 }
@@ -72,6 +72,7 @@ export function subtituloMovimiento(m: MovimientoFila, cat: Catalogos, corto = f
     if (corto) return 'Por confirmar';
     partes.push('Por confirmar');
   }
+  if (esDevolucion(m) && (m.descripcion || m.comercio)) partes.push('Devolución');
   if (m.tipo === 'gasto' || m.tipo === 'ingreso') {
     if (m.categorias.length > 1) partes.push(`Dividido en ${m.categorias.length} categorías`);
     else if (m.descripcion || m.comercio) {
@@ -110,8 +111,8 @@ export function FilaMovimiento({
   // Corregir un saldo no es ganar dinero: sin el verde de lo que entra.
   const ajuste = m.tipo === 'ajuste' || m.tipo === 'apertura';
   const moneda = (r.origen ? cat.cuentas.get(r.origen)?.moneda : undefined) ?? base;
-  const titulo = tituloMovimiento(m, cat);
-  const subtitulo = subtituloMovimiento(m, cat, !v.amplia);
+  const { titulo, cuota } = partirCuota(tituloMovimiento(m, cat));
+  const subtitulo = [cuota, subtituloMovimiento(m, cat, !v.amplia)].filter(Boolean).join(' · ');
   const signo =
     r.sentido === 'entrada' ? 'entrada de ' : r.sentido === 'salida' ? 'salida de ' : '';
   const etiqueta = [

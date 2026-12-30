@@ -7,6 +7,8 @@ export function useVentana(): {
   ancho: number;
   alto: number;
   amplia: boolean;
+  /** Caben dos tarjetas lado a lado sin apretar sus textos (tableta de pie en adelante). */
+  doble: boolean;
   grande: boolean;
 } {
   const { width, height } = useWindowDimensions();
@@ -16,6 +18,7 @@ export function useVentana(): {
     ancho: width,
     alto: height,
     amplia: clase !== 'telefono',
+    doble: width >= 800,
     grande: clase === 'escritorio' || clase === 'ancho',
   };
 }

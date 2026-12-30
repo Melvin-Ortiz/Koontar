@@ -136,7 +136,9 @@ export default function Recurrentes() {
 
   async function pausar(r: Recurrente, activo: boolean) {
     try {
-      const proxima = activo ? proximaDesde(r.proxima_fecha, r.frecuencia, hoy) : r.proxima_fecha;
+      const proxima = activo
+        ? proximaDesde(r.proxima_fecha, r.frecuencia, hoy, r.dia)
+        : r.proxima_fecha;
       await guardar.mutateAsync({ id: r.id, fila: { activo, proxima_fecha: proxima } });
       emergente(
         activo
@@ -641,7 +643,12 @@ function Editor({
                   setReactivar(true);
                   cambiar({
                     hasta: '',
-                    proxima: proximaDesde(recurrente.proxima_fecha, recurrente.frecuencia, hoy),
+                    proxima: proximaDesde(
+                      recurrente.proxima_fecha,
+                      recurrente.frecuencia,
+                      hoy,
+                      recurrente.dia,
+                    ),
                   });
                 }}
               />

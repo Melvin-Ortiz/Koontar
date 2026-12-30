@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { validarContrasena } from '@/features/ajustes/logica';
-import { VERSION_LEGAL } from '@/features/legal/documentos';
+import { guardarAceptacion, recordarAceptacion } from '@/features/legal/aceptacion';
 import { proveedoresActivos, supabase } from '@/lib/supabase';
 import { Boton, Campo, Divisor, Enlace, MensajeError, Texto } from '@/ui/componentes';
 import { Icono } from '@/ui/iconos';
@@ -48,14 +48,8 @@ export default function Entrar() {
   async function guardarConsentimiento() {
     const { data } = await supabase.auth.getUser();
     if (!data.user) return;
-    await supabase.from('aceptaciones_legales').upsert(
-      [
-        { usuario_id: data.user.id, documento: 'terminos', version: VERSION_LEGAL },
-        { usuario_id: data.user.id, documento: 'privacidad', version: VERSION_LEGAL },
-        { usuario_id: data.user.id, documento: 'transferencia_datos', version: VERSION_LEGAL },
-      ],
-      { onConflict: 'usuario_id,documento,version', ignoreDuplicates: true },
-    );
+    // Si falla, la app la vuelve a pedir al entrar.
+    await guardarAceptacion(data.user.id).catch(() => {});
   }
 
   async function ejecutar(fn: () => Promise<void>) {
@@ -75,6 +69,8 @@ export default function Entrar() {
       if (!correoValido) throw new ErrorParaPersona('Escribe un correo válido.');
       if (!acepta)
         throw new ErrorParaPersona('Para seguir, acepta los términos y la política de privacidad.');
+      // El enlace del correo abre otra página: lo que aceptó aquí se guarda al llegar.
+      recordarAceptacion();
       const { error: e } = await supabase.auth.signInWithOtp({
         email: correo.trim().toLowerCase(),
         options: { shouldCreateUser: true, emailRedirectTo: Linking.createURL('/') },
@@ -104,6 +100,7 @@ export default function Entrar() {
           throw new ErrorParaPersona(
             'Para seguir, acepta los términos y la política de privacidad.',
           );
+        recordarAceptacion();
         const { data, error: e } = await supabase.auth.signUp({
           email: correo.trim().toLowerCase(),
           password: clave,
@@ -127,6 +124,7 @@ export default function Entrar() {
     ejecutar(async () => {
       if (!acepta)
         throw new ErrorParaPersona('Para seguir, acepta los términos y la política de privacidad.');
+      recordarAceptacion();
       const redirectTo = Linking.createURL('/');
       if (Platform.OS === 'web') {
         const { error: e } = await supabase.auth.signInWithOAuth({

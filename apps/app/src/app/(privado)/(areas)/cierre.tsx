@@ -255,7 +255,7 @@ export default function Cierre() {
     >
       <Cabecera titulo="Cierre de mes" volver />
       {navegador}
-      {v.amplia ? (
+      {v.doble ? (
         <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
           <View style={{ flex: 3, gap: t.esp.xl, minWidth: 0 }}>
             {estado}

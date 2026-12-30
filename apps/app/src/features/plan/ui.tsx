@@ -116,12 +116,12 @@ export function TarjetaMeta({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
           <FichaIcono nombre={meta.icono} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Texto rol="cuerpoFuerte" lineas={1}>
+            <Texto rol="cuerpoFuerte" lineas={2}>
               {meta.nombre}
             </Texto>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
               <View style={{ flex: 1 }}>
-                <Texto rol="nota" tono="tenue" lineas={1}>
+                <Texto rol="nota" tono="tenue" lineas={2}>
                   {meta.fecha_objetivo
                     ? `Para ${fechas.nombreMes(meta.fecha_objetivo)}`
                     : 'Sin fecha límite'}
@@ -154,6 +154,18 @@ export function TarjetaMeta({
 }
 
 /** Elegir un icono de la lista cerrada. */
+const ICONOS_META = [
+  'target',
+  'piggy-bank',
+  'airplane',
+  'house',
+  'car',
+  'graduation-cap',
+  'gift',
+  'laptop',
+  'confetti',
+] as const satisfies readonly NombreIcono[];
+
 export function SelectorIcono({
   valor,
   alCambiar,
@@ -164,7 +176,12 @@ export function SelectorIcono({
   return (
     <View style={{ gap: 8 }}>
       <Etiqueta>Ícono</Etiqueta>
-      <CuadriculaIconos etiqueta="Ícono de la meta" valor={valor} alCambiar={alCambiar} />
+      <CuadriculaIconos
+        etiqueta="Ícono de la meta"
+        valor={valor}
+        alCambiar={alCambiar}
+        primero={ICONOS_META}
+      />
     </View>
   );
 }

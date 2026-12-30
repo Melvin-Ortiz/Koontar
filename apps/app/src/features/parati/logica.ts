@@ -46,12 +46,13 @@ const cuando = (f: Fecha, hoy: Fecha) => {
   return d === 0 ? 'hoy' : d === 1 ? 'mañana' : `en ${d} días`;
 };
 
-/** Lo gastado de verdad entre dos fechas: sin pases, sin pagos de deuda. */
+/** Lo gastado de verdad entre dos fechas: sin pases, sin pagos de deuda y sin lo devuelto. */
 export function gastadoEntre(historia: readonly Hecho[], desde: Fecha, hasta: Fecha): bigint {
   let s = 0n;
   for (const h of historia) {
-    if (h.tipo === 'gasto' && h.fecha >= desde && h.fecha <= hasta)
-      s += positivo(aCentavos(h.base));
+    if (h.fecha < desde || h.fecha > hasta) continue;
+    if (h.tipo === 'gasto') s += positivo(aCentavos(h.base));
+    else if (h.devolucion) s -= positivo(aCentavos(h.base));
   }
   return s;
 }
@@ -70,14 +71,15 @@ export function fueraDeLoNormal(
   const ahora = new Map<string, bigint>();
   const antes = new Map<string, bigint[]>();
   for (const h of historia) {
-    if (h.tipo !== 'gasto') continue;
+    if (h.tipo !== 'gasto' && !h.devolucion) continue;
     const m = fechas.inicioDeMes(h.fecha);
     const i = inicios.indexOf(m);
     if (m !== mes && i < 0) continue;
     // Se compara hasta el mismo día del mes: no es justo medir 10 días contra un mes entero.
     if (i >= 0 && Number(h.fecha.slice(8)) > dia) continue;
     for (const c of h.categorias) {
-      const v = positivo(aCentavos(c.base));
+      // Lo devuelto viene en negativo y resta.
+      const v = aCentavos(c.base);
       if (m === mes) ahora.set(c.id, (ahora.get(c.id) ?? 0n) + v);
       else {
         const x = antes.get(c.id) ?? [0n, 0n, 0n];

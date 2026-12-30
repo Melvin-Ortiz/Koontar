@@ -232,6 +232,22 @@ export function validarSan(
   return e;
 }
 
+/** Los turnos cuyo nombre se pide: los ya escritos y el siguiente vacío, sin contar el mío. */
+export function turnosANombrar(
+  f: Pick<FormularioSan, 'participantes' | 'miTurno' | 'nombres'>,
+  todos: boolean,
+): number[] {
+  const turnos = Array.from({ length: f.participantes }, (_, i) => i + 1).filter(
+    (n) => n !== f.miTurno,
+  );
+  if (todos) return turnos;
+  let ultimo = -1;
+  turnos.forEach((n, i) => {
+    if ((f.nombres[n - 1] ?? '').trim()) ultimo = i;
+  });
+  return turnos.slice(0, ultimo + 2);
+}
+
 /** Lo que recibe quien cobra un turno: la cuota por la cantidad de participantes. */
 export function montoTurno(cuota: TextoMonto, participantes: number): TextoMonto {
   return multiplicar(cuota, String(participantes));

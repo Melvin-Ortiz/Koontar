@@ -29,7 +29,7 @@ import { totalAlMes } from '@/features/cobros/logica';
 import { useCostos } from '@/features/costos/datos';
 import { resumir as resumirCostos } from '@/features/costos/logica';
 import { useHistoria } from '@/features/historia/datos';
-import { GUIA_SALUD, TEXTO_CONFIANZA, TEXTO_NIVEL } from '@/features/analisis/salud';
+import { GUIA_SALUD, TEXTO_CONFIANZA, TEXTO_FALTA, TEXTO_NIVEL } from '@/features/analisis/salud';
 import {
   useCategorias,
   useEventos,
@@ -299,6 +299,8 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
   const porId = new Map((cats.data ?? []).map((c) => [c.id, c]));
   const anteriorNombre = nombreAnterior(periodo);
   const maximo = completa ? undefined : 5;
+  // Sin nada anotado antes, todo sería «nuevo»: no dice nada.
+  const hayAntes = !!anterior.data && filas.some((f) => Number(f.anterior) > 0);
   const lista = filas.map((f) => {
     const c = porId.get(f.categoria_id);
     const vr = variacion(f.total, f.anterior);
@@ -312,7 +314,7 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
           ? { sube: vr.direccion === 'sube', texto: `${vr.pct} % contra ${anteriorNombre}` }
           : undefined,
       nota:
-        anterior.data && vr.direccion === 'nuevo'
+        hayAntes && vr.direccion === 'nuevo'
           ? 'Nuevo'
           : anterior.data && vr.direccion === 'igual'
             ? 'Igual que antes'
@@ -336,6 +338,9 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
         <View
           style={{
             flexDirection: v.amplia ? 'row' : 'column',
+            // La lista baja debajo de la rosca si no le quedan 300: apretada cortaba los nombres.
+            flexWrap: v.amplia ? 'wrap' : 'nowrap',
+            justifyContent: 'center',
             alignItems: v.amplia ? 'center' : 'stretch',
             gap: v.amplia ? t.esp.xl : t.esp.md,
           }}
@@ -348,7 +353,7 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
               filas={lista}
             />
           ) : null}
-          <View style={{ flex: v.amplia ? 1 : undefined, minWidth: 0 }}>
+          <View style={v.amplia ? { flexGrow: 1, flexBasis: 300 } : { minWidth: 0 }}>
             <BarrasHorizontales
               formato={(m) => formato(m)}
               maximo={maximo}
@@ -716,7 +721,7 @@ function SaludResumen() {
         <Tarjeta estilo={{ gap: t.esp.xs }}>
           <Texto rol="subtitulo">Aún sin puntaje</Texto>
           <Texto rol="etiqueta" tono="suave">
-            Anota este mes y te damos tu puntaje.
+            {TEXTO_FALTA[s.falta ?? 'mes']}
           </Texto>
         </Tarjeta>
       </Seccion>

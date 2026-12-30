@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   aCuerpo,
   momentoDe,
+  partesGuardadas,
   ordenarPorUso,
   teclear,
   validar,
@@ -26,6 +27,7 @@ const base: Formulario = {
   moneda: null,
   montoCuenta: '',
   viajeId: null,
+  devolucion: false,
 };
 
 describe('teclado numérico', () => {
@@ -174,5 +176,46 @@ describe('categorías según la hora', () => {
   it('la madrugada cuenta como noche', () => {
     expect(momentoDe(2, 1)).toBe('noche-semana');
     expect(momentoDe(11, 0)).toBe('mediodia-finde');
+  });
+});
+
+describe('editar no pierde lo que ya tenía', () => {
+  it('un gasto dividido vuelve con sus partes, y suman el total', () => {
+    const r = partesGuardadas(
+      { tipo: 'gasto', partidas: [{ importe: '-100.00', importe_base: '-6105.00' }] },
+      [
+        { categoria_id: 'a', importe_base: '4070.00' },
+        { categoria_id: 'b', importe_base: '2035.00' },
+      ],
+      '100.00',
+    );
+    expect(r.divisiones).toEqual([
+      { categoriaId: 'a', monto: '66.67' },
+      { categoriaId: 'b', monto: '33.33' },
+    ]);
+  });
+  it('un pago de préstamo vuelve con su interés', () => {
+    expect(
+      partesGuardadas(
+        {
+          tipo: 'pago_deuda',
+          partidas: [
+            { importe: '-8000.00', importe_base: '-8000.00' },
+            { importe: '5500.00', importe_base: '5500.00' },
+          ],
+        },
+        [{ categoria_id: 'i', importe_base: '2500.00' }],
+        '8000.00',
+      ).interes,
+    ).toBe('2500.00');
+  });
+  it('una devolución sigue siendo una devolución', () => {
+    const p = { tipo: 'ingreso', partidas: [{ importe: '500.00', importe_base: '500.00' }] };
+    const r = partesGuardadas(p, [{ categoria_id: 'a', importe_base: '-500.00' }], '500.00');
+    expect(r).toEqual({ devolucion: true, divisiones: [], interes: '' });
+    expect(aCuerpo({ ...base, tipo: 'ingreso', ...r }, 'e', 's')).toMatchObject({
+      devolucion: true,
+    });
+    expect(aCuerpo({ ...base, ...r }, 'e', 's')).toMatchObject({ devolucion: false });
   });
 });

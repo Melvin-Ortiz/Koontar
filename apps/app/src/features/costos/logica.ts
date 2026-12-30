@@ -4,6 +4,7 @@ import { aCentavos, deCentavos, type Fecha, type TextoMonto } from '@koontar/cor
 
 import type { Hecho } from '../historia/datos';
 import { normal } from '../importar/lectura/valores';
+import { RE_IMPUESTO_TRANSFERENCIA } from './impuesto';
 
 export type TipoCosto = 'interes' | 'comision' | 'impuesto' | 'mora' | 'seguro';
 
@@ -17,9 +18,10 @@ export const NOMBRE_COSTO: Record<TipoCosto, string> = {
 
 const REGLAS: [TipoCosto, RegExp][] = [
   ['mora', /\bmora\b|pago tardio|sobregiro|penalidad|exceso de limite|sobre ?limite/],
+  ['impuesto', RE_IMPUESTO_TRANSFERENCIA],
   [
     'impuesto',
-    /0?\.15 ?%?|\bimp\.? ?(?:art|transf|ley|dgii)|impuesto (?:art|ley|transf|sobre|a las? transf|por transf|cheque)|cobro art|reten\.? ?ley|retencion ley|ley 288/,
+    /\bimp\.? ?(?:art|transf|ley|dgii)|impuesto (?:art|ley|transf|sobre|a las? transf|por transf|cheque)|cobro art|reten\.? ?ley|retencion ley|ley 288|ley 30-26/,
   ],
   [
     'seguro',

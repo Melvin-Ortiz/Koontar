@@ -4,6 +4,7 @@
 import {
   comparar,
   costoDelMinimo,
+  pisoDelMinimo,
   esCero,
   fechas,
   leerEntrada,
@@ -235,7 +236,9 @@ export default function Deudas() {
             alElegir={() => cambiarPref({ estrategia: 'bola_de_nieve' })}
           />
         </View>
-        {!esCero(comp.ahorroAvalancha) ? (
+        {/* Unos pesos en años de pagos no deciden nada: se cuentan desde el 1 % de los intereses. */}
+        {Number(comp.ahorroAvalancha) >= Number(comp.bola.intereses) * 0.01 &&
+        !esCero(comp.ahorroAvalancha) ? (
           <Aviso
             tono="info"
             titulo={`La avalancha te ahorra ${textoMonto(comp.ahorroAvalancha, moneda, { decimales: false })}`}
@@ -405,6 +408,7 @@ function ResultadoEstrategia({
         <View
           style={{
             flexDirection: 'row',
+            flexWrap: 'wrap',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: t.esp.sm,
@@ -445,7 +449,11 @@ function CostoMinimo() {
     .map((c) => {
       const tasa = numero(c.tasa_anual);
       const deuda = abs(monto(c.saldo));
-      return { c, deuda, r: tasa === null ? null : costoDelMinimo(deuda, tasa) };
+      return {
+        c,
+        deuda,
+        r: tasa === null ? null : costoDelMinimo(deuda, tasa, 3, pisoDelMinimo(c.moneda)),
+      };
     });
   if (tarjetas.length === 0) return null;
   return (

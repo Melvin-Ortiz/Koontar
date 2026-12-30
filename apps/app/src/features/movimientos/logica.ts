@@ -22,6 +22,10 @@ export const NOMBRE_TIPO: Record<TipoMovimiento, string> = {
   apertura: 'Saldo inicial',
 };
 
+/** Dinero de una compra que volvió: entra a la cuenta y baja lo gastado en su categoría. */
+export const esDevolucion = (m: Pick<MovimientoFila, 'tipo' | 'categorias'>) =>
+  m.tipo === 'ingreso' && m.categorias.some((c) => c.importe_base.startsWith('-'));
+
 export type Resumen = {
   /** Monto sin signo, en la moneda de la cuenta de origen. */
   monto: TextoMonto;
@@ -274,8 +278,19 @@ export function proximaDesde(
   proxima: Fecha,
   frecuencia: Recurrente['frecuencia'],
   hoy: Fecha,
+  dia?: number | null,
 ): Fecha {
   let f = proxima;
-  for (let i = 0; i < 1000 && f < hoy; i++) f = fechas.sumarPeriodo(f, frecuencia, 1);
+  // Siempre desde la original: de mes en mes, el 31 se quedaría en 28 después de febrero.
+  for (let i = 1; i < 1000 && f < hoy; i++) {
+    f = fechas.sumarPeriodo(proxima, frecuencia, i);
+    if (dia && (frecuencia === 'mensual' || frecuencia === 'anual')) f = fechas.diaDelMes(f, dia);
+  }
   return f;
+}
+
+/** "Cuota 3 · SAN del trabajo" en dos partes: en una fila, el nombre va arriba y la cuota debajo. */
+export function partirCuota(titulo: string): { titulo: string; cuota?: string } {
+  const p = /^(Cuota \d+) · (.+)$/.exec(titulo);
+  return p ? { titulo: p[2]!, cuota: p[1] } : { titulo };
 }

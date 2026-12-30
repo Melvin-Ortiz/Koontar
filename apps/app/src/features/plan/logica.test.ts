@@ -17,6 +17,7 @@ import {
   rondaPorPagar,
   tipoMeta,
   totalLinea,
+  turnosANombrar,
   validarMeta,
   validarSan,
   type FormularioSan,
@@ -146,5 +147,19 @@ describe('regalía', () => {
     expect(mesesTrabajados('2027-12-01', '2027-12-31')).toBe(1);
     expect(mesesTrabajados('2027-07-01', '2027-09-30')).toBe(3);
     expect(mesesTrabajados('2028-01-01', '2027-12-31')).toBe(0);
+  });
+});
+
+describe('nombres de un SAN nuevo', () => {
+  const san = { participantes: 10, miTurno: 1, nombres: [] as string[] };
+  it('empieza pidiendo uno solo, y aparece el siguiente al escribirlo', () => {
+    expect(turnosANombrar(san, false)).toEqual([2]);
+    expect(turnosANombrar({ ...san, nombres: ['', 'Rosa'] }, false)).toEqual([2, 3]);
+  });
+  it('los ya escritos no se esconden y todos salen si se piden', () => {
+    expect(turnosANombrar({ ...san, nombres: ['', '', '', '', 'Luis'] }, false)).toEqual([
+      2, 3, 4, 5, 6,
+    ]);
+    expect(turnosANombrar(san, true)).toHaveLength(9);
   });
 });

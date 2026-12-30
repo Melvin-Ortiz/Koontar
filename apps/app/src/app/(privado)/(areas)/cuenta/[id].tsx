@@ -5,6 +5,7 @@ import {
   aMensaje,
   comparar,
   costoDelMinimo,
+  pisoDelMinimo,
   esCero,
   fechas,
   formatear,
@@ -337,6 +338,11 @@ function Heroe({ c, monedaBase }: { c: CuentaConSaldo; monedaBase: string }) {
           {base ? `Son ${textoMonto(abs(base), monedaBase)}` : `Falta la tasa de ${c.moneda}`}
         </Texto>
       ) : null}
+      {c.programado && !esCero(c.programado) ? (
+        <Texto rol="nota" tono="sobreTintaSuave">
+          {`Programado: ${textoMonto(c.programado, c.moneda, { signo: true })}`}
+        </Texto>
+      ) : null}
       {ganancia ? (
         <Texto rol="nota" tono="sobreTintaSuave">
           {`${ganancia.startsWith('-') ? 'Pierdes' : 'Ganas'} ${textoMonto(abs(ganancia), c.moneda)}`}
@@ -360,7 +366,10 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
   const limite = montoONulo(e.limite);
   const uso = limite && !esCero(limite) ? Math.min(1, proporcion(deuda, limite)) : null;
   const tasa = numero(e.tasa_anual ?? c.tasa_anual);
-  const minimo = !esCero(deuda) && tasa !== null ? costoDelMinimo(deuda, tasa) : null;
+  const minimo =
+    !esCero(deuda) && tasa !== null
+      ? costoDelMinimo(deuda, tasa, 3, pisoDelMinimo(c.moneda))
+      : null;
 
   if (!e.configurada) {
     return (
@@ -513,6 +522,9 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
   const v = useVentana();
   const { hoy, completa } = useEspacio();
   const [todas, setTodas] = useState(false);
+  // Decide el ancho de la tarjeta y no el de la ventana: al lado de otra columna, la tabla cortaba la fecha.
+  const [anchoTabla, setAnchoTabla] = useState<number | null>(null);
+  const enTabla = anchoTabla === null ? v.amplia && !v.grande : anchoTabla >= 640;
   const r = useMemo(() => amortizacion(c, hoy, esCero(c.saldo) ? null : abs(c.saldo)), [c, hoy]);
   const informal = c.informal ? <BloqueRedito c={c} /> : null;
   if ('falta' in r) {
@@ -581,56 +593,111 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
             : undefined
         }
       >
-        {v.amplia ? (
-          <View>
-            <FilaTabla
-              celdas={[
-                'Cuota',
-                'Fecha',
-                `Pago (${simbolo(c.moneda)})`,
-                'Interés',
-                'Capital',
-                'Queda',
-              ]}
-              cabecera
-            />
-            {visibles.map((f) => (
+        <View onLayout={(e) => setAnchoTabla(e.nativeEvent.layout.width)}>
+          {enTabla ? (
+            <View>
+              <FilaTabla
+                celdas={[
+                  'Cuota',
+                  'Fecha',
+                  `Pago (${simbolo(c.moneda)})`,
+                  'Interés',
+                  'Capital',
+                  'Queda',
+                ]}
+                cabecera
+              />
+              {visibles.map((f) => (
+                <View key={f.numero}>
+                  <Divisor />
+                  <FilaTabla
+                    pagada={f.numero <= pagadas}
+                    celdas={[
+                      f.numero <= pagadas ? `${f.numero} · pagada` : String(f.numero),
+                      fechas.corta(f.fecha, hoy),
+                      // La moneda va en la cabecera para que las cifras quepan enteras.
+                      ...(oculto
+                        ? ['••••', '••••', '••••', '••••']
+                        : [
+                            formatear(f.cuota),
+                            formatear(f.interes),
+                            formatear(f.capital),
+                            formatear(f.saldo, { decimales: false }),
+                          ]),
+                    ]}
+                  />
+                </View>
+              ))}
+            </View>
+          ) : (
+            visibles.map((f, i) => (
               <View key={f.numero}>
-                <Divisor />
-                <FilaTabla
+                {i > 0 ? <Divisor /> : null}
+                <FilaCuota
+                  f={f}
+                  moneda={c.moneda}
+                  hoy={hoy}
                   pagada={f.numero <= pagadas}
-                  celdas={[
-                    f.numero <= pagadas ? `${f.numero} · pagada` : String(f.numero),
-                    fechas.corta(f.fecha, hoy),
-                    // La moneda va en la cabecera para que las cifras quepan enteras.
-                    ...(oculto
-                      ? ['••••', '••••', '••••', '••••']
-                      : [
-                          formatear(f.cuota),
-                          formatear(f.interes),
-                          formatear(f.capital),
-                          formatear(f.saldo, { decimales: false }),
-                        ]),
-                  ]}
+                  oculto={oculto}
                 />
               </View>
-            ))}
-          </View>
-        ) : (
-          visibles.map((f, i) => (
-            <View key={f.numero}>
-              {i > 0 ? <Divisor sangria={70} /> : null}
-              <Fila
-                icono={f.numero <= pagadas ? 'check-circle' : 'calendar'}
-                titulo={`Cuota ${f.numero} · ${fechas.corta(f.fecha, hoy)}${f.numero <= pagadas ? ' · pagada' : ''}`}
-                subtitulo={`Interés ${textoMonto(f.interes, c.moneda)} · Capital ${textoMonto(f.capital, c.moneda)}`}
-                valor={<Monto valor={f.cuota} moneda={c.moneda} />}
-                valorSub={`Queda ${textoMonto(f.saldo, c.moneda, { decimales: false })}`}
-              />
-            </View>
-          ))
-        )}
+            ))
+          )}
+        </View>
       </Seccion>
+    </View>
+  );
+}
+
+/** Una cuota en el teléfono: fecha y pago arriba; debajo, en tres columnas, a dónde va. */
+function FilaCuota({
+  f,
+  moneda,
+  hoy,
+  pagada,
+  oculto,
+}: {
+  f: {
+    numero: number;
+    fecha: string;
+    cuota: string;
+    interes: string;
+    capital: string;
+    saldo: string;
+  };
+  moneda: string;
+  hoy: string;
+  pagada: boolean;
+  oculto: boolean;
+}) {
+  const t = useTema();
+  const partes = [
+    ['Interés', f.interes],
+    ['Capital', f.capital],
+    ['Queda', f.saldo],
+  ] as const;
+  return (
+    <View style={{ paddingHorizontal: t.esp.lg, paddingVertical: t.esp.md, gap: t.esp.sm }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.esp.md }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Texto rol="cuerpo">{fechas.corta(f.fecha, hoy)}</Texto>
+          <Texto rol="nota" tono="tenue">
+            {`Cuota ${f.numero}${pagada ? ' · pagada' : ''}`}
+          </Texto>
+        </View>
+        <Monto valor={f.cuota} moneda={moneda} />
+      </View>
+      <View style={{ flexDirection: 'row', gap: t.esp.sm }}>
+        {partes.map(([nombre, valor], i) => (
+          <View key={nombre} style={{ flex: 1, alignItems: i === 2 ? 'flex-end' : 'flex-start' }}>
+            <Texto rol="nota" tono="tenue">
+              {nombre}
+            </Texto>
+            {/* La moneda ya va arriba: sin ella caben enteras hasta en millones. */}
+            <Texto rol="etiqueta">{oculto ? '••••' : formatear(valor, { decimales: i < 2 })}</Texto>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
@@ -660,7 +727,7 @@ function FilaTabla({
         <View
           key={i}
           style={{
-            flex: i === 0 ? 1 : i === 1 ? 1.1 : 1.15,
+            flex: i <= 1 ? 1.3 : 1.15,
             alignItems: i >= 2 ? 'flex-end' : 'flex-start',
           }}
         >
@@ -1093,7 +1160,8 @@ function HojaArchivar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () => void
   const emergente = useEmergente();
   const cuentas = useCuentas();
   const archivar = useArchivarCuenta();
-  const saldo = monto(c.saldo);
+  // Archivar mueve también lo que ya está programado: se muestra lo que quedaría de verdad.
+  const saldo = sumar([monto(c.saldo), monto(c.programado ?? '0')]);
   const conSaldo = !esCero(saldo);
   const debe = saldo.startsWith('-');
   const destinos = (cuentas.data ?? []).filter(

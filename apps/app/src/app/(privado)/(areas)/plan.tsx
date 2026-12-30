@@ -597,11 +597,15 @@ function LineaFila({
   // muestra neutro con su invitación a asignarle algo.
   const pasado = !sinAsignar && comparar(linea.disponible, '0') < 0;
   const p = sinAsignar ? 0 : proporcion(linea.gastado, total);
+  const conProgramado = !!linea.programado && !esCero(linea.programado);
   const detalle = [
     `Asignado ${textoMonto(linea.planificado, moneda, { decimales: false })}`,
     `gastado ${textoMonto(linea.gastado, moneda, { decimales: false })}`,
     linea.tiene_arrastre && !esCero(linea.arrastre)
       ? `arrastre ${textoMonto(linea.arrastre, moneda, { decimales: false, signo: true })}`
+      : null,
+    conProgramado
+      ? `programado ${textoMonto(linea.programado!, moneda, { decimales: false })}`
       : null,
   ]
     .filter(Boolean)
@@ -611,7 +615,12 @@ function LineaFila({
     sinAsignar
       ? null
       : `${textoMonto(linea.gastado, moneda, { decimales: false })} de ${textoMonto(total, moneda, { decimales: false })}`,
-  ].join('');
+    conProgramado
+      ? `${textoMonto(linea.programado!, moneda, { decimales: false })} programado`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const estado = sinAsignar
     ? `Sin presupuesto, gastaste ${textoMonto(linea.gastado, moneda, { decimales: false })}`
     : pasado
@@ -633,10 +642,10 @@ function LineaFila({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
         <FichaIcono nombre={categoria?.icono ?? 'tag'} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Texto rol="cuerpo" lineas={1}>
+          <Texto rol="cuerpo" lineas={2}>
             {nombre}
           </Texto>
-          <Texto rol="nota" tono="tenue" lineas={1}>
+          <Texto rol="nota" tono="tenue" lineas={2}>
             {corto || 'Ponle un límite'}
           </Texto>
         </View>

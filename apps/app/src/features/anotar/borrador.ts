@@ -2,7 +2,7 @@
 // revisar y guardar. Aquí se decide la cuenta, la categoría y si ya estaba. Lógica pura.
 import { aCentavos, convertir, fechas, type Fecha, type TextoMonto } from '@koontar/core';
 
-import type { Categoria, CuentaConSaldo } from '@/lib/tipos';
+import type { Categoria, CuentaConSaldo, Viaje } from '@/lib/tipos';
 
 import type { Hecho } from '../historia/datos';
 import { nombreComercio } from '../historia/nombre';
@@ -18,13 +18,13 @@ import {
 
 import type { AvisoBanco } from './aviso';
 import type { Factura } from './factura';
-import type { FraseLeida } from './frase';
+import type { FraseLeida, TipoFrase } from './frase';
 
 export type Borrador = {
   /** Identifica el envío: si se guarda dos veces lo mismo, el servidor no lo duplica. */
   solicitud: string;
   origen: 'frase' | 'aviso' | 'factura';
-  tipo: 'gasto' | 'ingreso' | 'transferencia' | 'pago_deuda';
+  tipo: TipoFrase;
   monto: TextoMonto;
   moneda: string;
   descripcion: string;
@@ -32,6 +32,12 @@ export type Borrador = {
   cuentaId: string | null;
   otraCuentaId: string | null;
   categoriaId: string | null;
+  /** Lo gastado durante un viaje se suma a ese viaje. */
+  viajeId: string | null;
+  /** Quién me debe o a quién le debo; en esos tipos, cuentaId null es "no pasó por una cuenta". */
+  persona: string | null;
+  /** Lo que se puede entender de dos formas: hasta que se contesta no se guarda. */
+  pregunta: Pregunta | null;
   factura: Factura | null;
   /** Los últimos cuatro que venían en el aviso, para aprender de qué cuenta son. */
   numeros: { origen: string | null; destino: string | null; banco: string | null } | null;
@@ -39,6 +45,11 @@ export type Borrador = {
   repetido: { id: string; nombre: string; fecha: Fecha } | null;
   /** Se guarda solo si está marcado. */
   incluido: boolean;
+};
+
+export type Pregunta = {
+  texto: string;
+  respuestas: { etiqueta: string; cambio: Partial<Borrador> }[];
 };
 
 export type ContextoAnotar = {
@@ -49,6 +60,7 @@ export type ContextoAnotar = {
   conocidas: readonly CuentaConocida[];
   moneda: string;
   hoy: Fecha;
+  viajes?: readonly Pick<Viaje, 'id' | 'desde' | 'hasta'>[];
 };
 
 /** Cuánta moneda principal vale una unidad de cada moneda; null si no se sabe. */
@@ -56,6 +68,18 @@ export type TasaDe = (moneda: string) => string | null;
 const SIN_TASAS: TasaDe = () => null;
 
 const vivas = (ctx: ContextoAnotar) => ctx.cuentas.filter((c) => !c.archivada_en);
+/** ¿Es entre la persona y alguien más, no entre sus cuentas? */
+export const entrePersonas = (tipo: TipoFrase) => tipo === 'me_deben' || tipo === 'le_debo';
+/** Lo que lleva categoría, y de qué tipo: una devolución va en la del gasto que baja. */
+export const tipoCategoria = (tipo: TipoFrase): 'gasto' | 'ingreso' | null =>
+  tipo === 'ingreso' ? 'ingreso' : tipo === 'gasto' || tipo === 'devolucion' ? 'gasto' : null;
+
+/** El viaje que estaba en curso ese día. */
+export function viajeDe(tipo: TipoFrase, fecha: Fecha, ctx: ContextoAnotar): string | null {
+  if (tipoCategoria(tipo) !== 'gasto') return null;
+  return ctx.viajes?.find((v) => v.desde <= fecha && fecha <= v.hasta)?.id ?? null;
+}
+
 const operable = (c: CuentaConSaldo) => ['efectivo', 'banco', 'ahorro', 'tarjeta'].includes(c.tipo);
 
 /** La cuenta con la que la persona suele pagar en esa moneda. */
@@ -76,7 +100,7 @@ export function cuentaPorNumero(
   );
   const ids = new Set(aprendida.map((x) => x.cuenta_id));
   for (const c of vivas(ctx)) {
-    if (!new RegExp(`(?<!\\d)${cuatro}(?!\\d)`).test(c.nombre)) continue;
+    if (!new RegExp(`(?:^|\\D)${cuatro}(?!\\d)`).test(c.nombre)) continue;
     if (!banco || !c.institucion_id || c.institucion_id === banco) ids.add(c.id);
   }
   const cuales = vivas(ctx).filter((c) => ids.has(c.id));
@@ -108,7 +132,8 @@ export function buscarRepetido(
 ): Borrador['repetido'] {
   const c = positivo(b.monto);
   const mio = comercioDe(b.descripcion);
-  const entra = b.tipo === 'ingreso';
+  const entra = b.tipo === 'ingreso' || b.tipo === 'devolucion';
+  if (entrePersonas(b.tipo)) return null;
   for (const h of ctx.historia) {
     if (usados.has(h.id) || positivo(h.importe) !== c) continue;
     if (Math.abs(fechas.diasEntre(h.fecha, b.fecha)) > dias) continue;
@@ -130,7 +155,11 @@ export function buscarRepetido(
 }
 
 function armar(
-  p: Omit<Borrador, 'categoriaId' | 'repetido' | 'incluido' | 'factura'> & {
+  p: Omit<
+    Borrador,
+    'categoriaId' | 'repetido' | 'incluido' | 'factura' | 'viajeId' | 'persona' | 'pregunta'
+  > & {
+    persona?: string | null;
     categoriaId?: string | null;
     factura?: Factura | null;
   },
@@ -139,15 +168,18 @@ function armar(
   dias: number,
   texto = p.descripcion,
 ): Borrador {
-  const conCategoria = p.tipo === 'gasto' || p.tipo === 'ingreso';
+  const conCategoria = tipoCategoria(p.tipo);
   const repetido = buscarRepetido(p, ctx, usados, dias);
   return {
     ...p,
     factura: p.factura ?? null,
+    persona: p.persona ?? null,
+    pregunta: null,
+    viajeId: viajeDe(p.tipo, p.fecha, ctx),
     categoriaId: conCategoria
       ? (p.categoriaId ??
-        sugerirCategoria(texto, p.tipo as 'gasto' | 'ingreso', ctx) ??
-        porNombre(texto, p.tipo as 'gasto' | 'ingreso', ctx.categorias))
+        sugerirCategoria(texto, conCategoria, ctx) ??
+        porNombre(texto, conCategoria, ctx.categorias))
       : null,
     repetido,
     incluido: repetido === null,
@@ -235,14 +267,20 @@ export function deFrase(
   frase = '',
 ): Borrador[] {
   const usados = new Set<string>();
-  return leidas.map((x) => {
+  const hacer = (x: Omit<FraseLeida, 'pregunta'>, id: string, vistos: Set<string>): Borrador => {
+    const habitual = cuentaHabitual(ctx, x.moneda ?? ctx.moneda) ?? cuentaHabitual(ctx, ctx.moneda);
+    const mia = ctx.cuentas.find((c) => c.id === x.cuentaId) ?? (x.sinCuenta ? null : habitual);
+    // "Juan me pagó 500": sale de lo que Juan debía y entra a la cuenta de siempre.
+    const cobro = x.tipo === 'transferencia' && mia?.tipo === 'por_cobrar';
+    // "Pasé 1000 al ahorro" sin decir de dónde, cuando la de siempre es ese mismo ahorro.
+    const otra = x.otraCuentaId ?? (cobro ? (habitual?.id ?? null) : null);
     const cuenta =
-      ctx.cuentas.find((c) => c.id === x.cuentaId) ??
-      cuentaHabitual(ctx, x.moneda ?? ctx.moneda) ??
-      cuentaHabitual(ctx, ctx.moneda);
+      mia && mia.id === otra
+        ? (vivas(ctx).find((c) => operable(c) && c.id !== otra && c.moneda === mia.moneda) ?? null)
+        : mia;
     return armar(
       {
-        solicitud: solicitud(),
+        solicitud: id,
         origen: 'frase',
         tipo: x.tipo,
         monto: x.monto,
@@ -250,25 +288,64 @@ export function deFrase(
         descripcion: x.descripcion,
         fecha: x.fecha,
         cuentaId: cuenta?.id ?? null,
-        otraCuentaId: x.otraCuentaId,
+        otraCuentaId: otra,
+        persona: x.persona,
         numeros: null,
       },
       ctx,
-      usados,
+      vistos,
       0,
       x.descripcion || (leidas.length === 1 ? frase : ''),
     );
+  };
+  return leidas.map(({ pregunta, ...x }) => {
+    const id = solicitud();
+    const b = hacer(x, id, usados);
+    if (!pregunta) return b;
+    return {
+      ...b,
+      pregunta: {
+        texto: pregunta.texto,
+        respuestas: pregunta.respuestas.map((r) => ({
+          etiqueta: r.etiqueta,
+          cambio: {
+            ...(r.cambio ? hacer({ ...x, ...r.cambio }, id, new Set()) : { incluido: false }),
+            pregunta: null,
+          },
+        })),
+      },
+    };
   });
 }
 
 // ------------------------------------------------------------------ desde un aviso del banco
+
+/** La compra que se está devolviendo: el mismo monto en la misma cuenta, hasta 90 días antes. */
+function compraDevuelta(a: AvisoBanco, cuentaId: string | null, ctx: ContextoAnotar): Hecho | null {
+  const c = positivo(a.monto);
+  const suyo = comercioDe(a.quien ?? '');
+  const iguales = ctx.historia.filter((h) => {
+    const dias = fechas.diasEntre(h.fecha, a.fecha);
+    return (
+      h.tipo === 'gasto' &&
+      positivo(h.importe) === c &&
+      dias >= 0 &&
+      dias <= 90 &&
+      (!cuentaId || h.cuentaId === cuentaId)
+    );
+  });
+  return (
+    iguales.find((h) => suyo.length > 2 && comercioDe(h.nombre).includes(suyo)) ??
+    (suyo.length > 2 ? null : (iguales[0] ?? null))
+  );
+}
 
 export function deAviso(a: AvisoBanco, ctx: ContextoAnotar, turno = 0): Borrador[] {
   const usados = new Set<string>();
   const deLaMoneda = (c: CuentaConSaldo | null) => (c && c.moneda === a.moneda ? c : null);
   const origen =
     deLaMoneda(cuentaPorNumero(a.origen4, a.banco, ctx)) ??
-    (a.clase === 'deposito'
+    (a.clase === 'deposito' || a.clase === 'devolucion'
       ? null
       : deLaMoneda(unicaDelBanco(a.banco, ctx, (c) => operable(c) && c.moneda === a.moneda)));
   let destino = deLaMoneda(cuentaPorNumero(a.destino4, null, ctx));
@@ -318,6 +395,22 @@ export function deAviso(a: AvisoBanco, ctx: ContextoAnotar, turno = 0): Borrador
           cuentaId: paga?.id ?? null,
           otraCuentaId: null,
         };
+  } else if (a.clase === 'devolucion') {
+    // Vuelve a la tarjeta o cuenta con que se pagó, y a la categoría de esa compra.
+    const mia =
+      destino ??
+      origen ??
+      deLaMoneda(unicaDelBanco(a.banco, ctx, (c) => operable(c) && c.moneda === a.moneda));
+    const compra = compraDevuelta(a, mia?.id ?? null, ctx);
+    b = {
+      tipo: 'devolucion',
+      descripcion: nombre ? `Devolución de ${nombre}`.slice(0, 80) : 'Devolución',
+      cuentaId: mia?.id ?? null,
+      otraCuentaId: null,
+      categoriaId: compra?.categorias.length === 1 ? compra.categorias[0]!.id : undefined,
+    };
+    // "Reversada" sin la compra anotada: nunca salió de las cuentas de Koontar.
+    if (a.reversada && !compra) return [];
   } else if (a.clase === 'deposito') {
     const mia =
       destino ??
@@ -361,7 +454,7 @@ export function deAviso(a: AvisoBanco, ctx: ContextoAnotar, turno = 0): Borrador
   const salida = [armar({ ...base, ...b }, ctx, usados, 2, `${quien} ${a.concepto ?? ''}`)];
 
   // El impuesto o la comisión que el mismo aviso dice que cobraron.
-  if (a.cargo && b.tipo !== 'ingreso') {
+  if (a.cargo && b.tipo !== 'ingreso' && b.tipo !== 'devolucion') {
     const texto = 'Impuesto por transferencia';
     salida.push(
       armar(
@@ -417,7 +510,8 @@ export function deFactura(f: Factura, ctx: ContextoAnotar, solicitud: () => stri
 
 // ------------------------------------------------------------------ revisar y enviar
 
-export type FaltaBorrador = 'monto' | 'cuenta' | 'otra' | 'moneda';
+export type FaltaBorrador =
+  'respuesta' | 'monto' | 'cuenta' | 'otra' | 'moneda' | 'tasa' | 'persona';
 
 /** Lo que falta para poder guardarlo. */
 export function falta(
@@ -425,12 +519,19 @@ export function falta(
   cuentas: readonly CuentaConSaldo[],
   tasaDe: TasaDe = SIN_TASAS,
 ): FaltaBorrador | null {
+  if (b.pregunta) return 'respuesta';
   if (aCentavos(b.monto) <= 0n) return 'monto';
   const c = cuentas.find((x) => x.id === b.cuentaId);
+  if (entrePersonas(b.tipo)) {
+    if (!b.persona?.trim()) return 'persona';
+    // Sin cuenta solo se anota la deuda; con cuenta, el dinero va en la moneda de esa cuenta.
+    return c && c.moneda !== b.moneda ? 'moneda' : null;
+  }
   if (!c) return 'cuenta';
-  const simple = b.tipo === 'gasto' || b.tipo === 'ingreso';
+  const simple = tipoCategoria(b.tipo) !== null;
   // Un gasto en dólares se puede pagar con la cuenta en pesos, si se sabe a cuánto.
-  if (c.moneda !== b.moneda && !(simple && tasaDe(b.moneda) && tasaDe(c.moneda))) return 'moneda';
+  if (c.moneda !== b.moneda && !(simple && tasaDe(b.moneda) && tasaDe(c.moneda)))
+    return simple ? 'tasa' : 'moneda';
   if (b.tipo === 'transferencia' || b.tipo === 'pago_deuda') {
     const o = cuentas.find((x) => x.id === b.otraCuentaId);
     if (!o || o.id === c.id) return 'otra';
@@ -446,7 +547,7 @@ export function aEnvio(
   cuentas: readonly CuentaConSaldo[] = [],
   tasaDe: TasaDe = SIN_TASAS,
 ) {
-  const simple = b.tipo === 'gasto' || b.tipo === 'ingreso';
+  const simple = tipoCategoria(b.tipo) !== null;
   const cuenta = cuentas.find((c) => c.id === b.cuentaId);
   const de = tasaDe(b.moneda);
   const a = cuenta && tasaDe(cuenta.moneda);
@@ -454,12 +555,34 @@ export function aEnvio(
   return {
     espacio_id: espacioId,
     solicitud_id: b.solicitud,
-    tipo: b.tipo,
+    tipo: b.tipo === 'devolucion' ? 'ingreso' : b.tipo,
+    ...(b.tipo === 'devolucion' ? { devolucion: true } : null),
     fecha: b.fecha,
     cuenta_id: b.cuentaId,
     monto: enOtra ? convertir(b.monto, de, a) : b.monto,
     ...(enOtra ? { moneda_original: b.moneda, monto_original: b.monto } : null),
     descripcion: b.descripcion.trim() || null,
-    ...(simple ? { categoria_id: b.categoriaId } : { cuenta_destino_id: b.otraCuentaId }),
+    ...(simple
+      ? { categoria_id: b.categoriaId, viaje_id: b.tipo === 'ingreso' ? null : b.viajeId }
+      : { cuenta_destino_id: b.otraCuentaId }),
   };
+}
+
+/** El cuerpo de anotar_me_deben o anotar_le_debo. */
+export function aEnvioPersona(b: Borrador, espacioId: string) {
+  const comun = {
+    espacio_id: espacioId,
+    solicitud_id: b.solicitud,
+    fecha: b.fecha,
+    cuenta_id: b.cuentaId,
+    moneda: b.moneda,
+    descripcion: b.descripcion.trim() || null,
+  };
+  const persona = b.persona!.trim();
+  return b.tipo === 'me_deben'
+    ? {
+        rpc: 'anotar_me_deben' as const,
+        p: { ...comun, total: b.monto, partes: [{ persona, monto: b.monto }] },
+      }
+    : { rpc: 'anotar_le_debo' as const, p: { ...comun, persona, monto: b.monto } };
 }

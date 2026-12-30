@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 
 import { registrar } from '@/lib/cola';
 import { clienteConsultas, invalidarDinero } from '@/lib/consultas';
-import { useCategorias, useCuentas } from '@/lib/datos';
+import { useCategorias, useCuentas, useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { rpc, supabase } from '@/lib/supabase';
 import type { CuentaConSaldo } from '@/lib/tipos';
@@ -14,7 +14,14 @@ import { useHistoria } from '../historia/datos';
 import { faltaEnServidor, useImportaciones } from '../importar/datos';
 import { hacerHistorial, type CuentaConocida } from '../importar/preparar';
 
-import { aEnvio, type Borrador, type ContextoAnotar, type TasaDe } from './borrador';
+import {
+  aEnvio,
+  aEnvioPersona,
+  entrePersonas,
+  type Borrador,
+  type ContextoAnotar,
+  type TasaDe,
+} from './borrador';
 import { useQuery } from '@/lib/lectura';
 
 /** Los números de cuenta que la app ya aprendió de quién son. */
@@ -48,6 +55,7 @@ export function useContextoAnotar(): ContextoAnotar | null {
   const historia = useHistoria();
   const importaciones = useImportaciones();
   const numeros = useNumeros();
+  const viajes = useViajes();
   return useMemo(() => {
     if (!cuentas.data || !categorias.data) return null;
     const sinCategoria = categorias.data.find((c) => c.sistema === 'sin_categoria')?.id ?? null;
@@ -67,8 +75,18 @@ export function useContextoAnotar(): ContextoAnotar | null {
       conocidas: [...(numeros.data ?? []), ...(importaciones.data ?? [])],
       moneda,
       hoy,
+      viajes: viajes.data ?? [],
     };
-  }, [cuentas.data, categorias.data, historia.data, numeros.data, importaciones.data, moneda, hoy]);
+  }, [
+    cuentas.data,
+    categorias.data,
+    historia.data,
+    numeros.data,
+    importaciones.data,
+    viajes.data,
+    moneda,
+    hoy,
+  ]);
 }
 
 export type Guardado = { id: string } | { enCola: true };
@@ -81,12 +99,18 @@ export async function guardarBorrador(
   cuentas: readonly CuentaConSaldo[],
   tasaDe: TasaDe,
 ): Promise<Guardado> {
+  if (entrePersonas(b.tipo)) {
+    const { rpc: cual, p } = aEnvioPersona(b, espacioId);
+    const r = await rpc<string | string[]>(cual, { p });
+    return { id: Array.isArray(r) ? r[0]! : r };
+  }
   const cuerpo = aEnvio(b, espacioId, cuentas, tasaDe);
   const f = b.factura;
   // De un aviso, el número es el de la cuenta de donde sale, y en un ingreso el de donde entra.
   // El banco que escribe solo se sabe que es el de la cuenta de donde sale.
   const n = b.numeros;
-  const ultimos4 = b.tipo === 'ingreso' ? n?.destino : n?.origen;
+  const entra = b.tipo === 'ingreso' || b.tipo === 'devolucion';
+  const ultimos4 = entra ? (n?.destino ?? (b.tipo === 'devolucion' ? n?.origen : null)) : n?.origen;
   const numero =
     ultimos4 && b.cuentaId
       ? {

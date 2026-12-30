@@ -7,11 +7,11 @@ import { fechaAlInicio } from '../importar/lectura/valores';
 
 import { leerAviso, type AvisoBanco, type MotivoIgnorar } from './aviso';
 import { deAviso, deFrase, type Borrador, type ContextoAnotar } from './borrador';
-import { leerFrase } from './frase';
+import { diceQueNo, leerFrase } from './frase';
 
 export type Entendido =
   | { tipo: 'nada' }
-  | { tipo: 'ignorado'; motivo: MotivoIgnorar }
+  | { tipo: 'ignorado'; motivo: MotivoIgnorar | 'no_paso' }
   /** Son muchos renglones de un estado: se importa entero, que además cuadra el saldo. */
   | { tipo: 'estado' }
   | { tipo: 'borradores'; borradores: Borrador[] };
@@ -68,13 +68,20 @@ export function entender(
   const uno = leerAviso(t, ctx.hoy, asunto);
   if (uno && 'ignorar' in uno) return { tipo: 'ignorado', motivo: uno.ignorar };
   if (uno && 'avisos' in uno && (asunto || uno.avisos.every(esDeBanco))) {
-    return { tipo: 'borradores', borradores: borradoresDeAvisos(uno.avisos, ctx) };
+    const borradores = borradoresDeAvisos(uno.avisos, ctx);
+    // Reversaron una compra que aquí no está: no hay nada que devolver.
+    return borradores.length > 0
+      ? { tipo: 'borradores', borradores }
+      : { tipo: 'ignorado', motivo: 'rechazada' };
   }
   if (asunto) return { tipo: 'nada' };
   if (pareceEstado(t, ctx.hoy)) return { tipo: 'estado' };
 
   const leidas = renglones.flatMap((r) => leerFrase(r, ctx.cuentas, ctx.hoy));
-  if (leidas.length === 0) return { tipo: 'nada' };
+  if (leidas.length === 0)
+    return /\d|mil|cien/.test(t) && renglones.some(diceQueNo)
+      ? { tipo: 'ignorado', motivo: 'no_paso' }
+      : { tipo: 'nada' };
   let n = 0;
   return {
     tipo: 'borradores',

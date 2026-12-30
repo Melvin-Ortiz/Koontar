@@ -298,6 +298,8 @@ export function Boton({
           backgroundColor: fondo,
           borderRadius: tamano === 'lg' ? 18 : t.radio.md,
           paddingHorizontal: tamano === 'sm' ? 14 : 20,
+          // Un nombre largo baja a dos líneas: que no toque los bordes.
+          paddingVertical: 8,
         },
         ancho ? s.botonAncho : s.botonAjustado,
         (pressed || hovered) && { backgroundColor: presionado },
@@ -529,7 +531,7 @@ export function Fila({
   finTocable?: boolean;
   /** Algo pide atención en esta fila: un punto sobre el icono. El texto de abajo dice qué. */
   pendiente?: boolean;
-  /** Cuántas líneas puede usar cada texto. Con un monto al lado es una: así todas miden igual. */
+  /** Cuántas líneas puede usar cada texto. Dos, si no se dice otra cosa. */
   lineas?: number;
 }) {
   const t = useTema();
@@ -540,7 +542,8 @@ export function Fila({
   const v = useVentana();
   const sinIcono = !v.amplia && t.escalaLetra > 1.15 && valor !== undefined;
   const finFuera = !!alPresionar && !!fin && !!finTocable;
-  const maxLineas = lineas ?? (valor !== undefined && t.escalaLetra <= 1.15 ? 1 : 2);
+  // Si no cabe, el nombre baja a otra línea: cortado no se sabe de qué es el monto.
+  const maxLineas = lineas ?? 2;
   const contenido = (
     <>
       {inicio ??
@@ -1302,7 +1305,12 @@ export function Chips<T extends string>({
   const desplazador = useRef<ComponentRef<typeof ScrollView>>(null);
   const yaCentrado = useRef(false);
   const [orilla, setOrilla] = useState({ x: 0, ancho: 0, total: 0 });
-  const chips = opciones.map((o) => {
+  // Con sitio para varias filas, una lista larga sale corta: lo elegido queda siempre a la vista.
+  const [todas, setTodas] = useState(false);
+  const larga = v.amplia && opciones.length > 14;
+  const visibles =
+    larga && !todas ? opciones.filter((o, i) => i < 9 || activos.includes(o.valor)) : opciones;
+  const chips = visibles.map((o) => {
     const activo = activos.includes(o.valor);
     return (
       <Tocable
@@ -1353,6 +1361,13 @@ export function Chips<T extends string>({
         style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 2 }}
       >
         {chips}
+        {larga ? (
+          <Enlace
+            etiqueta={todas ? 'Ver menos' : `Ver todo (${opciones.length})`}
+            icono={todas ? 'caret-up' : 'caret-down'}
+            alPresionar={() => setTodas((x) => !x)}
+          />
+        ) : null}
       </View>
     );
   }

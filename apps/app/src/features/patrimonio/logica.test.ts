@@ -63,6 +63,9 @@ describe('deudas', () => {
     expect(minimoEstimado('tarjeta', '-20000.00', 5, null)).toBe('1000.00');
     expect(minimoEstimado('tarjeta', '-4000.00', null, null)).toBe('500.00');
     expect(minimoEstimado('tarjeta', '-300.00', null, null)).toBe('300.00');
+    // El piso de RD$ 500 no vale para una tarjeta en dólares: pagaría la deuda entera.
+    expect(minimoEstimado('tarjeta', '-184.20', 5, null, undefined, 'USD')).toBe('10.00');
+    expect(minimoEstimado('tarjeta', '-2000.00', 5, null, undefined, 'USD')).toBe('100.00');
     expect(minimoEstimado('prestamo', '-50000.00', null, '2500')).toBe('2500.00');
     expect(minimoEstimado('prestamo', '-1000.00', null, '2500')).toBe('1000.00');
     expect(minimoEstimado('otra_deuda', '-1000.00', null, null)).toBe('0.00');
@@ -374,13 +377,13 @@ describe('saldo por día', () => {
     ]);
   });
 
-  it('no cuenta lo que falta por confirmar y descuenta lo fechado después', () => {
+  it('no cuenta lo que falta por confirmar ni lo fechado después: el saldo ya es el de hoy', () => {
     const r = saldoPorDia(
       '900.00',
       [mov('2026-12-28', '-500.00', 'por_confirmar'), mov('2026-12-31', '-100.00')],
       '2026-12-29',
       2,
     );
-    expect(r.map((x) => x.saldo)).toEqual(['1000.00', '1000.00']);
+    expect(r.map((x) => x.saldo)).toEqual(['900.00', '900.00']);
   });
 });

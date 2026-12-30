@@ -10,13 +10,15 @@ import type {
   TipoMovimiento,
 } from '@/lib/tipos';
 
+import { RE_IMPUESTO_TRANSFERENCIA } from '../costos/impuesto';
+
 import type { Estado, LineaEstado } from './lectura/tipos';
 import { normal } from './lectura/valores';
 
-export type Trato = Extract<
-  TipoMovimiento,
-  'gasto' | 'ingreso' | 'transferencia' | 'pago_deuda' | 'ajuste'
->;
+export type Trato =
+  | Extract<TipoMovimiento, 'gasto' | 'ingreso' | 'transferencia' | 'pago_deuda' | 'ajuste'>
+  /** Una compra devuelta: entra, pero baja lo gastado. */
+  | 'devolucion';
 
 export type Eleccion = {
   trato: Trato;
@@ -99,9 +101,10 @@ export function comercioDe(descripcion: string): string {
 
 /** Nombre de categoría por defecto → comercios y textos que se ven en estados dominicanos. */
 const COMERCIOS: [string, RegExp][] = [
+  ['Intereses y cargos', RE_IMPUESTO_TRANSFERENCIA],
   [
     'Intereses y cargos',
-    /impuesto art|imp\.? art|reten\.? ?ley|\.15 ?%|comision|cargo (?:mes|mensual|por|servicio|serv)|com\.? servicio|\bmora\b|sobregiro|interes(?:es)? (?:corriente|mora|financ)|imp\.? (?:transf|0\.15)|0\.15|impuesto.*(?:cheque|transf)|cobro art|avance de efectivo/,
+    /impuesto art|imp\.? art|reten\.? ?ley|ley 30-26|comision|cargo (?:mes|mensual|por|servicio|serv)|com\.? servicio|\bmora\b|sobregiro|interes(?:es)? (?:corriente|mora|financ)|imp\.? transf|impuesto.*(?:cheque|transf)|cobro art|avance de efectivo/,
   ],
   [
     'Marbete e impuestos',
@@ -214,6 +217,7 @@ const RE_CAJERO =
 const RE_PAGO_TC =
   /pago.*(?:tarjeta|\btc\b|t\/c|tcr|visa|mastercard|\bmc\b)|(?:tarjeta|\btc\b).*pago/;
 const RE_PAGO_RECIBIDO = /\b(?:pago|abono|gracias)\b/;
+const RE_DEVUELVE = /\brevers|\bdevol|\bdevuelt|\breembols|\breintegr|\banulaci|nota de credito/;
 const RE_NO_ES_PAGO = /mora|tardio|cargo|comision|seguro|interes/;
 
 export function sugerir(l: Pick<LineaEstado, 'descripcion' | 'monto'>, ctx: Contexto): Eleccion {
@@ -223,8 +227,13 @@ export function sugerir(l: Pick<LineaEstado, 'descripcion' | 'monto'>, ctx: Cont
     (c) => c.id !== ctx.cuenta.id && !c.archivada_en && c.moneda === ctx.cuenta.moneda,
   );
   const simple = (tipo: 'gasto' | 'ingreso'): Eleccion => ({
-    trato: tipo,
-    categoriaId: sugerirCategoria(l.descripcion, tipo, ctx),
+    // "Reverso de compra" entra, pero no es un ingreso: baja lo gastado.
+    trato: tipo === 'ingreso' && RE_DEVUELVE.test(t) ? 'devolucion' : tipo,
+    categoriaId: sugerirCategoria(
+      l.descripcion,
+      tipo === 'ingreso' && RE_DEVUELVE.test(t) ? 'gasto' : tipo,
+      ctx,
+    ),
     otraCuentaId: null,
   });
 
@@ -258,14 +267,18 @@ export function sugerir(l: Pick<LineaEstado, 'descripcion' | 'monto'>, ctx: Cont
   return simple(sale ? 'gasto' : 'ingreso');
 }
 
+/** De qué tipo es la categoría de ese trato; null si no lleva. */
+export const tipoCategoriaTrato = (trato: Trato): 'gasto' | 'ingreso' | null =>
+  trato === 'ingreso' ? 'ingreso' : trato === 'gasto' || trato === 'devolucion' ? 'gasto' : null;
+
 /** Los tratos que se pueden elegir para una línea, según la cuenta y si entra o sale. */
 export function tratosPosibles(cuentaTipo: TipoCuenta, monto: TextoMonto): Trato[] {
   const sale = monto.startsWith('-');
   if (cuentaTipo === 'tarjeta')
-    return sale ? ['gasto', 'ajuste'] : ['pago_deuda', 'ingreso', 'ajuste'];
+    return sale ? ['gasto', 'ajuste'] : ['pago_deuda', 'devolucion', 'ingreso', 'ajuste'];
   return sale
     ? ['gasto', 'transferencia', 'pago_deuda', 'ajuste']
-    : ['ingreso', 'transferencia', 'ajuste'];
+    : ['ingreso', 'devolucion', 'transferencia', 'ajuste'];
 }
 
 /** La fila que recibe el servidor (importar_movimientos o registrar_movimiento). */
@@ -279,7 +292,8 @@ export function filaParaEnviar(
   const doble = e.trato === 'transferencia' || e.trato === 'pago_deuda';
   return {
     solicitud_id: solicitud,
-    tipo: e.trato,
+    tipo: e.trato === 'devolucion' ? 'ingreso' : e.trato,
+    ...(e.trato === 'devolucion' ? { devolucion: true } : {}),
     fecha: l.fecha,
     monto: e.trato === 'ajuste' ? l.monto : abs(l.monto),
     cuenta_id: doble && !sale ? e.otraCuentaId : cuentaId,
@@ -287,7 +301,7 @@ export function filaParaEnviar(
     ...(doble && e.unirA ? { unir_a: e.unirA } : {}),
     descripcion: l.descripcion.slice(0, 80) || null,
     ...(l.referencia ? { nota: `Referencia ${l.referencia}`.slice(0, 500) } : {}),
-    ...(e.trato === 'gasto' || e.trato === 'ingreso' ? { categoria_id: e.categoriaId } : {}),
+    ...(tipoCategoriaTrato(e.trato) ? { categoria_id: e.categoriaId } : {}),
   };
 }
 

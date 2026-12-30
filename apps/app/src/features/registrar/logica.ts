@@ -23,7 +23,13 @@ export type Formulario = {
   /** Lo que cobró el banco, si la persona lo corrigió; vacío usa la tasa del día. */
   montoCuenta: string;
   viajeId: string | null;
+  /** Un ingreso que es la devolución de una compra: baja lo gastado, no sube lo que ganas. */
+  devolucion: boolean;
 };
+
+/** De qué tipo es la categoría que lleva: una devolución va en la del gasto que baja. */
+export const tipoCategoriaDe = (f: Pick<Formulario, 'tipo' | 'devolucion'>) =>
+  f.tipo === 'ingreso' && !f.devolucion ? 'ingreso' : 'gasto';
 
 /** Un gasto o ingreso escrito en otra moneda: lo que entra o sale de verdad de la cuenta. */
 export type Cobro = {
@@ -149,6 +155,7 @@ export function aCuerpo(
     cuerpo.moneda_original = cobro ? cobro.moneda : null;
     cuerpo.monto_original = cobro ? escrito : null;
     cuerpo.viaje_id = f.viajeId;
+    cuerpo.devolucion = f.tipo === 'ingreso' && f.devolucion;
   } else {
     cuerpo.cuenta_destino_id = f.destinoId;
     if (f.montoDestino.trim()) cuerpo.monto_destino = leerEntrada(f.montoDestino);
@@ -196,4 +203,38 @@ export function ordenarPorUso<T extends { id: string; orden: number }>(
   const puntos = (id: string) =>
     (usos[id] ?? 0) + (momento ? PESO_MOMENTO * (usos[`${id}@${momento}`] ?? 0) : 0);
   return [...cats].sort((a, b) => puntos(b.id) - puntos(a.id) || a.orden - b.orden);
+}
+
+/** Lo que se edita de un movimiento con partes o con interés, tal como se guardó. */
+export function partesGuardadas(
+  m: { tipo: string; partidas: { importe: string; importe_base: string }[] },
+  categorias: readonly { categoria_id: string; importe_base: string }[],
+  /** En la moneda en que se escribe el monto. */
+  escrito: string,
+): Pick<Formulario, 'divisiones' | 'interes' | 'devolucion'> {
+  const abs = (x: string) => x.replace('-', '');
+  const devolucion = m.tipo === 'ingreso' && categorias.some((c) => c.importe_base.startsWith('-'));
+  if ((m.tipo === 'gasto' || m.tipo === 'ingreso') && categorias.length > 1) {
+    const total = sumar(categorias.map((c) => abs(c.importe_base)));
+    const montos = repartir(
+      escrito,
+      total,
+      categorias.map((c) => abs(c.importe_base)),
+    );
+    return {
+      devolucion,
+      interes: '',
+      divisiones: categorias.map((c, i) => ({ categoriaId: c.categoria_id, monto: montos[i]! })),
+    };
+  }
+  if (m.tipo === 'pago_deuda' && categorias.length > 0) {
+    const p = [...m.partidas].sort((a, b) =>
+      aCentavos(a.importe) < aCentavos(b.importe) ? -1 : 1,
+    );
+    if (p.length === 2) {
+      const i = restar(abs(p[0]!.importe), abs(p[1]!.importe));
+      return { devolucion, divisiones: [], interes: aCentavos(i) > 0n ? i : '' };
+    }
+  }
+  return { devolucion, divisiones: [], interes: '' };
 }

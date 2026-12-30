@@ -343,7 +343,7 @@ export default function DetalleMeta() {
           Lo apartado cuenta como disponible.
         </Aviso>
       ) : null}
-      {v.amplia ? (
+      {v.doble ? (
         <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
           <View style={{ flex: 3, gap: t.esp.xl, minWidth: 0 }}>
             {heroe}

@@ -1,5 +1,6 @@
 // Lecturas y escrituras del servidor, como hooks. Toda cifra sale de las funciones de la
 // base (supabase/migrations/…_lecturas.sql); aquí no se suma dinero.
+import { parametrosDelAnio } from '@koontar/core';
 import { useMutation } from '@tanstack/react-query';
 
 import { useEspacio } from './espacio';
@@ -67,6 +68,7 @@ export function useCuentas(incluirArchivadas = false) {
             saldo: s?.saldo ?? '0',
             valor: s?.valor ?? '0',
             valor_base: s?.valor_base ?? null,
+            programado: s?.programado ?? '0',
           };
         });
     },
@@ -389,8 +391,7 @@ export function useFiscales(pais: string, anio: number) {
           .lte('anio', anio)
           .order('anio', { ascending: false }),
       );
-      const ultimo = filas[0]?.anio;
-      return { anio: ultimo ?? null, filas: filas.filter((f) => f.anio === ultimo) };
+      return parametrosDelAnio(filas);
     },
     staleTime: 60 * 60_000,
   });
