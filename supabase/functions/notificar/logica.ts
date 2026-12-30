@@ -15,7 +15,8 @@ export type Entorno = {
   ahora?: () => number;
 };
 
-const CONTACTO = 'https://koontar.vercel.app';
+/** Donde vive la app. También es el contacto que piden los servicios de notificaciones. */
+const APP = 'https://koontar.vercel.app';
 /** Si el equipo está apagado, el servicio guarda el mensaje medio día. */
 const VIGENCIA = 12 * 60 * 60;
 /** Más de tres a la vez se juntan en uno. */
@@ -76,7 +77,7 @@ export async function autorizacion(
   const cuerpo = `${parte({ typ: 'JWT', alg: 'ES256' })}.${parte({
     aud: new URL(direccion).origin,
     exp: Math.floor(ahora / 1000) + VIGENCIA,
-    sub: CONTACTO,
+    sub: APP,
   })}`;
   const firma = await crypto.subtle.sign(
     { name: 'ECDSA', hash: 'SHA-256' },
@@ -166,6 +167,32 @@ export function mensajesDe(avisos: AvisoPush[]): Omit<AvisoPush, 'id'>[] {
   ];
 }
 
+const rutaSegura = (r: string | null) => (r && /^\/(?![/\\])[^\s\\]*$/.test(r) ? r : '/avisos');
+
+/**
+ * Lo que viaja, para los dos tipos de equipo a la vez. `web_push: 8030` es la notificación
+ * declarativa de Apple (iOS 18.4 y macOS 15.5): el teléfono la muestra y la abre él solo, sin
+ * despertar a la app, que es donde se perdían los toques. Los demás leen titulo, cuerpo y ruta
+ * en apps/app/public/avisos-sw.js.
+ */
+export function contenido(m: Omit<AvisoPush, 'id'>): string {
+  const ruta = rutaSegura(m.ruta);
+  return JSON.stringify({
+    web_push: 8030,
+    notification: {
+      title: m.titulo,
+      body: m.cuerpo,
+      lang: 'es',
+      dir: 'ltr',
+      tag: `${ruta}|${m.titulo}`,
+      navigate: `${APP}${ruta}`,
+    },
+    titulo: m.titulo,
+    cuerpo: m.cuerpo,
+    ruta,
+  });
+}
+
 type Resultado = 'enviado' | 'ya_no_existe' | 'fallo';
 
 async function enviar(d: Destino, mensaje: string, llaves: Llaves, e: Entorno): Promise<Resultado> {
@@ -216,7 +243,7 @@ export async function atender(pedido: Request, e: Entorno): Promise<Response> {
 
     const destinos = (await e.rpc('tomar_notificaciones', {})) as Destino[];
     const envios = destinos.flatMap((d) =>
-      mensajesDe(d.avisos).map((m) => ({ d, m: JSON.stringify(m) })),
+      mensajesDe(d.avisos).map((m) => ({ d, m: contenido(m) })),
     );
     const muertos = new Set<string>();
     const cuenta: Record<Resultado, number> = { enviado: 0, ya_no_existe: 0, fallo: 0 };

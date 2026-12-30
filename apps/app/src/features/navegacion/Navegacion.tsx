@@ -2,7 +2,7 @@
 // barra lateral completa con buscador en escritorio.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useEspacio } from '@/lib/espacio';
@@ -148,23 +148,25 @@ function Riel({ area, actual }: { area: string; actual: string }) {
   const ins = useSafeAreaInsets();
   const { perfil } = useEspacio();
   const sinLeer = useSinLeer();
+  // Un teléfono acostado no tiene altura para todo: van solo los iconos, y caben los siete.
+  const bajo = useVentana().alto < 620;
   return (
     <View
       style={{
         width: 88,
         backgroundColor: t.c.superficie,
         boxShadow: t.sombra.tarjeta,
-        paddingTop: ins.top + 16,
-        paddingBottom: ins.bottom + 16,
+        paddingTop: ins.top + (bajo ? 8 : 16),
+        paddingBottom: bajo ? Math.max(ins.bottom, 6) : ins.bottom + 16,
         alignItems: 'center',
-        gap: 6,
+        gap: bajo ? 0 : 6,
       }}
     >
-      <Simbolo tamano={36} />
-      <View style={{ marginTop: 16, marginBottom: 12 }}>
-        <BotonRegistrar lado={54} radio={18} />
+      {bajo ? null : <Simbolo tamano={36} />}
+      <View style={bajo ? { marginBottom: 6 } : { marginTop: 16, marginBottom: 12 }}>
+        <BotonRegistrar lado={bajo ? 46 : 54} radio={bajo ? 16 : 18} />
       </View>
-      <View accessibilityRole="tablist" style={{ gap: 4 }}>
+      <View accessibilityRole="tablist" style={{ gap: bajo ? 0 : 4 }}>
         {AREAS.map((a) => {
           const activa = a.nombre === area && actual !== 'avisos';
           return (
@@ -174,7 +176,7 @@ function Riel({ area, actual }: { area: string; actual: string }) {
               aria-selected={activa}
               accessibilityLabel={a.etiqueta}
               onPress={() => irA(a.ruta)}
-              style={{ alignItems: 'center', gap: 4, paddingVertical: 6, width: 80 }}
+              style={{ alignItems: 'center', gap: 4, paddingVertical: bajo ? 4 : 6, width: 80 }}
             >
               <View
                 style={{
@@ -192,9 +194,11 @@ function Riel({ area, actual }: { area: string; actual: string }) {
                   color={activa ? t.c.primario : t.c.textoSuave}
                 />
               </View>
-              <Texto rol="rotulo" color={activa ? t.c.primario : t.c.textoSuave} lineas={1}>
-                {a.etiqueta}
-              </Texto>
+              {bajo ? null : (
+                <Texto rol="rotulo" color={activa ? t.c.primario : t.c.textoSuave} lineas={1}>
+                  {a.etiqueta}
+                </Texto>
+              )}
             </Pressable>
           );
         })}
@@ -204,7 +208,7 @@ function Riel({ area, actual }: { area: string; actual: string }) {
         accessibilityRole="button"
         accessibilityLabel={`Avisos${sinLeer ? `, ${sinLeer} sin leer` : ''}`}
         onPress={() => irA('/avisos')}
-        style={{ padding: 10 }}
+        style={{ padding: bajo ? 8 : 10 }}
       >
         <Icono
           nombre="bell"
@@ -231,9 +235,9 @@ function Riel({ area, actual }: { area: string; actual: string }) {
         accessibilityRole="button"
         accessibilityLabel="Ajustes y perfil"
         onPress={() => irA('/ajustes')}
-        style={{ padding: 6 }}
+        style={{ padding: bajo ? 4 : 6 }}
       >
-        <Avatar nombre={perfil.nombre ?? ''} tamano={40} />
+        <Avatar nombre={perfil.nombre ?? ''} tamano={bajo ? 36 : 40} />
       </Pressable>
     </View>
   );
@@ -242,6 +246,7 @@ function Riel({ area, actual }: { area: string; actual: string }) {
 function BarraLateral({ area, actual }: { area: string; actual: string }) {
   const t = useTema();
   const ins = useSafeAreaInsets();
+  const { alto } = useVentana();
   const { perfil, vista, cambiarVista } = useEspacio();
   const sinLeer = useSinLeer();
   const [buscar, setBuscar] = useState('');
@@ -307,116 +312,128 @@ function BarraLateral({ area, actual }: { area: string; actual: string }) {
         />
       </View>
       <Boton etiqueta="Registrar" icono="plus" ancho alPresionar={() => irA('/registrar')} />
-      <View accessibilityRole="tablist" style={{ gap: 2 }}>
-        {AREAS.map((a) => {
-          // En la barra lateral Avisos tiene su propio botón: ahí Inicio no se marca a la vez.
-          const activa = a.nombre === area && actual !== 'avisos';
-          return (
-            <Pressable
-              key={a.nombre}
-              accessibilityRole="tab"
-              aria-selected={activa}
-              onPress={() => irA(a.ruta)}
-              style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
-                item(activa),
-                hovered && !activa && { backgroundColor: t.c.superficieAlt },
-              ]}
-            >
-              <Icono nombre={a.icono} tamano={22} color={activa ? t.c.primario : t.c.textoSuave} />
-              <Texto rol="cuerpoFuerte" color={activa ? t.c.primario : t.c.texto}>
-                {a.etiqueta}
-              </Texto>
-            </Pressable>
-          );
-        })}
-      </View>
-      <View style={{ height: 1, backgroundColor: t.c.divisor }} />
-      <Pressable
-        onPress={() => irA('/avisos')}
-        accessibilityRole="button"
-        style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
-          item(actual === 'avisos'),
-          hovered && { backgroundColor: t.c.superficieAlt },
-        ]}
+      {/* En una ventana baja se desplaza: el perfil y Ajustes quedan siempre a mano. */}
+      <ScrollView
+        style={{ flex: 1, marginHorizontal: -16 }}
+        contentContainerStyle={{ gap: 16, paddingHorizontal: 16 }}
+        showsVerticalScrollIndicator={false}
       >
-        <Icono nombre="bell" tamano={22} color={t.c.textoSuave} />
-        <View style={{ flex: 1 }}>
-          <Texto rol="cuerpo">Avisos</Texto>
+        <View accessibilityRole="tablist" style={{ gap: 2 }}>
+          {AREAS.map((a) => {
+            // En la barra lateral Avisos tiene su propio botón: ahí Inicio no se marca a la vez.
+            const activa = a.nombre === area && actual !== 'avisos';
+            return (
+              <Pressable
+                key={a.nombre}
+                accessibilityRole="tab"
+                aria-selected={activa}
+                onPress={() => irA(a.ruta)}
+                style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
+                  item(activa),
+                  hovered && !activa && { backgroundColor: t.c.superficieAlt },
+                ]}
+              >
+                <Icono
+                  nombre={a.icono}
+                  tamano={22}
+                  color={activa ? t.c.primario : t.c.textoSuave}
+                />
+                <Texto rol="cuerpoFuerte" color={activa ? t.c.primario : t.c.texto}>
+                  {a.etiqueta}
+                </Texto>
+              </Pressable>
+            );
+          })}
         </View>
-        {sinLeer ? (
-          <View
-            style={{
-              minWidth: 22,
-              height: 22,
-              borderRadius: 11,
-              backgroundColor: t.c.primario,
-              alignItems: 'center',
-              justifyContent: 'center',
-              paddingHorizontal: 6,
-            }}
-          >
-            <Texto rol="rotulo" tono="sobrePrimario">
-              {sinLeer > 99 ? '99+' : String(sinLeer)}
-            </Texto>
-          </View>
-        ) : null}
-      </Pressable>
-      <Pressable
-        onPress={() => irA('/ayuda')}
-        accessibilityRole="button"
-        style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
-          item(actual === 'ayuda'),
-          { marginTop: -12 },
-          hovered && { backgroundColor: t.c.superficieAlt },
-        ]}
-      >
-        <Icono nombre="lifebuoy" tamano={22} color={t.c.textoSuave} />
-        <Texto rol="cuerpo">Ayuda</Texto>
-      </Pressable>
-      <View style={{ flex: 1 }} />
-      <View
-        style={{
-          gap: 8,
-          padding: 12,
-          borderRadius: t.radio.lg,
-          backgroundColor: t.c.fondo,
-        }}
-      >
-        <Texto rol="nota" tono="suave">
-          Vista
-        </Texto>
-        <View
-          style={{
-            flexDirection: 'row',
-            backgroundColor: t.c.control,
-            borderRadius: t.radio.md,
-            padding: 3,
-          }}
-          accessibilityRole="radiogroup"
-          accessibilityLabel="Vista"
+        <View style={{ height: 1, backgroundColor: t.c.divisor }} />
+        <Pressable
+          onPress={() => irA('/avisos')}
+          accessibilityRole="button"
+          style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
+            item(actual === 'avisos'),
+            hovered && { backgroundColor: t.c.superficieAlt },
+          ]}
         >
-          {(['sencilla', 'completa'] as const).map((op) => (
-            <Pressable
-              key={op}
-              accessibilityRole="radio"
-              aria-checked={vista === op}
-              onPress={() => cambiarVista(op)}
+          <Icono nombre="bell" tamano={22} color={t.c.textoSuave} />
+          <View style={{ flex: 1 }}>
+            <Texto rol="cuerpo">Avisos</Texto>
+          </View>
+          {sinLeer ? (
+            <View
               style={{
-                flex: 1,
-                minHeight: 34,
-                borderRadius: t.radio.md - 2,
+                minWidth: 22,
+                height: 22,
+                borderRadius: 11,
+                backgroundColor: t.c.primario,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: vista === op ? t.c.controlActivo : 'transparent',
+                paddingHorizontal: 6,
               }}
             >
-              <Texto rol="etiqueta" tono={vista === op ? 'normal' : 'suave'}>
-                {op === 'sencilla' ? 'Sencilla' : 'Completa'}
+              <Texto rol="rotulo" tono="sobrePrimario">
+                {sinLeer > 99 ? '99+' : String(sinLeer)}
               </Texto>
-            </Pressable>
-          ))}
+            </View>
+          ) : null}
+        </Pressable>
+        <Pressable
+          onPress={() => irA('/ayuda')}
+          accessibilityRole="button"
+          style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
+            item(actual === 'ayuda'),
+            { marginTop: -12 },
+            hovered && { backgroundColor: t.c.superficieAlt },
+          ]}
+        >
+          <Icono nombre="lifebuoy" tamano={22} color={t.c.textoSuave} />
+          <Texto rol="cuerpo">Ayuda</Texto>
+        </Pressable>
+      </ScrollView>
+      {alto < 760 ? null : (
+        <View
+          style={{
+            gap: 8,
+            padding: 12,
+            borderRadius: t.radio.lg,
+            backgroundColor: t.c.fondo,
+          }}
+        >
+          <Texto rol="nota" tono="suave">
+            Vista
+          </Texto>
+          <View
+            style={{
+              flexDirection: 'row',
+              backgroundColor: t.c.control,
+              borderRadius: t.radio.md,
+              padding: 3,
+            }}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Vista"
+          >
+            {(['sencilla', 'completa'] as const).map((op) => (
+              <Pressable
+                key={op}
+                accessibilityRole="radio"
+                aria-checked={vista === op}
+                onPress={() => cambiarVista(op)}
+                style={{
+                  flex: 1,
+                  minHeight: 34,
+                  borderRadius: t.radio.md - 2,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: vista === op ? t.c.controlActivo : 'transparent',
+                }}
+              >
+                <Texto rol="etiqueta" tono={vista === op ? 'normal' : 'suave'}>
+                  {op === 'sencilla' ? 'Sencilla' : 'Completa'}
+                </Texto>
+              </Pressable>
+            ))}
+          </View>
         </View>
-      </View>
+      )}
       <Pressable
         onPress={() => irA('/ajustes')}
         accessibilityRole="button"

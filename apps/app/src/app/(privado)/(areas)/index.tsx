@@ -7,6 +7,8 @@ import { Balance } from '@/features/analisis/Balance';
 import { ICONO_AVISO, rutaAviso, textoAviso } from '@/features/ajustes/logica';
 import { AvisoNovedades } from '@/features/ayuda/Novedades';
 import { PrimerosPasos } from '@/features/ayuda/PrimerosPasos';
+import { useInstalar } from '@/features/instalar/instalar';
+import { TarjetaInstalar } from '@/features/instalar/Tarjeta';
 import { TarjetaViaje } from '@/features/viajes/TarjetaViaje';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
@@ -85,6 +87,7 @@ export default function Inicio() {
   const q = useInicio();
   const avisos = useAvisos();
   const viajes = useViajes();
+  const instalar = useInstalar();
   const deViaje = (viajes.data ?? []).filter((x) => x.desde <= hoy && hoy <= x.hasta);
 
   const hayNuevos = (avisos.data ?? []).some((a) => !a.leido_en);
@@ -341,7 +344,11 @@ export default function Inicio() {
       </View>
       {porConfirmar}
       {d.tiene_movimientos ? <PrimerosPasos /> : null}
-      {d.tiene_movimientos ? <AvisoNovedades /> : null}
+      {!d.tiene_movimientos ? null : instalar?.ofrecer ? (
+        <TarjetaInstalar alQuitar={instalar.quitar} />
+      ) : (
+        <AvisoNovedades />
+      )}
       {!d.tiene_movimientos || v.grande ? null : <ParaTi />}
       {proximos}
       {v.grande ? null : avisosSeccion}

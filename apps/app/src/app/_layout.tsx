@@ -11,6 +11,7 @@ import { clienteConsultas } from '@/lib/consultas';
 import { vigilarFallos } from '@/lib/fallos';
 import { ProveedorSesion, useSesion } from '@/lib/sesion';
 import { faltaConfiguracion } from '@/lib/supabase';
+import { vigilarTeclado } from '@/lib/teclado';
 import { Texto } from '@/ui/componentes';
 import { PantallaFallo } from '@/ui/fallo';
 import { ProveedorEmergente, useEmergente } from '@/ui/estructura';
@@ -26,6 +27,7 @@ function Navegador() {
   const t = useTema();
   useEffect(() => vigilarCola(), []);
   useEffect(() => vigilarFallos(), []);
+  useEffect(() => vigilarTeclado(), []);
   // Sin esto, la navegación pone su gris claro detrás de cada pantalla, también en oscuro.
   const temaNavegacion = useMemo(
     () => ({
@@ -55,6 +57,7 @@ function Navegador() {
           <Stack.Screen name="(privado)" />
         </Stack.Protected>
         <Stack.Screen name="legal/[doc]" />
+        <Stack.Screen name="instalar" />
       </Stack>
     </ThemeProvider>
   );
@@ -84,6 +87,7 @@ function FaltaConfiguracion() {
 
 function pintarNavegador(fondo: string, esquema: 'claro' | 'oscuro') {
   document.documentElement.style.backgroundColor = fondo;
+  document.documentElement.style.setProperty('--fondo', fondo);
   document.documentElement.style.colorScheme = esquema === 'oscuro' ? 'dark' : 'light';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', fondo);
 }

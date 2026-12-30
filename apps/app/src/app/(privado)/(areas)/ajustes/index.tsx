@@ -10,6 +10,7 @@ import { useNotificaciones } from '@/features/ajustes/notificaciones';
 import { DOMINIO_BUZON } from '@/features/anotar/buzon';
 import { INSTALADA } from '@/features/ayuda/Novedades';
 import { useBloqueo } from '@/features/bloqueo/bloqueo';
+import { useInstalar } from '@/features/instalar/instalar';
 import { useCategorias, useCuentas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { useSesion } from '@/lib/sesion';
@@ -63,6 +64,7 @@ export default function Ajustes() {
   const prefs = usePreferencias();
   const bloqueo = useBloqueo();
   const notificaciones = useNotificaciones();
+  const instalar = useInstalar();
   const categorias = useCategorias();
   const cuentas = useCuentas();
   const [texto, setTexto] = useState('');
@@ -167,6 +169,17 @@ export default function Ajustes() {
     {
       titulo: 'Koontar',
       filas: [
+        ...(instalar && instalar.como.modo !== 'instalada'
+          ? [
+              {
+                icono: 'device-mobile' as const,
+                titulo: 'Instalar Koontar',
+                ahora: 'Para abrirla desde su icono',
+                ruta: '/instalar',
+                palabras: 'app descargar pantalla inicio celular iphone android computadora',
+              },
+            ]
+          : []),
         {
           icono: 'lifebuoy',
           titulo: 'Ayuda',

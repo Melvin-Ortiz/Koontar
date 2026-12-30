@@ -16,6 +16,7 @@ const FALLO_VOZ: Record<FalloVoz, [string, string]> = {
     'Dale permiso en el candado de la dirección.',
   ],
   silencio: ['No te escuchamos', 'Toca el micrófono y habla cerca del teléfono.'],
+  teclado: ['Dicta con el teclado', 'Toca el campo y luego el micrófono de tu teclado.'],
   red: ['No se pudo escuchar', 'Dictar necesita conexión. Escríbelo mientras tanto.'],
 };
 

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <meta name="theme-color" content="#ECF0F7" />
     <script src="/tema.js"></script>
@@ -31,19 +31,37 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/iconos/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="Koontar" />
-    <!-- Lo que recomienda react-native-web para ocupar toda la pantalla. -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <!-- La app ocupa la pantalla y no se estira. Va fija y con su color de fondo: así el iPhone
+         pinta la barra de la hora igual que la app. Con el teclado de iPhone abierto solo usa lo
+         que queda a la vista (src/lib/teclado.web.ts), también en las hojas que se abren encima. -->
     <style id="expo-reset">
       html,
       body {
         height: 100%;
       }
+      html,
+      body {
+        overscroll-behavior: none;
+      }
       body {
         overflow: hidden;
+        background-color: var(--fondo);
       }
       #root {
         display: flex;
-        height: 100%;
-        flex: 1;
+        position: fixed;
+        inset: 0;
+        height: var(--a-la-vista, 100%);
+        background-color: var(--fondo);
+        /* Con el teléfono acostado, la cámara queda a un lado. */
+        box-sizing: border-box;
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
+      }
+      [aria-modal='true'] {
+        height: var(--a-la-vista, 100%);
       }
     </style>
   </head>

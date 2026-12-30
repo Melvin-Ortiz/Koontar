@@ -1,6 +1,8 @@
 // Dictar en la web con el reconocimiento de voz del navegador (Chrome, Edge y Safari).
 import { useEffect, useRef, useState } from 'react';
 
+import { equipo, estaInstalada } from '@/lib/equipo';
+
 type Resultado = { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> };
 type Reconocedor = {
   lang: string;
@@ -21,7 +23,10 @@ function clase(): Clase | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-export type FalloVoz = 'permiso' | 'silencio' | 'red';
+/** `teclado`: el iPhone no deja oír a una app instalada desde la web; su teclado sí dicta. */
+export type FalloVoz = 'permiso' | 'silencio' | 'red' | 'teclado';
+
+const sinVoz = () => equipo()?.sistema === 'ios' && estaInstalada();
 
 /** `alOir` recibe todo lo dicho hasta ahora en esta grabación. */
 export function useVoz(alOir: (texto: string) => void, alEntrar: boolean) {
@@ -51,11 +56,13 @@ export function useVoz(alOir: (texto: string) => void, alEntrar: boolean) {
     r.onerror = (e) => {
       if (e.error === 'aborted') return;
       setFallo(
-        e.error === 'not-allowed' || e.error === 'service-not-allowed'
-          ? 'permiso'
-          : e.error === 'network'
-            ? 'red'
-            : 'silencio',
+        sinVoz() && e.error !== 'no-speech'
+          ? 'teclado'
+          : e.error === 'not-allowed' || e.error === 'service-not-allowed'
+            ? 'permiso'
+            : e.error === 'network'
+              ? 'red'
+              : 'silencio',
       );
     };
     r.onend = () => {

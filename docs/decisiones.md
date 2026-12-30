@@ -226,3 +226,16 @@ próxima versión de Expo, no antes: forzarlas baja Expo seis versiones.
   dos tonos salen de los tokens y cambian con el tema.
 - **Costo:** un ícono nuevo hay que dibujarlo. Los nombres guardados en las categorías siguen siendo los
   mismos, así que la base no cambió.
+
+## 22. Instalada desde el navegador
+
+- **Decisión:** la web se instala como app en cualquier equipo. `/instalar` muestra un botón donde el
+  navegador lo permite (Chrome, Edge) y, si no, los pasos de ese equipo.
+- **iPhone:** las notificaciones van en el formato declarativo de Apple (`web_push: 8030`), que el
+  teléfono muestra y abre sin despertar a la app. En iOS 16.4 a 18.3 las muestra `avisos-sw.js`, y
+  como ahí el toque se puede perder, deja la ruta guardada y la app la abre al volver.
+- **Teclado:** Safari no achica la página cuando sale; `src/lib/teclado.web.ts` mide lo que queda a la
+  vista y `public/index.html` lo usa para la app y para las hojas.
+- **iPhone viejo:** una expresión con `(?<=` en cualquier archivo impide que Safari anterior a iOS 16.4
+  lea la app entera. `npm run guardas` las rechaza.
+- **Costo:** la app instalada en iPhone guarda su propia sesión, así que se entra otra vez. Es de Apple.

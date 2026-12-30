@@ -1,5 +1,17 @@
 [
   {
+    "id": "2.6.0",
+    "titulo": "Como una app más",
+    "fecha": "2026-12-30",
+    "cambios": [
+      "Instálala con un botón, o con los pasos de tu equipo.",
+      "En iPhone, tocar una notificación te lleva a donde toca.",
+      "Prueba tus notificaciones desde Ajustes.",
+      "El teclado del iPhone ya no tapa los botones.",
+      "Abre en iPhone más viejos."
+    ]
+  },
+  {
     "id": "2.5.2",
     "titulo": "Tarjetas con vida",
     "fecha": "2026-12-30",

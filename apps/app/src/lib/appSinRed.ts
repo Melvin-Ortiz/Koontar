@@ -6,6 +6,8 @@ import { Platform } from 'react-native';
 const ARCHIVO = '/app-sw.js';
 /** Cada cuánto se mira si salió una versión nueva, con la app abierta. */
 const REVISAR = 60 * 60_000;
+/** Al volver a la app, si no se miró hace poco. */
+const AL_VOLVER = 5 * 60_000;
 
 const puede = () =>
   Platform.OS === 'web' &&
@@ -20,6 +22,8 @@ export function useVersionNueva(): (() => void) | null {
     if (!puede()) return;
     let vivo = true;
     let reloj: ReturnType<typeof setInterval> | undefined;
+    let alVolver: (() => void) | undefined;
+    let ultima = Date.now();
     const mirar = (r: ServiceWorkerRegistration) => {
       // Sin controlador es la primera visita: no hay nada que actualizar.
       if (r.waiting && navigator.serviceWorker.controller) setLista(r.waiting);
@@ -36,7 +40,17 @@ export function useVersionNueva(): (() => void) | null {
       .then((r) => {
         if (!vivo) return;
         mirar(r);
-        reloj = setInterval(() => void r.update().catch(() => {}), REVISAR);
+        const revisar = () => {
+          ultima = Date.now();
+          void r.update().catch(() => {});
+        };
+        reloj = setInterval(revisar, REVISAR);
+        // Instalada no se recarga nunca: el teléfono la duerme y la despierta con el reloj
+        // parado. Se mira al volver a ella.
+        alVolver = () => {
+          if (document.visibilityState === 'visible' && Date.now() - ultima > AL_VOLVER) revisar();
+        };
+        document.addEventListener('visibilitychange', alVolver);
       })
       .catch(() => {
         // Un navegador que no lo permite: la app sigue igual, solo que con internet.
@@ -44,6 +58,7 @@ export function useVersionNueva(): (() => void) | null {
     return () => {
       vivo = false;
       clearInterval(reloj);
+      if (alVolver) document.removeEventListener('visibilitychange', alVolver);
     };
   }, []);
   if (!lista) return null;

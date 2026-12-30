@@ -201,9 +201,10 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
         icono: 'device-mobile',
         pregunta: '¿Cómo la instalo?',
         pasos: [
-          'En iPhone: abre Koontar en Safari, toca Compartir y luego Agregar a inicio.',
-          'En Android: abre Koontar en Chrome, toca los tres puntos y luego Instalar app.',
+          'En iPhone: abre Koontar en Safari, toca Compartir y luego Agregar a Inicio.',
+          'En Android o en tu computadora: ábrela en Chrome y toca Instalar.',
         ],
+        ir: { etiqueta: 'Instalarla aquí', ruta: '/instalar' },
         palabras: 'instalar pantalla inicio icono descargar app',
       },
       {

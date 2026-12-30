@@ -92,7 +92,7 @@ function formatoDeFechas(renglones: readonly Renglon[]): FormatoFecha {
     for (const c of r.celdas) {
       // Con las tres partes o con barra: "2.25" es un monto, no el 25 de febrero.
       for (const g of c.texto.matchAll(
-        /(?<![\d/.,-])(\d{1,2})(?:[/.-](\d{1,2})[/.-]\d{2,4}|\/(\d{2}))(?![\d/])/g,
+        /(?:^|[^\d/.,-])(\d{1,2})(?:[/.-](\d{1,2})[/.-]\d{2,4}|\/(\d{2}))(?![\d/])/g,
       )) {
         const a = Number(g[1]);
         const b = Number(g[2] ?? g[3]);

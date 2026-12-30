@@ -2,6 +2,7 @@
 // recordatorio diario y qué tipos de aviso quieres. La vista completa permite elegir, por
 // tipo, si además llega como notificación al teléfono.
 import { aMensaje } from '@koontar/core';
+import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import {
@@ -9,8 +10,9 @@ import {
   usePreferenciasAvisos,
   type PreferenciaAviso,
 } from '@/features/ajustes/datos';
-import { useNotificaciones } from '@/features/ajustes/notificaciones';
+import { mostrarPrueba, useNotificaciones } from '@/features/ajustes/notificaciones';
 import { GRUPOS_AVISO, ICONO_AVISO, horaDeSalida, textoHora } from '@/features/ajustes/logica';
+import { equipo, estaInstalada } from '@/lib/equipo';
 import { useEspacio } from '@/lib/espacio';
 import type { Perfil } from '@/lib/tipos';
 import {
@@ -18,6 +20,7 @@ import {
   Chips,
   Divisor,
   Esqueleto,
+  Fila,
   FilaInterruptor,
   Seccion,
   Texto,
@@ -30,15 +33,44 @@ const HORAS_AVISO = [6, 7, 8, 9, 10, 12, 14, 17, 19, 21];
 const HORAS_DESDE = [20, 21, 22, 23, 0];
 const HORAS_HASTA = [5, 6, 7, 8, 9];
 
+/** Dónde se devuelve el permiso cuando la persona dijo que no: la app no lo puede pedir más. */
+const DESBLOQUEAR = {
+  ios: 'Permítelas en Ajustes, Notificaciones, Koontar.',
+  instalada: 'Permítelas en los ajustes de tu equipo, en las notificaciones de Koontar.',
+  navegador: 'Toca el candado junto a la dirección y permite las notificaciones.',
+};
+
 /** El interruptor de las notificaciones, o qué falta para poder encenderlas aquí. */
 function EnEsteEquipo() {
   const emergente = useEmergente();
   const { estado, cambiar } = useNotificaciones();
+  const e = equipo();
+  const ios = e?.sistema === 'ios';
+  const nombre = e?.tableta ? 'iPad' : 'iPhone';
   if (estado === null || estado === 'no_hay') return null;
   if (estado === 'instalar')
     return (
-      <Aviso tono="info" titulo="Recíbelos en tu iPhone">
-        Toca Compartir, luego «Agregar a inicio», y abre Koontar desde ahí.
+      <Aviso
+        tono="info"
+        titulo={`Recíbelos en tu ${nombre}`}
+        accion={{
+          etiqueta: 'Ver cómo',
+          alPresionar: () => router.push('/instalar' as never),
+        }}
+      >
+        Primero instala Koontar: Apple solo los deja llegar así.
+      </Aviso>
+    );
+  if (estado === 'actualizar')
+    return (
+      <Aviso tono="info" titulo={`Actualiza tu ${nombre}`}>
+        Las notificaciones necesitan iOS 16.4 o más: Ajustes, General, Actualización de software.
+      </Aviso>
+    );
+  if (estado === 'bloqueadas')
+    return (
+      <Aviso tono="aviso" titulo="Las notificaciones están bloqueadas">
+        {DESBLOQUEAR[ios ? 'ios' : estaInstalada() ? 'instalada' : 'navegador']}
       </Aviso>
     );
   return (
@@ -46,17 +78,26 @@ function EnEsteEquipo() {
       <FilaInterruptor
         icono="bell"
         titulo="Notificaciones"
-        subtitulo={
-          estado === 'bloqueadas'
-            ? 'Bloqueadas. Permítelas en los ajustes del navegador.'
-            : 'Aunque Koontar esté cerrado.'
-        }
+        subtitulo="Aunque Koontar esté cerrado."
         valor={cambiar.isPending ? !!cambiar.variables : estado === 'encendidas'}
-        deshabilitado={estado === 'bloqueadas' || cambiar.isPending}
+        deshabilitado={cambiar.isPending}
         alCambiar={(si) =>
           cambiar.mutate(si, { onError: (e) => emergente(aMensaje(e), { error: true }) })
         }
       />
+      {estado === 'encendidas' ? (
+        <>
+          <Divisor sangria={70} />
+          <Fila
+            icono="device-mobile"
+            titulo="Enviar una de prueba"
+            subtitulo="Si no sale, revisa el modo No molestar."
+            alPresionar={() =>
+              void mostrarPrueba().catch((x: unknown) => emergente(aMensaje(x), { error: true }))
+            }
+          />
+        </>
+      ) : null}
     </Seccion>
   );
 }

@@ -329,7 +329,9 @@ export function EstadoError({
         />
         <View style={{ flex: 1 }}>
           {/* Al lado está Reintentar: basta con la primera frase, lo que pasó. */}
-          <Texto rol="etiqueta">{aMensaje(error).split(/(?<=\.) /)[0]}</Texto>
+          <Texto rol="etiqueta">
+            {/^.*?\.(?= |$)/.exec(aMensaje(error))?.[0] ?? aMensaje(error)}
+          </Texto>
         </View>
         {reintentar ? (
           <Boton
@@ -489,6 +491,7 @@ export function Hoja({
                     height: '100%',
                     backgroundColor: t.c.fondo,
                     marginLeft: 'auto',
+                    paddingRight: ins.right,
                     boxShadow: t.sombra.hoja,
                   }
                 : {
