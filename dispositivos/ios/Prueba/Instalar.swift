@@ -90,7 +90,7 @@ final class Instalar: XCTestCase {
     }
     ver(web, "instalada")
     if !boton(web, ["Encender notificaciones"], 60) { ver(web, "sin hoja") }
-    sleep(2); foto("permiso"); if !boton(inicio, ["Permitir", "Allow"], 15) { ver(inicio, "sin permiso") }; sleep(12); foto("encendidas")
+    sleep(2); foto("permiso"); if !boton(inicio, ["Permitir", "Allow"], 15) { ver(inicio, "sin permiso") }; sleep(3); foto("encendidas"); sleep(5); foto("encendidas2")
     XCUIDevice.shared.press(.home); sleep(2)
     let _ = try? String(contentsOf: URL(string: "http://localhost:5999/__enviar")!)
     sleep(4); foto("llego"); sleep(8); foto("llego2")
