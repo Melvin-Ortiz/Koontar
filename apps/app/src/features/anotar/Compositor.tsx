@@ -13,7 +13,7 @@ import { useVoz, type FalloVoz } from './voz';
 const FALLO_VOZ: Record<FalloVoz, [string, string]> = {
   permiso: [
     'Tu navegador no deja usar el micrófono',
-    'Dale permiso en el candado de la dirección.',
+    'Dale permiso en el icono a la izquierda de la dirección.',
   ],
   silencio: ['No te escuchamos', 'Toca el micrófono y habla cerca del teléfono.'],
   teclado: ['Dicta con el teclado', 'Toca el campo y luego el micrófono de tu teclado.'],

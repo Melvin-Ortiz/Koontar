@@ -742,36 +742,36 @@ export const PRINCIPAL = {
     ],
   },
   'currency-dollar': {
-    atras: disco(14.4, 12, 7.8),
+    atras: disco(14, 12, 8),
     frente:
-      disco(10, 12, 8.8) +
+      disco(11.2, 12, 8.8) +
       linea(
         [
-          [13, 8.9],
-          [11.6, 7.9],
-          [9, 7.9],
-          [7.4, 9.2],
-          [7.7, 10.9],
-          [10, 12],
-          [12.3, 13.1],
-          [12.6, 14.8],
-          [11, 16.1],
-          [8.4, 16.1],
-          [7, 15.1],
+          [14.2, 8.9],
+          [12.8, 7.9],
+          [10.2, 7.9],
+          [8.6, 9.2],
+          [8.9, 10.9],
+          [11.2, 12],
+          [13.5, 13.1],
+          [13.8, 14.8],
+          [12.2, 16.1],
+          [9.6, 16.1],
+          [8.2, 15.1],
         ],
         1.8,
       ) +
       linea(
         [
-          [10, 5.5],
-          [10, 6.3],
+          [11.2, 5.5],
+          [11.2, 6.3],
         ],
         1.6,
       ) +
       linea(
         [
-          [10, 17.7],
-          [10, 18.5],
+          [11.2, 17.7],
+          [11.2, 18.5],
         ],
         1.6,
       ),
@@ -1139,14 +1139,14 @@ export const PRINCIPAL = {
     frente: [disco(7.3, 12, 1.7), disco(12, 12, 1.7), disco(16.7, 12, 1.7)],
   },
   'check-circle': {
-    atras: disco(13.8, 12, 8.6),
+    atras: disco(13.6, 12, 8.4),
     frente:
-      disco(10.6, 12, 9.2) +
+      disco(11.2, 12, 9.2) +
       linea(
         [
-          [6.6, 12.2],
-          [9.5, 15.1],
-          [14.8, 9.2],
+          [7.2, 12.2],
+          [10.1, 15.1],
+          [15.4, 9.2],
         ],
         2.2,
       ),
@@ -1481,3 +1481,27 @@ export const PRINCIPAL = {
     ],
   },
 } as const satisfies Record<string, Doblez>;
+
+/**
+ * Lo que se corre cada dibujo para que se vea en el centro de su cuadro. El medio de la caja no
+ * basta: la capa llena pesa más que la clara, y el ojo sigue a la llena. Sale de medir los dos.
+ */
+export const CENTRO: Partial<Record<keyof typeof PRINCIPAL, readonly [number, number]>> = {
+  basket: [0, -0.5],
+  'gas-pump': [0.8, 0],
+  car: [0, -0.8],
+  airplane: [0.7, -0.7],
+  'wifi-high': [0, -0.5],
+  couch: [0, -0.9],
+  hammer: [-1.7, 2.1],
+  rocket: [0.8, -0.8],
+  calendar: [0, 0.6],
+  star: [0, 0.4],
+  lock: [0, -0.6],
+  fingerprint: [0, 1.1],
+  'trend-down': [0, -0.7],
+  warning: [0, -0.4],
+  moon: [0.7, -1.1],
+  microphone: [0, 0.8],
+  gauge: [0, 1.2],
+};

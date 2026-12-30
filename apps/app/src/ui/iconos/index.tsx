@@ -7,7 +7,7 @@ import type { Tinte } from '@koontar/tokens';
 import { memo, useId } from 'react';
 import Svg, { Defs, G, LinearGradient, Path, Stop } from 'react-native-svg';
 
-import { PRINCIPAL, type Doblez } from './principal';
+import { CENTRO, PRINCIPAL, type Doblez } from './principal';
 import { SECUNDARIA, type Trazo } from './secundaria';
 
 export type NombreIcono = keyof typeof PRINCIPAL | keyof typeof SECUNDARIA;
@@ -65,7 +65,9 @@ function IconoBase({
       </Svg>
     );
   }
-  const i: Doblez = PRINCIPAL[(nombre in PRINCIPAL ? nombre : 'tag') as keyof typeof PRINCIPAL];
+  const cual = (nombre in PRINCIPAL ? nombre : 'tag') as keyof typeof PRINCIPAL;
+  const i: Doblez = PRINCIPAL[cual];
+  const [dx, dy] = CENTRO[cual] ?? [0, 0];
   const frente = typeof i.frente === 'string' ? [i.frente] : i.frente;
   // La luz se nota desde 20 px; más chico, un color plano se lee mejor.
   const conLuz = tamano >= 20;
@@ -82,8 +84,8 @@ function IconoBase({
       ) : null}
       <G
         transform={
-          i.gira || i.escala
-            ? `translate(12 12) rotate(${i.gira ?? 0}) scale(${i.escala ?? 1}) translate(-12 -12)`
+          i.gira || i.escala || dx || dy
+            ? `translate(${12 + dx} ${12 + dy}) rotate(${i.gira ?? 0}) scale(${i.escala ?? 1}) translate(-12 -12)`
             : undefined
         }
       >
