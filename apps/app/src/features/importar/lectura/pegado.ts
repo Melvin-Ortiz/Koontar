@@ -61,11 +61,11 @@ const leerFecha = (s: string) => fechaAlInicio(s) ?? fechaAlInicio(s, 'mda');
 
 /** Una fecha al final del renglón ("Compra • 20 dic 2026"). Sin año, solo tras un separador. */
 function fechaAlFinal(s: string): { antes: string; fecha: string } | null {
-  for (const g of [...s.matchAll(/(?<=\s)(?=[\da-z])/gi)].slice(-6)) {
-    const cola = s.slice(g.index);
+  for (const g of [...s.matchAll(/\s(?=[\da-z])/gi)].slice(-6)) {
+    const cola = s.slice(g.index + 1);
     const f = leerFecha(cola);
     if (!f || f.resto !== '') continue;
-    const antes = s.slice(0, g.index);
+    const antes = s.slice(0, g.index + 1);
     if (f.fecha.a !== null || /[•·|]\s*$/.test(antes)) return { antes, fecha: cola };
   }
   return null;
@@ -554,10 +554,10 @@ function montosEnMedio(linea: string): Omit<Movimiento, 'renglon'> | null {
   if (!dia) return null;
   const montos: Monto[] = [];
   const texto = dia.resto.replace(
-    /(?<=^|\s)[+-]?(?:(?:RD|US)?\$ ?)?[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}(?=\s|$)/g,
-    (m) => {
+    /(^|\s)([+-]?(?:(?:RD|US)?\$ ?)?[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2})(?=\s|$)/g,
+    (_, antes: string, m: string) => {
       montos.push({ es: 'monto', texto: m, saldo: false, renglon: 0, bloque: 0 });
-      return ' ';
+      return `${antes} `;
     },
   );
   if (montos.length === 0) return null;
@@ -764,7 +764,7 @@ export function tieneCasillas(texto: string): boolean {
   if (detectarSeparador(texto) !== ',') return true;
   const lineas = texto.split(/\r\n|\n|\r/).filter((l) => /\d[.,]\d{2}\b/.test(l));
   const con = lineas.filter((l) =>
-    l.replace(/(?<![\d,])\d{1,3}(?:,\d{3})+\.\d{2}/g, '').includes(','),
+    l.replace(/(^|[^\d,])\d{1,3}(?:,\d{3})+\.\d{2}/g, '$1').includes(','),
   );
   return con.length > lineas.length / 2;
 }

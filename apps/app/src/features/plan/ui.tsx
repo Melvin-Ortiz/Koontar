@@ -121,7 +121,7 @@ export function TarjetaMeta({
             </Texto>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
               <View style={{ flex: 1 }}>
-                <Texto rol="nota" tono="tenue" lineas={2}>
+                <Texto rol="nota" tono="tenue" lineas={t.escalaLetra > 1 ? 3 : 2}>
                   {meta.fecha_objetivo
                     ? `Para ${fechas.nombreMes(meta.fecha_objetivo)}`
                     : 'Sin fecha límite'}

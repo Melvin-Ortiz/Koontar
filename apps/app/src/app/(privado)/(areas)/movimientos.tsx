@@ -800,7 +800,14 @@ function PanelFiltros({
       alCerrar={alCerrar}
       titulo="Filtros"
       pie={
-        <View style={{ flexDirection: 'row', gap: t.esp.sm, justifyContent: 'space-between' }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap-reverse',
+            gap: t.esp.sm,
+            justifyContent: 'space-between',
+          }}
+        >
           <Boton
             variante="fantasma"
             etiqueta="Quitar filtros"

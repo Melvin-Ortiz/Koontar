@@ -722,7 +722,7 @@ export function BarrasHorizontales({
             <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Texto rol="etiqueta" lineas={1}>
+                  <Texto rol="etiqueta" lineas={t.escalaLetra > 1 ? 2 : 1}>
                     {f.nombre}
                   </Texto>
                 </View>
@@ -943,7 +943,11 @@ export function Rosca({
           rol="subtitulo"
           lineas={1}
           estilo={{
-            fontSize: (t.texto('subtitulo').fontSize ?? 20) * Math.min(1, 12 / cifra.length),
+            // Con letra grande, hasta donde deja el hueco.
+            fontSize: Math.min(
+              (t.texto('subtitulo').fontSize ?? 20) * Math.min(1, 12 / cifra.length),
+              (tamano - 2 * (w + 12)) / (cifra.length * 0.58),
+            ),
           }}
         >
           {cifra}

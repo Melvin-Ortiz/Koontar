@@ -791,6 +791,7 @@ function SaludResumen() {
               icono={GUIA_SALUD[d.clave].icono}
               titulo={`${d.nombre}: ${d.puntos} de ${d.maximo}`}
               subtitulo={d.frase}
+              lineas={4}
               fin={
                 <View style={{ width: 64 }}>
                   <Barra

@@ -13,7 +13,7 @@ import {
 } from '@koontar/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, TextInput, View } from 'react-native';
+import { Platform, Pressable, TextInput, View, type TextStyle } from 'react-native';
 
 import { nombreConMoneda } from '@/features/patrimonio/logica';
 import { GUIAS } from '@/features/ayuda/guias';
@@ -663,6 +663,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                       alinear="center"
                       lineas={2}
                       tono={activa ? 'primario' : 'normal'}
+                      estilo={cabePalabra(c.nombre, (v.ancho - 48) / 3 - 10, t.texto('nota'))}
                     >
                       {c.nombre}
                     </Texto>
@@ -1143,6 +1144,13 @@ function Division({
 }
 
 const OTRA_FECHA = 'otra';
+
+/** Con letra grande, la palabra más larga baja lo justo para no salirse de su ficha. */
+function cabePalabra(nombre: string, ancho: number, base: TextStyle) {
+  const larga = Math.max(...nombre.split(' ').map((x) => x.length));
+  const tam = ancho / (larga * 0.53);
+  return tam < Number(base.fontSize) ? { fontSize: Math.max(13, tam) } : undefined;
+}
 
 /** "6050" -> "6,050" y "1234.5" -> "1,234.5", mientras se escribe con el teclado propio. */
 function conMiles(x: string): string {

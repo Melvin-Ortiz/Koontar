@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { limpiar } from './entrada';
+import { limpiar, ponerCursor, trasCursor } from './entrada';
 
 const v = (...a: Parameters<typeof limpiar>) => limpiar(...a).valor;
 
@@ -56,5 +56,26 @@ describe('lo que entra en cada campo', () => {
   });
   it('el código son seis números, aunque venga con espacios', () => {
     expect(v('codigo', '123 4567')).toBe('123456');
+  });
+});
+
+describe('el cursor al arreglar lo escrito', () => {
+  it('se queda donde iba, contando desde el final', () => {
+    const puesto: number[] = [];
+    const campo = { selectionStart: 3, setSelectionRange: (a: number | null) => puesto.push(a!) };
+    const tras = trasCursor(campo as never, '1234567');
+    expect(tras).toBe(4);
+    ponerCursor(campo as never, '1,234,567'.length - tras!);
+    expect(puesto).toEqual([5]);
+  });
+  it('en un campo de correo no lo mueve: el navegador da error y no se podría entrar', () => {
+    const correo = {
+      selectionStart: null,
+      setSelectionRange: () => {
+        throw new Error('InvalidStateError');
+      },
+    };
+    expect(trasCursor(correo as never, 'ana@correo.com')).toBeNull();
+    expect(() => ponerCursor(correo as never, 4)).not.toThrow();
   });
 });

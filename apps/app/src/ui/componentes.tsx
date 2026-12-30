@@ -33,7 +33,9 @@ import {
   esNumero,
   limpiar,
   llevaMiles,
+  ponerCursor,
   TECLADO,
+  trasCursor,
   type Reglas,
   type TipoEntrada,
 } from './entrada';
@@ -582,11 +584,12 @@ export function Fila({
   // En el teléfono, un poco más juntas: caben más en pantalla y siguen siendo fáciles de tocar.
   const junta = v.amplia ? undefined : { minHeight: 56, paddingVertical: 7 };
   // Si no cabe, el nombre baja a otra línea: cortado no se sabe de qué es el monto.
-  const maxLineas = lineas ?? (valor === undefined ? 2 : 3);
+  // Con letra grande hace falta una línea más para decir lo mismo.
+  const maxLineas = (lineas ?? (valor === undefined ? 2 : 3)) + (t.escalaLetra > 1 ? 2 : 0);
   // Con un monto de millones en un teléfono estrecho, el monto baja antes que partir una palabra.
   // Una palabra larguísima (la referencia de un banco) sí se parte: no cabría ni sola.
   const cabeEntera = `${titulo} ${subtitulo ?? ''}`.split(/\s+/).every((x) => x.length < 16);
-  const corta = !!unaLinea && t.escalaLetra <= 1.15;
+  const corta = !!unaLinea && t.escalaLetra <= 1;
   const palabraEntera = corta
     ? { minWidth: 120 }
     : Platform.OS === 'web' && valor !== undefined && cabeEntera
@@ -951,10 +954,8 @@ export function Campo({
   // Al poner las comas o quitar lo que no va, el cursor se queda donde iba contando desde el final.
   useLayoutEffect(() => {
     if (Platform.OS !== 'web' || cola.current === null || !visto) return;
-    const el = caja.current as unknown as HTMLInputElement | null;
-    const p = Math.max(0, visto.length - cola.current);
+    ponerCursor(caja.current as unknown as HTMLInputElement | null, visto.length - cola.current);
     cola.current = null;
-    el?.setSelectionRange?.(p, p);
   }, [visto]);
   return (
     <View style={s.campo}>
@@ -999,8 +1000,7 @@ export function Campo({
           }}
           onChangeText={(x) => {
             if (tipo && Platform.OS === 'web') {
-              const el = caja.current as unknown as HTMLInputElement | null;
-              cola.current = x.length - (el?.selectionStart ?? x.length);
+              cola.current = trasCursor(caja.current as unknown as HTMLInputElement | null, x);
             }
             poner(x);
           }}
@@ -1303,6 +1303,13 @@ export function Segmentado<T extends string>({
   const t = useTema();
   const [cajas, setCajas] = useState<Record<string, { x: number; w: number }>>({});
   const elegida = cajas[valor];
+  const [sitio, setSitio] = useState(0);
+  // Con letra grande baja un poco antes que dejar una opción fuera de la vista.
+  const letra = Number(t.texto('etiqueta').fontSize);
+  const llena = opciones.reduce((n, o) => n + 14 + (o.icono ? 24 : 0), 8);
+  const letras = opciones.reduce((n, o) => n + o.etiqueta.length, 0);
+  const cabe = sitio > 0 ? (sitio - llena) / (letras * 0.53) : letra;
+  const tam = ancho && t.escalaLetra > 1 ? Math.max(15, Math.min(letra, cabe)) : letra;
   const contenido = (
     <View
       accessibilityRole="radiogroup"
@@ -1356,7 +1363,7 @@ export function Segmentado<T extends string>({
               rol="etiqueta"
               tono={activo ? 'normal' : 'suave'}
               lineas={1}
-              estilo={{ fontFamily: t.fuente(activo ? 'seminegrita' : 'normal') }}
+              estilo={{ fontFamily: t.fuente(activo ? 'seminegrita' : 'normal'), fontSize: tam }}
             >
               {o.etiqueta}
             </Texto>
@@ -1371,6 +1378,7 @@ export function Segmentado<T extends string>({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
+      onLayout={(e) => setSitio(e.nativeEvent.layout.width)}
       style={{ flexGrow: 0, flexShrink: 0 }}
       contentContainerStyle={{ flexGrow: ancho ? 1 : 0, alignItems: 'flex-start' }}
     >

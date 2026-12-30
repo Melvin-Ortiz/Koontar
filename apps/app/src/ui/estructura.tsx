@@ -178,7 +178,7 @@ export function Cabecera({
   const rol = v.clase === 'telefono' ? 'titulo' : 'display';
   const base = Number(t.texto(rol).fontSize);
   // Un título largo se achica para caber en una línea antes de partirse en dos.
-  const tam = ancho > 0 ? Math.min(base, ancho / (titulo.length * 0.56)) : base;
+  const tam = ancho > 0 ? Math.min(base, ancho / (titulo.length * 0.58)) : base;
   return (
     <View style={{ gap: t.esp.xs }}>
       {encima}
@@ -202,7 +202,7 @@ export function Cabecera({
           <Texto
             rol={rol}
             rolAccesible="header"
-            lineas={tam < 20 ? 2 : 1}
+            lineas={tam < 20 || t.escalaLetra > 1 ? 2 : 1}
             estilo={
               tam < base
                 ? { fontSize: Math.max(20, tam), lineHeight: Math.max(26, tam * 1.2) }
@@ -212,7 +212,7 @@ export function Cabecera({
             {titulo}
           </Texto>
           {subtitulo ? (
-            <Texto rol="apoyo" tono="suave" lineas={1}>
+            <Texto rol="apoyo" tono="suave" lineas={t.escalaLetra > 1 ? 2 : 1}>
               {subtitulo}
             </Texto>
           ) : null}

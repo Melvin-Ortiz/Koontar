@@ -121,3 +121,16 @@ export const TECLADO: Record<
   titulo: { keyboardType: 'default' },
   correo: { keyboardType: 'email-address' },
 };
+
+type ConCursor = Pick<HTMLInputElement, 'selectionStart' | 'setSelectionRange'> | null;
+
+/** Cuántos caracteres quedan después del cursor. Un campo de correo no lo dice: no se toca. */
+export const trasCursor = (campo: ConCursor, texto: string): number | null =>
+  campo?.selectionStart == null ? null : texto.length - campo.selectionStart;
+
+/** Mueve el cursor, salvo en los campos (correo) donde el navegador lo prohíbe con un error. */
+export function ponerCursor(campo: ConCursor, sitio: number) {
+  if (campo?.selectionStart == null) return;
+  const p = Math.max(0, sitio);
+  campo.setSelectionRange(p, p);
+}
