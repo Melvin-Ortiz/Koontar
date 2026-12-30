@@ -5,7 +5,7 @@ const B = 'http://localhost:5999', G = 'http://127.0.0.1:4455';
 fs.mkdirSync('/tmp/fotos', { recursive: true });
 const g = spawn('geckodriver', ['--port', '4455'], { stdio: 'ignore' });
 const duerme = (n) => new Promise((r) => setTimeout(r, n)); await duerme(1500);
-const w = async (m, r, b) => { const x = await (await fetch(G + r, { method: m, body: b ? JSON.stringify(b) : undefined })).json(); if (x.value?.error) throw new Error(x.value.message); return x.value; };
+const w = async (m, r, b) => { const x = await (await fetch(G + r, { method: m, headers: b ? { 'content-type': 'application/json' } : undefined, body: b ? JSON.stringify(b) : undefined })).json(); if (x.value?.error) throw new Error(x.value.message); return x.value; };
 try {
   const s = await w('POST', '/session', { capabilities: { alwaysMatch: { 'moz:firefoxOptions': { args: ['-width', '1200', '-height', '850'], prefs: { 'permissions.default.desktop-notification': 1, 'dom.push.enabled': true, 'dom.push.connection.enabled': true, 'dom.push.serverURL': 'wss://push.services.mozilla.com/', 'intl.accept_languages': 'es-DO, es' } } } } });
   const S = '/session/' + s.sessionId; console.log('firefox', s.capabilities.browserVersion);

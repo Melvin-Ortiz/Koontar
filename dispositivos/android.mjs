@@ -45,10 +45,10 @@ await toca(/^(Permitir|Allow)$/i, 3); await duerme(1500); foto('permiso2'); awai
 for (let i = 0; i < 20 && !(await (await fetch(B + '/__equipo')).json()).p_token?.includes('fcm'); i++) await duerme(1500);
 sh('input keyevent 3'); await duerme(1000); console.log(execSync('node dispositivos/enviar.mjs').toString()); await duerme(9000); foto('llego'); sh('cmd statusbar expand-notifications'); await duerme(2500); foto('panel');
 await toca(/Tu Visa corta/); await duerme(8000); foto('tras-tocar'); console.log('RUTA', c.pages().map((x) => x.url()).join(' '));
-await toca(/^(Movimientos)$/); await duerme(3000); await toca(/^Buscar/); await duerme(3000); foto('teclado');
+await toca(/^(Movimientos)$/); await duerme(3000); sh('input tap 332 932'); await duerme(3500); foto('teclado');
 for (const x of c.pages()) console.log('TECLADO', x.url(), await x.evaluate(() => [innerWidth, innerHeight, visualViewport.height, document.getElementById('root').getBoundingClientRect().height].join(' ')).catch(() => ''));
 sh('input keyevent 4'); await duerme(1000);
 sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await duerme(4000); foto('acostada'); sh('settings put system user_rotation 0'); await duerme(2500);
 // Atajos al mantener pulsado el icono, y sin internet.
-sh('svc wifi disable; svc data disable'); adb('reverse', '--remove-all'); sh('am force-stop com.android.chrome'); await duerme(1500); sh('input keyevent 3'); await duerme(1000); await toca(/^Koontar$/); await duerme(9000); foto('sin-internet');
+sh('svc wifi disable; svc data disable'); adb('reverse', '--remove-all'); sh('am force-stop com.android.chrome'); await duerme(1500); sh('input keyevent 3'); await duerme(1000); sh('input swipe 950 1200 100 1200 200'); await duerme(1500); foto('icono'); const x0 = arbol().match(/text="Koontar"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/); if (x0) { const [X, Y] = [(+x0[1] + +x0[3]) / 2, (+x0[2] + +x0[4]) / 2]; sh(`input swipe ${X} ${Y} ${X} ${Y} 1500`); await duerme(1500); foto('atajos'); sh('input keyevent 4'); await duerme(1200); } await toca(/^Koontar$/); await duerme(10000); foto('sin-internet');
 await b.close().catch(() => {}); process.exit(0);
