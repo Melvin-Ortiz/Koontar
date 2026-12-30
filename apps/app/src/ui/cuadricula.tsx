@@ -9,6 +9,7 @@ import { Enlace } from './componentes';
 import { hapticos } from './hapticos';
 import { Icono, ICONOS_CATEGORIA, tinteDe, type NombreIcono } from './iconos';
 import { Tocable } from './movimiento';
+import { usePlegable } from './plegable';
 import { useTema } from './tema';
 
 const AIRE = 8;
@@ -28,7 +29,7 @@ export function CuadriculaIconos({
 }) {
   const t = useTema();
   const [ancho, setAncho] = useState(0);
-  const [todos, setTodos] = useState(false);
+  const { caja, abierta: todos, cerrar, alternar } = usePlegable();
   const iconos = [...primero, ...ICONOS_CATEGORIA.filter((n) => !primero.includes(n))];
   const columnas = Math.max(5, Math.floor((ancho + AIRE) / (MINIMO + AIRE)));
   const lado =
@@ -42,7 +43,7 @@ export function CuadriculaIconos({
         valor,
       ).map((x) => x.id);
   return (
-    <View style={{ gap: AIRE }}>
+    <View ref={caja} style={{ gap: AIRE }}>
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={etiqueta}
@@ -58,11 +59,12 @@ export function CuadriculaIconos({
               key={n}
               accessibilityRole="radio"
               accessibilityLabel={n.replace(/-/g, ' ')}
-              accessibilityState={{ checked: activo }}
+              aria-checked={activo}
               hundir={0.9}
               onPress={() => {
                 hapticos.toque();
                 alCambiar(n);
+                cerrar();
               }}
               estilo={{
                 width: lado,
@@ -84,7 +86,7 @@ export function CuadriculaIconos({
       <Enlace
         etiqueta={todos ? 'Ver menos' : `Ver los ${iconos.length} íconos`}
         icono={todos ? 'caret-up' : 'caret-down'}
-        alPresionar={() => setTodos((x) => !x)}
+        alPresionar={alternar}
       />
     </View>
   );

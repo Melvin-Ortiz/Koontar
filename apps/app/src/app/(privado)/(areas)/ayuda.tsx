@@ -165,7 +165,7 @@ function Pregunta({ x, abiertaAlInicio }: { x: Tema; abiertaAlInicio?: boolean }
     <View>
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ expanded: abierta }}
+        aria-expanded={abierta}
         accessibilityLabel={x.pregunta}
         onPress={() => {
           hapticos.toque();

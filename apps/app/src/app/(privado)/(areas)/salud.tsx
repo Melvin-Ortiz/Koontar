@@ -70,7 +70,11 @@ export default function SaludFinanciera() {
   return (
     <Pantalla alRefrescar={() => void ind.refetch()} refrescando={ind.isRefetching}>
       {cabecera}
-      <Tarjeta tono="tinta" estilo={{ gap: t.esp.md, padding: v.amplia ? t.esp.xxl : t.esp.xl }}>
+      <Tarjeta
+        tono="tinta"
+        centrada
+        estilo={{ gap: t.esp.md, padding: v.amplia ? t.esp.xxl : t.esp.xl }}
+      >
         <Texto rol="etiqueta" tono="sobreTintaSuave">
           Tu puntaje
         </Texto>

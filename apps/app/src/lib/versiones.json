@@ -1,5 +1,16 @@
 [
   {
+    "id": "2.5.2",
+    "titulo": "Tarjetas con vida",
+    "fecha": "2026-12-30",
+    "cambios": [
+      "Fondos nuevos que se mueven en Inicio, Patrimonio y tus cuentas.",
+      "Al elegir una categoría, la lista se cierra sola.",
+      "Formularios más limpios.",
+      "Los lectores de pantalla dicen qué está marcado."
+    ]
+  },
+  {
     "id": "2.5.1",
     "titulo": "Cifras más exactas",
     "fecha": "2026-12-30",

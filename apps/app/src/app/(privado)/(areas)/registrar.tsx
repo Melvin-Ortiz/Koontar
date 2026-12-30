@@ -67,6 +67,7 @@ import { Pantalla, useEmergente } from '@/ui/estructura';
 import { TecladoNumerico } from '@/ui/teclado';
 import { hapticos } from '@/ui/hapticos';
 import { Icono, type NombreIcono } from '@/ui/iconos';
+import { usePlegable } from '@/ui/plegable';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -269,7 +270,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   const [error, setError] = useState<string | null>(null);
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const [mas, setMas] = useState(false);
-  const [todasCats, setTodasCats] = useState(false);
+  const { caja: cajaCats, abierta: todasCats, cerrar: cerrarCats, alternar } = usePlegable();
   const [verFecha, setVerFecha] = useState(false);
   const [eligiendoMoneda, setEligiendoMoneda] = useState(false);
   const [corrigiendo, setCorrigiendo] = useState(!!inicial.montoCuenta);
@@ -532,7 +533,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     <>
       {/* Categoría (gasto e ingreso) */}
       {(f.tipo === 'gasto' || f.tipo === 'ingreso') && f.divisiones.length === 0 ? (
-        <View style={{ gap: 8 }}>
+        <View ref={cajaCats} style={{ gap: 8 }}>
           {f.tipo === 'ingreso' ? (
             <Chips
               etiqueta="Qué clase de ingreso"
@@ -560,10 +561,11 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                 <Pressable
                   key={c.id}
                   accessibilityRole="radio"
-                  accessibilityState={{ checked: activa }}
+                  aria-checked={activa}
                   onPress={() => {
                     hapticos.toque();
                     cambiar({ categoriaId: f.categoriaId === c.id ? null : c.id });
+                    if (f.categoriaId !== c.id) cerrarCats();
                   }}
                   style={{
                     // Tres por fila en teléfono y cuatro en pantallas mayores, llenando el ancho.
@@ -607,7 +609,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             <Enlace
               etiqueta={todasCats ? 'Ver menos' : `Ver las ${cats.length} categorías`}
               icono={todasCats ? 'caret-up' : 'caret-down'}
-              alPresionar={() => setTodasCats((x) => !x)}
+              alPresionar={alternar}
             />
           ) : null}
         </View>
@@ -805,6 +807,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                   etiqueta: e.nombre,
                   icono: 'hash' as const,
                 }))}
+                varias
                 activos={f.etiquetas}
                 alCambiar={(id) =>
                   cambiar({

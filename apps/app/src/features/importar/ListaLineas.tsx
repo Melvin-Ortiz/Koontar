@@ -241,7 +241,7 @@ function FilaLinea({
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       <Pressable
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: f.marcada }}
+        aria-checked={f.marcada}
         accessibilityLabel={`Guardar ${nombre}`}
         onPress={() => {
           hapticos.toque();
@@ -495,7 +495,7 @@ function EditarLinea({
       {parecidas.length > 0 ? (
         <Pressable
           accessibilityRole="checkbox"
-          accessibilityState={{ checked: todas }}
+          aria-checked={todas}
           onPress={() => setTodas((x) => !x)}
           style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md, minHeight: 48 }}
         >
@@ -542,7 +542,7 @@ export function Pildoras<T extends string>({
           <Pressable
             key={o.valor}
             accessibilityRole="radio"
-            accessibilityState={{ checked: activa }}
+            aria-checked={activa}
             accessibilityLabel={o.etiqueta}
             onPress={() => {
               hapticos.toque();

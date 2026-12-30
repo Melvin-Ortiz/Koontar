@@ -30,6 +30,7 @@ import { FondoPanel } from './cinta';
 import { hapticos } from './hapticos';
 import { Icono, tinteDe, type NombreIcono } from './iconos';
 import { Aparece, Destello, Tocable, useSuave } from './movimiento';
+import { usePlegable } from './plegable';
 import { simbolo as simboloDe } from './simbolo';
 import { crearEstilos, useTema } from './tema';
 import { useVentana } from './ventana';
@@ -134,6 +135,7 @@ export function Tarjeta({
   relleno = true,
   tono = 'superficie',
   panel = 'base',
+  centrada,
 }: {
   children: ReactNode;
   alPresionar?: () => void;
@@ -143,6 +145,8 @@ export function Tarjeta({
   tono?: 'superficie' | 'tinta' | 'suave';
   /** Con `tinta`: qué versión del fondo dibujado lleva. */
   panel?: TonoPanel;
+  /** Con `tinta`: lo escrito va al centro, y el dibujo se apaga ahí. */
+  centrada?: boolean;
 }) {
   const t = useTema();
   const s = useEstilosBase();
@@ -165,7 +169,7 @@ export function Tarjeta({
   ];
   const dentro = (
     <>
-      {tono === 'tinta' ? <FondoPanel tono={panel} /> : null}
+      {tono === 'tinta' ? <FondoPanel tono={panel} centrada={centrada} /> : null}
       {children}
     </>
   );
@@ -284,7 +288,8 @@ export function Boton({
     <Tocable
       accessibilityRole="button"
       accessibilityLabel={etiquetaAccesible ?? etiqueta}
-      accessibilityState={{ disabled: !!off, busy: !!cargando }}
+      aria-disabled={!!off}
+      aria-busy={!!cargando}
       disabled={off}
       hitSlop={tamano === 'sm' ? 4 : undefined}
       onPress={() => {
@@ -367,7 +372,7 @@ export function BotonIcono({
     <Tocable
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
-      accessibilityState={{ selected: activo }}
+      aria-selected={activo}
       hitSlop={6}
       hundir={0.9}
       onPress={() => {
@@ -512,7 +517,6 @@ export function Fila({
   seleccionada,
   fin,
   finTocable,
-  pendiente,
   lineas,
 }: {
   titulo: string;
@@ -529,8 +533,6 @@ export function Fila({
   fin?: ReactNode;
   /** El final es un botón o un interruptor: va al lado de la fila, no dentro. */
   finTocable?: boolean;
-  /** Algo pide atención en esta fila: un punto sobre el icono. El texto de abajo dice qué. */
-  pendiente?: boolean;
   /** Cuántas líneas puede usar cada texto. Dos, si no se dice otra cosa. */
   lineas?: number;
 }) {
@@ -548,24 +550,7 @@ export function Fila({
     <>
       {inicio ??
         (icono && !sinIcono ? (
-          <View>
-            <FichaIcono nombre={icono} tono={destructiva ? 'peligro' : undefined} />
-            {pendiente ? (
-              <View
-                style={{
-                  position: 'absolute',
-                  top: -3,
-                  right: -3,
-                  width: 12,
-                  height: 12,
-                  borderRadius: 6,
-                  borderWidth: 2,
-                  borderColor: t.c.superficie,
-                  backgroundColor: t.c.aviso,
-                }}
-              />
-            ) : null}
-          </View>
+          <FichaIcono nombre={icono} tono={destructiva ? 'peligro' : undefined} />
         ) : null)}
       <View style={s.filaTexto}>
         <Texto rol="cuerpo" tono={destructiva ? 'peligro' : 'normal'} lineas={maxLineas}>
@@ -605,7 +590,7 @@ export function Fila({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={etiquetaAccesible ?? [titulo, subtitulo].filter(Boolean).join(', ')}
-      accessibilityState={{ selected: seleccionada }}
+      aria-selected={seleccionada}
       onPress={() => {
         hapticos.toque();
         alPresionar();
@@ -709,7 +694,7 @@ function sinOpcional(etiqueta: string): [string, boolean] {
 
 /**
  * El nombre de un campo o de un grupo de opciones, con lo que ayuda a llenarlo: si hace falta o
- * no, si ya está listo y, detrás del signo de pregunta, qué es y un ejemplo.
+ * no y, detrás del signo de pregunta, qué es y un ejemplo.
  */
 export function Etiqueta({
   children,
@@ -734,7 +719,7 @@ export function Etiqueta({
           <Tocable
             accessibilityRole="button"
             accessibilityLabel={`Ayuda sobre ${nombre}`}
-            accessibilityState={{ expanded: abierta }}
+            aria-expanded={abierta}
             hitSlop={8}
             hundir={0.86}
             onPress={() => {
@@ -750,9 +735,9 @@ export function Etiqueta({
             }}
           >
             <Icono
-              nombre={abierta ? 'x' : 'question'}
-              tamano={abierta ? 16 : 19}
-              color={t.c.primario}
+              nombre={abierta ? 'x' : 'ayuda'}
+              tamano={abierta ? 15 : 17}
+              color={t.c.textoTenue}
             />
           </Tocable>
         ) : null}
@@ -761,22 +746,28 @@ export function Etiqueta({
           <Texto rol="nota" tono="tenue">
             Opcional
           </Texto>
-        ) : obligatorio ? (
-          listo ? (
-            <Aparece sube={4}>
-              <Icono nombre="check" tamano={18} color={t.c.exito} />
-            </Aparece>
-          ) : (
-            <Texto rol="nota" tono="aviso">
-              Obligatorio
-            </Texto>
-          )
+        ) : obligatorio && !listo ? (
+          <Texto rol="nota" tono="aviso">
+            Obligatorio
+          </Texto>
         ) : null}
       </View>
       {guia && abierta ? <PanelGuia guia={guia} /> : null}
     </View>
   );
 }
+
+/** Lo obligatorio ya está puesto. Va dentro del campo, al final, y no quita sitio a lo escrito. */
+function Hecho() {
+  const t = useTema();
+  return (
+    <Aparece sube={4}>
+      <Icono nombre="check" tamano={18} color={t.c.exito} />
+    </Aparece>
+  );
+}
+/** Con menos ancho que este, lo escrito necesita todo el campo y el visto no sale. */
+const CABE_VISTO = 132;
 
 function PanelGuia({ guia }: { guia: Guia }) {
   const t = useTema();
@@ -854,11 +845,13 @@ export function Campo({
   const t = useTema();
   const s = useEstilosBase();
   const [foco, setFoco] = useState(false);
+  const [ancho, setAncho] = useState(0);
   const [nombre] = sinOpcional(etiqueta);
   const caja = useRef<ComponentRef<typeof TextInput>>(null);
   const cola = useRef<number | null>(null);
   const valor = props.value ?? '';
   const visto = moneda ? conMiles(valor, !foco) : props.value;
+  const listo = !error && valor.trim() !== '';
   // Al poner las comas, el cursor se queda donde iba contando desde el final.
   useLayoutEffect(() => {
     if (Platform.OS !== 'web' || cola.current === null || !visto) return;
@@ -870,16 +863,12 @@ export function Campo({
   return (
     <View style={s.campo}>
       {sinEtiqueta ? null : (
-        <Etiqueta
-          obligatorio={obligatorio}
-          opcional={opcional}
-          guia={guia}
-          listo={!error && valor.trim() !== ''}
-        >
+        <Etiqueta obligatorio={obligatorio} opcional={opcional} guia={guia} listo={listo}>
           {etiqueta}
         </Etiqueta>
       )}
       <View
+        onLayout={(e) => setAncho(e.nativeEvent.layout.width)}
         style={[
           s.campoCaja,
           {
@@ -930,6 +919,7 @@ export function Campo({
           ]}
         />
         {sufijo}
+        {obligatorio && listo && ancho >= CABE_VISTO ? <Hecho /> : null}
       </View>
       <PieCampo error={error} ayuda={ayuda} />
     </View>
@@ -999,6 +989,7 @@ export function CampoFecha({
   const t = useTema();
   const s = useEstilosBase();
   const [foco, setFoco] = useState(false);
+  const [ancho, setAncho] = useState(0);
   const refFecha = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
     estiloFechaWeb();
@@ -1064,6 +1055,7 @@ export function CampoFecha({
       </Etiqueta>
       <Pressable
         accessible={false}
+        onLayout={(e) => setAncho(e.nativeEvent.layout.width)}
         onPress={() => {
           try {
             refFecha.current?.showPicker?.();
@@ -1088,6 +1080,7 @@ export function CampoFecha({
           </View>
         ) : null}
         {input}
+        {obligatorio && !error && value !== '' && ancho >= CABE_VISTO + 40 ? <Hecho /> : null}
       </Pressable>
       <PieCampo error={error} ayuda={ayuda} />
     </View>
@@ -1214,7 +1207,7 @@ export function Segmentado<T extends string>({
               );
             }}
             accessibilityRole="radio"
-            accessibilityState={{ checked: activo }}
+            aria-checked={activo}
             accessibilityLabel={o.etiqueta}
             onPress={() => {
               hapticos.toque();
@@ -1294,11 +1287,14 @@ export function Chips<T extends string>({
   activos,
   alCambiar,
   etiqueta,
+  varias,
 }: {
   opciones: readonly { valor: T; etiqueta: string; icono?: NombreIcono }[];
   activos: readonly T[];
   alCambiar: (v: T) => void;
   etiqueta: string;
+  /** Se pueden marcar varias: una lista larga no se cierra al marcar la primera. */
+  varias?: boolean;
 }) {
   const t = useTema();
   const v = useVentana();
@@ -1306,7 +1302,7 @@ export function Chips<T extends string>({
   const yaCentrado = useRef(false);
   const [orilla, setOrilla] = useState({ x: 0, ancho: 0, total: 0 });
   // Con sitio para varias filas, una lista larga sale corta: lo elegido queda siempre a la vista.
-  const [todas, setTodas] = useState(false);
+  const { caja, abierta: todas, cerrar, alternar } = usePlegable();
   const larga = v.amplia && opciones.length > 14;
   const visibles =
     larga && !todas ? opciones.filter((o, i) => i < 9 || activos.includes(o.valor)) : opciones;
@@ -1328,10 +1324,11 @@ export function Chips<T extends string>({
             : undefined
         }
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: activo }}
+        aria-checked={activo}
         onPress={() => {
           hapticos.toque();
           alCambiar(o.valor);
+          if (!activo && !varias) cerrar();
         }}
         hundir={0.94}
         estilo={{
@@ -1357,6 +1354,7 @@ export function Chips<T extends string>({
   if (v.amplia) {
     return (
       <View
+        ref={caja}
         accessibilityLabel={etiqueta}
         style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 2 }}
       >
@@ -1365,7 +1363,7 @@ export function Chips<T extends string>({
           <Enlace
             etiqueta={todas ? 'Ver menos' : `Ver todo (${opciones.length})`}
             icono={todas ? 'caret-up' : 'caret-down'}
-            alPresionar={() => setTodas((x) => !x)}
+            alPresionar={alternar}
           />
         ) : null}
       </View>
@@ -1858,7 +1856,8 @@ export function Acciones({
             key={o.etiqueta}
             accessibilityRole="button"
             accessibilityLabel={o.etiqueta}
-            accessibilityState={{ busy: !!o.cargando, disabled: !!(o.cargando || o.deshabilitado) }}
+            aria-busy={!!o.cargando}
+            aria-disabled={!!(o.cargando || o.deshabilitado)}
             disabled={o.cargando || o.deshabilitado}
             hundir={0.93}
             onPress={() => {

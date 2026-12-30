@@ -217,7 +217,7 @@ export default function Entrar() {
           ) : null}
           <Pressable
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: acepta }}
+            aria-checked={acepta}
             onPress={() => setAcepta(!acepta)}
             style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}
           >
