@@ -298,6 +298,8 @@ export function Boton({
           backgroundColor: fondo,
           borderRadius: tamano === 'lg' ? 18 : t.radio.md,
           paddingHorizontal: tamano === 'sm' ? 14 : 20,
+          // Un nombre largo baja a dos líneas: que no toque los bordes.
+          paddingVertical: 8,
         },
         ancho ? s.botonAncho : s.botonAjustado,
         (pressed || hovered) && { backgroundColor: presionado },
@@ -529,7 +531,7 @@ export function Fila({
   finTocable?: boolean;
   /** Algo pide atención en esta fila: un punto sobre el icono. El texto de abajo dice qué. */
   pendiente?: boolean;
-  /** Cuántas líneas puede usar cada texto. Con un monto al lado es una: así todas miden igual. */
+  /** Cuántas líneas puede usar cada texto. Con un monto al lado y sitio de sobra, una. */
   lineas?: number;
 }) {
   const t = useTema();
@@ -540,7 +542,8 @@ export function Fila({
   const v = useVentana();
   const sinIcono = !v.amplia && t.escalaLetra > 1.15 && valor !== undefined;
   const finFuera = !!alPresionar && !!fin && !!finTocable;
-  const maxLineas = lineas ?? (valor !== undefined && t.escalaLetra <= 1.15 ? 1 : 2);
+  // En el teléfono el nombre largo baja a otra línea: cortado no se sabe de qué es el monto.
+  const maxLineas = lineas ?? (valor !== undefined && v.amplia && t.escalaLetra <= 1.15 ? 1 : 2);
   const contenido = (
     <>
       {inicio ??

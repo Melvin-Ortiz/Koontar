@@ -184,7 +184,7 @@ function Hito({ x, ultimo }: { x: Version; ultimo: boolean }) {
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Texto rol={abierta ? 'cuerpoFuerte' : 'cuerpo'} lineas={1}>
+            <Texto rol={abierta ? 'cuerpoFuerte' : 'cuerpo'} lineas={2}>
               {x.titulo}
             </Texto>
           </View>

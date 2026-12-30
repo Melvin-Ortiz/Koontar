@@ -624,18 +624,71 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
         ) : (
           visibles.map((f, i) => (
             <View key={f.numero}>
-              {i > 0 ? <Divisor sangria={70} /> : null}
-              <Fila
-                icono={f.numero <= pagadas ? 'check-circle' : 'calendar'}
-                titulo={`Cuota ${f.numero} · ${fechas.corta(f.fecha, hoy)}${f.numero <= pagadas ? ' · pagada' : ''}`}
-                subtitulo={`Interés ${textoMonto(f.interes, c.moneda)} · Capital ${textoMonto(f.capital, c.moneda)}`}
-                valor={<Monto valor={f.cuota} moneda={c.moneda} />}
-                valorSub={`Queda ${textoMonto(f.saldo, c.moneda, { decimales: false })}`}
+              {i > 0 ? <Divisor /> : null}
+              <FilaCuota
+                f={f}
+                moneda={c.moneda}
+                hoy={hoy}
+                pagada={f.numero <= pagadas}
+                oculto={oculto}
               />
             </View>
           ))
         )}
       </Seccion>
+    </View>
+  );
+}
+
+/** Una cuota en el teléfono: fecha y pago arriba; debajo, en tres columnas, a dónde va. */
+function FilaCuota({
+  f,
+  moneda,
+  hoy,
+  pagada,
+  oculto,
+}: {
+  f: {
+    numero: number;
+    fecha: string;
+    cuota: string;
+    interes: string;
+    capital: string;
+    saldo: string;
+  };
+  moneda: string;
+  hoy: string;
+  pagada: boolean;
+  oculto: boolean;
+}) {
+  const t = useTema();
+  const partes = [
+    ['Interés', f.interes],
+    ['Capital', f.capital],
+    ['Queda', f.saldo],
+  ] as const;
+  return (
+    <View style={{ paddingHorizontal: t.esp.lg, paddingVertical: t.esp.md, gap: t.esp.sm }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.esp.md }}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Texto rol="cuerpo">{fechas.corta(f.fecha, hoy)}</Texto>
+          <Texto rol="nota" tono="tenue">
+            {`Cuota ${f.numero}${pagada ? ' · pagada' : ''}`}
+          </Texto>
+        </View>
+        <Monto valor={f.cuota} moneda={moneda} />
+      </View>
+      <View style={{ flexDirection: 'row', gap: t.esp.sm }}>
+        {partes.map(([nombre, valor], i) => (
+          <View key={nombre} style={{ flex: 1, alignItems: i === 2 ? 'flex-end' : 'flex-start' }}>
+            <Texto rol="nota" tono="tenue">
+              {nombre}
+            </Texto>
+            {/* La moneda ya va arriba: sin ella caben enteras hasta en millones. */}
+            <Texto rol="etiqueta">{oculto ? '••••' : formatear(valor, { decimales: i < 2 })}</Texto>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }

@@ -2,8 +2,6 @@ import { createHash } from 'node:crypto';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/supabase', () => ({ supabase: { from: () => tabla } }));
-
 import { almacen } from '@/lib/almacen';
 
 import {
@@ -14,6 +12,8 @@ import {
   type Aceptada,
 } from './aceptacion';
 import { DOCUMENTOS, VERSION_LEGAL } from './documentos';
+
+vi.mock('@/lib/supabase', () => ({ supabase: { from: () => tabla } }));
 
 let guardadas: Aceptada[] = [];
 let falla = false;

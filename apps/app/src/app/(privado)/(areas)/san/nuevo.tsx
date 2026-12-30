@@ -34,6 +34,7 @@ import { useVentana } from '@/ui/ventana';
 import {
   cuerpoSan,
   montoTurno,
+  turnosANombrar,
   validarSan,
   type FormularioSan,
   type FrecuenciaSan,
@@ -45,7 +46,7 @@ export default function NuevoSan() {
   const t = useTema();
   const v = useVentana();
   const emergente = useEmergente();
-  const { espacio, completa, hoy, moneda } = useEspacio();
+  const { espacio, hoy, moneda } = useEspacio();
   const [f, setF] = useState<FormularioSan>({
     nombre: '',
     cuota: '',
@@ -57,7 +58,9 @@ export default function NuevoSan() {
     nombres: [],
   });
   const [otraFecha, setOtraFecha] = useState(false);
-  const [conNombres, setConNombres] = useState(completa);
+  const [conNombres, setConNombres] = useState(false);
+  const [todosNombres, setTodosNombres] = useState(false);
+  const [otroTurno, setOtroTurno] = useState(false);
   const [todas, setTodas] = useState(false);
   const [intento, setIntento] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,6 +76,11 @@ export default function NuevoSan() {
       : [];
   const recibe = cuota ? montoTurno(cuota, f.participantes) : null;
   const miRonda = f.miTurno ? rondas[f.miTurno - 1] : undefined;
+  // Cuatro turnos a la vista y uno más para escribir el que sea: con sesenta no hay que buscar.
+  const turnosALaVista = rondas.length <= 5 ? rondas : rondas.slice(0, 4);
+  const escribeTurno = rondas.length > turnosALaVista.length && (otroTurno || (f.miTurno ?? 0) > 4);
+  // Los nombres salen de uno en uno: al escribir uno aparece el siguiente.
+  const turnosConNombre = turnosANombrar(f, todosNombres);
   const nombreTurno = (n: number) =>
     n === f.miTurno ? 'Tú' : (f.nombres[n - 1] ?? '').trim() || `Turno ${n}`;
 
@@ -230,21 +238,40 @@ export default function NuevoSan() {
           etiqueta="Tu turno"
           opciones={[
             ...(f.organizo ? [{ valor: '0', etiqueta: 'No tengo turno' }] : []),
-            ...rondas.map((r) => ({
+            ...turnosALaVista.map((r) => ({
               valor: String(r.recibe),
               etiqueta: `${r.recibe} · ${fechas.corta(r.fecha, hoy)}`,
             })),
+            ...(rondas.length > turnosALaVista.length
+              ? [{ valor: 'otro', etiqueta: 'Otro turno' }]
+              : []),
           ]}
-          activos={[f.miTurno ? String(f.miTurno) : f.organizo ? '0' : '']}
-          alCambiar={(x) => cambiar({ miTurno: x === '0' ? null : Number(x) })}
+          activos={[escribeTurno ? 'otro' : f.miTurno ? String(f.miTurno) : f.organizo ? '0' : '']}
+          alCambiar={(x) => {
+            setOtroTurno(x === 'otro');
+            if (x !== 'otro') cambiar({ miTurno: x === '0' ? null : Number(x) });
+          }}
         />
+        {escribeTurno ? (
+          <Campo
+            etiqueta="Número de tu turno"
+            value={f.miTurno ? String(f.miTurno) : ''}
+            onChangeText={(x) => {
+              const n = Number(x.replace(/\D/g, ''));
+              cambiar({ miTurno: n >= 1 ? Math.min(n, f.participantes) : null });
+            }}
+            keyboardType="number-pad"
+            maxLength={2}
+            placeholder={`Del 1 al ${f.participantes}`}
+          />
+        ) : null}
         {err.miTurno ? (
           <Texto rol="nota" tono="peligro">
             {err.miTurno}
           </Texto>
         ) : (
           <Texto rol="nota" tono="tenue">
-            La ronda en que recibes.
+            {miRonda ? `Recibes el ${fechaLarga(miRonda.fecha)}.` : 'La ronda en que recibes.'}
           </Texto>
         )}
       </View>
@@ -252,7 +279,7 @@ export default function NuevoSan() {
       {conNombres ? (
         <View style={{ gap: t.esp.md }}>
           <Etiqueta>Nombres de los participantes (opcional)</Etiqueta>
-          {Array.from({ length: f.participantes }, (_, i) => i + 1).map((n) =>
+          {turnosConNombre.map((n) =>
             n === f.miTurno ? null : (
               <Campo
                 key={n}
@@ -268,6 +295,13 @@ export default function NuevoSan() {
               />
             ),
           )}
+          {!todosNombres && turnosConNombre.length < f.participantes ? (
+            <Enlace
+              etiqueta={`Ver los ${f.participantes} turnos`}
+              icono="caret-down"
+              alPresionar={() => setTodosNombres(true)}
+            />
+          ) : null}
         </View>
       ) : (
         <Enlace
@@ -279,7 +313,7 @@ export default function NuevoSan() {
     </View>
   );
 
-  const visibles = todas || completa ? rondas : rondas.slice(0, 6);
+  const visibles = todas || v.grande ? rondas : rondas.slice(0, 3);
   const calendario = (
     <View style={{ gap: t.esp.lg }}>
       {cuota && recibe ? (
@@ -305,7 +339,7 @@ export default function NuevoSan() {
               />
             </View>
           ))}
-          {!todas && !completa && rondas.length > 6 ? (
+          {!todas && !v.grande && rondas.length > 3 ? (
             <View style={{ paddingHorizontal: t.esp.lg, paddingVertical: t.esp.sm }}>
               <Enlace
                 etiqueta={`Ver las ${rondas.length} rondas`}

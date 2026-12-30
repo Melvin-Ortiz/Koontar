@@ -222,7 +222,7 @@ function TarjetaDimension({ d }: { d: Dimension }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
         <FichaIcono nombre={g.icono} tono={bien ? 'exito' : 'aviso'} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Texto rol="cuerpoFuerte" rolAccesible="header" lineas={1}>
+          <Texto rol="cuerpoFuerte" rolAccesible="header">
             {d.nombre}
           </Texto>
           <Texto rol="nota" tono={bien ? 'exito' : 'aviso'}>

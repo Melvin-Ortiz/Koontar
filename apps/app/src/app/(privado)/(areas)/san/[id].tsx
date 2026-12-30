@@ -291,7 +291,6 @@ export default function DetalleSan() {
               }
               titulo={`${r.ronda}. ${fechas.corta(r.fecha, hoy)}`}
               subtitulo={`${r.recibe === san.mi_turno ? 'Recibes tú' : `Recibe ${nombre(r.recibe)}`}${r.pagadosRonda ? ` · ${r.pagadosRonda} pagos` : ''}`}
-              lineas={1}
               seleccionada={r.recibe === san.mi_turno}
               fin={est.texto ? <Insignia etiqueta={est.texto} tono={est.tono} /> : undefined}
               alPresionar={() => setHoja({ tipo: 'ronda', ronda: r.ronda })}

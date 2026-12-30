@@ -375,6 +375,19 @@ describe('si se puede leer de dos formas, pregunta', () => {
     }
   });
   it('la respuesta cambia lo que se guarda', () => {
+    // Solo un nombre: no se sabe si le pagó, cobró o prestó.
+    for (const t of ['Juan 500', 'mi mamá 2000', 'María José 300']) {
+      const q = frase(t)[0]!.pregunta;
+      expect(q?.texto, t).toMatch(/^¿Qué pasó con /);
+      expect(q!.respuestas.map((r) => r.etiqueta)).toEqual([
+        'Le pagué',
+        'Me pagó',
+        'Le presté',
+        'Me prestó',
+      ]);
+    }
+    for (const t of ['almuerzo con Juan 500', 'Colmado Don Pedro 350', 'domingo 500', '50 de papa'])
+      expect(frase(t)[0]!.pregunta, t).toBeNull();
     const c = preguntar('2 cervezas a 250').pregunta!.respuestas;
     expect(c.map((x) => x.cambio.monto)).toEqual(['500.00', '250.00']);
     const v = preguntar('voy a pagar 500 de luz').pregunta!.respuestas;

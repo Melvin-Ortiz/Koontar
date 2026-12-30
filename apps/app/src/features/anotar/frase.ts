@@ -297,6 +297,40 @@ function persona(texto: string, desdeElFinal: boolean): string | null {
   return mayuscula(t);
 }
 
+// Los nombres de pila más comunes en RD: solo sirven para preguntar, nunca para decidir.
+const NOMBRES_DE_PILA = new Set(
+  `ana alejandra alejandro alberto alexander alexandra altagracia andrea andres angel angela antonio ariel
+  arturo bryan camila carla carlos carmen carolina cesar claudia cristian cristina daniel daniela david diana
+  diego edgar eduardo edwin elena elias elizabeth emilio enrique erick ernesto esteban esther eva
+  fausto felipe felix fernando francis francisca francisco franklin gabriel gabriela genesis gerardo german
+  gloria gustavo hector henry hilda ines isabel ivan jairo javier jennifer jesus joaquin joel jonathan jorge
+  jose josefina juan juana julia karen karina kelvin laura leonardo leonel lucia luis luisa manuel
+  marcos margarita maria mariano mario marlenys marta martin mayra melissa melvin miguel milagros
+  mirian moises monica nelson nicole noel oscar osvaldo pablo pamela paola patricia paula pedro rafael ramon
+  ramona raul rebeca ricardo robert roberto rosa rosanna ruben samuel sandra santiago sara sergio silvia
+  sofia starling teresa tomas valentina vanessa vicente victor victoria wander wilson yamilet yesenia yokasta`.split(
+    /\s+/,
+  ),
+);
+const RE_FAMILIA =
+  /^(?:mis? papa|(?:mis? )?(?:mama|madre|padre|herman[oa]s?|prim[oa]s?|ti[oa]s?|abuel[oa]s?|hij[oa]s?|novi[oa]|espos[oa]|suegr[oa]|cunad[oa]|sobrin[oa]s?|amig[oa]s?|vecin[oa]s?|jef[ea]|padrino|madrina|compadre|comadre))\b/;
+
+/** Lo escrito es solo una persona: alguien con cuenta aquí, familia o un nombre de pila. */
+function esSoloPersona(d: string, cuentas: readonly CuentaConSaldo[]): boolean {
+  const n = normal(d).trim();
+  const palabras = n.split(/\s+/);
+  if (!n || palabras.length > 3) return false;
+  if (cuentaDe(d, ['por_cobrar', 'otra_deuda'], cuentas)) return true;
+  if (RE_FAMILIA.test(n))
+    return palabras.length === (/^mis? /.test(n) ? 2 : 1) || NOMBRES_DE_PILA.has(palabras.at(-1)!);
+  return (
+    palabras.every((w) => NOMBRES_DE_PILA.has(w)) ||
+    (palabras.length === 2 &&
+      NOMBRES_DE_PILA.has(palabras[0]!) &&
+      /^\p{Lu}\S+ \p{Lu}\S+$/u.test(d.trim()))
+  );
+}
+
 /** "Mi primo" en medio de una frase: "Préstamo a mi primo". */
 const enMedio = (p: string) => p.replace(/^Mi(?=s? )/, 'mi');
 const sinPosesivo = (t: string) => normal(t).replace(/^(?:mi|mis|el|la|los|las)\s+/, '');
@@ -793,6 +827,39 @@ export function leerFrase(
         ],
       };
     limpiar();
+    // "Juan 500": se sabe quién, pero no si le pagué, me pagó o fue un préstamo.
+    if (!entra && !gasto && !pregunta && esSoloPersona(d, vivas)) {
+      const p =
+        nombreDe(mayuscula(d), ['por_cobrar', 'otra_deuda', 'prestamo'], vivas) ?? mayuscula(d);
+      const suya = cuentaDe(p, ['por_cobrar'], vivas);
+      const debe = !!suya && !suya.saldo.startsWith('-') && !/^0(?:\.0+)?$/.test(suya.saldo);
+      const el = enMedio(p);
+      pregunta = {
+        texto: `¿Qué pasó con ${el}?`,
+        respuestas: [
+          { etiqueta: 'Le pagué', cambio: { descripcion: `Pago a ${el}` } },
+          {
+            etiqueta: 'Me pagó',
+            cambio: debe
+              ? {
+                  tipo: 'transferencia',
+                  cuentaId: suya.id,
+                  otraCuentaId: cuenta?.id ?? null,
+                  descripcion: `Pago de ${suya.nombre}`,
+                }
+              : { tipo: 'ingreso', descripcion: `Pago de ${el}` },
+          },
+          {
+            etiqueta: 'Le presté',
+            cambio: { tipo: 'me_deben', persona: p, descripcion: `Préstamo a ${el}` },
+          },
+          {
+            etiqueta: 'Me prestó',
+            cambio: { tipo: 'le_debo', persona: p, descripcion: `Préstamo de ${el}` },
+          },
+        ],
+      };
+    }
     if (entra) {
       const p = meDieron ? quien(RE_ME_DIERON, true) : null;
       const regalo = /\b(?:me|nos) regal/.test(pedazo);

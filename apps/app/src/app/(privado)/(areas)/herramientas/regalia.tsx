@@ -16,6 +16,7 @@ import {
   Tarjeta,
   Texto,
   CampoFecha,
+  Enlace,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, Pantalla } from '@/ui/estructura';
@@ -30,7 +31,7 @@ type Modo = 'fijo' | 'parcial' | 'variable';
 export default function Regalia() {
   const t = useTema();
   const v = useVentana();
-  const { espacio, completa, hoy, moneda } = useEspacio();
+  const { espacio, hoy, moneda } = useEspacio();
   const anio = fechas.partes(hoy).anio;
   const [modo, setModo] = useState<Modo>('fijo');
   const [salario, setSalario] = useState(espacio.salario_mensual ?? '');
@@ -38,6 +39,7 @@ export default function Regalia() {
   const [ingreso, setIngreso] = useState(fechas.crear(anio, 1, 1));
   const [sigo, setSigo] = useState(true);
   const [salida, setSalida] = useState(hoy);
+  const [masLey, setMasLey] = useState(false);
 
   const s = leerEntrada(salario);
   const tot = leerEntrada(total);
@@ -209,20 +211,24 @@ export default function Regalia() {
           Qué dice la ley
         </Texto>
         <Texto rol="cuerpo">
-          La doceava parte de lo que ganaste en el año, según el Código de Trabajo (artículos 219 al
-          222).
+          Te toca la doceava parte de lo que ganaste en el año, a más tardar el 20 de diciembre.
         </Texto>
-        <Texto rol="cuerpo">Si entraste o saliste en el año, te toca lo proporcional.</Texto>
-        <Texto rol="cuerpo">Se paga a más tardar el 20 de diciembre.</Texto>
-        {completa ? (
+        {masLey ? (
           <>
+            <Texto rol="cuerpo">Si entraste o saliste en el año, te toca lo proporcional.</Texto>
             <Texto rol="cuerpo">No paga impuesto. Horas extra y bonos no cuentan.</Texto>
             <Texto rol="cuerpo">El tope es de cinco salarios mínimos; aquí no se aplica.</Texto>
+            <Texto rol="nota" tono="tenue">
+              Código de Trabajo, artículos 219 al 222. ¿Te pagan menos? El Ministerio de Trabajo
+              orienta gratis.
+            </Texto>
           </>
         ) : null}
-        <Texto rol="nota" tono="tenue">
-          ¿Te pagan menos? El Ministerio de Trabajo orienta gratis.
-        </Texto>
+        <Enlace
+          etiqueta={masLey ? 'Ver menos' : 'Leer más'}
+          icono={masLey ? 'caret-up' : 'caret-down'}
+          alPresionar={() => setMasLey((x) => !x)}
+        />
       </View>
     </Tarjeta>
   );

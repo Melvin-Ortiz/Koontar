@@ -44,6 +44,7 @@ import {
   useViajes,
 } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { primerasCon } from '@/lib/listas';
 import { nuevaSolicitud } from '@/lib/ids';
 import { invalidarDinero } from '@/lib/consultas';
 import { rpc } from '@/lib/supabase';
@@ -268,6 +269,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   const [error, setError] = useState<string | null>(null);
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const [mas, setMas] = useState(false);
+  const [todasCats, setTodasCats] = useState(false);
   const [verFecha, setVerFecha] = useState(false);
   const [eligiendoMoneda, setEligiendoMoneda] = useState(false);
   const [corrigiendo, setCorrigiendo] = useState(!!inicial.montoCuenta);
@@ -303,6 +305,11 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
       ? [...orden.filter((c) => c.id === sugerida), ...orden.filter((c) => c.id !== sugerida)]
       : orden;
   }, [categorias.data, tipoCat, sugerida]);
+
+  // Dos filas con las que más usa; el resto, con un toque. La elegida siempre queda a la vista.
+  const elegidaCat = f.categoriaId ?? sugerida;
+  const enDosFilas = v.clase === 'telefono' ? 6 : 8;
+  const catsVisibles = primerasCon(cats, todasCats ? cats.length : enDosFilas, elegidaCat);
 
   // Pago de préstamo: el interés del mes con la tasa de la cuenta, como sugerencia.
   const montoLeido = leerEntrada(f.monto);
@@ -370,11 +377,11 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
       if (params.id) {
         await rpc('editar_movimiento', { p_id: params.id, p: cuerpo });
         invalidarDinero(espacio.id);
-        emergente(`${NOMBRES[f.tipo]} actualizado`);
+        emergente('Cambios guardados');
       } else {
         const r = await registrar(cuerpo as Parameters<typeof registrar>[0]);
         if (fEnvio.categoriaId) contarUso(fEnvio.categoriaId);
-        const texto = `${NOMBRES[f.tipo]} de ${textoMonto(leerEntrada(f.monto) ?? '0', monedaMonto)}`;
+        const texto = `${f.devolucion ? 'Devolución' : NOMBRES[f.tipo]} de ${textoMonto(leerEntrada(f.monto) ?? '0', monedaMonto)}`;
         if (r.estado === 'en_cola') {
           emergente(`${texto} guardado sin conexión. Se enviará al volver la red.`);
         } else {
@@ -547,7 +554,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             accessibilityRole="radiogroup"
             accessibilityLabel="Categoría"
           >
-            {cats.slice(0, completa ? 24 : 12).map((c) => {
+            {catsVisibles.map((c) => {
               const activa = (f.categoriaId ?? sugerida) === c.id;
               return (
                 <Pressable
@@ -596,6 +603,13 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
               );
             })}
           </View>
+          {cats.length > enDosFilas ? (
+            <Enlace
+              etiqueta={todasCats ? 'Ver menos' : `Ver las ${cats.length} categorías`}
+              icono={todasCats ? 'caret-up' : 'caret-down'}
+              alPresionar={() => setTodasCats((x) => !x)}
+            />
+          ) : null}
         </View>
       ) : null}
     </>
@@ -847,7 +861,11 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         <View style={{ gap: 8 }}>
           <MensajeError>{error}</MensajeError>
           <Boton
-            etiqueta={params.id ? 'Guardar cambios' : `Guardar ${NOMBRES[f.tipo].toLowerCase()}`}
+            etiqueta={
+              params.id
+                ? 'Guardar cambios'
+                : `Guardar ${f.devolucion ? 'devolución' : NOMBRES[f.tipo].toLowerCase()}`
+            }
             ancho
             tamano="lg"
             cargando={enviando}

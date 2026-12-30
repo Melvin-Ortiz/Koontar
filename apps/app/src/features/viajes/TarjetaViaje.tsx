@@ -33,7 +33,7 @@ export function TarjetaViaje({ v }: { v: Viaje }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
         <Icono nombre="airplane" tamano={22} color={t.c.primario} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Texto rol="cuerpoFuerte" lineas={1}>
+          <Texto rol="cuerpoFuerte" lineas={2}>
             {v.nombre}
           </Texto>
         </View>

@@ -288,3 +288,9 @@ export function proximaDesde(
   }
   return f;
 }
+
+/** "Cuota 3 · SAN del trabajo" en dos partes: en una fila, el nombre va arriba y la cuota debajo. */
+export function partirCuota(titulo: string): { titulo: string; cuota?: string } {
+  const p = /^(Cuota \d+) · (.+)$/.exec(titulo);
+  return p ? { titulo: p[2]!, cuota: p[1] } : { titulo };
+}

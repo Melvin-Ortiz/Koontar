@@ -79,10 +79,10 @@ export function Monto({
   const oculto = ocultable && ocultarMontos;
   const texto = oculto ? sinCorte(`${simbolo(moneda)} ••••`) : sinCorte(mostrado);
   const base = t.texto(rol);
-  // Cada carácter de una cifra en negrita mide cerca de 0.6 de su tamaño.
+  // Cada carácter de una cifra en negrita mide cerca de 0.58 de su tamaño.
   const tam =
     ajustar && ancho > 0 && typeof base.fontSize === 'number'
-      ? Math.max(Math.min(base.fontSize, ancho / (texto.length * 0.53)), base.fontSize * 0.55)
+      ? Math.max(Math.min(base.fontSize, ancho / (texto.length * 0.58)), base.fontSize * 0.55)
       : null;
   // En las cifras grandes manda el número: el símbolo y los centavos van más pequeños.
   const grande = rol === 'cifraHeroe' || rol === 'cifraGrande';

@@ -187,7 +187,7 @@ export function DetalleMovimiento({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
           <FichaIcono nombre={iconoMovimiento(m, cat)} tamano={56} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Texto rol="encabezado" rolAccesible="header" lineas={2}>
+            <Texto rol="encabezado" rolAccesible="header">
               {titulo}
             </Texto>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: t.esp.md }}>

@@ -12,7 +12,7 @@ import type { NombreIcono } from '@/ui/iconos';
 import { usePreferencias } from '@/ui/preferencias';
 import { useVentana } from '@/ui/ventana';
 
-import { esDevolucion, NOMBRE_TIPO, resumir } from './logica';
+import { esDevolucion, NOMBRE_TIPO, partirCuota, resumir } from './logica';
 
 export type Catalogos = {
   cuentas: Map<string, CuentaConSaldo>;
@@ -111,8 +111,8 @@ export function FilaMovimiento({
   // Corregir un saldo no es ganar dinero: sin el verde de lo que entra.
   const ajuste = m.tipo === 'ajuste' || m.tipo === 'apertura';
   const moneda = (r.origen ? cat.cuentas.get(r.origen)?.moneda : undefined) ?? base;
-  const titulo = tituloMovimiento(m, cat);
-  const subtitulo = subtituloMovimiento(m, cat, !v.amplia);
+  const { titulo, cuota } = partirCuota(tituloMovimiento(m, cat));
+  const subtitulo = [cuota, subtituloMovimiento(m, cat, !v.amplia)].filter(Boolean).join(' · ');
   const signo =
     r.sentido === 'entrada' ? 'entrada de ' : r.sentido === 'salida' ? 'salida de ' : '';
   const etiqueta = [

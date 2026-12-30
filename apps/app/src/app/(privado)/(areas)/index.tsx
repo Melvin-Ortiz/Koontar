@@ -278,7 +278,7 @@ export default function Inicio() {
               <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <Texto lineas={1}>{m.nombre}</Texto>
+                    <Texto lineas={2}>{m.nombre}</Texto>
                   </View>
                   <Texto rol="cifra">{`${Math.round(parte * 100)} %`}</Texto>
                 </View>

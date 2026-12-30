@@ -642,10 +642,10 @@ function LineaFila({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
         <FichaIcono nombre={categoria?.icono ?? 'tag'} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Texto rol="cuerpo" lineas={1}>
+          <Texto rol="cuerpo" lineas={2}>
             {nombre}
           </Texto>
-          <Texto rol="nota" tono="tenue" lineas={1}>
+          <Texto rol="nota" tono="tenue" lineas={2}>
             {corto || 'Ponle un límite'}
           </Texto>
         </View>

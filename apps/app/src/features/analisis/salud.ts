@@ -77,5 +77,6 @@ export const TEXTO_FALTA: Record<NonNullable<Salud['falta']>, string> = {
 
 /** ¿La dimensión ya tiene todos sus puntos (o casi)? */
 export function estaBien(d: Dimension): boolean {
-  return d.puntos >= d.maximo * 0.8;
+  // El uso de tarjetas tiene un límite claro, el 30 %: pasarlo no está bien aunque quite poco.
+  return d.puntos >= d.maximo * (d.clave === 'credito' ? 1 : 0.8);
 }
