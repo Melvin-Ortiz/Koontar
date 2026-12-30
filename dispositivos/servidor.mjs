@@ -42,7 +42,7 @@ http.createServer(async (q, r) => {
     let v = R[`${q.method} ${p}${decodeURIComponent(u.search)} ${t}`] ?? porRuta.get(`${q.method} ${p}`) ?? (p.includes('/rpc/') ? 'null' : '[]');
     return j(200, v);
   }
-  if (/arranque|apple-touch|manifest|avisos-sw|app-sw/.test(p)) diario('PIDE', p, (q.headers['user-agent'] ?? '').slice(0, 60));
+  if (/arranque|apple-touch|manifest|avisos-sw|app-sw/.test(p)) diario('PIDE', new Date().toISOString().slice(14,23), p, (q.headers['user-agent'] ?? '').slice(0, 60));
   let f = path.join(DIST, path.normalize(p));
   if (!f.startsWith(DIST) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(DIST, 'index.html');
   if (p === '/avisos-sw.js') {
@@ -64,6 +64,7 @@ P.getSubscription=function(){return falsa?Promise.resolve(falsa):ver.call(this)}
 var S=ServiceWorkerRegistration.prototype,m=S.showNotification;S.showNotification=function(t,o){return m.call(this,t,o).then(function(){di('MOSTRADA '+t)},function(e){di('MOSTRAR FALLA '+e.name+': '+e.message)})};})();
 ` + fs.readFileSync(f, 'utf8'));
   }
-  r.writeHead(200, { ...CAB, 'content-type': T[f.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-cache' });
+  r.writeHead(200, { ...CAB, 'content-type': T[f.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-cache', 'content-length': fs.statSync(f).size });
+  r.on('close', () => /arranque|apple-touch/.test(p) && diario('CIERRA', new Date().toISOString().slice(14, 23), p, r.writableFinished));
   fs.createReadStream(f).pipe(r);
 }).listen(+PUERTO, () => console.log('listo'));

@@ -1,6 +1,6 @@
 name: Dispositivos
 on:
-  push: { branches: ['dispositivos/prueba'] }
+  push: { branches: ['dispositivos/icono'] }
 permissions: { contents: write }
 concurrency: { group: 'd-${{ github.run_id }}', cancel-in-progress: false }
 jobs:
@@ -57,4 +57,4 @@ jobs:
         run: |
           cd /tmp/fotos; for x in *.png; do sips -Z 1100 "$x" >/dev/null; done
           git init -q -b fotos; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-          git add -A; git commit -qm "Fotos de la corrida"; git push -qf https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }} fotos:dispositivos/fotos-${{ matrix.sistema }}
+          git add -A; git commit -qm "Fotos de la corrida"; git push -qf https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }} fotos:dispositivos/fotos-icono-${{ matrix.sistema }}
