@@ -3,6 +3,8 @@
 import {
   aCentavos,
   calendarioSan,
+  ORGANIZADOR,
+  type RondaExtra,
   comparar,
   deCentavos,
   esCero,
@@ -208,6 +210,8 @@ export type FormularioSan = {
   participantes: number;
   miTurno: number | null;
   organizo: boolean;
+  /** La ronda que se queda quien organiza. */
+  extra: RondaExtra;
   nombres: string[];
 };
 
@@ -271,11 +275,21 @@ export function cuerpoSan(f: FormularioSan, espacioId: string) {
     participantes: f.participantes,
     mi_turno: f.miTurno,
     organizo: f.organizo,
+    ronda_extra: f.extra,
     nombres,
   };
 }
 
-export type EstadoRonda = 'pagada' | 'vencida' | 'pendiente' | 'sin_turno';
+export type EstadoRonda = 'pagada' | 'vencida' | 'pendiente' | 'sin_turno' | 'mia';
+
+/** Lo que cobra quien organiza en su ronda: la cuota de todos menos la suya. */
+export function montoOrganizador(
+  cuota: TextoMonto,
+  participantes: number,
+  miTurno: number | null,
+): TextoMonto {
+  return multiplicar(cuota, String(participantes - (miTurno === null ? 0 : 1)));
+}
 
 /** El estado de mi cuota en cada ronda. */
 export function misRondas(
@@ -285,12 +299,22 @@ export function misRondas(
   miTurno: number | null,
   pagos: readonly { ronda: number; turno: number }[],
   hoy: Fecha,
+  extra: RondaExtra = null,
+  organizo = false,
 ) {
-  return calendarioSan(inicio, frecuencia, participantes).map((r) => {
+  return calendarioSan(inicio, frecuencia, participantes, extra).map((r) => {
     const pagada =
       miTurno !== null && pagos.some((p) => p.ronda === r.ronda && p.turno === miTurno);
     const estado: EstadoRonda =
-      miTurno === null ? 'sin_turno' : pagada ? 'pagada' : r.fecha <= hoy ? 'vencida' : 'pendiente';
+      r.recibe === ORGANIZADOR && organizo
+        ? 'mia'
+        : miTurno === null
+          ? 'sin_turno'
+          : pagada
+            ? 'pagada'
+            : r.fecha <= hoy
+              ? 'vencida'
+              : 'pendiente';
     return { ...r, estado, pagadosRonda: pagos.filter((p) => p.ronda === r.ronda).length };
   });
 }

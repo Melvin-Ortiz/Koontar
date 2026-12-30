@@ -1,6 +1,14 @@
 // Detalle de un SAN: calendario de turnos, quién debe, pagar mi cuota, recibir mi turno y
 // marcar los pagos de los demás participantes.
-import { aMensaje, calendarioSan, fechas, multiplicar, quienDebe, restar } from '@koontar/core';
+import {
+  aMensaje,
+  calendarioSan,
+  ORGANIZADOR,
+  fechas,
+  multiplicar,
+  quienDebe,
+  restar,
+} from '@koontar/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -36,7 +44,13 @@ import { hapticos } from '@/ui/hapticos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
-import { misRondas, montoTurno, rondaPorPagar, type EstadoRonda } from '@/features/plan/logica';
+import {
+  misRondas,
+  montoOrganizador,
+  montoTurno,
+  rondaPorPagar,
+  type EstadoRonda,
+} from '@/features/plan/logica';
 import { cuentasOperables, fechaLarga, iconoCuenta } from '@/features/plan/ui';
 
 const FRECUENCIA: Record<San['frecuencia'], string> = {
@@ -49,6 +63,7 @@ const ESTADO: Record<EstadoRonda, { texto: string; tono: 'exito' | 'aviso' | 'ne
   vencida: { texto: 'Te falta pagar', tono: 'aviso' },
   pendiente: { texto: 'Por pagar', tono: 'neutro' },
   sin_turno: { texto: '', tono: 'neutro' },
+  mia: { texto: 'Para ti', tono: 'exito' },
 };
 
 type Pago = { ronda: number; turno: number; pagado_en: string };
@@ -64,6 +79,7 @@ export default function DetalleSan() {
     | null
     | { tipo: 'pagar'; ronda: number | null }
     | { tipo: 'recibir' }
+    | { tipo: 'cobrar' }
     | { tipo: 'ronda'; ronda: number }
   >(null);
   const [todas, setTodas] = useState(false);
@@ -93,7 +109,7 @@ export default function DetalleSan() {
       </Pantalla>
     );
   }
-  const { san, participantes, pagos } = q.data;
+  const { san, participantes, pagos, cobrada } = q.data;
   if (!san) {
     return (
       <Pantalla>
@@ -109,10 +125,15 @@ export default function DetalleSan() {
   }
 
   const nombre = (turno: number) =>
-    turno === san.mi_turno
-      ? 'Tú'
-      : (participantes.find((p) => p.turno === turno)?.nombre ?? `Turno ${turno}`);
-  const calendario = calendarioSan(san.fecha_inicio, san.frecuencia, san.participantes);
+    turno === ORGANIZADOR
+      ? san.organizo
+        ? 'tú, por organizar'
+        : 'quien organiza'
+      : turno === san.mi_turno
+        ? 'Tú'
+        : (participantes.find((p) => p.turno === turno)?.nombre ?? `Turno ${turno}`);
+  const extra = san.ronda_extra ?? null;
+  const calendario = calendarioSan(san.fecha_inicio, san.frecuencia, san.participantes, extra);
   const rondas = misRondas(
     san.fecha_inicio,
     san.frecuencia,
@@ -120,14 +141,27 @@ export default function DetalleSan() {
     san.mi_turno,
     pagos,
     hoy,
+    extra,
+    san.organizo,
   );
-  const debe = quienDebe(calendario, san.participantes, pagos, hoy);
+  const debe = quienDebe(
+    calendario,
+    san.participantes,
+    pagos,
+    hoy,
+    san.organizo ? san.mi_turno : null,
+  );
+  // La ronda que me quedo por organizar, si la hay.
+  const rondaMia =
+    extra && san.organizo ? calendario.find((r) => r.recibe === ORGANIZADOR) : undefined;
+  const misCuotas = calendario.length - (rondaMia ? 1 : 0);
+  const porOrganizar = montoOrganizador(san.cuota, san.participantes, san.mi_turno);
   const porPagar = rondaPorPagar(rondas);
   const recibe = montoTurno(san.cuota, san.participantes);
-  const miRonda = san.mi_turno ? calendario[san.mi_turno - 1] : undefined;
+  const miRonda = san.mi_turno ? calendario.find((r) => r.recibe === san.mi_turno) : undefined;
   const pagadas = rondas.filter((r) => r.estado === 'pagada').length;
   const pagado = multiplicar(san.cuota, String(pagadas));
-  const faltaPagar = restar(multiplicar(san.cuota, String(san.participantes)), pagado);
+  const faltaPagar = restar(multiplicar(san.cuota, String(misCuotas)), pagado);
   const ultima = calendario[calendario.length - 1];
   const termino = !!ultima && ultima.fecha <= hoy;
 
@@ -177,14 +211,14 @@ export default function DetalleSan() {
                 <Texto rol="etiqueta" tono="suave">
                   Cuotas pagadas
                 </Texto>
-                <Texto rol="cifra">{`${pagadas} de ${san.participantes}`}</Texto>
+                <Texto rol="cifra">{`${pagadas} de ${misCuotas}`}</Texto>
               </View>
               <Barra
-                valor={pagadas / san.participantes}
+                valor={pagadas / misCuotas}
                 tono="entrada"
                 alto={12}
                 motiva
-                etiqueta={`Pagaste ${pagadas} de ${san.participantes} cuotas`}
+                etiqueta={`Pagaste ${pagadas} de ${misCuotas} cuotas`}
               />
             </View>
             <Reparto>
@@ -201,8 +235,33 @@ export default function DetalleSan() {
               {san.recibido_en
                 ? 'Ya recibiste: lo que falta es deuda.'
                 : 'Antes de tu turno, lo pagado es ahorro.'}
+              {extra && !san.organizo ? ' Una cuota es para quien organiza.' : ''}
             </Texto>
           </View>
+        ) : null}
+        {rondaMia ? (
+          <>
+            <Divisor />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <Texto rol="etiqueta" tono="suave">
+                  {cobrada
+                    ? `Por organizar, cobraste el ${fechas.corta(cobrada, hoy)}`
+                    : `Por organizar, el ${fechas.corta(rondaMia.fecha, hoy)}`}
+                </Texto>
+                <Monto valor={porOrganizar} moneda={moneda} decimales={false} />
+              </View>
+              {cobrada || san.terminado_en ? null : (
+                <Boton
+                  tamano="sm"
+                  variante={rondaMia.fecha <= hoy ? 'primario' : 'secundario'}
+                  etiqueta="Cobrar"
+                  etiquetaAccesible="Cobrar mi ronda de organizar"
+                  alPresionar={() => setHoja({ tipo: 'cobrar' })}
+                />
+              )}
+            </View>
+          </>
         ) : null}
         {!san.terminado_en && san.mi_turno ? (
           <View
@@ -294,10 +353,14 @@ export default function DetalleSan() {
             {i > 0 ? <Divisor sangria={70} /> : null}
             <Fila
               icono={
-                r.recibe === san.mi_turno ? 'hand-coins' : r.fecha <= hoy ? 'check' : 'calendar'
+                r.recibe === san.mi_turno || r.estado === 'mia'
+                  ? 'hand-coins'
+                  : r.fecha <= hoy
+                    ? 'check'
+                    : 'calendar'
               }
               titulo={`${r.ronda}. ${fechas.corta(r.fecha, hoy)}`}
-              subtitulo={`${r.recibe === san.mi_turno ? 'Recibes tú' : `Recibe ${nombre(r.recibe)}`}${r.pagadosRonda ? ` · ${r.pagadosRonda} pagos` : ''}`}
+              subtitulo={`${r.recibe === san.mi_turno ? 'Recibes tú' : r.estado === 'mia' ? 'Recibes tú, por organizar' : `Recibe ${nombre(r.recibe)}`}${r.pagadosRonda ? ` · ${r.pagadosRonda} pagos` : ''}`}
               seleccionada={r.recibe === san.mi_turno}
               fin={est.texto ? <Insignia etiqueta={est.texto} tono={est.tono} /> : undefined}
               alPresionar={() => setHoja({ tipo: 'ronda', ronda: r.ronda })}
@@ -360,11 +423,20 @@ export default function DetalleSan() {
       {hoja?.tipo === 'recibir' ? (
         <HojaRecibir san={san} fechaTurno={miRonda?.fecha ?? null} alCerrar={() => setHoja(null)} />
       ) : null}
+      {hoja?.tipo === 'cobrar' ? (
+        <HojaRecibir
+          san={san}
+          porOrganizar={porOrganizar}
+          fechaTurno={rondaMia?.fecha ?? null}
+          alCerrar={() => setHoja(null)}
+        />
+      ) : null}
       {hoja?.tipo === 'ronda' ? (
         <HojaRonda
           san={san}
           ronda={hoja.ronda}
           fecha={calendario[hoja.ronda - 1]?.fecha ?? san.fecha_inicio}
+          recibe={calendario[hoja.ronda - 1]?.recibe ?? hoja.ronda}
           pagos={pagos}
           nombre={nombre}
           alPagarMia={() => setHoja({ tipo: 'pagar', ronda: hoja.ronda })}
@@ -504,7 +576,9 @@ function HojaPagar({
             ) : null}
           </View>
           <Texto rol="nota" tono="tenue">
-            No cuenta como gasto: te lo devuelven en tu turno.
+            {rondas.find((r) => r.ronda === ronda)?.recibe === ORGANIZADOR
+              ? 'Esta es para quien organiza: cuenta como gasto.'
+              : 'No cuenta como gasto: te lo devuelven en tu turno.'}
           </Texto>
         </>
       )}
@@ -514,10 +588,13 @@ function HojaPagar({
 
 function HojaRecibir({
   san,
+  porOrganizar,
   fechaTurno,
   alCerrar,
 }: {
   san: San;
+  /** La ronda del organizador: lo que cobra, que es un ingreso y no un ahorro que vuelve. */
+  porOrganizar?: string;
   fechaTurno: string | null;
   alCerrar: () => void;
 }) {
@@ -527,9 +604,12 @@ function HojaRecibir({
   const [cuentaId, setCuentaId, operables] = useCuentaPorDefecto();
   const [error, setError] = useState<string | null>(null);
   const recibir = useAccion((cuenta: string) =>
-    rpc<string>('recibir_san', { p_san: san.id, p_cuenta: cuenta }),
+    rpc<string>(porOrganizar ? 'cobrar_ronda_san' : 'recibir_san', {
+      p_san: san.id,
+      p_cuenta: cuenta,
+    }),
   );
-  const monto = montoTurno(san.cuota, san.participantes);
+  const monto = porOrganizar ?? montoTurno(san.cuota, san.participantes);
 
   async function enviar() {
     if (!cuentaId) return setError('Elige a qué cuenta entra.');
@@ -549,7 +629,7 @@ function HojaRecibir({
       corta
       visible
       alCerrar={alCerrar}
-      titulo="Recibir el SAN"
+      titulo={porOrganizar ? 'Cobrar tu ronda' : 'Recibir el SAN'}
       pie={
         <View style={{ gap: t.esp.sm }}>
           <MensajeError>{error}</MensajeError>
@@ -571,7 +651,8 @@ function HojaRecibir({
       </View>
       {fechaTurno && fechaTurno > hoy ? (
         <Aviso tono="aviso" titulo="Todavía no es tu turno">
-          Tu turno es el {fechaLarga(fechaTurno)}. Regístralo solo si ya te entregaron el dinero.
+          {porOrganizar ? 'Tu ronda' : 'Tu turno'} es el {fechaLarga(fechaTurno)}. Regístralo solo
+          si ya te entregaron el dinero.
         </Aviso>
       ) : null}
       <View style={{ gap: 8 }}>
@@ -594,7 +675,7 @@ function HojaRecibir({
         )}
       </View>
       <Texto rol="nota" tono="tenue">
-        Lo que falte pagar ya es deuda.
+        {porOrganizar ? 'Cuenta como ingreso.' : 'Lo que falte pagar ya es deuda.'}
       </Texto>
     </Hoja>
   );
@@ -604,6 +685,7 @@ function HojaRonda({
   san,
   ronda,
   fecha,
+  recibe,
   pagos,
   nombre,
   alPagarMia,
@@ -612,6 +694,7 @@ function HojaRonda({
   san: San;
   ronda: number;
   fecha: string;
+  recibe: number;
   pagos: Pago[];
   nombre: (turno: number) => string;
   alPagarMia: () => void;
@@ -626,6 +709,10 @@ function HojaRonda({
   );
   const anular = useAccion(() => rpc('anular_cuota_san', { p_san: san.id, p_ronda: ronda }));
   const deLaRonda = pagos.filter((p) => p.ronda === ronda);
+  // En la ronda que me quedo por organizar, yo no pago.
+  const pagan = Array.from({ length: san.participantes }, (_, i) => i + 1).filter(
+    (n) => !(recibe === ORGANIZADOR && san.organizo && n === san.mi_turno),
+  );
 
   async function anularMia() {
     setError(null);
@@ -640,7 +727,6 @@ function HojaRonda({
       setEnCurso(null);
     }
   }
-  const recibe = ronda;
 
   async function cambiar(turno: number, pagado: boolean) {
     setError(null);
@@ -681,16 +767,21 @@ function HojaRonda({
     >
       <View style={{ gap: 4 }}>
         <Texto rol="etiqueta" tono="suave">
-          {fechaLarga(fecha)} · recibe {nombre(recibe)}
+          {fechaLarga(fecha)} ·{' '}
+          {recibe === san.mi_turno
+            ? 'recibes tú'
+            : recibe === ORGANIZADOR && san.organizo
+              ? 'recibes tú, por organizar'
+              : `recibe ${nombre(recibe)}`}
         </Texto>
         <Texto rol="cuerpo">
-          Pagaron {deLaRonda.length} de {san.participantes}:{' '}
+          Pagaron {deLaRonda.length} de {pagan.length}:{' '}
           {textoMonto(multiplicar(san.cuota, String(deLaRonda.length)), moneda)} de{' '}
-          {textoMonto(montoTurno(san.cuota, san.participantes), moneda)}.
+          {textoMonto(multiplicar(san.cuota, String(pagan.length)), moneda)}.
         </Texto>
       </View>
       <Seccion>
-        {Array.from({ length: san.participantes }, (_, i) => i + 1).map((turno, i) => {
+        {pagan.map((turno, i) => {
           const pago = deLaRonda.find((p) => p.turno === turno);
           return (
             <View key={turno}>

@@ -8,17 +8,18 @@ import {
   gastoMensualTipico,
   inicioPeriodo,
   mesesTrabajados,
-  misRondas,
   montoTurno,
   moverPeriodo,
   nombrePeriodo,
   porAsignar,
   promedio,
-  rondaPorPagar,
   tipoMeta,
   totalLinea,
   turnosANombrar,
   validarMeta,
+  misRondas,
+  montoOrganizador,
+  rondaPorPagar,
   validarSan,
   type FormularioSan,
 } from './logica';
@@ -108,6 +109,7 @@ describe('SAN', () => {
     participantes: 4,
     miTurno: 2,
     organizo: false,
+    extra: null,
     nombres: ['Ana', '', ' Luis '],
   };
   it('valida y arma el cuerpo de crear_san', () => {
@@ -118,6 +120,18 @@ describe('SAN', () => {
     const c = cuerpoSan(f, 'e1');
     expect(c.cuota).toBe('5000.00');
     expect(c.nombres).toEqual(['Ana', '', 'Luis', '']);
+    expect(c.ronda_extra).toBe(null);
+  });
+  it('con ronda del organizador hay un pago más, y la suya no la paga quien organiza', () => {
+    const socio = misRondas('2027-01-15', 'quincenal', 10, 3, [], '2027-01-01', 'primera');
+    expect(socio).toHaveLength(11);
+    expect(socio.filter((r) => r.estado === 'pendiente')).toHaveLength(11);
+    expect(socio.find((r) => r.recibe === 3)?.ronda).toBe(4);
+    const dueno = misRondas('2027-01-15', 'quincenal', 10, 3, [], '2027-01-01', 'ultima', true);
+    expect(dueno.at(-1)?.estado).toBe('mia');
+    expect(rondaPorPagar(dueno)).toBe(1);
+    expect(montoOrganizador('5000', 10, 3)).toBe('45000.00');
+    expect(montoOrganizador('5000', 10, null)).toBe('50000.00');
   });
   it('lo que se recibe es la cuota por los participantes', () => {
     expect(montoTurno('5000.00', 4)).toBe('20000.00');

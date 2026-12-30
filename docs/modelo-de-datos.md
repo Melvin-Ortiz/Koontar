@@ -83,15 +83,15 @@ borrados. Un pasivo (tarjeta, préstamo, otra deuda) tiene saldo normal negativo
 
 ## Plan
 
-| Tabla               | Qué guarda                                                                                         |
-| ------------------- | -------------------------------------------------------------------------------------------------- |
-| `presupuestos`      | Monto planificado por categoría y mes, con arrastre opcional al mes siguiente                      |
-| `planes`            | Ingreso esperado del mes y reparto en porcentajes (fijos, flexibles, metas) para la vista sencilla |
-| `metas`             | Objetivo, fecha, tipo (`general`, `emergencia`, `anual`) y cuenta donde está el dinero apartado    |
-| `meta_aportes`      | Dinero apartado o retirado de una meta, idempotente por `solicitud_id`                             |
-| `sanes`             | Cuota, frecuencia, inicio, participantes, mi turno, si organizo, y su cuenta de tipo `san`         |
-| `san_participantes` | Nombre y teléfono por turno                                                                        |
-| `san_pagos`         | Qué cuota de qué ronda pagó cada turno; las propias enlazan su movimiento                          |
+| Tabla               | Qué guarda                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `presupuestos`      | Monto planificado por categoría y mes, con arrastre opcional al mes siguiente                                                         |
+| `planes`            | Ingreso esperado del mes y reparto en porcentajes (fijos, flexibles, metas) para la vista sencilla                                    |
+| `metas`             | Objetivo, fecha, tipo (`general`, `emergencia`, `anual`) y cuenta donde está el dinero apartado                                       |
+| `meta_aportes`      | Dinero apartado o retirado de una meta, idempotente por `solicitud_id`                                                                |
+| `sanes`             | Cuota, frecuencia, inicio, participantes, mi turno, si organizo, la ronda de quien organiza (`ronda_extra`) y su cuenta de tipo `san` |
+| `san_participantes` | Nombre y teléfono por turno                                                                                                           |
+| `san_pagos`         | Qué cuota de qué ronda pagó cada turno; las propias enlazan su movimiento                                                             |
 
 Planificar nunca mueve dinero: presupuestos y planes no tocan el libro.
 
@@ -116,7 +116,7 @@ Los trabajos `trabajo_recurrentes`, `trabajo_avisos`, `trabajo_notificaciones` y
 **Escrituras** (todas exigen membresía y validan la fecha contra los meses cerrados):
 `registrar_movimiento`, `editar_movimiento`, `borrar_movimiento`, `restaurar_movimiento`,
 `confirmar_movimiento`, `crear_cuenta`, `archivar_cuenta`, `elegir_principal`, `fijar_tasa`,
-`mover_meta`, `crear_san`, `pagar_cuota_san`, `recibir_san`, `marcar_pago_san`,
+`mover_meta`, `crear_san`, `pagar_cuota_san`, `recibir_san`, `cobrar_ronda_san`, `marcar_pago_san`,
 `copiar_presupuesto`, `cerrar_mes`, `reabrir_mes`, `completar_onboarding`,
 `registrar_dispositivo`, `pedir_borrado`, `cancelar_borrado`.
 

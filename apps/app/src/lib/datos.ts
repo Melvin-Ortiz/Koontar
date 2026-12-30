@@ -265,7 +265,19 @@ export function useSan(id: string) {
         ),
       ]);
       if (error) throw error;
-      return { san: san as San | null, participantes, pagos };
+      const s = san as San | null;
+      // Si organizo: el día en que cobré mi ronda, mientras ese ingreso no esté borrado.
+      let cobrada: string | null = null;
+      if (s?.extra_movimiento_id) {
+        const { data } = await supabase
+          .from('movimientos')
+          .select('fecha')
+          .eq('id', s.extra_movimiento_id)
+          .is('borrado_en', null)
+          .maybeSingle();
+        cobrada = (data as { fecha: string } | null)?.fecha ?? null;
+      }
+      return { san: s, participantes, pagos, cobrada };
     },
   });
 }

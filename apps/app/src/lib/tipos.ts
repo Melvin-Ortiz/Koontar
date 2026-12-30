@@ -302,6 +302,9 @@ export type San = {
   cuenta_id: string;
   recibido_en: Fecha | null;
   terminado_en: string | null;
+  /** La ronda que se queda quien organiza. Falta en una base sin la columna. */
+  ronda_extra?: 'primera' | 'ultima' | null;
+  extra_movimiento_id?: string | null;
 };
 
 export type Aviso = {

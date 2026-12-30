@@ -1,6 +1,13 @@
 // Anotar un SAN: nombre, cuota, cada cuánto, cuántos participantes y tu turno. Muestra el
 // calendario de rondas (calendarioSan) antes de guardarlo.
-import { aMensaje, calendarioSan, fechas, leerEntrada, multiplicar } from '@koontar/core';
+import {
+  aMensaje,
+  calendarioSan,
+  ORGANIZADOR,
+  fechas,
+  leerEntrada,
+  multiplicar,
+} from '@koontar/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -33,6 +40,7 @@ import { useVentana } from '@/ui/ventana';
 
 import {
   cuerpoSan,
+  montoOrganizador,
   montoTurno,
   turnosANombrar,
   validarSan,
@@ -55,6 +63,7 @@ export default function NuevoSan() {
     participantes: 10,
     miTurno: null,
     organizo: false,
+    extra: null,
     nombres: [],
   });
   const [otraFecha, setOtraFecha] = useState(false);
@@ -72,17 +81,28 @@ export default function NuevoSan() {
   const fechaOk = fechas.esFecha(f.fechaInicio.trim());
   const rondas =
     fechaOk && f.participantes >= 2 && f.participantes <= 60
-      ? calendarioSan(inicioSan(f), f.frecuencia, f.participantes)
+      ? calendarioSan(inicioSan(f), f.frecuencia, f.participantes, f.extra)
       : [];
   const recibe = cuota ? montoTurno(cuota, f.participantes) : null;
-  const miRonda = f.miTurno ? rondas[f.miTurno - 1] : undefined;
+  const miRonda = f.miTurno ? rondas.find((r) => r.recibe === f.miTurno) : undefined;
+  // Los turnos que se pueden elegir: la ronda del organizador no es de nadie más.
+  const deTurno = rondas.filter((r) => r.recibe !== ORGANIZADOR);
   // Cuatro turnos a la vista y uno más para escribir el que sea: con sesenta no hay que buscar.
-  const turnosALaVista = rondas.length <= 5 ? rondas : rondas.slice(0, 4);
-  const escribeTurno = rondas.length > turnosALaVista.length && (otroTurno || (f.miTurno ?? 0) > 4);
+  const turnosALaVista = deTurno.length <= 5 ? deTurno : deTurno.slice(0, 4);
+  const escribeTurno =
+    deTurno.length > turnosALaVista.length && (otroTurno || (f.miTurno ?? 0) > 4);
   // Los nombres salen de uno en uno: al escribir uno aparece el siguiente.
   const turnosConNombre = turnosANombrar(f, todosNombres);
   const nombreTurno = (n: number) =>
-    n === f.miTurno ? 'Tú' : (f.nombres[n - 1] ?? '').trim() || `Turno ${n}`;
+    n === ORGANIZADOR
+      ? f.organizo
+        ? 'tú, por organizar'
+        : 'quien organiza'
+      : n === f.miTurno
+        ? 'Tú'
+        : (f.nombres[n - 1] ?? '').trim() || `Turno ${n}`;
+
+  const esMio = (n: number) => n === f.miTurno || (n === ORGANIZADOR && f.organizo);
 
   const crear = useAccion(() => rpc<string>('crear_san', { p: cuerpoSan(f, espacio.id) }));
 
@@ -109,10 +129,18 @@ export default function NuevoSan() {
     cambiar({ participantes: p, miTurno: f.miTurno && f.miTurno > p ? null : f.miTurno });
   }
 
+  // Lo de quien organiza, para la frase de "Así queda tu SAN".
+  const extra =
+    !f.extra || !cuota
+      ? ''
+      : f.organizo
+        ? ` Por organizar cobras ${textoMonto(montoOrganizador(cuota, f.participantes, f.miTurno), moneda)}.`
+        : ' Una de las cuotas es para quien organiza.';
   const formulario = (
     <View style={{ gap: t.esp.xl }}>
       <Campo
         etiqueta="Nombre del SAN"
+        tipo="titulo"
         obligatorio
         guia={GUIAS.san}
         value={f.nombre}
@@ -128,7 +156,6 @@ export default function NuevoSan() {
         guia={GUIAS.cuotaSan}
         value={f.cuota}
         onChangeText={(x) => cambiar({ cuota: x })}
-        keyboardType="decimal-pad"
         placeholder="0.00"
         error={err.cuota}
       />
@@ -211,7 +238,10 @@ export default function NuevoSan() {
           </Texto>
         ) : (
           <Texto rol="nota" tono="tenue">
-            Una ronda por participante: el SAN dura {f.participantes}{' '}
+            {f.extra
+              ? 'Una ronda por participante y la del organizador'
+              : 'Una ronda por participante'}
+            : el SAN dura {f.participantes + (f.extra ? 1 : 0)}{' '}
             {f.frecuencia === 'semanal'
               ? 'semanas'
               : f.frecuencia === 'quincenal'
@@ -232,6 +262,25 @@ export default function NuevoSan() {
       />
 
       <View style={{ gap: 8 }}>
+        <Etiqueta guia={GUIAS.rondaExtra}>
+          {f.organizo
+            ? '¿Te quedas una ronda por organizar?'
+            : '¿El organizador se queda una ronda?'}
+        </Etiqueta>
+        <Segmentado<'no' | 'primera' | 'ultima'>
+          etiqueta="Ronda del organizador"
+          ancho
+          valor={f.extra ?? 'no'}
+          alCambiar={(x) => cambiar({ extra: x === 'no' ? null : x })}
+          opciones={[
+            { valor: 'no', etiqueta: 'No' },
+            { valor: 'primera', etiqueta: 'La primera' },
+            { valor: 'ultima', etiqueta: 'La última' },
+          ]}
+        />
+      </View>
+
+      <View style={{ gap: 8 }}>
         <Etiqueta obligatorio guia={GUIAS.turno} listo={!!f.miTurno}>
           ¿Cuál es tu turno?
         </Etiqueta>
@@ -243,7 +292,7 @@ export default function NuevoSan() {
               valor: String(r.recibe),
               etiqueta: `${r.recibe} · ${fechas.corta(r.fecha, hoy)}`,
             })),
-            ...(rondas.length > turnosALaVista.length
+            ...(deTurno.length > turnosALaVista.length
               ? [{ valor: 'otro', etiqueta: 'Otro turno' }]
               : []),
           ]}
@@ -256,12 +305,13 @@ export default function NuevoSan() {
         {escribeTurno ? (
           <Campo
             etiqueta="Número de tu turno"
+            tipo="entero"
+            maximo={f.participantes}
             value={f.miTurno ? String(f.miTurno) : ''}
             onChangeText={(x) => {
               const n = Number(x.replace(/\D/g, ''));
               cambiar({ miTurno: n >= 1 ? Math.min(n, f.participantes) : null });
             }}
-            keyboardType="number-pad"
             maxLength={2}
             placeholder={`Del 1 al ${f.participantes}`}
           />
@@ -284,6 +334,7 @@ export default function NuevoSan() {
             n === f.miTurno ? null : (
               <Campo
                 key={n}
+                tipo="persona"
                 etiqueta={`Turno ${n}`}
                 value={f.nombres[n - 1] ?? ''}
                 maxLength={40}
@@ -314,14 +365,16 @@ export default function NuevoSan() {
     </View>
   );
 
+  // La mía no me la pago yo si soy quien organiza.
+  const misCuotas = rondas.length - (f.extra && f.organizo ? 1 : 0);
   const visibles = todas || v.grande ? rondas : rondas.slice(0, 3);
   const calendario = (
     <View style={{ gap: t.esp.lg }}>
       {cuota && recibe ? (
         <Aviso titulo="Así queda tu SAN">
           {f.miTurno && miRonda
-            ? `Pagas ${f.participantes} cuotas de ${textoMonto(cuota, moneda)}. Recibes ${textoMonto(recibe, moneda)} el ${fechaLarga(miRonda.fecha)}.`
-            : `Cada turno recibe ${textoMonto(recibe, moneda)}. En total se mueven ${textoMonto(multiplicar(recibe, String(f.participantes)), moneda)}.`}
+            ? `Pagas ${misCuotas} cuotas de ${textoMonto(cuota, moneda)}. Recibes ${textoMonto(recibe, moneda)} el ${fechaLarga(miRonda.fecha)}.${extra}`
+            : `Cada turno recibe ${textoMonto(recibe, moneda)}. En total se mueven ${textoMonto(multiplicar(recibe, String(f.participantes)), moneda)}.${extra}`}
         </Aviso>
       ) : null}
       {rondas.length > 0 ? (
@@ -332,11 +385,21 @@ export default function NuevoSan() {
               <Fila
                 icono={r.recibe === f.miTurno ? 'hand-coins' : 'calendar'}
                 titulo={`Ronda ${r.ronda} · ${fechaLarga(r.fecha)}`}
-                subtitulo={`Recibe ${nombreTurno(r.recibe)}`}
+                subtitulo={`${esMio(r.recibe) ? 'Recibes' : 'Recibe'} ${nombreTurno(r.recibe).toLowerCase() === 'tú' ? 'tú' : nombreTurno(r.recibe)}`}
                 valor={
-                  recibe ? <Monto valor={recibe} moneda={moneda} decimales={false} /> : undefined
+                  cuota && recibe ? (
+                    <Monto
+                      valor={
+                        r.recibe === ORGANIZADOR && f.organizo
+                          ? montoOrganizador(cuota, f.participantes, f.miTurno)
+                          : recibe
+                      }
+                      moneda={moneda}
+                      decimales={false}
+                    />
+                  ) : undefined
                 }
-                seleccionada={r.recibe === f.miTurno}
+                seleccionada={esMio(r.recibe)}
               />
             </View>
           ))}
