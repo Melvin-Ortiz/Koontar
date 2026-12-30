@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { Medidor } from '@/ui/graficos';
 import { useFormato } from '@/features/analisis/formato';
 import {
@@ -28,6 +29,7 @@ import {
   Divisor,
   Fila,
   Reparto,
+  useGuia,
 } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
 import { Cabecera, EstadoError, Pantalla } from '@/ui/estructura';
@@ -36,6 +38,7 @@ import { rejilla, useVentana } from '@/ui/ventana';
 
 export default function SaludFinanciera() {
   const t = useTema();
+  const ayuda = useGuia(GUIAS.puntaje, 'tu puntaje', t.c.sobreTintaSuave);
   const v = useVentana();
   const { moneda, completa } = useEspacio();
   const ind = useIndicadores();
@@ -76,9 +79,13 @@ export default function SaludFinanciera() {
         centrada
         estilo={{ gap: t.esp.md, padding: v.amplia ? t.esp.xxl : t.esp.xl }}
       >
-        <Texto rol="etiqueta" tono="sobreTintaSuave">
-          Tu puntaje
-        </Texto>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+          <Texto rol="etiqueta" tono="sobreTintaSuave">
+            Tu puntaje
+          </Texto>
+          {ayuda.boton}
+        </View>
+        {ayuda.panel}
         {s.confianza === 'baja' ? (
           // Sin un mes con movimientos, un número sería inventado: se dice qué falta.
           <>

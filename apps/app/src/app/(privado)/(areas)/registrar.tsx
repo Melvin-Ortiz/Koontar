@@ -61,6 +61,7 @@ import {
   Texto,
   CampoFecha,
   IconoCategoria,
+  Etiqueta,
 } from '@/ui/componentes';
 import { simbolo, textoMonto } from '@/ui/dinero';
 import { Pantalla, useEmergente } from '@/ui/estructura';
@@ -650,9 +651,9 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
       {/* Destino */}
       {f.tipo === 'transferencia' || f.tipo === 'pago_deuda' ? (
         <View style={{ gap: 8 }}>
-          <Texto rol="etiqueta" tono="suave">
+          <Etiqueta guia={f.tipo === 'pago_deuda' ? GUIAS.pagarDeuda : GUIAS.transferir}>
             {f.tipo === 'pago_deuda' ? 'Qué pagas' : 'Va a'}
-          </Texto>
+          </Etiqueta>
           {destinos.length === 0 ? (
             <Enlace
               etiqueta={

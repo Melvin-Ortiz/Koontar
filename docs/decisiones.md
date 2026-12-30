@@ -249,3 +249,21 @@ próxima versión de Expo, no antes: forzarlas baja Expo seis versiones.
 - **iPhone viejo:** una expresión con `(?<=` en cualquier archivo impide que Safari anterior a iOS 16.4
   lea la app entera. `npm run guardas` las rechaza.
 - **Costo:** la app instalada en iPhone guarda su propia sesión, así que se entra otra vez. Es de Apple.
+
+## 23. La foto del perfil va en su fila, no en un almacén de archivos
+
+La foto se recorta y se achica a 256 por 256 en el equipo de la persona (unos 15 KB) y se guarda
+como texto en `perfiles.avatar`. Al dibujarla de nuevo se van los datos de la cámara, como el lugar.
+
+- **Por qué no un almacén:** harían falta enlaces que caducan, reglas aparte y una limpieza al
+  borrar la cuenta. Así la lee solo su dueña, se ve sin internet y se borra con el perfil.
+- **Avatares:** son dibujos hechos con código (`features/perfil/avatares.ts`). En la base va solo
+  la clave. Sin foto ni avatar, las iniciales.
+- **En la app de tiendas** se eligen avatares; subir una foto llega cuando se publique ahí.
+- La base rechaza enlaces de fuera, SVG y todo lo que pase de 80,000 letras.
+
+## 24. Las cifras de una tarjeta van en columnas iguales
+
+`Reparto` pone las cifras una al lado de la otra llenando la tarjeta. Una cifra nunca se parte ni
+se sale: si no caben juntas, la que sobra baja. Se prueba con cientos de millones en 320, 390 y
+1280 puntos. En las filas de una lista, el monto baja antes que partir una palabra del nombre.

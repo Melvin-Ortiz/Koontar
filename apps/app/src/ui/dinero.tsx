@@ -5,6 +5,7 @@ import { tactilMinimo, type RolTexto } from '@koontar/tokens';
 import { useState } from 'react';
 import { Text, View, type StyleProp, type TextStyle } from 'react-native';
 
+import { useGuia, type Guia } from './componentes';
 import { hapticos } from './hapticos';
 import { Icono } from './iconos';
 import { Tocable, useConteo } from './movimiento';
@@ -138,10 +139,11 @@ export function Monto({
  * El título de la cifra principal con el ojo que esconde todos los montos en un toque, para
  * abrir Koontar delante de otra gente.
  */
-export function TituloConOjo({ children }: { children: string }) {
+export function TituloConOjo({ children, guia }: { children: string; guia?: Guia }) {
   const t = useTema();
   const { ocultarMontos } = usePreferencias();
-  return (
+  const ayuda = useGuia(guia, children, t.c.sobreTintaSuave);
+  const linea = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginVertical: -8 }}>
       <Text style={[t.texto('etiqueta'), { color: t.c.sobreTintaSuave }]}>{children}</Text>
       <Tocable
@@ -165,6 +167,14 @@ export function TituloConOjo({ children }: { children: string }) {
           color={t.c.sobreTintaSuave}
         />
       </Tocable>
+      {ayuda.boton}
+    </View>
+  );
+  if (!ayuda.panel) return linea;
+  return (
+    <View style={{ gap: t.esp.md }}>
+      {linea}
+      {ayuda.panel}
     </View>
   );
 }

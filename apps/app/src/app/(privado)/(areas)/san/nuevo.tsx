@@ -226,6 +226,7 @@ export default function NuevoSan() {
         icono="clipboard"
         titulo="Yo lo organizo"
         subtitulo="Marcas los pagos de los demás."
+        guia={GUIAS.organizo}
         valor={f.organizo}
         alCambiar={(x) => cambiar({ organizo: x })}
       />

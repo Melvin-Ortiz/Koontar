@@ -376,12 +376,18 @@ export default function Movimientos() {
         cat={cat}
       />
       {vista === 'todos' ? <Pendientes /> : null}
-      {vista === 'por_confirmar' && filas.length > 1 ? (
+      {vista === 'por_confirmar' && filas.length > 0 ? (
         <Aviso
           tono="info"
-          titulo={`${filas.length}${q.hasNextPage ? ' o más' : ''} movimientos por confirmar`}
+          titulo={
+            filas.length === 1
+              ? '1 movimiento por confirmar'
+              : `${filas.length}${q.hasNextPage ? ' o más' : ''} movimientos por confirmar`
+          }
         >
-          No cuentan hasta que los confirmes.
+          {filas.length === 1
+            ? 'No cuenta hasta que lo confirmes.'
+            : 'No cuentan hasta que los confirmes.'}
         </Aviso>
       ) : null}
       {vista === 'por_confirmar' && filas.length > 1 ? (

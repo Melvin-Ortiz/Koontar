@@ -45,6 +45,7 @@ import {
   Tarjeta,
   Texto,
   Reparto,
+  Etiqueta,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
@@ -179,9 +180,7 @@ export default function Deudas() {
       </Tarjeta>
 
       <View style={{ gap: t.esp.sm }}>
-        <Texto rol="subtitulo" rolAccesible="header">
-          Estrategia
-        </Texto>
+        <Etiqueta guia={GUIAS.estrategia}>¿Cuál pagas primero?</Etiqueta>
         <Segmentado
           etiqueta="Estrategia para pagar las deudas"
           valor={pref.estrategia}
@@ -277,7 +276,7 @@ export default function Deudas() {
               <Divisor sangria={70} />
               <Fila
                 icono={ICONO_TIPO[d.tipo]}
-                titulo={`${i + 1}. ${d.nombre}`}
+                titulo={`${i + 1}.\u00A0${d.nombre}`}
                 subtitulo={[
                   d.tieneTasa ? `Tasa ${d.tasaAnual} %` : 'Falta la tasa',
                   !v.amplia

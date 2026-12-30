@@ -150,7 +150,7 @@ export default function CalculadoraSueldo() {
           {`${formato(r.quincena, { decimales: true })} por quincena`}
         </Texto>
       </Tarjeta>
-      <Seccion titulo="Descuentos del mes" sinCaja>
+      <Seccion titulo="Descuentos del mes" guia={GUIAS.descuentosSueldo} sinCaja>
         <Tarjeta estilo={{ gap: t.esp.md }}>
           <Descuento
             nombre={`AFP (pensión), ${parametros.afp} %`}

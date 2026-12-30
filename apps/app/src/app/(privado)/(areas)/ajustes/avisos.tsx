@@ -5,6 +5,7 @@ import { aMensaje } from '@koontar/core';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import {
   useCambiarPreferenciaAviso,
   usePreferenciasAvisos,
@@ -141,7 +142,7 @@ export default function PreferenciasAvisos() {
           </Texto>
         </View>
       </Seccion>
-      <Seccion titulo="Horas de silencio">
+      <Seccion titulo="Horas de silencio" guia={GUIAS.silencio}>
         <FilaInterruptor
           icono="moon"
           titulo="No molestar de noche"

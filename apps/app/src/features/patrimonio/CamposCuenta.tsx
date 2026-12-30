@@ -306,7 +306,8 @@ export function CamposCuenta({
             {completa || f.informal ? (
               <FilaInterruptor
                 titulo="Préstamo informal con rédito"
-                subtitulo="Un porcentaje del capital cada mes."
+                subtitulo="Un porcentaje de lo que debes cada mes."
+                guia={GUIAS.informal}
                 valor={f.informal}
                 alCambiar={(x) => cambiar({ informal: x })}
               />
@@ -355,6 +356,7 @@ export function CamposCuenta({
             <FilaInterruptor
               titulo="Pago con rédito"
               subtitulo="Un porcentaje de lo que debes cada mes."
+              guia={GUIAS.informal}
               valor={f.informal}
               alCambiar={(x) => cambiar({ informal: x })}
             />
@@ -429,6 +431,7 @@ export function CamposCuenta({
           <FilaInterruptor
             titulo="Cuenta para gastar"
             subtitulo="Cuenta en lo que puedes gastar."
+            guia={GUIAS.paraGastar}
             valor={f.disponible}
             alCambiar={(x) => cambiar({ disponible: x })}
             icono="wallet"

@@ -3,6 +3,7 @@
 // el tamaño de letra y la vibración, te sigue a tus otros equipos (ui/preferencias.ts).
 import { Platform, View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { useEspacio } from '@/lib/espacio';
 import { FilaInterruptor, Seccion, Segmentado, Tarjeta, Texto, Reparto } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
@@ -103,7 +104,7 @@ export default function Apariencia() {
   );
 
   const vistaSeccion = (
-    <Seccion titulo="Cuánto detalle ver" sinCaja>
+    <Seccion titulo="Cuánto detalle ver" guia={GUIAS.cuantoDetalle} sinCaja>
       <Segmentado
         etiqueta="Vista"
         ancho

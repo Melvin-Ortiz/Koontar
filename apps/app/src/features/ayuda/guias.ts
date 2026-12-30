@@ -167,8 +167,11 @@ export const GUIAS = {
     ejemplo: 'Mis finanzas, La casa',
   },
   tipoGasto: {
-    texto:
-      'Fijo: casi igual cada mes, como el alquiler. Del día a día: cambia, como la comida. Ahorro: lo que guardas.',
+    puntos: [
+      ['Fijo', 'casi igual cada mes, como el alquiler.'],
+      ['Del día a día', 'cambia, como la comida.'],
+      ['Ahorro', 'lo que guardas.'],
+    ],
   },
   extraDeuda: {
     texto:
@@ -176,8 +179,120 @@ export const GUIAS = {
     ejemplo: '1,000',
   },
   estrategia: {
+    puntos: [
+      ['Avalancha', 'primero la que cobra más interés. Pagas menos en total.'],
+      ['Bola de nieve', 'primero la más pequeña. Ves avances antes.'],
+    ],
+  },
+  anioTrabajo: {
+    texto: 'La regalía es la doceava parte de lo que ganaste en el año. Elige lo que te pasó:',
+    puntos: [
+      ['Todo el año', 'trabajaste de enero a diciembre con el mismo sueldo.'],
+      ['Una parte', 'entraste o saliste durante el año.'],
+      ['Sueldo variable', 'te cambió el sueldo o cobras por comisión.'],
+    ],
+  },
+  descuentosSueldo: {
+    texto: 'Tu empresa los quita antes de pagarte, porque la ley lo manda.',
+    puntos: [
+      ['AFP', 'va a tu pensión, para cuando te retires.'],
+      ['SFS', 'paga tu seguro médico.'],
+      ['ISR', 'es el impuesto al salario. Solo lo paga quien pasa de cierto sueldo.'],
+    ],
+  },
+
+  // --- cifras que se leen
+  puedesGastar: {
     texto:
-      'Avalancha: primero la que cobra más interés, y pagas menos. Bola de nieve: primero la más pequeña, y ves avances antes.',
+      'Lo que tienes, menos los pagos que vienen antes de que cobres y lo que apartaste para metas.',
+    ejemplo: 'Tienes 20,000, viene la luz de 2,000 y apartaste 3,000: puedes gastar 15,000',
+  },
+  patrimonioNeto: {
+    texto:
+      'Lo que te quedaría si hoy pagaras todo lo que debes. Con un préstamo grande, sale negativo.',
+    ejemplo: 'Tienes 100,000 y debes 30,000: tu patrimonio es 70,000',
+  },
+  estaTarjeta: {
+    puntos: [
+      ['Para no pagar intereses', 'lo que debías el día del corte. Págalo completo y a tiempo.'],
+      ['Pago mínimo', 'evita la mora, pero por el resto te cobran intereses.'],
+      ['Corte', 'el día en que el banco suma lo que gastaste en el mes.'],
+    ],
+  },
+  amortizacion: {
+    texto:
+      'A dónde va cada cuota. Al principio casi todo es interés; al final, casi todo baja la deuda.',
+    puntos: [
+      ['Interés', 'lo que gana el banco por prestarte.'],
+      ['Capital', 'lo que baja tu deuda.'],
+      ['Queda', 'lo que debes después de esa cuota.'],
+    ],
+  },
+  rendimiento: {
+    texto:
+      'Lo que gana tu dinero en intereses. La retención es la parte que el banco quita para impuestos.',
+  },
+  valoraciones: {
+    texto:
+      'Cuánto vale hoy lo que tienes. Si cambia de precio, anota el nuevo y tu patrimonio se pone al día.',
+    ejemplo: 'Tu carro valía 600,000 y hoy se vende en 540,000',
+  },
+  puntaje: {
+    texto:
+      'Una nota para ti, no para los bancos: mira tu ahorro, tu fondo, tus deudas, tus tarjetas y tu constancia.',
+  },
+  finDeMes: {
+    texto:
+      'Un estimado: lo que tienes, más lo que falta por entrar, menos tus pagos y lo que sueles gastar.',
+  },
+  tusDias: {
+    texto: 'Cada cuadro es un día. Mientras más oscuro, más gastaste. Tócalo para ver cuánto.',
+  },
+  porCategoria: {
+    texto: 'Le pones un límite a cada tipo de gasto, y aquí ves cuánto te queda de cada uno.',
+    ejemplo: 'Comida con 10,000 y gastaste 6,000: disponible, 4,000',
+  },
+  arrastre: {
+    texto: 'Lo que te sobre se suma al límite del mes que viene. Si te pasas, se resta.',
+    ejemplo: 'Te sobraron 500 en comida: el otro mes tienes 500 más',
+  },
+  cierreMes: {
+    texto:
+      'Es decir que el mes está completo. Así nada cambia sin querer. Si faltó algo, lo reabres.',
+  },
+
+  // --- decisiones con interruptor
+  transferir: {
+    texto: 'Mover dinero entre tus propias cuentas. No es un gasto: sigue siendo tuyo.',
+    ejemplo: 'Sacaste 2,000 del cajero: del banco a Efectivo',
+  },
+  pagarDeuda: {
+    texto: 'Baja lo que debes y no cuenta otra vez como gasto: lo que compraste ya se contó.',
+  },
+  informal: {
+    texto:
+      'Te prestó una persona, no un banco, y cada mes le pagas un porcentaje hasta devolver lo prestado.',
+    ejemplo: 'Te prestaron 10,000 y das 500 cada mes: el rédito es 5 %',
+  },
+  tuParte: {
+    texto: 'De qué fue tu gasto. Lo de los demás no cuenta como gasto tuyo: te lo van a devolver.',
+    ejemplo: 'Una cena entre cuatro: Salidas',
+  },
+  montoEnColumnas: {
+    puntos: [
+      ['Una columna con signo', 'todo va junto y lo que sale lleva un menos delante.'],
+      ['Débito y crédito', 'lo que sale está en una columna y lo que entra en otra.'],
+    ],
+  },
+  cuantoDetalle: {
+    puntos: [
+      ['Sencilla', 'lo que hace falta cada día.'],
+      ['Completa', 'además tendencias, comparaciones y campos para afinar.'],
+    ],
+  },
+  silencio: {
+    texto: 'En esas horas no suena nada. Lo que llegue te espera en Avisos.',
+    ejemplo: 'De 9 de la noche a 7 de la mañana',
   },
   clavePdf: {
     texto: 'Muchos bancos protegen el estado con una clave. Se usa aquí mismo y no se guarda.',

@@ -25,6 +25,7 @@ import {
   Seccion,
   Segmentado,
   Texto,
+  Etiqueta,
 } from '@/ui/componentes';
 import { textoMonto } from '@/ui/dinero';
 import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
@@ -290,9 +291,7 @@ export default function NuevoMeDeben() {
 
       {dividir ? (
         <View style={{ gap: t.esp.sm }}>
-          <Texto rol="etiqueta" tono="suave">
-            Tu parte cuenta como
-          </Texto>
+          <Etiqueta guia={GUIAS.tuParte}>Tu parte cuenta como</Etiqueta>
           <Chips
             etiqueta="Categoría de tu parte"
             opciones={(categorias.data ?? [])

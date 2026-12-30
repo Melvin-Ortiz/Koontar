@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { Consejo } from '@/features/ayuda/Consejo';
 import { Accesos } from '@/features/patrimonio/Accesos';
 import { leerPlanDeudas, useTasasCuentas } from '@/features/patrimonio/datos';
@@ -207,7 +208,7 @@ function Heroe({ ind }: { ind: ReturnType<typeof useIndicadores> }) {
       panel="patrimonio"
       estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}
     >
-      <TituloConOjo>Tu patrimonio neto</TituloConOjo>
+      <TituloConOjo guia={GUIAS.patrimonioNeto}>Tu patrimonio neto</TituloConOjo>
       <Monto
         valor={neto}
         moneda={moneda}

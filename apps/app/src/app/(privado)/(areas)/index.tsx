@@ -1,6 +1,7 @@
 // Inicio: un número protagonista (lo disponible para gastar hasta el próximo cobro), lo que
 // viene en 7 días, avisos, metas y el mes. La vista completa añade tendencia y cuentas.
 import { comparar, esCero, fechas, negar, proporcion } from '@koontar/core';
+import { GUIAS } from '@/features/ayuda/guias';
 import { AtajoAnotar, ParaTi } from '@/features/parati/ParaTi';
 import { montoPorCobro } from '@/features/analisis/logica';
 import { Balance } from '@/features/analisis/Balance';
@@ -151,7 +152,7 @@ export default function Inicio() {
       panel="inicio"
       estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}
     >
-      <TituloConOjo>Puedes gastar</TituloConOjo>
+      <TituloConOjo guia={GUIAS.puedesGastar}>Puedes gastar</TituloConOjo>
       <Monto
         valor={d.disponible}
         moneda={moneda}

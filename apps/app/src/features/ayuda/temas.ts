@@ -238,6 +238,11 @@ export const GLOSARIO: { palabra: string; dice: string }[] = [
   { palabra: 'Comprometido', dice: 'Dinero que tienes, pero ya le toca a un pago que viene.' },
   { palabra: 'Apartado', dice: 'Dinero que reservaste para una meta. Sigue en tu cuenta.' },
   { palabra: 'Ajuste', dice: 'La diferencia entre lo anotado y lo que hay de verdad.' },
+  { palabra: 'Capital', dice: 'Lo que te prestaron, sin contar los intereses.' },
+  { palabra: 'Amortización', dice: 'Ir bajando una deuda cuota a cuota.' },
+  { palabra: 'Mora', dice: 'Lo que cobran de más por pagar tarde.' },
+  { palabra: 'Regalía', dice: 'El sueldo doble: lo pagan a más tardar el 20 de diciembre.' },
+  { palabra: 'SAN', dice: 'Un ahorro en grupo donde cada ronda le toca a uno.' },
   { palabra: 'Rédito', dice: 'El interés de un préstamo informal, casi siempre al mes.' },
 ];
 

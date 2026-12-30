@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { Balance } from '@/features/analisis/Balance';
 import { useAccion, useCategorias, usePresupuesto, useResumen } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
@@ -23,6 +24,7 @@ import {
   Tarjeta,
   Texto,
   Reparto,
+  useGuia,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
@@ -43,6 +45,7 @@ import { fechaLarga, NavegadorMes } from '@/features/plan/ui';
 
 export default function Cierre() {
   const t = useTema();
+  const ayuda = useGuia(GUIAS.cierreMes, 'cerrar el mes');
   const v = useVentana();
   const emergente = useEmergente();
   const { espacio, completa, hoy, moneda } = useEspacio();
@@ -133,13 +136,16 @@ export default function Cierre() {
             tamano={24}
             color={c ? t.c.exito : t.c.textoSuave}
           />
-          <View style={{ flex: 1 }}>
+          <View style={{ flexShrink: 1 }}>
             <Texto rol="cuerpoFuerte">
               {c ? 'Mes cerrado' : terminado ? 'Listo para cerrar' : 'Todavía no termina'}
             </Texto>
           </View>
+          {ayuda.boton}
+          <View style={{ flex: 1 }} />
           <Insignia etiqueta={c ? 'Cerrado' : 'Abierto'} tono={c ? 'exito' : 'neutro'} />
         </View>
+        {ayuda.panel}
         {c ? (
           <>
             <Texto rol="etiqueta" tono="suave">

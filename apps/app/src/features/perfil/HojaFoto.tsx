@@ -177,7 +177,15 @@ function HojaFoto({ alCerrar }: { alCerrar: () => void }) {
           <View
             accessibilityRole="radiogroup"
             accessibilityLabel="Avatares"
-            style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 14 }}
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              alignSelf: 'center',
+              // De cuatro en cuatro también en la computadora: así ninguna fila queda coja.
+              maxWidth: 340,
+              gap: 14,
+            }}
           >
             {AVATARES.map((a) => {
               const puesto = a === actual;

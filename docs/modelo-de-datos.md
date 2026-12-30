@@ -50,12 +50,12 @@ Lectura pública, sin espacio.
 
 ## Personas y espacios
 
-| Tabla                  | Qué guarda                                                                                                                                                        |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tabla                  | Qué guarda                                                                                                                                                                       |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `perfiles`             | Uno por usuario, creado al registrarse: nombre, vista (sencilla o completa), tema, letra fácil, ocultar montos, foto o avatar, espacio activo, horario de avisos, borrado pedido |
-| `espacios`             | Nombre, país, moneda base, zona horaria, frecuencia y días de cobro, método de presupuesto, salario mensual, respuestas del onboarding                            |
-| `espacio_miembros`     | Quién pertenece a qué espacio y con qué rol (`dueno`, `miembro`)                                                                                                  |
-| `aceptaciones_legales` | Qué versión de términos, privacidad y transferencia de datos aceptó cada usuario                                                                                  |
+| `espacios`             | Nombre, país, moneda base, zona horaria, frecuencia y días de cobro, método de presupuesto, salario mensual, respuestas del onboarding                                           |
+| `espacio_miembros`     | Quién pertenece a qué espacio y con qué rol (`dueno`, `miembro`)                                                                                                                 |
+| `aceptaciones_legales` | Qué versión de términos, privacidad y transferencia de datos aceptó cada usuario                                                                                                 |
 
 ## Dinero
 

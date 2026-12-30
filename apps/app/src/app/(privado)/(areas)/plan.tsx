@@ -544,7 +544,11 @@ function PresupuestoCompleto({
           />
         </Tarjeta>
       ) : (
-        <Seccion titulo="Por categoría" pie="Toca una categoría para cambiarla.">
+        <Seccion
+          titulo="Por categoría"
+          guia={GUIAS.porCategoria}
+          pie="Toca una categoría para cambiarla."
+        >
           {d.lineas.map((l, i) => (
             <View key={l.categoria_id}>
               {i > 0 ? <Divisor /> : null}
@@ -842,6 +846,7 @@ function HojaAsignar({
         icono="repeat"
         titulo="Arrastrar al mes siguiente"
         subtitulo="Pasa lo que sobre o falte."
+        guia={GUIAS.arrastre}
         valor={f.arrastre}
         alCambiar={(arrastre) => setF((x) => ({ ...x, arrastre }))}
       />
@@ -1047,7 +1052,7 @@ function BloqueSanes() {
   const visibles = completa ? todos : activos;
   if (visibles.length === 0) {
     return (
-      <Seccion titulo="SAN" accion={accion} sinCaja>
+      <Seccion titulo="SAN" guia={GUIAS.san} accion={accion} sinCaja>
         <Tarjeta>
           <EstadoVacio
             compacto
@@ -1066,7 +1071,7 @@ function BloqueSanes() {
     );
   }
   return (
-    <Seccion titulo="SAN" accion={accion}>
+    <Seccion titulo="SAN" guia={GUIAS.san} accion={accion}>
       {visibles.map((s, i) => {
         const miRonda = s.mi_turno
           ? calendarioSan(s.fecha_inicio, s.frecuencia, s.participantes)[s.mi_turno - 1]

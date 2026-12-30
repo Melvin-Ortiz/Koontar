@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { Consejo } from '@/features/ayuda/Consejo';
 import { Balance } from '@/features/analisis/Balance';
 import { useFormato } from '@/features/analisis/formato';
@@ -53,6 +54,7 @@ import {
   Tarjeta,
   Texto,
   FichaIcono,
+  Etiqueta,
 } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
@@ -194,9 +196,7 @@ function IngresosGastos({ periodo }: { periodo: Periodo }) {
         />
         {completa && !esCero(d.gastos) ? (
           <View style={{ gap: t.esp.sm }}>
-            <Texto rol="etiqueta" tono="suave">
-              Pagos fijos y gastos del día a día
-            </Texto>
+            <Etiqueta guia={GUIAS.tipoGasto}>Pagos fijos y gastos del día a día</Etiqueta>
             <Barra
               valor={proporcion(d.fijos, d.gastos)}
               etiqueta={`Pagos fijos: ${Math.round(proporcion(d.fijos, d.gastos) * 100)} % de tus gastos`}
@@ -393,7 +393,7 @@ function DiasDelMes() {
   );
   if (!dias.some((d) => !esCero(d.valor))) return null;
   return (
-    <Seccion titulo="Tus días" sinCaja>
+    <Seccion titulo="Tus días" guia={GUIAS.tusDias} sinCaja>
       <Tarjeta estilo={{ gap: t.esp.md }}>
         <MapaDeDias
           dias={dias}
@@ -552,7 +552,7 @@ function LlegoAFinDeMes() {
           : null;
 
   return (
-    <Seccion titulo={titulo} sinCaja>
+    <Seccion titulo={titulo} guia={GUIAS.finDeMes} sinCaja>
       <Tarjeta estilo={{ gap: t.esp.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
           <Icono

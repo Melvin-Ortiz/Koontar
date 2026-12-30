@@ -19,6 +19,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { HojaCuadrar } from '@/features/patrimonio/HojaCuadrar';
 import { HojaCobrar } from '@/features/me-deben/HojaCobrar';
 import { CamposCuenta } from '@/features/patrimonio/CamposCuenta';
@@ -385,7 +386,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
   }
   const sinIntereses = monto(e.pago_sin_intereses);
   return (
-    <Seccion titulo="Tu tarjeta este mes" sinCaja>
+    <Seccion titulo="Tu tarjeta este mes" guia={GUIAS.estaTarjeta} sinCaja>
       <Tarjeta estilo={{ gap: t.esp.lg }}>
         {e.sin_corte ? (
           <View style={{ gap: t.esp.xs }}>
@@ -416,7 +417,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
             />
             <Kpi
               etiqueta="Pago mínimo"
-              valor={<Monto valor={monto(e.pago_minimo)} moneda={c.moneda} rol="cifraGrande" />}
+              valor={<Monto valor={monto(e.pago_minimo)} moneda={c.moneda} />}
               nota={
                 esCero(monto(e.pago_minimo)) && !esCero(sinIntereses)
                   ? 'Ya lo cubriste.'
@@ -585,6 +586,7 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
       </Seccion>
       <Seccion
         titulo="Tabla de amortización"
+        guia={GUIAS.amortizacion}
         accion={
           filas.length > visibles.length || todas
             ? {
@@ -784,7 +786,7 @@ function BloqueCertificado({ c, alEditar }: { c: CuentaConSaldo; alEditar: () =>
     );
   }
   return (
-    <Seccion titulo="Rendimiento" sinCaja>
+    <Seccion titulo="Rendimiento" guia={GUIAS.rendimiento} sinCaja>
       <Tarjeta estilo={{ gap: t.esp.lg }}>
         <Reparto>
           <Kpi
@@ -876,7 +878,7 @@ function BloqueValoraciones({ c }: { c: CuentaConSaldo }) {
   const lista = q.data ?? [];
   const visibles = completa ? lista : lista.slice(0, 5);
   return (
-    <Seccion titulo="Valoraciones" pie="Cuenta la más reciente.">
+    <Seccion titulo="Valoraciones" guia={GUIAS.valoraciones} pie="Cuenta la más reciente.">
       {q.isPending ? (
         <View style={{ padding: t.esp.lg }}>
           <Esqueleto alto={48} />

@@ -202,28 +202,38 @@ export function Seccion({
   pie,
   children,
   sinCaja,
+  guia,
 }: {
   titulo?: string;
+  /** Un signo de pregunta junto al título: qué es esto y cómo se lee. */
+  guia?: Guia;
   accion?: { etiqueta: string; alPresionar: () => void };
   pie?: string;
   children: ReactNode;
   sinCaja?: boolean;
 }) {
   const s = useEstilosBase();
+  const ayuda = useGuia(guia, titulo ?? '');
   return (
     <View style={s.seccion}>
       {titulo || accion ? (
         <View style={s.seccionCabecera}>
           {titulo ? (
-            <Texto rol="subtitulo" rolAccesible="header">
-              {titulo}
-            </Texto>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1 }}>
+              <View style={{ flexShrink: 1 }}>
+                <Texto rol="subtitulo" rolAccesible="header">
+                  {titulo}
+                </Texto>
+              </View>
+              {ayuda.boton}
+            </View>
           ) : (
             <View />
           )}
           {accion ? <Enlace etiqueta={accion.etiqueta} alPresionar={accion.alPresionar} /> : null}
         </View>
       ) : null}
+      {ayuda.panel}
       {sinCaja ? (
         children
       ) : (
@@ -535,7 +545,7 @@ export function Fila({
   fin?: ReactNode;
   /** El final es un botón o un interruptor: va al lado de la fila, no dentro. */
   finTocable?: boolean;
-  /** Cuántas líneas puede usar cada texto. Dos, si no se dice otra cosa. */
+  /** Cuántas líneas puede usar cada texto. Dos, o tres si comparte la fila con un monto. */
   lineas?: number;
 }) {
   const t = useTema();
@@ -547,7 +557,7 @@ export function Fila({
   const sinIcono = !v.amplia && t.escalaLetra > 1.15 && valor !== undefined;
   const finFuera = !!alPresionar && !!fin && !!finTocable;
   // Si no cabe, el nombre baja a otra línea: cortado no se sabe de qué es el monto.
-  const maxLineas = lineas ?? 2;
+  const maxLineas = lineas ?? (valor === undefined ? 2 : 3);
   // Con un monto de millones en un teléfono estrecho, el monto baja antes que partir una palabra.
   // Una palabra larguísima (la referencia de un banco) sí se parte: no cabría ni sola.
   const cabeEntera = `${titulo} ${subtitulo ?? ''}`.split(/\s+/).every((x) => x.length < 16);
@@ -638,16 +648,19 @@ export function FilaInterruptor({
   alCambiar,
   icono,
   deshabilitado,
+  guia,
 }: {
   titulo: string;
   subtitulo?: string;
+  guia?: Guia;
   valor: boolean;
   alCambiar: (v: boolean) => void;
   icono?: NombreIcono;
   deshabilitado?: boolean;
 }) {
   const t = useTema();
-  return (
+  const ayuda = useGuia(guia, titulo);
+  const fila = (
     <Fila
       titulo={titulo}
       subtitulo={subtitulo}
@@ -663,28 +676,43 @@ export function FilaInterruptor({
             }
       }
       fin={
-        <Switch
-          value={valor}
-          disabled={deshabilitado}
-          onValueChange={(v) => {
-            hapticos.toque();
-            alCambiar(v);
-          }}
-          accessibilityLabel={titulo}
-          trackColor={{ true: t.c.primario, false: t.c.bordeFuerte }}
-          // Blanco en los dos temas, como en el teléfono. La web lo pinta de verde si no se dice.
-          thumbColor={Platform.OS === 'ios' ? undefined : claro.superficie}
-          {...(Platform.OS === 'web' ? { activeThumbColor: claro.superficie } : null)}
-        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.xs }}>
+          {ayuda.boton}
+          <Switch
+            value={valor}
+            disabled={deshabilitado}
+            onValueChange={(v) => {
+              hapticos.toque();
+              alCambiar(v);
+            }}
+            accessibilityLabel={titulo}
+            trackColor={{ true: t.c.primario, false: t.c.bordeFuerte }}
+            // Blanco en los dos temas, como en el teléfono. La web lo pinta de verde si no se dice.
+            thumbColor={Platform.OS === 'ios' ? undefined : claro.superficie}
+            {...(Platform.OS === 'web' ? { activeThumbColor: claro.superficie } : null)}
+          />
+        </View>
       }
     />
+  );
+  if (!ayuda.panel) return fila;
+  return (
+    <View>
+      {fila}
+      <View style={{ paddingHorizontal: t.esp.lg, paddingBottom: t.esp.md }}>{ayuda.panel}</View>
+    </View>
   );
 }
 
 // ------------------------------------------------------------------ campos
 
 /** Lo que hay que saber para llenar un campo: una frase y un ejemplo que se entiende solo. */
-export type Guia = { texto: string; ejemplo?: string };
+export type Guia = {
+  texto?: string;
+  ejemplo?: string;
+  /** Cuando se elige entre varias cosas: qué es cada una. */
+  puntos?: readonly (readonly [nombre: string, dice: string])[];
+};
 
 type Exigencia = {
   /** Sin esto no se guarda: se marca hasta que esté lleno. */
@@ -703,6 +731,42 @@ function sinOpcional(etiqueta: string): [string, boolean] {
   return [x.includes('(') && !x.includes(')') ? `${x})` : x, true];
 }
 
+/** El signo de pregunta de algo y lo que abre. Cada quien los pone donde le quedan bien. */
+export function useGuia(guia: Guia | undefined, nombre: string, color?: string) {
+  const t = useTema();
+  const [abierta, setAbierta] = useState(false);
+  if (!guia) return { boton: null, panel: null };
+  return {
+    boton: (
+      <Tocable
+        accessibilityRole="button"
+        accessibilityLabel={`Ayuda sobre ${nombre}`}
+        aria-expanded={abierta}
+        hitSlop={8}
+        hundir={0.86}
+        onPress={() => {
+          hapticos.toque();
+          setAbierta(!abierta);
+        }}
+        estilo={{
+          width: 32,
+          height: 32,
+          marginVertical: -6,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icono
+          nombre={abierta ? 'x' : 'ayuda'}
+          tamano={abierta ? 15 : 17}
+          color={color ?? t.c.textoTenue}
+        />
+      </Tocable>
+    ),
+    panel: abierta ? <PanelGuia guia={guia} /> : null,
+  };
+}
+
 /**
  * El nombre de un campo o de un grupo de opciones, con lo que ayuda a llenarlo: si hace falta o
  * no y, detrás del signo de pregunta, qué es y un ejemplo.
@@ -714,9 +778,8 @@ export function Etiqueta({
   listo,
   guia,
 }: Exigencia & { children: string; listo?: boolean }) {
-  const t = useTema();
-  const [abierta, setAbierta] = useState(false);
   const [nombre, dice] = sinOpcional(children);
+  const ayuda = useGuia(guia, nombre);
   const puede = opcional || dice;
   return (
     <View style={{ gap: 8 }}>
@@ -726,32 +789,7 @@ export function Etiqueta({
             {nombre}
           </Texto>
         </View>
-        {guia ? (
-          <Tocable
-            accessibilityRole="button"
-            accessibilityLabel={`Ayuda sobre ${nombre}`}
-            aria-expanded={abierta}
-            hitSlop={8}
-            hundir={0.86}
-            onPress={() => {
-              hapticos.toque();
-              setAbierta(!abierta);
-            }}
-            estilo={{
-              width: 32,
-              height: 32,
-              marginVertical: -6,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Icono
-              nombre={abierta ? 'x' : 'ayuda'}
-              tamano={abierta ? 15 : 17}
-              color={t.c.textoTenue}
-            />
-          </Tocable>
-        ) : null}
+        {ayuda.boton}
         <View style={{ flex: 1 }} />
         {puede ? (
           <Texto rol="nota" tono="tenue">
@@ -763,7 +801,7 @@ export function Etiqueta({
           </Texto>
         ) : null}
       </View>
-      {guia && abierta ? <PanelGuia guia={guia} /> : null}
+      {ayuda.panel}
     </View>
   );
 }
@@ -796,7 +834,13 @@ function PanelGuia({ guia }: { guia: Guia }) {
       >
         <Icono nombre="lightbulb" tamano={24} color={t.c.primario} />
         <View style={{ flex: 1, gap: 6 }}>
-          <Texto rol="etiqueta">{guia.texto}</Texto>
+          {guia.texto ? <Texto rol="etiqueta">{guia.texto}</Texto> : null}
+          {guia.puntos?.map(([nombre, dice]) => (
+            <Texto key={nombre} rol="etiqueta">
+              <RNText style={{ fontFamily: t.fuente('negrita') }}>{`${nombre}: `}</RNText>
+              {dice}
+            </Texto>
+          ))}
           {guia.ejemplo ? (
             <View style={{ flexDirection: 'row', gap: 6 }}>
               <Texto rol="nota" tono="suave">

@@ -17,6 +17,7 @@ import {
   Texto,
   CampoFecha,
   Enlace,
+  Etiqueta,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, Pantalla } from '@/ui/estructura';
@@ -79,9 +80,7 @@ export default function Regalia() {
   const formulario = (
     <View style={{ gap: t.esp.xl }}>
       <View style={{ gap: 8 }}>
-        <Texto rol="etiqueta" tono="suave">
-          ¿Cómo fue tu año en el trabajo?
-        </Texto>
+        <Etiqueta guia={GUIAS.anioTrabajo}>¿Cómo fue tu año en el trabajo?</Etiqueta>
         <Segmentado<Modo>
           etiqueta="Tipo de cálculo"
           valor={modo}
