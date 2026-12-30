@@ -85,6 +85,9 @@ function BarraInferior({ area }: { area: string }) {
   };
   const ins = useSafeAreaInsets();
   const abajo = Math.max(ins.bottom, 12);
+  // Con el teclado abierto se quita: subida encima de él, tapaba lo que se está buscando.
+  const { alto, ancho } = useVentana();
+  const teclado = Platform.OS === 'web' && alto < 480 && alto > ancho * 0.7;
   const pestana = (a: (typeof AREAS)[number]) => {
     const activa = a.nombre === area;
     const color = activa ? t.c.texto : t.c.textoTenue;
@@ -113,6 +116,7 @@ function BarraInferior({ area }: { area: string }) {
       </Tocable>
     );
   };
+  if (teclado) return null;
   const lados = AREAS.filter((a) => a.nombre !== 'analisis');
   return (
     <View

@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
+import { estaInstalada } from './equipo';
+
 const ARCHIVO = '/app-sw.js';
 /** Cada cuánto se mira si salió una versión nueva, con la app abierta. */
 const REVISAR = 60 * 60_000;
@@ -40,6 +42,8 @@ export function useVersionNueva(): (() => void) | null {
       .then((r) => {
         if (!vivo) return;
         mirar(r);
+        // Lo que se anotó sin internet espera aquí: que el equipo no lo borre si le falta sitio.
+        if (estaInstalada()) void navigator.storage?.persist?.().catch(() => false);
         const revisar = () => {
           ultima = Date.now();
           void r.update().catch(() => {});
