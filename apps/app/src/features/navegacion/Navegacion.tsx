@@ -14,7 +14,7 @@ import { Icono } from '@/ui/iconos';
 import { Marca, Simbolo } from '@/ui/marca';
 import { Brinca, Onda, Tocable } from '@/ui/movimiento';
 import { useTema } from '@/ui/tema';
-import { useVentana } from '@/ui/ventana';
+import { useTeclado, useVentana } from '@/ui/ventana';
 
 import { AREAS, areaDeRuta, ES_AREA } from './areas';
 
@@ -86,8 +86,7 @@ function BarraInferior({ area }: { area: string }) {
   const ins = useSafeAreaInsets();
   const abajo = Math.max(ins.bottom, 12);
   // Con el teclado abierto se quita: subida encima de él, tapaba lo que se está buscando.
-  const { alto, ancho } = useVentana();
-  const teclado = Platform.OS === 'web' && alto < 480 && alto > ancho * 0.7;
+  const teclado = useTeclado();
   const pestana = (a: (typeof AREAS)[number]) => {
     const activa = a.nombre === area;
     const color = activa ? t.c.texto : t.c.textoTenue;

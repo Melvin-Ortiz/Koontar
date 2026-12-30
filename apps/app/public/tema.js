@@ -39,19 +39,6 @@
     window.addEventListener('orientationchange', ajustar);
   }
 
-  // Lo que muestra el iPhone mientras abre la app instalada, a la medida exacta de su pantalla.
-  if (/iPhone/.test(navigator.userAgent)) {
-    var medida = Math.min(screen.width, screen.height) * devicePixelRatio;
-    medida += 'x' + Math.max(screen.width, screen.height) * devicePixelRatio;
-    ['claro', 'oscuro'].forEach(function (cual) {
-      var enlace = document.createElement('link');
-      enlace.rel = 'apple-touch-startup-image';
-      enlace.media = '(prefers-color-scheme: ' + (cual === 'claro' ? 'light' : 'dark') + ')';
-      enlace.href = '/iconos/arranque/' + medida + '-' + cual + '.png';
-      document.head.appendChild(enlace);
-    });
-  }
-
   // Chrome ofrece instalar antes de que cargue la app: se guarda para el botón de Instalar.
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
