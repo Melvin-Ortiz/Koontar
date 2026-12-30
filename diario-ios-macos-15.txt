@@ -1,0 +1,33 @@
+PAGINA / CAMBIA ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=393x659 vista=393x659+0 root=0/659 foco=BODY
+PAGINA / ABRE ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=393x659 vista=393x659+0 root=0/659 foco=BODY
+PIDE /manifest.webmanifest Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple
+PIDE /app-sw.js Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple
+PAGINA / VISIBLE hidden ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=393x659 vista=393x659+0 root=0/659 foco=BODY
+PAGINA /instalar CAMBIA ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=393x659 vista=393x659+0 root=0/659 foco=BODY
+PIDE /manifest.webmanifest Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple
+PAGINA /instalar ABRE ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=393x659 vista=393x659+0 root=0/659 foco=BODY
+PIDE /apple-touch-icon-precomposed.png NetworkingExtension/8621.2.5.10.10 Network/4277.122.6 iOS/18
+PIDE /apple-touch-icon.png NetworkingExtension/8621.2.5.10.10 Network/4277.122.6 iOS/18
+PIDE /iconos/apple-touch-icon.png NetworkingExtension/8621.2.5.10.10 Network/4277.122.6 iOS/18
+PIDE /iconos/arranque/1179x2556-claro.png SafariViewService/8621.2.5.10.10 CFNetwork/3826.500.131 Darw
+PIDE /iconos/apple-touch-icon.png SafariViewService/8621.2.5.10.10 CFNetwork/3826.500.131 Darw
+PAGINA /instalar CAMBIA ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=393x639 vista=393x428+20 root=-20/428 foco=BODY
+PIDE /manifest.webmanifest Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple
+PAGINA / CAMBIA ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=true push=true permiso=default ventana=393x793 vista=393x793+0 root=0/793 foco=BODY
+PIDE /app-sw.js Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple
+PAGINA / ABRE ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=true push=true permiso=default ventana=393x793 vista=393x793+0 root=0/793 foco=BODY
+PIDE /manifest.webmanifest Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple
+PIDE /avisos-sw.js Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple
+PAGINA / VISIBLE hidden ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=true push=true permiso=granted ventana=393x793 vista=393x793+0 root=0/793 foco=BODY
+ENVIAR SIN EQUIPO
+ (node:16692) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/runner/work/Koontar/Koontar/supabase/functions/notificar/logica.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/runner/work/Koontar/Koontar/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ 
+PAGINA / VISIBLE visible ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=true push=true permiso=granted ventana=393x793 vista=393x793+0 root=0/793 foco=BODY
+PAGINA / CAMBIA ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=true push=true permiso=granted ventana=852x393 vista=852x393+0 root=0/393 foco=BODY
+PAGINA / CAMBIA ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=true push=true permiso=granted ventana=852x393 vista=852x393+0 root=0/393 foco=BODY
+PAGINA / CAMBIA ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=true push=true permiso=granted ventana=393x393 vista=393x393+0 root=0/393 foco=BODY
+PAGINA / CAMBIA ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=true push=true permiso=granted ventana=393x793 vista=393x793+0 root=0/793 foco=BODY
+PAGINA / CAMBIA ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=true push=true permiso=granted ventana=393x793 vista=393x793+0 root=0/793 foco=BODY
