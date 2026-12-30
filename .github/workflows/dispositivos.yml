@@ -48,22 +48,12 @@ jobs:
       - name: Instalar y abrir
         run: |
           cd dispositivos/ios && xcodegen -q
-          TEST_RUNNER_MODELO=$(echo "${{ matrix.modelo }}" | tr -d ' ') xcodebuild test -project Prueba.xcodeproj -scheme Prueba -destination "id=$ID" -quiet -derivedDataPath /tmp/dd 2>&1 | grep -vE "^\s*$|DVT|IDE" | tail -400
+          TEST_RUNNER_MODELO=$(echo "${{ matrix.modelo }}" | tr -d ' ') xcodebuild test -project Prueba.xcodeproj -scheme Prueba -destination "id=$ID" -derivedDataPath /tmp/dd 2>&1 | grep -E "TOCA|NO ESTA|ESTADO|APP WEB|error:|failed|passed|ARBOL|FIN |^ *(→|Button|Cell|StaticText|Switch|TextField|TextView|Icon|Other|Application|Window|WebView|Alert|Link)|identifier:|label:" | cut -c1-240 | tail -700
       - if: always()
         run: mkdir -p /tmp/fotos; cp /tmp/diario.txt /tmp/fotos/diario-ios-${{ matrix.sistema }}.txt || true
       - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: 'fotos-${{ matrix.sistema }}', path: /tmp/fotos, retention-days: 2 }
-  fotos:
-    needs: [iphone]
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { pattern: 'fotos-*', path: f, merge-multiple: true }
-      - env: { GH_TOKEN: '${{ github.token }}' }
+        env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          cd f; for x in *.png; do convert "$x" -resize 50% -quality 80 "${x%.png}.jpg" && rm "$x"; done || true
+          cd /tmp/fotos; for x in *.png; do sips -Z 1100 "$x" >/dev/null; done
           git init -q -b fotos; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-          git add -A; git commit -qm "Fotos de la corrida ${{ github.run_id }}"
-          git push -qf https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }} fotos:dispositivos/fotos
+          git add -A; git commit -qm "Fotos de la corrida"; git push -qf https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }} fotos:dispositivos/fotos-${{ matrix.sistema }}
