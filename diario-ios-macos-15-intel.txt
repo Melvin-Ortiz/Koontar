@@ -1,0 +1,17 @@
+PAGINA / CAMBIA ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=430x739 vista=430x739+0 root=0/739 foco=BODY
+PAGINA / ABRE ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=430x739 vista=430x739+0 root=0/739 foco=BODY
+PIDE /manifest.webmanifest Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple
+PIDE /app-sw.js Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple
+PAGINA / VISIBLE hidden ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=430x739 vista=430x739+0 root=0/739 foco=BODY
+PAGINA / CAMBIA ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=430x740 vista=430x740+0 root=0/740 foco=BODY
+PAGINA /instalar CAMBIA ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=430x739 vista=430x739+0 root=0/739 foco=BODY
+PIDE /manifest.webmanifest Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple
+PIDE /apple-touch-icon-precomposed.png NetworkingExtension/8621.2.5.10.10 Network/4277.122.6 iOS/18
+PIDE /apple-touch-icon.png NetworkingExtension/8621.2.5.10.10 Network/4277.122.6 iOS/18
+PIDE /apple-touch-icon-precomposed.png NetworkingExtension/8621.2.5.10.10 Network/4277.122.6 iOS/18
+PIDE /apple-touch-icon.png NetworkingExtension/8621.2.5.10.10 Network/4277.122.6 iOS/18
+PIDE /iconos/apple-touch-icon.png NetworkingExtension/8621.2.5.10.10 Network/4277.122.6 iOS/18
+PIDE /iconos/apple-touch-icon.png NetworkingExtension/8621.2.5.10.10 Network/4277.122.6 iOS/18
+PIDE /iconos/apple-touch-icon.png SafariViewService/8621.2.5.10.10 CFNetwork/3826.500.131 Darw
+PIDE /iconos/arranque/1290x2796-claro.png SafariViewService/8621.2.5.10.10 CFNetwork/3826.500.131 Darw
+PAGINA /instalar VISIBLE hidden ua=iPhone; CPU iPhone OS 18_5 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=430x739 vista=430x739+0 root=0/739 foco=BODY
