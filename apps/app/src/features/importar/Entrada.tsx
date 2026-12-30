@@ -33,6 +33,7 @@ import { ElegirColumnas, estadoConColumnas, useNombresDeColumnas } from './Elegi
 import { LEE_PDF } from './entorno';
 import { BANCOS, type Banco } from './lectura/bancos';
 import type { Avance } from './lectura/leer';
+import { tieneCasillas } from './lectura/pegado';
 import type { Estado, MotivoFallo } from './lectura/tipos';
 import { COMO_BAJAR, FALLOS, GRUPOS_DE_BANCOS, QUE_LEE } from './textos';
 import type { ArchivoEnLista } from './usarImportador';
@@ -170,7 +171,7 @@ export function PegarTexto({
       {inicial === null ? (
         <Campo
           etiqueta="Texto copiado de tu banco"
-          ayuda="La tabla con fecha, descripción y montos."
+          ayuda="De la web, del PDF o de la app: con fecha, descripción y monto."
           value={texto}
           onChangeText={(x) => {
             setTexto(x);
@@ -185,7 +186,7 @@ export function PegarTexto({
         />
       ) : null}
       {fallo ? (
-        nombres.length > 1 ? (
+        nombres.length > 1 && tieneCasillas(texto) ? (
           <>
             <Aviso tono="aviso" titulo="No reconocimos las columnas">
               Dinos cuál es la fecha y cuál el monto.
@@ -200,7 +201,8 @@ export function PegarTexto({
           </>
         ) : (
           <Aviso tono="aviso" titulo="No encontramos movimientos">
-            Copia la tabla completa.
+            Copia desde el primero hasta el último. Si la tabla tiene pesos y dólares, sube el
+            archivo.
           </Aviso>
         )
       ) : null}
