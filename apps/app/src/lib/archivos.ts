@@ -1,5 +1,7 @@
 // Guardar un archivo desde la web. En la app instalada en iPhone una descarga no se ve en
 // ninguna parte: se ofrece Compartir, que deja guardarlo en Archivos o mandarlo.
+import { ErrorParaPersona } from '@koontar/core';
+
 import { equipo } from './equipo';
 
 /** Devuelve si quedó guardado o compartido; false si la persona lo canceló. */
@@ -13,6 +15,9 @@ export async function guardarEnWeb(archivo: File): Promise<boolean> {
       // Sin permiso para abrir el menú: queda la descarga de siempre.
     }
   }
+  // La ventana de Instagram, Facebook y otras apps descarta las descargas sin decir nada.
+  if (equipo()?.navegador === 'dentro')
+    throw new ErrorParaPersona('Aquí no se puede guardar. Abre Koontar en Chrome o Safari.');
   const url = URL.createObjectURL(archivo);
   const a = document.createElement('a');
   a.href = url;

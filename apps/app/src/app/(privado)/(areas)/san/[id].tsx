@@ -14,6 +14,7 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { nombreConMoneda } from '@/features/patrimonio/logica';
+import { mandar, siEspera } from '@/lib/cola';
 import { useAccion, useCuentas, useSan } from '@/lib/datos';
 import { releerTodo } from '@/lib/consultas';
 import { useEspacio } from '@/lib/espacio';
@@ -484,11 +485,25 @@ function HojaPagar({
   const [error, setError] = useState<string | null>(null);
   const solicitud = useRef(nuevaSolicitud());
   const pagar = useAccion((x: { ronda: number; cuenta: string }) =>
-    rpc<string>('pagar_cuota_san', {
-      p_san: san.id,
-      p_ronda: x.ronda,
-      p_cuenta: x.cuenta,
-      p_solicitud: solicitud.current,
+    mandar<string>({
+      solicitud_id: solicitud.current,
+      espacio_id: san.espacio_id,
+      fn: 'pagar_cuota_san',
+      args: {
+        p_san: san.id,
+        p_ronda: x.ronda,
+        p_cuenta: x.cuenta,
+        p_fecha: hoy,
+        p_solicitud: solicitud.current,
+      },
+      hechoSi: 'cuota_ya_pagada',
+      cuerpo: {
+        tipo: 'transferencia',
+        descripcion: `Cuota ${x.ronda} de ${san.nombre}`,
+        monto: san.cuota,
+        cuenta_id: x.cuenta,
+        fecha: hoy,
+      },
     }),
   );
   const cuenta = operables.find((c) => c.id === cuentaId);
@@ -498,9 +513,11 @@ function HojaPagar({
     if (!cuentaId) return setError('Elige de qué cuenta sale.');
     setError(null);
     try {
-      await pagar.mutateAsync({ ronda, cuenta: cuentaId });
+      const r = await pagar.mutateAsync({ ronda, cuenta: cuentaId });
       hapticos.exito();
-      emergente(`Pagaste la cuota ${ronda} de ${san.nombre}: ${textoMonto(san.cuota, moneda)}`);
+      emergente(
+        `Pagaste la cuota ${ronda} de ${san.nombre}: ${textoMonto(san.cuota, moneda)}${siEspera(r)}`,
+      );
       alCerrar();
     } catch (e) {
       setError(aMensaje(e));

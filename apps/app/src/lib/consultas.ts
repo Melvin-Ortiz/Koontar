@@ -25,7 +25,9 @@ export const clienteConsultas = new QueryClient({
   }),
   defaultOptions: {
     queries: { retry: debeReintentar, retryDelay: esperaReintento, staleTime: 30_000 },
-    mutations: { retry: false },
+    // Sin red se intenta igual y falla en el acto: en pausa, el botón se quedaba cargando y al
+    // cerrar la app no quedaba nada. Lo que se anota pasa por la cola (cola.ts).
+    mutations: { retry: false, networkMode: 'always' },
   },
 });
 

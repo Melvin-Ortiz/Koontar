@@ -33,6 +33,7 @@ import {
   type Rango,
 } from '@/features/movimientos/logica';
 import { descartarPendiente, usePendientes, vaciarCola, type Pendiente } from '@/lib/cola';
+import { segundoPlano } from '@/lib/segundoPlano';
 import { useMovimientos, useRecurrentes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import type { MovimientoFila, TipoMovimiento } from '@/lib/tipos';
@@ -928,7 +929,9 @@ function Pendientes() {
       pie={
         conError > 0
           ? 'Los rechazados no se reintentan solos.'
-          : 'Se envían solos al volver la conexión.'
+          : segundoPlano.enviaCerrada()
+            ? 'Se envían solos al volver el internet, aunque cierres Koontar.'
+            : 'Se envían al abrir Koontar con internet.'
       }
       accion={{
         etiqueta: enviando ? 'Enviando' : 'Enviar ahora',
@@ -947,7 +950,11 @@ function Pendientes() {
           {k > 0 ? <Divisor sangria={70} /> : null}
           <FilaPendiente
             p={p}
-            moneda={cat.cuentas.get(String(p.cuerpo.cuenta_id ?? ''))?.moneda ?? moneda}
+            moneda={
+              (p.cuerpo.moneda as string | undefined) ??
+              cat.cuentas.get(String(p.cuerpo.cuenta_id ?? ''))?.moneda ??
+              moneda
+            }
             cuenta={cat.cuentas.get(String(p.cuerpo.cuenta_id ?? ''))?.nombre}
             hoy={hoy}
             confirmando={descartando === p.solicitud_id}

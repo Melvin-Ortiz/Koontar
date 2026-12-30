@@ -34,7 +34,7 @@ import {
 import { useCambio } from '@/features/ajustes/tasa';
 import { ElegirMoneda } from '@/features/monedas/ElegirMoneda';
 import { almacen } from '@/lib/almacen';
-import { registrar } from '@/lib/cola';
+import { registrar, siEspera } from '@/lib/cola';
 import {
   useCategorias,
   useCuentas,
@@ -386,7 +386,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         if (fEnvio.categoriaId) contarUso(fEnvio.categoriaId);
         const texto = `${f.devolucion ? 'Devolución' : NOMBRES[f.tipo]} de ${textoMonto(leerEntrada(f.monto) ?? '0', monedaMonto)}`;
         if (r.estado === 'en_cola') {
-          emergente(`${texto} guardado sin conexión. Se enviará al volver la red.`);
+          emergente(`${texto} guardado${siEspera(r)}`);
         } else {
           emergente(`${texto} guardado`, {
             deshacer: async () => {

@@ -16,6 +16,7 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { GUIAS } from '@/features/ayuda/guias';
+import { descartarPendiente, mandar, siEspera } from '@/lib/cola';
 import { useAccion, useCuentas, useMetas } from '@/lib/datos';
 import { releerTodo } from '@/lib/consultas';
 import { useEspacio } from '@/lib/espacio';
@@ -448,7 +449,7 @@ function HojaMover({
 }) {
   const t = useTema();
   const emergente = useEmergente();
-  const { moneda } = useEspacio();
+  const { hoy, moneda } = useEspacio();
   const [modo, setModo] = useState(modoInicial);
   const [monto, setMonto] = useState('');
   const [nota, setNota] = useState('');
@@ -456,11 +457,18 @@ function HojaMover({
   const [intento, setIntento] = useState(false);
   const solicitud = useRef(nuevaSolicitud());
   const mover = useAccion((x: { monto: string; solicitud: string; nota: string | null }) =>
-    rpc('mover_meta', {
-      p_meta: meta.id,
-      p_monto: x.monto,
-      p_solicitud: x.solicitud,
-      p_nota: x.nota,
+    mandar({
+      solicitud_id: x.solicitud,
+      espacio_id: meta.espacio_id,
+      fn: 'mover_meta',
+      args: {
+        p_meta: meta.id,
+        p_monto: x.monto,
+        p_solicitud: x.solicitud,
+        p_fecha: hoy,
+        p_nota: x.nota,
+      },
+      cuerpo: { tipo: 'transferencia', descripcion: meta.nombre, monto: x.monto, fecha: hoy },
     }),
   );
 
@@ -479,7 +487,7 @@ function HojaMover({
     setError(null);
     const valor = modo === 'retirar' ? negar(m) : m;
     try {
-      await mover.mutateAsync({
+      const r = await mover.mutateAsync({
         monto: valor,
         solicitud: solicitud.current,
         nota: nota.trim() || null,
@@ -488,10 +496,11 @@ function HojaMover({
       alCerrar();
       emergente(
         modo === 'apartar'
-          ? `Apartaste ${textoMonto(m, moneda)} para ${meta.nombre}`
-          : `Retiraste ${textoMonto(m, moneda)} de ${meta.nombre}`,
+          ? `Apartaste ${textoMonto(m, moneda)} para ${meta.nombre}${siEspera(r)}`
+          : `Retiraste ${textoMonto(m, moneda)} de ${meta.nombre}${siEspera(r)}`,
         {
           deshacer: async () => {
+            if (r.estado === 'en_cola') return descartarPendiente(solicitud.current);
             try {
               await rpc('mover_meta', {
                 p_meta: meta.id,
@@ -590,7 +599,7 @@ function HojaEntreMetas({
 }) {
   const t = useTema();
   const emergente = useEmergente();
-  const { moneda } = useEspacio();
+  const { hoy, moneda } = useEspacio();
   const metas = useMetas();
   const [destino, setDestino] = useState<string | null>(null);
   const [monto, setMonto] = useState('');
@@ -598,11 +607,23 @@ function HojaEntreMetas({
   const [intento, setIntento] = useState(false);
   const solicitud = useRef(nuevaSolicitud());
   const mover = useAccion((x: { hacia: string; monto: string }) =>
-    rpc('mover_entre_metas', {
-      p_desde: meta.id,
-      p_hacia: x.hacia,
-      p_monto: x.monto,
-      p_solicitud: solicitud.current,
+    mandar({
+      solicitud_id: solicitud.current,
+      espacio_id: meta.espacio_id,
+      fn: 'mover_entre_metas',
+      args: {
+        p_desde: meta.id,
+        p_hacia: x.hacia,
+        p_monto: x.monto,
+        p_solicitud: solicitud.current,
+        p_fecha: hoy,
+      },
+      cuerpo: {
+        tipo: 'transferencia',
+        descripcion: `De ${meta.nombre} a otra meta`,
+        monto: x.monto,
+        fecha: hoy,
+      },
     }),
   );
   const otras = (metas.data ?? []).filter((x) => x.id !== meta.id);
@@ -625,9 +646,9 @@ function HojaEntreMetas({
     setError(null);
     try {
       // Una sola operación en el servidor: o se mueve todo o nada.
-      await mover.mutateAsync({ hacia: dest.id, monto: m });
+      const r = await mover.mutateAsync({ hacia: dest.id, monto: m });
       hapticos.exito();
-      emergente(`Moviste ${textoMonto(m, moneda)} a ${dest.nombre}`);
+      emergente(`Moviste ${textoMonto(m, moneda)} a ${dest.nombre}${siEspera(r)}`);
       alCerrar();
     } catch (err) {
       setError(aMensaje(err));

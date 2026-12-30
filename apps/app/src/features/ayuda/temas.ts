@@ -225,8 +225,9 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
         icono: 'wifi-slash',
         pregunta: '¿Funciona sin internet?',
         pasos: [
-          'Sí: ves lo último que cargó y puedes anotar.',
-          'Lo anotado se envía solo cuando vuelve la conexión.',
+          'Sí, si ya entraste antes en ese equipo: ves lo último que cargó y puedes anotar.',
+          'Lo anotado se guarda aunque cierres la app, y se envía solo al volver el internet.',
+          'En iPhone se envía al abrir Koontar o al llegarte una notificación.',
         ],
         palabras: 'conexion offline datos',
       },

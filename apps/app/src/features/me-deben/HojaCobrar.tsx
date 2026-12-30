@@ -15,6 +15,7 @@ import { Hoja, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
 import type { NombreIcono } from '@/ui/iconos';
 
+import { siEspera } from '@/lib/cola';
 import { useCobrar } from './datos';
 
 export function HojaCobrar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () => void }) {
@@ -47,7 +48,7 @@ export function HojaCobrar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () =>
     if (otra && !recibido) return setError(`Escribe cuánto llegó en ${otra}.`);
     setError(null);
     try {
-      await cobrar.mutateAsync({
+      const r = await cobrar.mutateAsync({
         espacio_id: espacio.id,
         solicitud_id: solicitud,
         tipo: 'transferencia',
@@ -59,7 +60,7 @@ export function HojaCobrar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () =>
         descripcion: `Pago de ${c.nombre}`,
       });
       hapticos.exito();
-      emergente(`${c.nombre} te pagó ${textoMonto(m, c.moneda)}`);
+      emergente(`${c.nombre} te pagó ${textoMonto(m, c.moneda)}${siEspera(r)}`);
       alCerrar();
     } catch (e) {
       setError(aMensaje(e));

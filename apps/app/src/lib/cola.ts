@@ -16,6 +16,7 @@ import { AppState, Platform } from 'react-native';
 import { almacen } from './almacen';
 import { releerTodo } from './consultas';
 import { alCambiarRed } from './red';
+import { segundoPlano } from './segundoPlano';
 import { rpc } from './supabase';
 import { usuarioActual, useUsuarioActual } from './usuario';
 
@@ -24,7 +25,13 @@ export type Pendiente = {
   espacio_id: string;
   /** Quién lo anotó. Los de antes de la 2.4.0 no lo traen: son de quien esté dentro. */
   usuario_id?: string;
+  /** El movimiento, o lo que se enseña de él en la lista si va a otra función. */
   cuerpo: Record<string, unknown>;
+  /** Qué función del servidor lo guarda. Sin esto, registrar_movimiento con el cuerpo. */
+  fn?: string;
+  args?: Record<string, unknown>;
+  /** El rechazo que quiere decir que ya estaba guardado de un envío anterior. */
+  hechoSi?: string;
   creado: string;
   error?: string;
 };
@@ -56,6 +63,7 @@ function cambiar(f: (actual: Pendiente[]) => Pendiente[]): boolean {
     escrita = false;
   }
   oyentes.forEach((o) => o());
+  segundoPlano.preparar(cola);
   return escrita;
 }
 
@@ -76,27 +84,27 @@ export function usePendientes(): Pendiente[] {
   return useMemo(() => todos.filter((p) => esDe(p, usuario)), [todos, usuario]);
 }
 
+export type Envio = Pick<Pendiente, 'solicitud_id' | 'espacio_id' | 'cuerpo'> &
+  Pick<Pendiente, 'fn' | 'args' | 'hechoSi'>;
+
+const alServidor = <T>(p: Envio) =>
+  rpc<T>(p.fn ?? 'registrar_movimiento', p.args ?? { p: p.cuerpo });
+
 /**
- * Registra un movimiento. Devuelve 'enviado' si el servidor lo guardó, 'en_cola' si no hay
- * red (se enviará solo), o lanza si el servidor lo rechazó (monto inválido, etc.) o si no hay
- * red y este equipo no deja guardar nada: decir "guardado" sería mentira.
+ * Guarda algo que se anota. Devuelve 'enviado' si el servidor lo guardó, 'en_cola' si no hay red
+ * (se enviará solo), o lanza si el servidor lo rechazó (monto inválido, etc.) o si no hay red y
+ * este equipo no deja guardar nada: decir "guardado" sería mentira.
  */
-export async function registrar(
-  cuerpo: Record<string, unknown> & { solicitud_id: string; espacio_id: string },
-): Promise<{ estado: 'enviado'; id: string } | { estado: 'en_cola' }> {
+export async function mandar<T>(
+  envio: Envio,
+): Promise<{ estado: 'enviado'; r: T } | { estado: 'en_cola' }> {
   const aLaCola = (): { estado: 'en_cola' } | null => {
     const escrita = cambiar((c) => [
-      ...c.filter((p) => p.solicitud_id !== cuerpo.solicitud_id),
-      {
-        solicitud_id: cuerpo.solicitud_id,
-        espacio_id: cuerpo.espacio_id,
-        usuario_id: usuarioActual() ?? undefined,
-        cuerpo,
-        creado: new Date().toISOString(),
-      },
+      ...c.filter((p) => p.solicitud_id !== envio.solicitud_id),
+      { ...envio, usuario_id: usuarioActual() ?? undefined, creado: new Date().toISOString() },
     ]);
     if (escrita) return { estado: 'en_cola' };
-    descartarPendiente(cuerpo.solicitud_id);
+    descartarPendiente(envio.solicitud_id);
     return null;
   };
   // Se sabe que no hay red: se guarda en el acto, sin esperar a que el envío falle.
@@ -105,9 +113,9 @@ export async function registrar(
     if (guardado) return guardado;
   }
   try {
-    const id = await rpc<string>('registrar_movimiento', { p: cuerpo });
+    const r = await alServidor<T>(envio);
     releerTodo();
-    return { estado: 'enviado', id };
+    return { estado: 'enviado', r };
   } catch (e) {
     const tipo = tipoError(e);
     if (tipo !== 'sin_conexion' && tipo !== 'servidor') throw e;
@@ -117,34 +125,70 @@ export async function registrar(
   }
 }
 
+/** Registra un movimiento. */
+export async function registrar(
+  cuerpo: Record<string, unknown> & { solicitud_id: string; espacio_id: string },
+): Promise<{ estado: 'enviado'; id: string } | { estado: 'en_cola' }> {
+  const { solicitud_id, espacio_id } = cuerpo;
+  const x = await mandar<string>({ solicitud_id, espacio_id, cuerpo });
+  return x.estado === 'enviado' ? { estado: 'enviado', id: x.r } : x;
+}
+
+/** Lo que se agrega al aviso de guardado cuando quedó en la cola. */
+export const siEspera = (r: { estado: 'enviado' | 'en_cola' }): string =>
+  r.estado === 'en_cola' ? '. Se envía al volver el internet.' : '';
+
 let enviando = false;
 export async function vaciarCola() {
   const usuario = usuarioActual();
   if (enviando || !usuario) return;
   enviando = true;
   try {
-    for (const p of (leer() ?? cola).filter((x) => esDe(x, usuario))) {
-      if (usuarioActual() !== usuario) break;
-      try {
-        await rpc('registrar_movimiento', { p: p.cuerpo });
-        cambiar((c) => c.filter((x) => x.solicitud_id !== p.solicitud_id));
-        releerTodo();
-      } catch (e) {
-        const tipo = tipoError(e);
-        if (tipo === 'sin_conexion' || tipo === 'servidor' || tipo === 'sesion') break;
-        // Rechazo del servidor: queda marcado para que la persona lo revise o lo descarte.
-        cambiar((c) =>
-          c.map((x) =>
-            x.solicitud_id === p.solicitud_id
-              ? { ...x, error: String((e as Error).message ?? e) }
-              : x,
-          ),
-        );
-      }
-    }
+    await segundoPlano.turno(() => vaciar(usuario));
   } finally {
     enviando = false;
   }
+}
+
+async function vaciar(usuario: string) {
+  for (const p of (leer() ?? cola).filter((x) => esDe(x, usuario))) {
+    if (usuarioActual() !== usuario) break;
+    try {
+      await alServidor(p);
+      cambiar((c) => c.filter((x) => x.solicitud_id !== p.solicitud_id));
+      releerTodo();
+    } catch (e) {
+      const tipo = tipoError(e);
+      if (tipo === 'sin_conexion' || tipo === 'servidor' || tipo === 'sesion') break;
+      const mensaje = String((e as Error).message ?? e);
+      if (mensaje === p.hechoSi) {
+        cambiar((c) => c.filter((x) => x.solicitud_id !== p.solicitud_id));
+        continue;
+      }
+      // Rechazo del servidor: queda marcado para que la persona lo revise o lo descarte.
+      cambiar((c) =>
+        c.map((x) => (x.solicitud_id === p.solicitud_id ? { ...x, error: mensaje } : x)),
+      );
+    }
+  }
+}
+
+/** Con un permiso nuevo, la copia para enviar con la app cerrada tiene que llevarlo. */
+export function prepararPendientes() {
+  if (cola.some((p) => !p.error)) segundoPlano.preparar(cola);
+}
+
+/** Pone al día la lista con lo que se envió mientras la app estaba cerrada o dormida. */
+async function recogerEnviados() {
+  const hechos = new Map((await segundoPlano.recoger()).map((h) => [h.id, h]));
+  if (hechos.size === 0) return;
+  cambiar((c) =>
+    c.flatMap((p) => {
+      const h = hechos.get(p.solicitud_id);
+      return !h ? [p] : h.error ? [{ ...p, error: h.error }] : [];
+    }),
+  );
+  releerTodo();
 }
 
 export function descartarPendiente(solicitud: string) {
@@ -153,12 +197,16 @@ export function descartarPendiente(solicitud: string) {
 
 /** Se vacía al volver la red, al volver a la app y, mientras quede algo, cada cierto tiempo. */
 export function vigilarCola() {
-  void vaciarCola();
+  const ponerAlDia = () => recogerEnviados().then(vaciarCola);
+  void ponerAlDia();
+  const quitarEnviados = segundoPlano.alEnviar(() => void recogerEnviados());
   const quitarRed = alCambiarRed((conectado) => {
     if (conectado) void vaciarCola();
   });
   const app = AppState.addEventListener('change', (e) => {
-    if (e === 'active') void vaciarCola();
+    if (e === 'active') void ponerAlDia();
+    // Al irse queda pedido el turno, por si no vuelve antes que la red.
+    else prepararPendientes();
   });
   const reloj = setInterval(() => {
     if (cola.some((p) => !p.error)) void vaciarCola();
@@ -173,6 +221,7 @@ export function vigilarCola() {
   if (web) window.addEventListener('storage', otraPestana);
   return () => {
     quitarRed();
+    quitarEnviados();
     app.remove();
     clearInterval(reloj);
     if (web) window.removeEventListener('storage', otraPestana);

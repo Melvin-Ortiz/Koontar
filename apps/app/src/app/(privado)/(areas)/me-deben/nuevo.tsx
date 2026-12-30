@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { GUIAS } from '@/features/ayuda/guias';
+import { siEspera } from '@/lib/cola';
 import { useAnotarMeDeben, usePersonas } from '@/features/me-deben/datos';
 import { miParte, partesIguales, validarMeDeben, type Persona } from '@/features/me-deben/logica';
 import { ICONO_TIPO, nombreConMoneda } from '@/features/patrimonio/logica';
@@ -95,7 +96,7 @@ export default function NuevoMeDeben() {
     if (Object.keys(errores).length > 0 || !leido) return hapticos.aviso();
     setError(null);
     try {
-      await anotar.mutateAsync({
+      const r = await anotar.mutateAsync({
         espacio_id: espacio.id,
         solicitud_id: solicitud,
         fecha: hoy,
@@ -114,7 +115,7 @@ export default function NuevoMeDeben() {
       });
       hapticos.exito();
       emergente(
-        lista.length === 1 ? `Anotado: ${lista[0]!.nombre} te debe` : 'Anotado lo que te deben',
+        `${lista.length === 1 ? `Anotado: ${lista[0]!.nombre} te debe` : 'Anotado lo que te deben'}${siEspera(r)}`,
       );
       router.replace('/me-deben' as never);
     } catch (e) {

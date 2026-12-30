@@ -392,7 +392,7 @@ export function BandaSinConexion() {
     >
       <Icono nombre="wifi-slash" tamano={18} color={t.c.sobreTinta} />
       <Texto rol="nota" tono="sobreTinta">
-        Sin conexión. Ves lo último guardado; lo que anotes se envía al volver.
+        Sin internet. Lo que anotes se enviará solo.
       </Texto>
     </View>
   );

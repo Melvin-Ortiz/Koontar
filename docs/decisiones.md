@@ -162,7 +162,7 @@ reemplazada y se enlaza con la que la sustituye.
 
 - **Decisión:** al exportar la web, `scripts/sin-red.mjs` arma `app-sw.js` con la lista de archivos
   de esa versión y el navegador los guarda. Lo último que vio cada persona queda en su equipo
-  (IndexedDB, 7 días, una persona a la vez) y se borra al cerrar sesión.
+  (IndexedDB, 30 días, una persona a la vez) y se borra al cerrar sesión.
 - **Por qué:** la señal falla justo donde se gasta: el colmado, la guagua, el parqueo.
 - **Costo:** los archivos del lector de PDF se guardan al usarlos. Las versiones nuevas entran como
   dice la decisión 22.
@@ -312,3 +312,23 @@ entiende.
   salen de ninguna cuenta de hoy, y por eso tampoco se pueden devolver a una.
 - **Meta:** «Cuánto llevas ya» va al principio. Ese dinero tiene que estar en una cuenta de la app; si
   no está, se ofrece agregarla.
+
+## 29. Lo anotado sin internet sale solo, aunque la app esté cerrada
+
+- **Decisión:** todo lo que se anota (movimientos, facturas, préstamos entre personas, aportes a metas
+  y cuotas del SAN) pasa por la misma cola, con su número de solicitud: enviarlo dos veces no lo
+  duplica. Lo demás, como crear una cuenta o cambiar un ajuste, dice en el acto que no hay internet.
+- Mientras haya algo pendiente, la cola y la sesión se copian a IndexedDB, que es lo que ve un service
+  worker (`lib/segundoPlano.ts`, `public/cola-sw.js`). Se borran al enviarse o al cerrar sesión.
+- **Con la app cerrada:** Chrome, Edge y Samsung Internet despiertan al service worker cuando vuelve la
+  red (Background Sync). Safari y Firefox no lo tienen: ahí sale al abrir la app o, en el iPhone, al
+  llegar una notificación. La app dice cuál de las dos aplica.
+- Si el service worker renueva la sesión, la app sigue con esa: la anterior ya no se puede renovar.
+
+## 30. Solo se ofrece lo que el equipo puede hacer
+
+- **Dictar:** tener `SpeechRecognition` no basta. Una app web instalada en el iPhone, Brave y las
+  ventanas de otras apps lo traen o lo simulan y fallan. En el teléfono el botón lleva entonces al
+  micrófono del teclado; en la computadora no sale. Un permiso negado dice dónde devolverlo.
+- **Pegar movimientos:** al copiar se pierden las columnas. `lectura/pegado.ts` prueba varias formas y
+  gana la que cuadra con los balances. Si no se sabe a qué fecha o moneda va un monto, no se adivina.

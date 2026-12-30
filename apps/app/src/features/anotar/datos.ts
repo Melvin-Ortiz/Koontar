@@ -1,13 +1,12 @@
 // Lo que "Anótalo por mí" lee y escribe: el contexto para adivinar bien, guardar cada
 // movimiento con su factura, y los avisos del banco que llegaron por correo.
-import { tipoError } from '@koontar/core';
 import { useMemo } from 'react';
 
-import { registrar } from '@/lib/cola';
+import { mandar, registrar } from '@/lib/cola';
 import { releerTodo } from '@/lib/consultas';
 import { useCategorias, useCuentas, useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
-import { rpc, supabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import type { CuentaConSaldo } from '@/lib/tipos';
 
 import { useHistoria } from '../historia/datos';
@@ -101,8 +100,21 @@ export async function guardarBorrador(
 ): Promise<Guardado> {
   if (entrePersonas(b.tipo)) {
     const { rpc: cual, p } = aEnvioPersona(b, espacioId);
-    const r = await rpc<string | string[]>(cual, { p });
-    return { id: Array.isArray(r) ? r[0]! : r };
+    const x = await mandar<string | string[]>({
+      solicitud_id: b.solicitud,
+      espacio_id: espacioId,
+      fn: cual,
+      args: { p },
+      cuerpo: {
+        tipo: 'transferencia',
+        descripcion: `${b.tipo === 'me_deben' ? 'Me debe' : 'Le debo a'} ${b.persona?.trim() ?? ''}`,
+        monto: b.monto,
+        moneda: b.moneda,
+        fecha: b.fecha,
+      },
+    });
+    if (x.estado === 'en_cola') return { enCola: true };
+    return { id: Array.isArray(x.r) ? x.r[0]! : x.r };
   }
   const cuerpo = aEnvio(b, espacioId, cuentas, tasaDe);
   const f = b.factura;
@@ -121,27 +133,33 @@ export async function guardarBorrador(
       : null;
   if (f || numero) {
     try {
-      const id = await rpc<string>('anotar_movimiento', {
-        p: {
-          ...cuerpo,
-          repetir,
-          factura: f
-            ? {
-                comercio: f.comercio,
-                rnc: f.rnc,
-                ncf: f.ncf,
-                itbis: f.itbis,
-                total: f.total,
-                electronica: f.deQr,
-              }
-            : null,
-          numero,
+      const x = await mandar<string>({
+        solicitud_id: b.solicitud,
+        espacio_id: espacioId,
+        fn: 'anotar_movimiento',
+        cuerpo,
+        args: {
+          p: {
+            ...cuerpo,
+            repetir,
+            factura: f
+              ? {
+                  comercio: f.comercio,
+                  rnc: f.rnc,
+                  ncf: f.ncf,
+                  itbis: f.itbis,
+                  total: f.total,
+                  electronica: f.deQr,
+                }
+              : null,
+            numero,
+          },
         },
       });
-      return { id };
+      return x.estado === 'enviado' ? { id: x.r } : { enCola: true };
     } catch (e) {
-      // Sin red va a la cola, y si el servidor aún no lo sabe hacer, se registra sin esos datos.
-      if (tipoError(e) !== 'sin_conexion' && !faltaEnServidor(e)) throw e;
+      // Si el servidor aún no lo sabe hacer, se registra sin esos datos.
+      if (!faltaEnServidor(e)) throw e;
     }
   }
   const r = await registrar(cuerpo);

@@ -5,6 +5,8 @@
 //  - Lo de Supabase y cualquier otro sitio no pasa por aquí.
 //  - Una versión nueva espera a que la app diga cuándo (src/lib/appSinRed.ts): mezclar dos
 //    versiones rompería las pantallas a medio cargar.
+importScripts('/cola-sw.js');
+
 const VERSION = '__VERSION__';
 const ARCHIVOS = /* __ARCHIVOS__ */ [];
 const CAJA = `koontar-app-${VERSION}`;

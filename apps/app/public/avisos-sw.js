@@ -1,5 +1,7 @@
 // Muestra los avisos de Koontar aunque la app esté cerrada, y al tocarlos la abre donde toca.
 // No guarda la app ni toca ninguna dirección.
+importScripts('/cola-sw.js');
+
 const CAJA = 'koontar-avisos';
 const PENDIENTE = '/avisos-sw/pendiente';
 
@@ -10,6 +12,8 @@ const rutaSegura = (r) =>
   typeof r === 'string' && /^\/(?![/\\])[^\s\\]*$/.test(r) ? r : '/avisos';
 
 self.addEventListener('push', (e) => {
+  // El equipo está despierto y con red: se aprovecha para enviar lo que se anotó sin internet.
+  e.waitUntil(self.enviarCola().catch(() => {}));
   // iPhone con iOS 18.4 o más ya trae el aviso armado y lo muestra él, que es donde el toque
   // menos se pierde. Mostrar otro encima lo cambiaría por uno que falla más.
   if (e.notification) return;
