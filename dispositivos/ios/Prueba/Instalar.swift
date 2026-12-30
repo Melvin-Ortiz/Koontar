@@ -73,7 +73,7 @@ final class Instalar: XCTestCase {
     }
     if !hay { boton(safari, ["Ver más"], 2); foto("mas"); safari.swipeUp(); hay = boton(safari, ["Agregar a Inicio"], 3) }
     if !hay { ver(safari, "compartir") }
-    sleep(2); foto("agregar"); 
+    sleep(2); sleep(12); foto("agregar"); 
     if !boton(safari, ["Agregar", "Añadir"], 4) { ver(safari, "agregar"); boton(inicio, ["Agregar"], 3) }
     sleep(3); XCUIDevice.shared.press(.home); sleep(2); foto("pantalla-inicio")
     var icono = inicio.icons["Koontar"]
