@@ -55,7 +55,7 @@ final class Instalar: XCTestCase {
     sleep(20); foto("safari-inicio")
     XCUIDevice.shared.system.open(URL(string: "http://localhost:5999/instalar")!)
     sleep(5); foto("safari-instalar")
-    let hoja = { safari.otherElements["ActivityListView"].exists || safari.cells.matching(NSPredicate(format: "label CONTAINS[c] 'Copiar' OR label CONTAINS[c] 'Agregar a'")).firstMatch.exists }
+    func hoja() -> Bool { return self.safari.otherElements["ActivityListView"].exists || self.safari.cells.matching(NSPredicate(format: "label CONTAINS[c] 'Copiar' OR label CONTAINS[c] 'Agregar a'")).firstMatch.exists }
     for intento in 0..<4 {
       if hoja() { break }
       if !boton(safari, ["ShareButton"], 1) {
