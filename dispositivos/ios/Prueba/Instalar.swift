@@ -55,12 +55,14 @@ final class Instalar: XCTestCase {
     sleep(20); foto("safari-inicio")
     XCUIDevice.shared.system.open(URL(string: "http://localhost:5999/instalar")!)
     sleep(5); foto("safari-instalar")
+    let hoja = { safari.otherElements["ActivityListView"].exists || safari.cells.matching(NSPredicate(format: "label CONTAINS[c] 'Copiar' OR label CONTAINS[c] 'Agregar a'")).firstMatch.exists }
     for intento in 0..<4 {
-      if safari.cells.containing(NSPredicate(format: "label CONTAINS[c] 'Agregar a Inicio'")).firstMatch.exists || safari.otherElements["ActivityListView"].exists { break }
+      if hoja() { break }
       if !boton(safari, ["ShareButton"], 1) {
         boton(safari, ["MoreMenuButton", "Más", "More"], 3); foto("menu\(intento)")
         boton(safari, ["Compartir", "Share"], 3)
       }
+      for _ in 0..<12 { if hoja() { break }; sleep(1) }
       sleep(2); foto("compartir\(intento)")
     }
     ver(safari, "tras-compartir")

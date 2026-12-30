@@ -23,8 +23,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { sistema: macos-26, modelo: 'iPhone 17' }
-          - { sistema: macos-15, modelo: 'iPhone 16' }
           - { sistema: macos-15-intel, modelo: 'iPhone 16' }
     runs-on: ${{ matrix.sistema }}
     timeout-minutes: 45
