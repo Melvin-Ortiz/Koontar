@@ -223,7 +223,6 @@ export default function Cierre() {
       {r.por_confirmar > 0 ? (
         <Fila
           icono="check-circle"
-          pendiente
           titulo={`${r.por_confirmar} por confirmar`}
           subtitulo="No cuentan hasta que los confirmes."
           alPresionar={() =>

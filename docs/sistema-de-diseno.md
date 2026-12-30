@@ -90,15 +90,17 @@ acciones) y `hoja` (lo que tapa la pantalla). `tinta`, `control` y `cinta` son l
 principal, los controles y el botón de registrar. Las tarjetas no llevan borde: se separan por la
 sombra en claro y por un filo de luz arriba en oscuro.
 
-La cinta del logo aparece en dos sitios y en ninguno más: el relieve de la tarjeta de tinta y el
-botón de registrar (`ui/cinta.tsx`).
+La tarjeta de tinta lleva un fondo dibujado que se mueve siempre, muy despacio (`FondoPanel`, en
+`ui/cinta.tsx`): en Inicio, las cintas del logo; en Patrimonio, lomas; en las demás, el grabado de un
+billete. Donde van las cifras el dibujo se apaga: el texto pequeño pasa de 4.5:1 en cualquier momento
+de la vuelta. El botón de registrar lleva el degradado de la cinta.
 
 ### Movimiento
 
 - Lo que se toca se hunde un poco y vuelve con un resorte (`Tocable`), lo que llega sube y aparece
   (`Aparece`) y las barras se llenan (`useSuave`). En el teléfono, una hoja se baja con el dedo.
-- El movimiento es solo para cambios de estado y se apaga con "reducir movimiento" del sistema
-  (`t.movimientoReducido`).
+- Fuera de los fondos de las tarjetas de tinta, el movimiento es solo para cambios de estado. Todo se
+  apaga con "reducir movimiento" del sistema (`t.movimientoReducido`).
 - Objetivo táctil mínimo: `tactilMinimo` = 44 px.
 - Ancho máximo solo para texto largo (`anchoLectura` 680) y formularios (`anchoFormulario` 560);
   las pantallas de datos van a todo el ancho.
@@ -160,8 +162,11 @@ cómo revisarlo están en [jerarquia-visual.md](jerarquia-visual.md).
 
 - **Primeros pasos** (`features/ayuda/pasos.ts`): en Inicio, uno a la vez, con su porqué y un botón que
   abre justo lo que pide. Un paso está hecho cuando los datos lo dicen, no cuando se toca.
-- **Cada campo** dice si es `Obligatorio` u `Opcional`, y al quedar bien pone un visto. El signo de
-  pregunta (`guia`) abre qué es y un ejemplo; funciona al tocar, sin depender del ratón.
+- **Cada campo** dice si es `Obligatorio` u `Opcional`, y al quedar bien pone un visto dentro del
+  campo, al final, si cabe. El signo de pregunta (`guia`), en gris y sin fondo, abre qué es y un ejemplo; funciona al tocar, sin depender del ratón.
+- **Una lista larga sale corta** (`usePlegable`): "Ver todo" la abre y al elegir se cierra, con lo
+  elegido a la vista. Nada de un scroll dentro de otro.
+- **Un estado se dice una vez.** Si la fila ya pone "Por confirmar", no lleva además un punto.
 - **Sin datos no se afirma nada.** Un "sí", un puntaje o un "bien" con todo en cero es inventado: se dice
   qué dato falta y dónde ponerlo.
 - **Un consejo por pantalla** (`Consejo`), la primera vez y en una frase. Se quita y no vuelve.

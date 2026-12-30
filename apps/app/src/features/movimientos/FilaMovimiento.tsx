@@ -128,7 +128,6 @@ export function FilaMovimiento({
       flecha={false}
       subtitulo={subtitulo || undefined}
       icono={iconoMovimiento(m, cat)}
-      pendiente={m.estado === 'por_confirmar'}
       valor={
         <Monto
           valor={r.monto}

@@ -192,7 +192,7 @@ function FilaPaso({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={p.titulo}
-        accessibilityState={{ expanded: false }}
+        aria-expanded={false}
         onPress={() => {
           hapticos.toque();
           alAbrir();

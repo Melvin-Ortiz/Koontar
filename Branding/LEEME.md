@@ -17,3 +17,12 @@ símbolo para fondo claro y oscuro), `correo/`, `iconos/` (la app instalada desd
 y `originales/` (el arte original y los maestros grandes con fondo transparente).
 
 `anterior/` guarda el logo que se usó hasta la 2.1.
+
+`fondos/dibuja.py` dibuja los fondos que se mueven en las tarjetas de montos. Cada uno son dos
+capas que se repiten a lo ancho sin costura:
+
+```
+python3 Branding/fondos/dibuja.py apps/app/assets/fondos inicio
+```
+
+También `patrimonio` y `base`. Necesita numpy y Pillow.

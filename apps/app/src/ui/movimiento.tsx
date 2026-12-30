@@ -7,6 +7,7 @@ import {
   Platform,
   Pressable,
   StyleSheet,
+  View,
   type PressableProps,
   type StyleProp,
   type ViewStyle,
@@ -155,7 +156,10 @@ type Cuadros = Record<string, { transform?: string; opacity?: number }>;
 
 const bucles = new Map<string, ViewStyle>();
 
-/** Un bucle de CSS: en la web lo mueve el navegador, sin gastar JavaScript en cada cuadro. */
+/**
+ * Un bucle de CSS: en la web lo mueve el navegador, sin gastar JavaScript en cada cuadro. Va en un
+ * `View`: `Animated.View` aplana el estilo, pierde los cuadros y no se mueve nada.
+ */
 function bucleWeb(cuadros: Cuadros, ms: number, curva = 'ease-in-out', retraso = 0): ViewStyle {
   const clave = JSON.stringify([cuadros, ms, curva, retraso]);
   const hecho = bucles.get(clave);
@@ -217,8 +221,8 @@ export function Destello({
   };
   if (!nativo) {
     return (
-      <Animated.View pointerEvents="none" style={LLENA}>
-        <Animated.View
+      <View pointerEvents="none" style={LLENA}>
+        <View
           style={[
             { position: 'absolute', top: 0, bottom: 0, left: 0, width: '50%' },
             brillo,
@@ -234,7 +238,7 @@ export function Destello({
             ),
           ]}
         />
-      </Animated.View>
+      </View>
     );
   }
   return (
@@ -263,6 +267,70 @@ export function Destello({
   );
 }
 
+/**
+ * Una tira con la misma pieza dos veces que corre de lado sin parar: al terminar la primera ya
+ * está la segunda en su sitio, y no se ve el salto. Con `segundos` negativo va hacia la derecha.
+ */
+export function Corre({
+  children,
+  ancho,
+  segundos,
+}: {
+  children: ReactNode;
+  /** El ancho de una de las dos piezas. */
+  ancho: number;
+  segundos: number;
+}) {
+  const t = useTema();
+  const ms = Math.abs(segundos) * 1000;
+  const x = useBucle(ms, !t.movimientoReducido, true);
+  const [de, a] = segundos > 0 ? [0, -ancho] : [-ancho, 0];
+  const tira = {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    width: ancho * 2,
+    flexDirection: 'row',
+  } as const;
+  if (!nativo || t.movimientoReducido)
+    return (
+      <View
+        style={[
+          tira,
+          !t.movimientoReducido &&
+            bucleWeb(
+              segundos > 0
+                ? {
+                    '0%': { transform: 'translate3d(0,0,0)' },
+                    '100%': { transform: 'translate3d(-50%,0,0)' },
+                  }
+                : {
+                    '0%': { transform: 'translate3d(-50%,0,0)' },
+                    '100%': { transform: 'translate3d(0,0,0)' },
+                  },
+              ms,
+              'linear',
+            ),
+        ]}
+      >
+        {children}
+      </View>
+    );
+  return (
+    <Animated.View
+      style={[
+        tira,
+        {
+          transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [de, a] }) }],
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
 /** Un anillo que se abre y se apaga detrás de lo que hay que tocar. */
 export function Onda({
   radio,
@@ -279,7 +347,7 @@ export function Onda({
   const base = { ...LLENA, borderRadius: radio, borderWidth: 2, borderColor: color };
   if (!nativo)
     return (
-      <Animated.View
+      <View
         pointerEvents="none"
         style={[
           base,
@@ -328,8 +396,9 @@ export function Flota({
   const t = useTema();
   const x = useBucle(cada, !t.movimientoReducido);
   if (t.movimientoReducido) return <Animated.View style={estilo}>{children}</Animated.View>;
+  const Caja = nativo ? Animated.View : View;
   return (
-    <Animated.View
+    <Caja
       style={[
         estilo,
         nativo
@@ -356,7 +425,7 @@ export function Flota({
       ]}
     >
       {children}
-    </Animated.View>
+    </Caja>
   );
 }
 

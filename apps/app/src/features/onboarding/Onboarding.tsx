@@ -559,7 +559,7 @@ function Opcion({
   return (
     <Tocable
       accessibilityRole="radio"
-      accessibilityState={{ checked: activa }}
+      aria-checked={activa}
       accessibilityLabel={titulo}
       hundir={0.985}
       onPress={() => {
@@ -760,7 +760,7 @@ function PasoVista({ b, cambiar, errores }: PropsPaso) {
               <Pressable
                 key={op}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: elegida === op }}
+                aria-checked={elegida === op}
                 onPress={() => cambiar({ vista: op })}
                 style={{
                   alignItems: 'center',

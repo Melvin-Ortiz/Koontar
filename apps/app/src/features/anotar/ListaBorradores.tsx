@@ -215,7 +215,7 @@ function FilaBorrador({
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       <Pressable
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: b.incluido }}
+        aria-checked={b.incluido}
         accessibilityLabel={`Guardar ${nombre}`}
         onPress={() => {
           hapticos.toque();

@@ -92,7 +92,7 @@ function BarraInferior({ area }: { area: string }) {
       <Tocable
         key={a.nombre}
         accessibilityRole="tab"
-        accessibilityState={{ selected: activa }}
+        aria-selected={activa}
         accessibilityLabel={a.etiqueta}
         hundir={0.92}
         onPress={() => irA(a.ruta)}
@@ -171,7 +171,7 @@ function Riel({ area, actual }: { area: string; actual: string }) {
             <Pressable
               key={a.nombre}
               accessibilityRole="tab"
-              accessibilityState={{ selected: activa }}
+              aria-selected={activa}
               accessibilityLabel={a.etiqueta}
               onPress={() => irA(a.ruta)}
               style={{ alignItems: 'center', gap: 4, paddingVertical: 6, width: 80 }}
@@ -315,7 +315,7 @@ function BarraLateral({ area, actual }: { area: string; actual: string }) {
             <Pressable
               key={a.nombre}
               accessibilityRole="tab"
-              accessibilityState={{ selected: activa }}
+              aria-selected={activa}
               onPress={() => irA(a.ruta)}
               style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
                 item(activa),
@@ -399,7 +399,7 @@ function BarraLateral({ area, actual }: { area: string; actual: string }) {
             <Pressable
               key={op}
               accessibilityRole="radio"
-              accessibilityState={{ checked: vista === op }}
+              aria-checked={vista === op}
               onPress={() => cambiarVista(op)}
               style={{
                 flex: 1,

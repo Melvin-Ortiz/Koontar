@@ -522,7 +522,7 @@ export function Opcion({
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ checked: activa }}
+      aria-checked={activa}
       accessibilityLabel={[titulo, nota].filter(Boolean).join(', ')}
       onPress={alPresionar}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
@@ -596,7 +596,7 @@ function FilaBanco({ b }: { b: Banco }) {
     <View>
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ expanded: abierta }}
+        aria-expanded={abierta}
         accessibilityLabel={`${b.nombre}: cómo bajar el estado`}
         onPress={() => setAbierta(!abierta)}
       >

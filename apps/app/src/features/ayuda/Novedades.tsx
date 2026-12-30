@@ -175,7 +175,7 @@ function Hito({ x, ultimo }: { x: Version; ultimo: boolean }) {
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ expanded: abierta }}
+        aria-expanded={abierta}
         onPress={() => {
           hapticos.toque();
           setAbierta(!abierta);

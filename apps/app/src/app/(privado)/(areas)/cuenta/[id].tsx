@@ -1068,7 +1068,6 @@ function UltimosMovimientos({ c }: { c: CuentaConSaldo }) {
                         ? 'sliders'
                         : 'receipt')
                 }
-                pendiente={m.estado === 'por_confirmar'}
                 titulo={titulo}
                 subtitulo={detalle}
                 valor={
