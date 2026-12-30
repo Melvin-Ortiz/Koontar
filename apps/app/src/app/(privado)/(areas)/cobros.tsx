@@ -238,6 +238,7 @@ function FilaCobro({ c, alAbrir }: { c: CobroFijo; alAbrir: () => void }) {
   const subio = c.cambio && comparar(c.cambio.ahora, c.cambio.antes) > 0;
   return (
     <Fila
+      unaLinea
       icono={
         categoria && categoria.sistema === null
           ? categoria.icono

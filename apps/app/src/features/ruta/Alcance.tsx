@@ -70,6 +70,17 @@ export function Alcance({
         <Esqueleto alto={130} radio={t.radio.lg} />
       </Seccion>
     );
+  if (ruta.reintentar)
+    return (
+      <Seccion titulo="¿Te alcanza?" sinCaja>
+        <Aviso
+          titulo="No pudimos calcularlo"
+          accion={{ etiqueta: 'Reintentar', alPresionar: ruta.reintentar }}
+        >
+          Revisa tu conexión. Lo demás sigue aquí.
+        </Aviso>
+      </Seccion>
+    );
   if (!ruta.mes || !a)
     return (
       <Seccion titulo="¿Te alcanza?" sinCaja>

@@ -590,7 +590,7 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
         accion={
           filas.length > visibles.length || todas
             ? {
-                etiqueta: todas ? 'Ver menos' : 'Ver toda la tabla',
+                etiqueta: todas ? 'Ver menos' : 'Ver toda',
                 alPresionar: () => setTodas((x) => !x),
               }
             : undefined
@@ -1024,7 +1024,7 @@ function UltimosMovimientos({ c }: { c: CuentaConSaldo }) {
         <EstadoVacio
           compacto
           icono="list"
-          titulo="Todavía no hay movimientos aquí"
+          titulo="Todavía no hay movimientos"
           texto={c.archivada_en ? undefined : esCero(monto(c.saldo)) ? undefined : undefined}
           accion={
             !c.archivada_en && OPERABLES.has(c.tipo)
@@ -1063,6 +1063,7 @@ function UltimosMovimientos({ c }: { c: CuentaConSaldo }) {
             <View key={m.id}>
               {i > 0 ? <Divisor sangria={70} /> : null}
               <Fila
+                unaLinea
                 icono={
                   cat?.icono ??
                   (m.tipo === 'transferencia'

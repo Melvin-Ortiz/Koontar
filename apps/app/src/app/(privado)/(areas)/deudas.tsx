@@ -424,11 +424,12 @@ export default function Deudas() {
             <View key={x.id}>
               {i > 0 ? <Divisor sangria={70} /> : null}
               <Fila
+                unaLinea
                 icono={ICONO_TIPO[x.tipo]}
                 titulo={`${i + 1}.\u00A0${x.nombre}`}
                 subtitulo={`Debes ${d(x.saldo)}${x.tasaAnual > 0 ? ` al ${x.tasaAnual}\u00A0%` : ''}`}
                 valor={<Monto valor={pago} moneda={moneda} decimales={false} />}
-                valorSub={mes ? `Saldada en ${mesDe(mes)}` : 'No se salda'}
+                valorSub={mes ? `Hasta ${mesDe(mes)}` : 'No se salda'}
                 etiquetaAccesible={`${i + 1}. ${x.nombre}: debes ${textoMonto(x.saldo, moneda)}, este mes paga ${textoMonto(pago, moneda)}${mes ? `, saldada en ${fechas.nombreMes(fechas.sumarMeses(hoy, mes))}` : ''}`}
                 alPresionar={() => router.push(`/cuenta/${x.id}`)}
               />
@@ -522,8 +523,8 @@ export default function Deudas() {
         <Seccion>
           <Fila
             icono="scales"
-            titulo="Juntar mis deudas en un préstamo"
-            subtitulo="Mira si te conviene antes de firmar"
+            titulo="Juntar mis deudas"
+            subtitulo="Mira si un préstamo te conviene"
             alPresionar={() => setJuntando(true)}
           />
         </Seccion>

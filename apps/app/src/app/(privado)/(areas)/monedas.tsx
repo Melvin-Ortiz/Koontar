@@ -130,6 +130,7 @@ export default function TusMonedas() {
               <View key={m.moneda}>
                 {i > 0 ? <Divisor sangria={70} /> : null}
                 <Fila
+                  unaLinea
                   inicio={<Sello texto={simbolo(m.moneda)} />}
                   titulo={nombre(m.moneda)}
                   subtitulo={m.cuentas === 1 ? '1 cuenta' : `${m.cuentas} cuentas`}

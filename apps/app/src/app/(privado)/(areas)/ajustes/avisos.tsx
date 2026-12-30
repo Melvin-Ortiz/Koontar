@@ -70,7 +70,7 @@ function EnEsteEquipo() {
     );
   if (estado === 'bloqueadas')
     return (
-      <Aviso tono="aviso" titulo="Las notificaciones están bloqueadas">
+      <Aviso tono="aviso" titulo="Notificaciones bloqueadas">
         {DESBLOQUEAR[ios ? 'ios' : estaInstalada() ? 'instalada' : 'navegador']}
       </Aviso>
     );

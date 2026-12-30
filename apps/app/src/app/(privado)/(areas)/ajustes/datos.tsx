@@ -151,7 +151,7 @@ export default function TusDatos() {
       <Fila
         icono="trash"
         destructiva
-        titulo="Borrar mi cuenta y mis datos"
+        titulo="Borrar cuenta y datos"
         subtitulo="7 días para arrepentirte."
         alPresionar={() => {
           setError(null);

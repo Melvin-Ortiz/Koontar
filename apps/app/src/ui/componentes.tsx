@@ -540,6 +540,7 @@ export function Fila({
   fin,
   finTocable,
   lineas,
+  unaLinea,
 }: {
   titulo: string;
   subtitulo?: string;
@@ -557,6 +558,8 @@ export function Fila({
   finTocable?: boolean;
   /** Cuántas líneas puede usar cada texto. Dos, o tres si comparte la fila con un monto. */
   lineas?: number;
+  /** Un nombre que se reconoce aunque se corte (un comercio): la lista queda pareja. */
+  unaLinea?: boolean;
 }) {
   const t = useTema();
   const s = useEstilosBase();
@@ -573,8 +576,10 @@ export function Fila({
   // Con un monto de millones en un teléfono estrecho, el monto baja antes que partir una palabra.
   // Una palabra larguísima (la referencia de un banco) sí se parte: no cabría ni sola.
   const cabeEntera = `${titulo} ${subtitulo ?? ''}`.split(/\s+/).every((x) => x.length < 16);
-  const palabraEntera =
-    Platform.OS === 'web' && valor !== undefined && cabeEntera
+  const corta = !!unaLinea && t.escalaLetra <= 1.15;
+  const palabraEntera = corta
+    ? { minWidth: 120 }
+    : Platform.OS === 'web' && valor !== undefined && cabeEntera
       ? { minWidth: 'min-content' as never }
       : undefined;
   const contenido = (
@@ -585,7 +590,11 @@ export function Fila({
         ) : null)}
       <View style={s.filaCuerpo}>
         <View style={[s.filaTexto, palabraEntera]}>
-          <Texto rol="cuerpo" tono={destructiva ? 'peligro' : 'normal'} lineas={maxLineas}>
+          <Texto
+            rol="cuerpo"
+            tono={destructiva ? 'peligro' : 'normal'}
+            lineas={corta ? 1 : maxLineas}
+          >
             {titulo}
           </Texto>
           {subtitulo ? (

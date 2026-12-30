@@ -95,6 +95,8 @@ export function useDeudas() {
 }
 
 export type DatosRuta = {
+  /** Lo que se hace si algo no cargó. Sin esto, la tarjeta se quedaría esperando. */
+  reintentar?: () => void;
   /** Null mientras no haya un mes cerrado con ingresos y gastos. */
   mes: MesTipico | null;
   libre: TextoMonto | null;
@@ -120,7 +122,9 @@ export function useRuta(mirando: { meta?: string } | 'deudas'): DatosRuta | null
   const plan = usePlanDeudas();
   const enDeudas = mirando === 'deudas';
   const meta = enDeudas ? undefined : mirando.meta;
-  return useMemo(() => {
+  const partes = [i, historia, categorias, metas, sanes, deudas];
+  const fallo = partes.some((q) => q.isError && !q.data);
+  const ruta = useMemo(() => {
     // Sin el plan guardado se sigue adelante: solo falta restar su extra.
     if (!i.data || !historia.data || !categorias.data || !metas.data || !sanes.data || !deudas.data)
       return null;
@@ -161,6 +165,16 @@ export function useRuta(mirando: { meta?: string } | 'deudas'): DatosRuta | null
     enDeudas,
     meta,
   ]);
+  if (ruta || !fallo) return ruta;
+  return {
+    reintentar: () => partes.filter((q) => q.isError).forEach((q) => void q.refetch()),
+    mes: null,
+    libre: null,
+    gastos: [],
+    pausables: [],
+    liquido: '0.00',
+    deudas: [],
+  };
 }
 
 /** Cómo va el plan de deudas que se sigue; sin uno, cómo van con lo que se paga hoy. */

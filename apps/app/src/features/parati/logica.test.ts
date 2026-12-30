@@ -82,9 +82,9 @@ describe('para ti', () => {
   it('el repaso de la semana sale solo al empezar la siguiente', () => {
     const h = [g('2026-12-16', '3000.00'), g('2026-12-09', '2000.00')];
     const f = hacerFichas(datos({ hoy: '2026-12-21', historia: h }));
-    expect(f.map((x) => x.titulo)).toContain('La semana pasada gastaste RD$ 3000.00');
+    expect(f.map((x) => x.titulo)).toContain('Tu semana pasada');
     expect(f.find((x) => x.id.startsWith('semana'))?.texto).toBe(
-      'Son RD$ 1000.00 más que la semana anterior.',
+      'Gastaste RD$ 3000.00: RD$ 1000.00 más que la anterior.',
     );
     expect(hacerFichas(datos({ hoy: '2026-12-24', historia: h }))).toEqual([]);
   });

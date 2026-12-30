@@ -249,8 +249,7 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
   const anterior = useResumen(r.antDesde, r.antHasta);
   const cats = useCategorias();
   const { formato } = useFormato(moneda);
-  const titulo =
-    periodo === 'mes' ? 'En qué gastaste este mes' : `En qué gastaste en ${r.meses} meses`;
+  const titulo = periodo === 'mes' ? 'En qué gastaste' : `En qué gastaste en ${r.meses} meses`;
 
   const filas = useMemo(
     () =>

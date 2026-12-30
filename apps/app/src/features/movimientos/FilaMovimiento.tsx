@@ -125,6 +125,7 @@ export function FilaMovimiento({
   return (
     <Fila
       titulo={titulo}
+      unaLinea
       flecha={false}
       subtitulo={subtitulo || undefined}
       icono={iconoMovimiento(m, cat)}
