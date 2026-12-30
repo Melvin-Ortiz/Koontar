@@ -74,31 +74,24 @@ export function useArchivarCuenta() {
 
 export function useGuardarValoracion(cuenta: string) {
   const { espacio } = useEspacio();
-  return useAccion(
-    async (v: Valoracion) => {
-      await escribir(
-        supabase
-          .from('valoraciones')
-          .upsert(
-            { espacio_id: espacio.id, cuenta_id: cuenta, fecha: v.fecha, valor: v.valor },
-            { onConflict: 'cuenta_id,fecha' },
-          ),
-      );
-    },
-    { soloConfig: [claveValoraciones(cuenta), claves.saldos(espacio.id)] },
-  );
+  return useAccion(async (v: Valoracion) => {
+    await escribir(
+      supabase
+        .from('valoraciones')
+        .upsert(
+          { espacio_id: espacio.id, cuenta_id: cuenta, fecha: v.fecha, valor: v.valor },
+          { onConflict: 'cuenta_id,fecha' },
+        ),
+    );
+  });
 }
 
 export function useBorrarValoracion(cuenta: string) {
-  const { espacio } = useEspacio();
-  return useAccion(
-    async (fecha: string) => {
-      await escribir(
-        supabase.from('valoraciones').delete().eq('cuenta_id', cuenta).eq('fecha', fecha),
-      );
-    },
-    { soloConfig: [claveValoraciones(cuenta), claves.saldos(espacio.id)] },
-  );
+  return useAccion(async (fecha: string) => {
+    await escribir(
+      supabase.from('valoraciones').delete().eq('cuenta_id', cuenta).eq('fecha', fecha),
+    );
+  });
 }
 
 // ------------------------------------------------------------------ plan de deudas

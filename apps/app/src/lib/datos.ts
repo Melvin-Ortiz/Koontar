@@ -4,7 +4,7 @@ import { parametrosDelAnio } from '@koontar/core';
 import { useMutation } from '@tanstack/react-query';
 
 import { useEspacio } from './espacio';
-import { claves, clienteConsultas, invalidarDinero } from './consultas';
+import { claves } from './consultas';
 import { rpc, supabase } from './supabase';
 import type {
   Aviso,
@@ -432,27 +432,9 @@ export function usePaises() {
 
 // ------------------------------------------------------------------ escrituras
 
-/** Una acción que escribe y, al terminar, vuelve a leer lo que muestra dinero. */
-export function useAccion<A, R>(
-  fn: (a: A) => Promise<R>,
-  opciones?: { soloConfig?: (string | readonly unknown[])[] },
-) {
-  const { espacio } = useEspacio();
-  return useMutation({
-    mutationFn: fn,
-    onSuccess: () => {
-      invalidarDinero(espacio.id);
-      for (const k of opciones?.soloConfig ?? [])
-        void clienteConsultas.invalidateQueries({ queryKey: Array.isArray(k) ? k : [k] });
-      void clienteConsultas.invalidateQueries({ queryKey: claves.cuentas(espacio.id) });
-      void clienteConsultas.invalidateQueries({ queryKey: claves.categorias(espacio.id) });
-      void clienteConsultas.invalidateQueries({ queryKey: claves.recurrentes(espacio.id) });
-      void clienteConsultas.invalidateQueries({ queryKey: claves.avisos(espacio.id) });
-      void clienteConsultas.invalidateQueries({ queryKey: claves.favoritos(espacio.id) });
-      void clienteConsultas.invalidateQueries({ queryKey: claves.etiquetas(espacio.id) });
-      void clienteConsultas.invalidateQueries({ queryKey: claves.tasas(espacio.id) });
-    },
-  });
+/** Una acción que escribe. Al terminar se vuelve a leer lo que está a la vista (consultas.ts). */
+export function useAccion<A, R>(fn: (a: A) => Promise<R>) {
+  return useMutation({ mutationFn: fn });
 }
 
 export async function escribir<T>(

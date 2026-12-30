@@ -383,7 +383,7 @@ function DetalleCobro({
         <Boton
           variante="fantasma"
           etiqueta="No es un cobro fijo"
-          icono="eye-slash"
+          icono="x"
           cargando={quitar.isPending}
           alPresionar={sacar}
         />

@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { Platform } from 'react-native';
 
 import { almacen } from '@/lib/almacen';
-import { clienteConsultas, invalidarDinero, claves } from '@/lib/consultas';
+import { releerTodo } from '@/lib/consultas';
 import { useCuentas, useTasas, useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { rpc, supabase } from '@/lib/supabase';
@@ -96,11 +96,7 @@ export function useTasaDelDia() {
     retry: false,
     queryFn: async () => {
       const cambio = await actualizarTasas(espacio.id, moneda, usa).catch(() => false);
-      if (cambio) {
-        invalidarDinero(espacio.id);
-        void clienteConsultas.invalidateQueries({ queryKey: claves.tasas(espacio.id) });
-        void clienteConsultas.invalidateQueries({ queryKey: claves.cuentas(espacio.id) });
-      }
+      if (cambio) releerTodo();
       return cambio;
     },
   });

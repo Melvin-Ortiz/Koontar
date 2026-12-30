@@ -103,7 +103,7 @@ export function ZonaArchivos({
           </Texto>
         </View>
       </View>
-      <Enlace etiqueta="Pegar texto en vez de un archivo" icono="copy" alPresionar={alPegar} />
+      <Enlace etiqueta="Pegar texto en vez de un archivo" icono="clipboard" alPresionar={alPegar} />
     </View>
   );
 }

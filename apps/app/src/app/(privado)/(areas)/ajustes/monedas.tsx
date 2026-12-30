@@ -6,7 +6,6 @@ import { useMemo, useState } from 'react';
 import { GUIAS } from '@/features/ayuda/guias';
 import { leerTasa } from '@/features/ajustes/logica';
 import { actualizarTasas, ponerAutomatica } from '@/features/ajustes/tasa';
-import { claves } from '@/lib/consultas';
 import { useAccion, useCuentas, useMonedas, useTasas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { rpc } from '@/lib/supabase';
@@ -58,13 +57,10 @@ export default function Monedas() {
 
   // Quien escribe su tasa quiere usar esa: la del día se apaga para no cambiársela mañana.
   const automatica = espacio.tasa_automatica === true;
-  const fijar = useAccion(
-    async ({ codigo, tasa }: { codigo: string; tasa: string }) => {
-      await rpc<void>('fijar_tasa', { p_espacio: espacio.id, p_moneda: codigo, p_tasa: tasa });
-      if (automatica) await ponerAutomatica(espacio.id, false);
-    },
-    { soloConfig: [claves.tasas(espacio.id), 'perfil'] },
-  );
+  const fijar = useAccion(async ({ codigo, tasa }: { codigo: string; tasa: string }) => {
+    await rpc<void>('fijar_tasa', { p_espacio: espacio.id, p_moneda: codigo, p_tasa: tasa });
+    if (automatica) await ponerAutomatica(espacio.id, false);
+  });
   const enUso = useMemo(() => {
     const porMoneda = new Map<string, { fecha: string; tasa: string; origen?: string }[]>();
     for (const f of tasas.data ?? [])
@@ -86,13 +82,10 @@ export default function Monedas() {
   }, [tasas.data, cuentas.data, moneda]);
 
   const codigosEnUso = enUso.map((u) => u.codigo);
-  const prender = useAccion(
-    async (si: boolean) => {
-      await ponerAutomatica(espacio.id, si);
-      if (si) await actualizarTasas(espacio.id, moneda, codigosEnUso);
-    },
-    { soloConfig: [claves.tasas(espacio.id), 'perfil'] },
-  );
+  const prender = useAccion(async (si: boolean) => {
+    await ponerAutomatica(espacio.id, si);
+    if (si) await actualizarTasas(espacio.id, moneda, codigosEnUso);
+  });
 
   const nombreDe = (codigo: string) =>
     catalogo.data?.find((m) => m.codigo === codigo)?.nombre ?? codigo;
@@ -244,7 +237,7 @@ export default function Monedas() {
       {espacio.tasa_automatica !== undefined && enUso.length > 0 ? (
         <Seccion pie="Tasa de referencia. Tu banco puede dar otra.">
           <FilaInterruptor
-            icono="undo"
+            icono="repeat"
             titulo="Poner sola la tasa del día"
             valor={automatica}
             deshabilitado={prender.isPending}

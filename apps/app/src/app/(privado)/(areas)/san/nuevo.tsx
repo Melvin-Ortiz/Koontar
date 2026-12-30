@@ -223,7 +223,7 @@ export default function NuevoSan() {
       </View>
 
       <FilaInterruptor
-        icono="handshake"
+        icono="clipboard"
         titulo="Yo lo organizo"
         subtitulo="Marcas los pagos de los demás."
         valor={f.organizo}

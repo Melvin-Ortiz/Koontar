@@ -14,7 +14,7 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { almacen } from './almacen';
-import { invalidarDinero } from './consultas';
+import { releerTodo } from './consultas';
 import { alCambiarRed } from './red';
 import { rpc } from './supabase';
 import { usuarioActual, useUsuarioActual } from './usuario';
@@ -106,7 +106,7 @@ export async function registrar(
   }
   try {
     const id = await rpc<string>('registrar_movimiento', { p: cuerpo });
-    invalidarDinero(cuerpo.espacio_id);
+    releerTodo();
     return { estado: 'enviado', id };
   } catch (e) {
     const tipo = tipoError(e);
@@ -128,7 +128,7 @@ export async function vaciarCola() {
       try {
         await rpc('registrar_movimiento', { p: p.cuerpo });
         cambiar((c) => c.filter((x) => x.solicitud_id !== p.solicitud_id));
-        invalidarDinero(p.espacio_id);
+        releerTodo();
       } catch (e) {
         const tipo = tipoError(e);
         if (tipo === 'sin_conexion' || tipo === 'servidor' || tipo === 'sesion') break;

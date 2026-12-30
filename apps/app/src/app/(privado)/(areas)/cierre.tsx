@@ -30,7 +30,7 @@ import { Icono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
-import { invalidarCierres, useCierre, useCierres } from '@/features/plan/datos';
+import { useCierre, useCierres } from '@/features/plan/datos';
 import {
   finPeriodo,
   inicioPeriodo,
@@ -75,7 +75,6 @@ export default function Cierre() {
     try {
       if (accion === 'cerrar') await cerrar.mutateAsync(undefined);
       else await reabrir.mutateAsync(undefined);
-      invalidarCierres();
       setConfirmar(null);
       setNota('');
       emergente(

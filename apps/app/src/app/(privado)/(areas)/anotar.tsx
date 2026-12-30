@@ -21,7 +21,6 @@ import {
 import { entregar, recoger, recogerCompartido } from '@/features/anotar/compartido';
 import { Compositor, Ejemplos } from '@/features/anotar/Compositor';
 import {
-  alGuardar,
   descartarCorreos,
   guardarBorrador,
   useContextoAnotar,
@@ -36,6 +35,7 @@ import type { Avance } from '@/features/importar/lectura/leer';
 import { FalloLectura, type MotivoFallo } from '@/features/importar/lectura/tipos';
 import { solicitudDe } from '@/features/importar/preparar';
 import { FALLOS } from '@/features/importar/textos';
+import { releerTodo } from '@/lib/consultas';
 import { useEspacio } from '@/lib/espacio';
 import { nuevaSolicitud } from '@/lib/ids';
 import { rpc } from '@/lib/supabase';
@@ -264,7 +264,7 @@ export default function Anotar() {
         } else fallos[b.solicitud] = aMensaje(e);
       }
     }
-    alGuardar(espacio.id);
+    releerTodo();
     setGuardando(false);
     setErrores(fallos);
     setRepetir(insistir);
@@ -295,7 +295,7 @@ export default function Anotar() {
               } catch (e) {
                 emergente(aMensaje(e), { error: true });
               }
-              alGuardar(espacio.id);
+              releerTodo();
             },
           }
         : undefined,

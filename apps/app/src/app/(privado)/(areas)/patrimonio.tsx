@@ -418,7 +418,7 @@ function ResumenPlan() {
       estilo={{ gap: t.esp.md }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
-        <Icono nombre="flag" tamano={24} color={t.c.primario} />
+        <Icono nombre="trend-down" tamano={24} color={t.c.primario} />
         <View style={{ flex: 1, gap: 2 }}>
           <Texto rol="cuerpoFuerte">Plan para salir de deudas</Texto>
           <Texto rol="nota" tono="suave">

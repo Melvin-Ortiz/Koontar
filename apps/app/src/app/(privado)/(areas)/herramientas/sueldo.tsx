@@ -83,7 +83,7 @@ export default function CalculadoraSueldo() {
           texto="Vuelve a intentarlo más tarde."
           accion={{
             etiqueta: 'Reintentar',
-            icono: 'undo',
+            icono: 'repeat',
             alPresionar: () => void fiscales.refetch(),
           }}
         />

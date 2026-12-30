@@ -4,7 +4,7 @@ import { tipoError } from '@koontar/core';
 import { useMemo } from 'react';
 
 import { registrar } from '@/lib/cola';
-import { clienteConsultas, invalidarDinero } from '@/lib/consultas';
+import { releerTodo } from '@/lib/consultas';
 import { useCategorias, useCuentas, useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { rpc, supabase } from '@/lib/supabase';
@@ -148,11 +148,6 @@ export async function guardarBorrador(
   return r.estado === 'enviado' ? { id: r.id } : { enCola: true };
 }
 
-export function alGuardar(espacioId: string) {
-  invalidarDinero(espacioId);
-  void clienteConsultas.invalidateQueries({ queryKey: ['numeros', espacioId] });
-}
-
 // ------------------------------------------------------------------ correos del banco
 
 export type CorreoBanco = {
@@ -187,5 +182,5 @@ export async function descartarCorreos(ids: readonly string[], espacioId: string
   if (ids.length === 0) return;
   const { error } = await supabase.from('correos_banco').delete().in('id', ids);
   if (error) throw error;
-  void clienteConsultas.invalidateQueries({ queryKey: ['correos', espacioId] });
+  releerTodo();
 }

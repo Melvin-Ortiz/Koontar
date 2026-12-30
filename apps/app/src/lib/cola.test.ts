@@ -20,7 +20,7 @@ vi.mock('./almacen', () => ({
     },
   },
 }));
-vi.mock('./consultas', () => ({ invalidarDinero: vi.fn() }));
+vi.mock('./consultas', () => ({ releerTodo: vi.fn() }));
 vi.mock('./red', () => ({ alCambiarRed: () => () => {} }));
 vi.mock('./supabase', () => ({ rpc: servidor.rpc }));
 

@@ -38,15 +38,12 @@ export function useBuzon(esperando = false) {
 
 export function useAbrirBuzon() {
   const { espacio } = useEspacio();
-  return useAccion(
-    (nueva: boolean) => rpc<string>('abrir_buzon', { p_espacio: espacio.id, p_nueva: nueva }),
-    { soloConfig: ['buzon'] },
+  return useAccion((nueva: boolean) =>
+    rpc<string>('abrir_buzon', { p_espacio: espacio.id, p_nueva: nueva }),
   );
 }
 
 export function useCerrarBuzon() {
   const { espacio } = useEspacio();
-  return useAccion(() => rpc<void>('cerrar_buzon', { p_espacio: espacio.id }), {
-    soloConfig: ['buzon', 'correos'],
-  });
+  return useAccion(() => rpc<void>('cerrar_buzon', { p_espacio: espacio.id }));
 }

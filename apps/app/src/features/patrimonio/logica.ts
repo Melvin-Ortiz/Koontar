@@ -110,7 +110,7 @@ export const TIPOS: readonly InfoTipo[] = [
   {
     tipo: 'prestamo',
     nombre: 'Préstamo',
-    icono: 'bank',
+    icono: 'percent',
     explicacion: 'Personal, carro o casa',
   },
   {

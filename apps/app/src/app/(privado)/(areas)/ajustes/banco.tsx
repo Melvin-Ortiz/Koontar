@@ -163,7 +163,7 @@ export default function AvisosDelBanco() {
           </Seccion>
           <Seccion>
             <Fila
-              icono="undo"
+              icono="repeat"
               titulo="Cambiar la dirección"
               subtitulo="La de ahora deja de recibir."
               alPresionar={() => setPreguntando('cambiar')}

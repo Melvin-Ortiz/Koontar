@@ -356,7 +356,7 @@ export function EstadoError({
             ? {
                 etiqueta: reintentando ? 'Reintentando' : 'Reintentar',
                 alPresionar: reintentar,
-                icono: 'undo',
+                icono: 'repeat',
               }
             : undefined
         }

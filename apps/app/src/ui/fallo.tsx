@@ -48,7 +48,7 @@ export function PantallaFallo({ error, retry }: ErrorBoundaryProps) {
       <Texto tono="suave" alinear="center" estilo={{ maxWidth: 420 }}>
         Tu dinero está a salvo: nada se guardó a medias. Vuelve a intentarlo.
       </Texto>
-      <Boton etiqueta="Reintentar" icono="undo" alPresionar={() => void retry()} />
+      <Boton etiqueta="Reintentar" icono="repeat" alPresionar={() => void retry()} />
     </View>
   );
 }

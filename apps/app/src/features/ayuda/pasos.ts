@@ -77,7 +77,7 @@ export function primerosPasos(d: DatosPasos): Paso[] {
       hecho: d.conMeta,
     },
     deuda: {
-      icono: 'flag',
+      icono: 'receipt',
       titulo: 'Anota lo que debes',
       porque: 'Te armamos el plan para salir antes.',
       accion: 'Agregar una deuda',

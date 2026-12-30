@@ -7,7 +7,7 @@ import { View } from 'react-native';
 
 import { nombreConMoneda } from '@/features/patrimonio/logica';
 import { useAccion, useCuentas, useSan } from '@/lib/datos';
-import { invalidarDinero } from '@/lib/consultas';
+import { releerTodo } from '@/lib/consultas';
 import { useEspacio } from '@/lib/espacio';
 import { nuevaSolicitud } from '@/lib/ids';
 import { rpc, supabase } from '@/lib/supabase';
@@ -57,7 +57,7 @@ export default function DetalleSan() {
   const v = useVentana();
   const emergente = useEmergente();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
-  const { espacio, completa, hoy, moneda } = useEspacio();
+  const { completa, hoy, moneda } = useEspacio();
   const q = useSan(id);
   const [hoja, setHoja] = useState<
     | null
@@ -141,7 +141,7 @@ export default function DetalleSan() {
               .update({ terminado_en: terminado ? null : new Date().toISOString() })
               .eq('id', id);
             if (error) throw error;
-            invalidarDinero(espacio.id);
+            releerTodo();
           } catch (e) {
             emergente(aMensaje(e), { error: true });
           }
@@ -657,7 +657,7 @@ function HojaRonda({
                 p_turno: turno,
                 p_pagado: true,
               });
-              invalidarDinero(san.espacio_id);
+              releerTodo();
             } catch (e) {
               emergente(aMensaje(e), { error: true });
             }

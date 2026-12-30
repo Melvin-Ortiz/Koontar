@@ -14,6 +14,13 @@ const PALMA =
   'M6.8 14.6c1.9-1.3 4.2-1.2 6 .1h2.9c1 0 1.8.8 1.8 1.7 0 .3 0 .5-.1.7l2.9-1.5c.9-.5 2-.1 2.4.7.4.8.1 1.7-.6 2.2l-5.6 3.2a5 5 0 0 1-3.6.5l-6.1-1.4z';
 const MANO = caja(1.6, 13.8, 3.8, 7.8, 1.2) + PALMA;
 const DISCO = disco(12, 12, 9.8);
+/** Monedas apiladas: la de arriba entera y, debajo, el canto de las demás. */
+const pila = (x: number, y: number, rx: number, cantos: number) => {
+  const ry = rx * 0.4;
+  const canto = (k: number) =>
+    `M${x - rx} ${y + 0.9 + k * 3}a${rx} ${ry} 0 0 0 ${2 * rx} 0v1.9a${rx} ${ry} 0 0 1 ${-2 * rx} 0z`;
+  return elipse(x, y, rx, ry) + Array.from({ length: cantos }, (_, k) => canto(k)).join('');
+};
 const HOJA =
   'M6.6 2h6v4.6a2.8 2.8 0 0 0 2.8 2.8H20V19a3 3 0 0 1-3 3H6.6a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3z';
 const DOBLEZ_HOJA = 'M14.6 2.2 19.8 7.4h-4a1.2 1.2 0 0 1-1.2-1.2z';
@@ -647,9 +654,10 @@ export const PRINCIPAL = {
       )}${disco(17.8, 16, 1.2)}`,
     ],
   },
+  // Dos pilas de monedas.
   coins: {
-    atras: disco(15.6, 8.4, 6.4),
-    frente: disco(8.8, 14.6, 7) + aro(8.8, 14.6, 4.7, 3.1),
+    atras: pila(16.4, 5, 5.6, 5),
+    frente: pila(8, 11.4, 6.4, 3),
   },
   'piggy-bank': {
     atras:
@@ -674,7 +682,7 @@ export const PRINCIPAL = {
   },
   'hand-coins': {
     atras: MANO,
-    frente: [disco(11.8, 6.2, 4.6) + aro(11.8, 6.2, 2.9, 1.7), disco(19.2, 9.6, 2.7)],
+    frente: [disco(11.8, 6.4, 4.8) + caja(11, 4.2, 1.6, 4.4, 0.8), disco(19.2, 9.6, 2.7)],
   },
   money: {
     atras: disco(12, 12, 3.3),

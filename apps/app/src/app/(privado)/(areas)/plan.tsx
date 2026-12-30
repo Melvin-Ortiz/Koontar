@@ -26,7 +26,7 @@ import {
   useSanes,
   useSerie,
 } from '@/lib/datos';
-import { clienteConsultas, invalidarDinero } from '@/lib/consultas';
+import { clienteConsultas, releerTodo } from '@/lib/consultas';
 import { useEspacio } from '@/lib/espacio';
 import { rpc, supabase } from '@/lib/supabase';
 import type { Categoria, LineaPresupuesto, PresupuestoMes, San } from '@/lib/tipos';
@@ -767,7 +767,7 @@ function HojaAsignar({
                   arrastre: antes.arrastre,
                 });
                 if (e) throw e;
-                invalidarDinero(espacio.id);
+                releerTodo();
               } catch (e) {
                 emergente(aMensaje(e), { error: true });
               }

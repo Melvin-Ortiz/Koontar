@@ -17,7 +17,7 @@ import { View } from 'react-native';
 
 import { GUIAS } from '@/features/ayuda/guias';
 import { useAccion, useCuentas, useMetas } from '@/lib/datos';
-import { invalidarDinero } from '@/lib/consultas';
+import { releerTodo } from '@/lib/consultas';
 import { useEspacio } from '@/lib/espacio';
 import { nuevaSolicitud } from '@/lib/ids';
 import { rpc, supabase } from '@/lib/supabase';
@@ -63,7 +63,7 @@ export default function DetalleMeta() {
   const v = useVentana();
   const emergente = useEmergente();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
-  const { espacio, completa, hoy, moneda } = useEspacio();
+  const { completa, hoy, moneda } = useEspacio();
   const q = useMeta(id);
   const cuentas = useCuentas(true);
   const [hoja, setHoja] = useState<null | 'apartar' | 'retirar' | 'mover' | 'editar'>(null);
@@ -139,7 +139,7 @@ export default function DetalleMeta() {
                   .update({ archivada_en: null })
                   .eq('id', id);
                 if (error) throw error;
-                invalidarDinero(espacio.id);
+                releerTodo();
               } catch (err) {
                 emergente(aMensaje(err), { error: true });
               }
@@ -410,7 +410,7 @@ function HojaMover({
 }) {
   const t = useTema();
   const emergente = useEmergente();
-  const { espacio, moneda } = useEspacio();
+  const { moneda } = useEspacio();
   const [modo, setModo] = useState(modoInicial);
   const [monto, setMonto] = useState('');
   const [nota, setNota] = useState('');
@@ -461,7 +461,7 @@ function HojaMover({
                 p_solicitud: nuevaSolicitud(),
                 p_nota: 'Deshecho',
               });
-              invalidarDinero(espacio.id);
+              releerTodo();
             } catch (err) {
               emergente(aMensaje(err), { error: true });
             }

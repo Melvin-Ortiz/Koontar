@@ -46,7 +46,7 @@ import {
 import { useEspacio } from '@/lib/espacio';
 import { primerasCon } from '@/lib/listas';
 import { nuevaSolicitud } from '@/lib/ids';
-import { invalidarDinero } from '@/lib/consultas';
+import { releerTodo } from '@/lib/consultas';
 import { rpc } from '@/lib/supabase';
 import type { CuentaConSaldo, MovimientoFila, Viaje } from '@/lib/tipos';
 import {
@@ -377,7 +377,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
       const cuerpo = aCuerpo(fEnvio, espacio.id, solicitud.current, cobro);
       if (params.id) {
         await rpc('editar_movimiento', { p_id: params.id, p: cuerpo });
-        invalidarDinero(espacio.id);
+        releerTodo();
         emergente('Cambios guardados');
       } else {
         const r = await registrar(cuerpo as Parameters<typeof registrar>[0]);
@@ -390,7 +390,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             deshacer: async () => {
               try {
                 await rpc('borrar_movimiento', { p_id: r.id });
-                invalidarDinero(espacio.id);
+                releerTodo();
               } catch (e) {
                 emergente(aMensaje(e), { error: true });
               }

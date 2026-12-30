@@ -701,7 +701,7 @@ function PasoVista({ b, cambiar, errores }: PropsPaso) {
   const objetivos: { valor: Objetivo; titulo: string; icono: NombreIcono }[] = [
     { valor: 'controlar', titulo: 'Saber en qué se me va', icono: 'chart-pie' },
     { valor: 'ahorrar', titulo: 'Ahorrar para algo', icono: 'piggy-bank' },
-    { valor: 'deudas', titulo: 'Salir de deudas', icono: 'flag' },
+    { valor: 'deudas', titulo: 'Salir de deudas', icono: 'trend-down' },
     { valor: 'todo', titulo: 'Un poco de todo', icono: 'scales' },
   ];
   return (

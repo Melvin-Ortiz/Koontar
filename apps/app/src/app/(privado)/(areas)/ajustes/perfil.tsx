@@ -145,7 +145,7 @@ export default function Perfil() {
       <Seccion titulo="País y moneda" pie="El país y la moneda principal no se cambian.">
         <Fila icono="globe-hemisphere-west" titulo="País" valor={pais?.nombre ?? espacio.pais} />
         <Fila
-          icono="coins"
+          icono="money"
           titulo="Moneda principal"
           valor={
             moneda && v.amplia

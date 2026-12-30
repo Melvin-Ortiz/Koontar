@@ -773,7 +773,7 @@ function PanelFiltros({
     { valor: 'gasto', etiqueta: 'Gastos', icono: 'arrow-up' },
     { valor: 'ingreso', etiqueta: 'Ingresos', icono: 'arrow-down' },
     { valor: 'transferencia', etiqueta: 'Transferencias', icono: 'transfer' },
-    { valor: 'pago_deuda', etiqueta: 'Pagos de deuda', icono: 'credit-card' },
+    { valor: 'pago_deuda', etiqueta: 'Pagos de deuda', icono: 'hand-coins' },
     ...(completa
       ? [{ valor: 'ajuste', etiqueta: 'Ajustes', icono: 'sliders' as NombreIcono }]
       : []),
