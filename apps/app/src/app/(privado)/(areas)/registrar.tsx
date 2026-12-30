@@ -63,6 +63,7 @@ import {
   IconoCategoria,
   Etiqueta,
 } from '@/ui/componentes';
+import { limpiar } from '@/ui/entrada';
 import { simbolo, textoMonto } from '@/ui/dinero';
 import { Pantalla, useEmergente } from '@/ui/estructura';
 import { TecladoNumerico } from '@/ui/teclado';
@@ -447,15 +448,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             <TextInput
               autoFocus
               value={f.monto ? montoMostrado : ''}
-              // La coma del final es un decimal que se está escribiendo; las demás separan miles.
-              onChangeText={(x) =>
-                ponerMonto(
-                  x
-                    .replace(/[^\d.,]/g, '')
-                    .replace(/,$/, '.')
-                    .replace(/,/g, ''),
-                )
-              }
+              onChangeText={(x) => ponerMonto(limpiar('dinero', x).valor)}
               keyboardType="decimal-pad"
               placeholder="0.00"
               placeholderTextColor={t.c.textoTenue}
@@ -518,6 +511,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
               ? `Cuánto entró en ${monedaCuenta}`
               : `Cuánto te cobraron en ${monedaCuenta}`
           }
+          moneda={monedaCuenta}
           value={f.montoCuenta}
           onChangeText={(x) => cambiar({ montoCuenta: x })}
           keyboardType="decimal-pad"
@@ -685,7 +679,6 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
               obligatorio
               value={f.montoDestino}
               onChangeText={(x) => cambiar({ montoDestino: x })}
-              keyboardType="decimal-pad"
               placeholder={estimadoDestino ?? '0.00'}
               error={err.montoDestino}
               ayuda={
@@ -702,7 +695,6 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
               guia={GUIAS.intereses}
               value={f.interes}
               onChangeText={(x) => cambiar({ interes: x })}
-              keyboardType="decimal-pad"
               error={err.interes}
               ayuda={
                 interesSugerido && !f.interes
@@ -777,6 +769,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     <>
       <Campo
         etiqueta="Descripción o comercio (opcional)"
+        tipo="titulo"
         guia={GUIAS.descripcion}
         value={f.descripcion}
         onChangeText={(x) => cambiar({ descripcion: x })}
@@ -823,15 +816,15 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
           {cuenta && cuenta.moneda !== moneda && f.tipo !== 'transferencia' ? (
             <Campo
               etiqueta={`Cuántos ${simbolo(moneda)} por 1 ${cuenta.moneda} (opcional)`}
+              tipo="tasa"
               guia={GUIAS.tasaCambio}
               value={f.tasa}
               onChangeText={(x) => cambiar({ tasa: x })}
-              keyboardType="decimal-pad"
               ayuda="Vacía: se usa la de Ajustes."
             />
           ) : null}
           {f.tipo === 'gasto' || f.tipo === 'ingreso' ? (
-            <Division f={f} cambiar={cambiar} error={err.division} />
+            <Division f={f} moneda={monedaMonto} cambiar={cambiar} error={err.division} />
           ) : null}
         </View>
       ) : (
@@ -962,10 +955,12 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
 
 function Division({
   f,
+  moneda,
   cambiar,
   error,
 }: {
   f: Formulario;
+  moneda: string;
   cambiar: (c: Partial<Formulario>) => void;
   error?: string;
 }) {
@@ -1011,8 +1006,8 @@ function Division({
           />
           <Campo
             etiqueta={`Monto de la parte ${k + 1}`}
+            moneda={moneda}
             value={d.monto}
-            keyboardType="decimal-pad"
             onChangeText={(x) =>
               cambiar({
                 divisiones: f.divisiones.map((y, j) => (j === k ? { ...y, monto: x } : y)),

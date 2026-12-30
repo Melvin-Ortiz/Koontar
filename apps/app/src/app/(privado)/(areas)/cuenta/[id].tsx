@@ -933,7 +933,6 @@ function BloqueValoraciones({ c }: { c: CuentaConSaldo }) {
           obligatorio
           value={valor}
           onChangeText={setValor}
-          keyboardType="decimal-pad"
           placeholder="0.00"
           error={mostrarErrores ? errores.valor : undefined}
         />

@@ -4,7 +4,6 @@
 import { claro, type RolTexto, tactilMinimo, type TonoPanel } from '@koontar/tokens';
 import { Image } from 'expo-image';
 import {
-  Children,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -29,6 +28,15 @@ import {
 } from 'react-native';
 
 import { FondoPanel } from './cinta';
+import {
+  AVISO_ENTRADA,
+  esNumero,
+  limpiar,
+  llevaMiles,
+  TECLADO,
+  type Reglas,
+  type TipoEntrada,
+} from './entrada';
 import { hapticos } from './hapticos';
 import { Icono, tinteDe, type NombreIcono } from './iconos';
 import { Aparece, Destello, Tocable, useSuave } from './movimiento';
@@ -36,6 +44,8 @@ import { usePlegable } from './plegable';
 import { simbolo as simboloDe } from './simbolo';
 import { crearEstilos, useTema } from './tema';
 import { useVentana } from './ventana';
+
+export { CifraTexto, LineaMontos, Reparto } from './reparto';
 
 // ------------------------------------------------------------------ texto
 
@@ -556,6 +566,8 @@ export function Fila({
   const v = useVentana();
   const sinIcono = !v.amplia && t.escalaLetra > 1.15 && valor !== undefined;
   const finFuera = !!alPresionar && !!fin && !!finTocable;
+  // En el teléfono, un poco más juntas: caben más en pantalla y siguen siendo fáciles de tocar.
+  const junta = v.amplia ? undefined : { minHeight: 56, paddingVertical: 7 };
   // Si no cabe, el nombre baja a otra línea: cortado no se sabe de qué es el monto.
   const maxLineas = lineas ?? (valor === undefined ? 2 : 3);
   // Con un monto de millones en un teléfono estrecho, el monto baja antes que partir una palabra.
@@ -602,7 +614,7 @@ export function Fila({
   );
   if (!alPresionar) {
     return (
-      <View style={[s.filaBase, seleccionada && { backgroundColor: t.c.primarioSuave }]}>
+      <View style={[s.filaBase, junta, seleccionada && { backgroundColor: t.c.primarioSuave }]}>
         {contenido}
       </View>
     );
@@ -618,6 +630,7 @@ export function Fila({
       }}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         s.filaBase,
+        junta,
         finFuera && { flex: 1, paddingRight: 0 },
         !finFuera && seleccionada && { backgroundColor: t.c.primarioSuave },
         hovered && !seleccionada && { backgroundColor: t.c.superficieAlt },
@@ -866,13 +879,6 @@ function conMiles(texto: string, reposo: boolean): string {
   const fin = reposo && m[3] && /^\.0*$/.test(m[3]) ? '' : (m[3] ?? '');
   return `${m[1]}${m[2]!.replace(/\B(?=(\d{3})+$)/g, ',')}${fin}`;
 }
-/** De lo escrito a cifra: fuera las comas de miles; una coma al final es el punto del teclado. */
-function aCifra(texto: string): string {
-  const s = texto.replace(/[^\d.,-]/g, '');
-  const punto = /,$/.test(s) && !s.includes('.') ? `${s.slice(0, -1)}.` : s;
-  return punto.replace(/,/g, '').replace(/(\.\d{2})\d+$/, '$1');
-}
-
 export function Campo({
   etiqueta,
   ayuda,
@@ -884,6 +890,9 @@ export function Campo({
   opcional,
   guia,
   moneda,
+  tipo: tipoDicho,
+  maximo,
+  conSigno,
   ...props
 }: TextInputProps &
   Exigencia & {
@@ -896,18 +905,31 @@ export function Campo({
     sufijo?: ReactNode;
     /** Es dinero: pone el símbolo delante y separa los miles mientras se escribe. */
     moneda?: string;
-  }) {
+    /** Qué se puede escribir. Con `moneda` es dinero; sin nada, cualquier cosa. */
+    tipo?: TipoEntrada;
+  } & Reglas) {
   const t = useTema();
   const s = useEstilosBase();
   const [foco, setFoco] = useState(false);
   const [ancho, setAncho] = useState(0);
+  const tipo = tipoDicho ?? (moneda ? 'dinero' : undefined);
+  // Lo último que se intentó escribir no iba: se dice por qué, y al seguir escribiendo se quita.
+  const [rechazo, setRechazo] = useState(false);
+  // Un acento a medio escribir (´ y luego a) no se toca hasta que esté completo.
+  const componiendo = useRef(false);
   const [nombre] = sinOpcional(etiqueta);
   const caja = useRef<ComponentRef<typeof TextInput>>(null);
   const cola = useRef<number | null>(null);
   const valor = props.value ?? '';
-  const visto = moneda ? conMiles(valor, !foco) : props.value;
+  const visto = tipo && llevaMiles(tipo) ? conMiles(valor, !foco) : props.value;
   const listo = !error && valor.trim() !== '';
-  // Al poner las comas, el cursor se queda donde iba contando desde el final.
+  const poner = (x: string) => {
+    if (!tipo || (!esNumero(tipo) && componiendo.current)) return props.onChangeText?.(x);
+    const { valor: limpio, quitado } = limpiar(tipo, x, { maximo, conSigno }, valor);
+    if (quitado !== rechazo) setRechazo(quitado);
+    props.onChangeText?.(limpio);
+  };
+  // Al poner las comas o quitar lo que no va, el cursor se queda donde iba contando desde el final.
   useLayoutEffect(() => {
     if (Platform.OS !== 'web' || cola.current === null || !visto) return;
     const el = caja.current as unknown as HTMLInputElement | null;
@@ -948,14 +970,20 @@ export function Campo({
           }
           accessibilityHint={ayuda}
           placeholderTextColor={t.c.textoTenue}
+          {...(tipo ? TECLADO[tipo] : null)}
+          {...(conSigno ? { keyboardType: 'numbers-and-punctuation' as const } : null)}
           {...props}
           value={visto}
+          onChange={(e) => {
+            componiendo.current = !!(e.nativeEvent as { isComposing?: boolean }).isComposing;
+            props.onChange?.(e);
+          }}
           onChangeText={(x) => {
-            if (moneda && Platform.OS === 'web') {
+            if (tipo && Platform.OS === 'web') {
               const el = caja.current as unknown as HTMLInputElement | null;
               cola.current = x.length - (el?.selectionStart ?? x.length);
             }
-            props.onChangeText?.(moneda ? aCifra(x) : x);
+            poner(x);
           }}
           onFocus={(e) => {
             setFoco(true);
@@ -963,6 +991,12 @@ export function Campo({
           }}
           onBlur={(e) => {
             setFoco(false);
+            setRechazo(false);
+            // Lo que quedó de un acento sin terminar.
+            if (componiendo.current) {
+              componiendo.current = false;
+              poner(valor);
+            }
             props.onBlur?.(e);
           }}
           style={[
@@ -976,12 +1010,25 @@ export function Campo({
         {sufijo}
         {obligatorio && listo && ancho >= CABE_VISTO ? <Hecho /> : null}
       </View>
-      <PieCampo error={error} ayuda={ayuda} />
+      <PieCampo
+        error={error}
+        ayuda={rechazo && tipo ? AVISO_ENTRADA[tipo] : ayuda}
+        aviso={rechazo && !!tipo}
+      />
     </View>
   );
 }
 
-function PieCampo({ error, ayuda }: { error?: string; ayuda?: string }) {
+function PieCampo({
+  error,
+  ayuda,
+  aviso,
+}: {
+  error?: string;
+  ayuda?: string;
+  /** Lo que se acaba de escribir no iba: se lee en voz alta y se ve más. */
+  aviso?: boolean;
+}) {
   const t = useTema();
   const s = useEstilosBase();
   if (error)
@@ -996,9 +1043,11 @@ function PieCampo({ error, ayuda }: { error?: string; ayuda?: string }) {
       </View>
     );
   return ayuda ? (
-    <Texto rol="nota" tono="tenue">
-      {ayuda}
-    </Texto>
+    <View accessibilityLiveRegion={aviso ? 'polite' : 'none'}>
+      <Texto rol="nota" tono={aviso ? 'aviso' : 'tenue'}>
+        {ayuda}
+      </Texto>
+    </View>
   ) : null;
 }
 
@@ -1576,53 +1625,6 @@ export function Kpi({
           {nota}
         </Texto>
       ) : null}
-    </View>
-  );
-}
-
-/**
- * Cifras una al lado de la otra, en columnas iguales que llenan la tarjeta. Una cifra nunca se
- * parte ni se sale: si no caben juntas, la que sobra baja a otra fila.
- */
-export function Reparto({
-  children,
-  separa,
-  entre,
-}: {
-  children: ReactNode;
-  /** Entre columnas. */
-  separa?: number;
-  /** Entre filas, si alguna baja. */
-  entre?: number;
-}) {
-  const t = useTema();
-  const hijos = Children.toArray(children);
-  const n = Math.min(hijos.length, 4);
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        columnGap: separa ?? t.esp.lg,
-        rowGap: entre ?? t.esp.lg,
-      }}
-    >
-      {hijos.map((x, k) => (
-        <View
-          key={k}
-          style={{
-            flexGrow: 1,
-            flexShrink: 1,
-            maxWidth: '100%',
-            // En la web la columna mide al menos lo que su cifra; en el teléfono, lo que ocupa.
-            ...(Platform.OS === 'web'
-              ? { flexBasis: `${Math.floor(100 / n) - 5}%`, minWidth: 'min-content' as never }
-              : { flexBasis: 'auto', minWidth: n > 2 ? 96 : 128 }),
-          }}
-        >
-          {x}
-        </View>
-      ))}
     </View>
   );
 }

@@ -403,6 +403,7 @@ function EditarBorrador({
       </Seccion>
       {personas ? (
         <Campo
+          tipo="titulo"
           etiqueta={x.tipo === 'me_deben' ? 'Quién te debe' : 'A quién le debes'}
           obligatorio
           value={x.persona ?? ''}
@@ -417,12 +418,11 @@ function EditarBorrador({
         obligatorio
         value={monto}
         onChangeText={setMonto}
-        keyboardType="decimal-pad"
-        inputMode="decimal"
         placeholder="0.00"
       />
       <Campo
         etiqueta="Descripción o comercio (opcional)"
+        tipo="titulo"
         value={x.descripcion}
         onChangeText={(descripcion) => poner({ descripcion })}
         maxLength={80}

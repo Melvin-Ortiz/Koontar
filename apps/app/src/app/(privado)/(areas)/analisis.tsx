@@ -304,6 +304,7 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
   const lista = filas.map((f) => {
     const c = porId.get(f.categoria_id);
     const vr = variacion(f.total, f.anterior);
+    const pct = vr.pct ?? 0;
     return {
       clave: f.categoria_id,
       nombre: c?.nombre ?? 'Otra categoría',
@@ -311,16 +312,28 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
       categoria: c?.icono ?? 'tag',
       cambio:
         anterior.data && (vr.direccion === 'sube' || vr.direccion === 'baja')
-          ? { sube: vr.direccion === 'sube', texto: `${vr.pct} % contra ${anteriorNombre}` }
+          ? {
+              sube: vr.direccion === 'sube',
+              // Un gasto que empezó casi en cero daría "4,830 %": con "10 veces" se entiende.
+              texto: pct > 999 ? `${Math.round(pct / 100) + 1} veces` : `${pct} %`,
+              lectura: `${vr.direccion} ${vr.pct} % contra ${anteriorNombre}`,
+            }
           : undefined,
       nota:
         hayAntes && vr.direccion === 'nuevo'
           ? 'Nuevo'
           : anterior.data && vr.direccion === 'igual'
-            ? 'Igual que antes'
+            ? 'Igual'
             : undefined,
     };
   });
+  const deMas = maximo ? filas.length - maximo : 0;
+  const pie = [
+    lista.slice(0, maximo).some((f) => f.cambio)
+      ? `Las flechas comparan con ${anteriorNombre}.`
+      : '',
+    deMas > 0 ? (deMas === 1 ? 'Hay 1 categoría más.' : `Hay ${deMas} categorías más.`) : '',
+  ].filter(Boolean);
   return (
     <Seccion
       titulo={titulo}
@@ -348,6 +361,7 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
           {filas.length > 1 ? (
             <Rosca
               titulo="Gastaste"
+              tamano={v.amplia ? 208 : 184}
               formato={(m) => formato(m)}
               resumen={`Reparto de tus gastos. Lo mayor: ${lista[0]?.nombre}, ${formato(lista[0]?.valor)}.`}
               filas={lista}
@@ -367,11 +381,9 @@ function GastosPorCategoria({ periodo }: { periodo: Periodo }) {
             />
           </View>
         </View>
-        {maximo && filas.length > maximo ? (
+        {pie.length > 0 ? (
           <Texto rol="nota" tono="tenue">
-            {filas.length - maximo === 1
-              ? 'Y 1 categoría más.'
-              : `Y ${filas.length - maximo} categorías más.`}
+            {pie.join(' ')}
           </Texto>
         ) : null}
       </Tarjeta>

@@ -237,8 +237,11 @@ function TarjetaDimension({ d }: { d: Dimension }) {
           <Texto rol="cuerpoFuerte" rolAccesible="header">
             {d.nombre}
           </Texto>
-          <Texto rol="nota" tono={bien ? 'exito' : 'aviso'}>
-            {bien ? 'Bien' : 'Puede subir'}
+          <Texto rol="nota" tono="suave">
+            <Texto rol="nota" tono={bien ? 'exito' : 'aviso'}>
+              {bien ? 'Bien. ' : 'Puede subir. '}
+            </Texto>
+            {d.frase}
           </Texto>
         </View>
         <Texto rol="cifra">{`${d.puntos} de ${d.maximo}`}</Texto>
@@ -249,16 +252,13 @@ function TarjetaDimension({ d }: { d: Dimension }) {
         motiva
         etiqueta={`${d.nombre}: ${d.puntos} de ${d.maximo} puntos`}
       />
-      <Texto rol="etiqueta" tono={bien ? 'suave' : 'normal'}>
-        {d.frase}
-      </Texto>
       {bien ? null : (
-        <>
-          <Texto rol="etiqueta" tono="suave">
-            {g.mejorar}
-          </Texto>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Texto rol="etiqueta">{g.mejorar}</Texto>
+          </View>
           <Boton tamano="sm" etiqueta={g.accion.etiqueta} llamado alPresionar={ir} />
-        </>
+        </View>
       )}
     </Tarjeta>
   );

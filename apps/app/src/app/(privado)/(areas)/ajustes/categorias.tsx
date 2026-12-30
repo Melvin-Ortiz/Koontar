@@ -45,8 +45,8 @@ const GRUPOS: readonly { valor: Grupo; etiqueta: string }[] = [
   { valor: 'flexible', etiqueta: 'Del día a día' },
   { valor: 'ahorro', etiqueta: 'Ahorro' },
 ];
-const NOMBRE_GRUPO: Record<Grupo, string> = {
-  fijo: 'Pago fijo',
+const TITULO_GRUPO: Record<Grupo, string> = {
+  fijo: 'Pagos fijos',
   flexible: 'Del día a día',
   ahorro: 'Ahorro',
 };
@@ -193,6 +193,23 @@ export default function Categorias() {
   const archivadas = delTipo.filter((c) => c.archivada_en);
   const principales = activas.filter((c) => !c.padre_id);
   const hijas = (id: string) => activas.filter((c) => c.padre_id === id);
+  // El grupo va una vez, de título, y no repetido en cada fila.
+  const partes = (
+    completa && tipo === 'gasto'
+      ? [
+          ...(['flexible', 'fijo', 'ahorro'] as const).map((g) => ({
+            titulo: TITULO_GRUPO[g],
+            lista: principales.filter((c) => !c.sistema && c.grupo === g),
+          })),
+          { titulo: 'Otras', lista: principales.filter((c) => c.sistema || !c.grupo) },
+        ]
+      : [
+          {
+            titulo: `${activas.length} ${activas.length === 1 ? 'categoría' : 'categorías'}`,
+            lista: principales,
+          },
+        ]
+  ).filter((p) => p.lista.length > 0);
   const nombrePorId = new Map(q.data.map((c) => [c.id, c.nombre]));
 
   const fila = (c: Categoria, sangria = false) => (
@@ -205,9 +222,7 @@ export default function Categorias() {
           ? `Dentro de ${nombrePorId.get(c.padre_id ?? '') ?? 'otra categoría'}`
           : c.sistema
             ? 'Del sistema'
-            : completa && c.grupo
-              ? NOMBRE_GRUPO[c.grupo]
-              : undefined
+            : undefined
       }
       fin={c.sistema ? <Insignia etiqueta="Sistema" /> : undefined}
       alPresionar={() => abrir(c)}
@@ -247,19 +262,21 @@ export default function Categorias() {
           accion={{ etiqueta: 'Nueva categoría', icono: 'plus', alPresionar: abrirNueva }}
         />
       ) : (
-        <Seccion titulo={`${activas.length} ${activas.length === 1 ? 'categoría' : 'categorías'}`}>
-          {principales.map((c, k) => (
-            <View key={c.id}>
-              {k > 0 ? <Divisor sangria={70} /> : null}
-              {fila(c)}
-              {hijas(c.id).map((h) => (
-                <View key={h.id} style={{ paddingLeft: t.esp.xl }}>
-                  {fila(h, true)}
-                </View>
-              ))}
-            </View>
-          ))}
-        </Seccion>
+        partes.map(({ titulo, lista }) => (
+          <Seccion key={titulo} titulo={titulo}>
+            {lista.map((c, k) => (
+              <View key={c.id}>
+                {k > 0 ? <Divisor sangria={70} /> : null}
+                {fila(c)}
+                {hijas(c.id).map((h) => (
+                  <View key={h.id} style={{ paddingLeft: t.esp.xl }}>
+                    {fila(h, true)}
+                  </View>
+                ))}
+              </View>
+            ))}
+          </Seccion>
+        ))
       )}
       {completa && archivadas.length > 0 ? (
         <Seccion titulo="Archivadas" pie="No aparecen al registrar.">
@@ -337,6 +354,7 @@ export default function Categorias() {
             ) : (
               <Campo
                 etiqueta="Nombre"
+                tipo="titulo"
                 obligatorio
                 value={borrador.nombre}
                 onChangeText={(x) => setBorrador({ ...borrador, nombre: x })}

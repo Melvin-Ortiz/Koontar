@@ -228,6 +228,7 @@ export function ElegirCuenta({
         <Tarjeta estilo={{ gap: t.esp.md }}>
           <Campo
             etiqueta="Nombre de la cuenta"
+            tipo="titulo"
             obligatorio
             value={nueva.nombre}
             maxLength={40}

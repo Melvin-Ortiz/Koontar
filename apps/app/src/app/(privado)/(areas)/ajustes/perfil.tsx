@@ -126,6 +126,7 @@ export default function Perfil() {
           <View style={{ flex: 1, minWidth: 0 }}>
             <Campo
               etiqueta="Tu nombre"
+              tipo="persona"
               obligatorio
               value={nombre}
               onChangeText={setNombre}
@@ -140,6 +141,7 @@ export default function Perfil() {
       <Seccion titulo="Tu espacio" sinCaja>
         <Campo
           etiqueta="Nombre del espacio"
+          tipo="titulo"
           obligatorio
           guia={GUIAS.espacio}
           value={nombreEspacio}
@@ -180,8 +182,6 @@ export default function Perfil() {
           guia={GUIAS.sueldo}
           value={salario}
           onChangeText={setSalario}
-          keyboardType="decimal-pad"
-          inputMode="decimal"
           placeholder="0.00"
           error={errores.salario}
           ayuda="Para estimar tu fin de mes, regalía y sueldo neto."
@@ -209,13 +209,11 @@ export default function Perfil() {
                         : 'Día de cobro'
                     }
                     value={d ? String(d) : ''}
-                    keyboardType="number-pad"
-                    inputMode="numeric"
-                    maxLength={2}
-                    onChangeText={(x) => {
-                      const n = parseInt(x.replace(/\D/g, '').slice(0, 2) || '0', 10);
-                      setDias((prev) => prev.map((p, i) => (i === k ? n : p)));
-                    }}
+                    tipo="entero"
+                    maximo={31}
+                    onChangeText={(x) =>
+                      setDias((prev) => prev.map((p, i) => (i === k ? Number(x) : p)))
+                    }
                   />
                 </View>
               ))}

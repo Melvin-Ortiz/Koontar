@@ -49,6 +49,7 @@ import {
   Texto,
   Acciones,
   FichaIcono,
+  LineaMontos,
   Reparto,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
@@ -578,6 +579,7 @@ function LineaFila({
   alPresionar: () => void;
 }) {
   const t = useTema();
+  const v = useVentana();
   const { moneda } = useEspacio();
   const nombre = categoria
     ? padre
@@ -628,7 +630,7 @@ function LineaFila({
         alPresionar();
       }}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-        { paddingHorizontal: t.esp.lg, paddingVertical: t.esp.md, gap: t.esp.sm, minHeight: 64 },
+        { paddingHorizontal: t.esp.lg, paddingVertical: 10, gap: 6, minHeight: 64 },
         (pressed || hovered) && { backgroundColor: t.c.superficieAlt },
       ]}
     >
@@ -638,15 +640,14 @@ function LineaFila({
           <Texto rol="cuerpo" lineas={2}>
             {nombre}
           </Texto>
-          <Texto rol="nota" tono="tenue" lineas={2}>
-            {corto || 'Ponle un límite'}
-          </Texto>
+          <LineaMontos texto={corto || 'Ponle un límite'} />
         </View>
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
           <Monto
             valor={sinAsignar ? linea.gastado : pasado ? negar(linea.disponible) : linea.disponible}
             moneda={moneda}
             decimales={false}
+            corto={v.ancho < 360}
             tipo={pasado ? 'peligro' : 'neutro'}
           />
           <Texto rol="nota" tono={pasado ? 'peligro' : sinAsignar ? 'primario' : 'tenue'}>
@@ -832,7 +833,6 @@ function HojaAsignar({
         guia={GUIAS.presupuesto}
         value={f.monto}
         onChangeText={(x) => setF((y) => ({ ...y, monto: x }))}
-        keyboardType="decimal-pad"
         placeholder="0.00"
         error={f.monto.trim() !== '' ? errMonto : undefined}
         ayuda={
@@ -921,7 +921,6 @@ function HojaIngreso({
         guia={GUIAS.ingresoMes}
         value={valor}
         onChangeText={setValor}
-        keyboardType="decimal-pad"
         placeholder="0.00"
         error={invalido ? 'Escribe un monto válido.' : undefined}
         ayuda="Vacío: se usa lo que ya entró este mes."
@@ -1074,7 +1073,12 @@ function BloqueSanes() {
     <Seccion titulo="SAN" guia={GUIAS.san} accion={accion}>
       {visibles.map((s, i) => {
         const miRonda = s.mi_turno
-          ? calendarioSan(s.fecha_inicio, s.frecuencia, s.participantes)[s.mi_turno - 1]
+          ? calendarioSan(
+              s.fecha_inicio,
+              s.frecuencia,
+              s.participantes,
+              s.ronda_extra ?? null,
+            ).find((r) => r.recibe === s.mi_turno)
           : undefined;
         const estado = s.terminado_en
           ? { texto: 'Terminado', tono: 'neutro' as const }

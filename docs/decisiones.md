@@ -267,3 +267,21 @@ como texto en `perfiles.avatar`. Al dibujarla de nuevo se van los datos de la c�
 `Reparto` pone las cifras una al lado de la otra llenando la tarjeta. Una cifra nunca se parte ni
 se sale: si no caben juntas, la que sobra baja. Se prueba con cientos de millones en 320, 390 y
 1280 puntos. En las filas de una lista, el monto baja antes que partir una palabra del nombre.
+
+Si las cifras no caben enteras, las de 100,000 en adelante se acortan: K son miles y M millones. Los
+miles de millones van como «3,400 M» y no como «MM», que aquí muchos leen como millones. Un toque
+las muestra enteras y el lector de pantalla siempre dice el monto completo.
+
+## 25. Cada campo sabe qué acepta
+
+`ui/entrada.ts` tiene una regla por tipo de dato: dinero, tasa, porcentaje, entero, código, nombre
+de persona, título y correo. Lo que no va no entra, y el campo dice por qué: quitarlo en silencio
+confunde. Las comas las pone la app sin mover el cursor, y un monto pegado con su símbolo se
+entiende.
+
+## 26. La ronda de quien organiza un SAN
+
+- **Decisión:** `sanes.ronda_extra` dice si quien organiza se queda la primera ronda o la última. Hay
+  una ronda más que personas, y cada turno sigue recibiendo una cuota por persona.
+- Para un participante, esa cuota es un **gasto**: no vuelve en su turno. Para quien organiza, lo que
+  cobra es un **ingreso**, y si además tiene un turno, su propia ronda no se la paga.

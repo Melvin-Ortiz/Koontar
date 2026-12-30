@@ -482,6 +482,7 @@ function Editor({
       />
       <Campo
         etiqueta="Nombre"
+        tipo="titulo"
         obligatorio
         guia={GUIAS.nombrePago}
         value={f.descripcion}
@@ -502,8 +503,7 @@ function Editor({
         obligatorio
         guia={GUIAS.montoPago}
         value={f.monto}
-        onChangeText={(x) => cambiar({ monto: x.replace(/[^\d.,]/g, '') })}
-        keyboardType="decimal-pad"
+        onChangeText={(x) => cambiar({ monto: x })}
         placeholder="0.00"
         icono="money"
         error={err.monto}

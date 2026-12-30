@@ -163,6 +163,7 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
         pasos: [
           'En Plan, toca Nuevo SAN.',
           'Pon la cuota, cuántos son y en qué ronda te toca.',
+          'Si el organizador se queda una ronda, dilo: todos pagan una cuota más.',
           'Te avisamos cada cuota y el día que recibes.',
         ],
         ir: { etiqueta: 'Crear un SAN', ruta: '/san/nuevo' },

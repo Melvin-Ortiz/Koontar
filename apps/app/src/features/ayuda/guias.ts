@@ -115,6 +115,10 @@ export const GUIAS = {
     texto: 'Lo que pones tú en cada ronda, no el total que recibes.',
     ejemplo: '5,000',
   },
+  rondaExtra: {
+    texto: 'A veces quien organiza se queda una ronda por su trabajo, y todos pagan una cuota más.',
+    ejemplo: '10 personas, 11 pagos: cada quien recibe 10 cuotas y una ronda es del organizador',
+  },
   turno: { texto: 'En qué ronda te toca recibir. Los demás turnos solo pagas.' },
   organizo: { texto: 'Si tú recoges el dinero, puedes marcar quién pagó y quién falta.' },
 

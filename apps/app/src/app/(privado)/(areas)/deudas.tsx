@@ -204,7 +204,6 @@ export default function Deudas() {
 
           value={pref.extra}
           onChangeText={(x) => cambiarPref({ extra: x })}
-          keyboardType="decimal-pad"
           placeholder="0"
           error={extraValido ? undefined : 'Escribe un monto válido, sin signo.'}
         />

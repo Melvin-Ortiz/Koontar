@@ -37,6 +37,8 @@ import {
   Seccion,
   Tarjeta,
   Texto,
+  CifraTexto,
+  LineaMontos,
   Reparto,
 } from '@/ui/componentes';
 import { Monto, textoMonto, TituloConOjo } from '@/ui/dinero';
@@ -302,9 +304,9 @@ export default function Inicio() {
                   motiva
                   etiqueta={`${m.nombre}: ${Math.round(parte * 100)} %`}
                 />
-                <Texto rol="nota" tono="tenue" lineas={1}>
-                  {`${textoMonto(m.apartado, moneda, { decimales: false })} de ${textoMonto(m.objetivo, moneda, { decimales: false })}`}
-                </Texto>
+                <LineaMontos
+                  texto={`${textoMonto(m.apartado, moneda, { decimales: false })} de ${textoMonto(m.objetivo, moneda, { decimales: false })}`}
+                />
               </View>
             </Pressable>
           );
@@ -411,14 +413,18 @@ function Desglose({
   moneda: string;
   menos?: boolean;
 }) {
+  const t = useTema();
   return (
     <View style={{ gap: 2 }}>
       <Texto rol="nota" tono="sobreTintaSuave">
         {etiqueta}
       </Texto>
-      <Texto rol="cifra" tono="sobreTinta">
-        {textoMonto(menos && !esCero(valor) ? negar(valor) : valor, moneda, { decimales: false })}
-      </Texto>
+      <CifraTexto
+        valor={textoMonto(menos && !esCero(valor) ? negar(valor) : valor, moneda, {
+          decimales: false,
+        })}
+        color={t.c.sobreTinta}
+      />
     </View>
   );
 }

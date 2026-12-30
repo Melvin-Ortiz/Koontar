@@ -1,16 +1,17 @@
 // Un viaje: cuánto queda, en qué se ha ido y sus gastos.
-import { aMensaje, esCero, proporcion } from '@koontar/core';
+import { aMensaje, esCero } from '@koontar/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { FilaMovimiento, useCatalogos } from '@/features/movimientos/FilaMovimiento';
-import { estadoViaje, rangoFechas } from '@/features/viajes/logica';
+import { cuandoViaje, estadoViaje, rangoFechas } from '@/features/viajes/logica';
 import { useAccion, useMovimientos, useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { rpc } from '@/lib/supabase';
 import {
   Barra,
+  CifraTexto,
   Boton,
   BotonIcono,
   Divisor,
@@ -24,6 +25,8 @@ import {
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
+import { BarrasHorizontales } from '@/ui/graficos';
+import { Icono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -77,7 +80,6 @@ export default function DetalleViaje() {
   const filas = movs.data?.pages.flatMap((p) => p.filas) ?? [];
   const registrar = () =>
     router.push({ pathname: '/registrar', params: { tipo: 'gasto', viaje: x.id } } as never);
-  const mayor = x.categorias[0]?.total ?? '0';
 
   return (
     <Pantalla
@@ -117,10 +119,26 @@ export default function DetalleViaje() {
           </>
         }
       />
-      <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}>
-        <Texto rol="etiqueta" tono="sobreTintaSuave">
-          {!e.queda ? 'Llevas gastado' : e.pasado ? 'Te pasaste por' : 'Te quedan'}
-        </Texto>
+      <Tarjeta
+        tono="tinta"
+        panel="viaje"
+        estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Texto rol="etiqueta" tono="sobreTintaSuave">
+              {!e.queda ? 'Llevas gastado' : e.pasado ? 'Te pasaste por' : 'Te quedan'}
+            </Texto>
+          </View>
+          {cuandoViaje(e) ? (
+            <>
+              <Icono nombre="airplane" tamano={18} color={t.c.sobreTinta} />
+              <Texto rol="etiqueta" tono="sobreTinta">
+                {cuandoViaje(e)}
+              </Texto>
+            </>
+          ) : null}
+        </View>
         <Monto
           valor={e.queda ? abs(e.queda) : x.gastado}
           moneda={x.moneda}
@@ -158,23 +176,18 @@ export default function DetalleViaje() {
       </Tarjeta>
 
       {x.categorias.length > 0 ? (
-        <Seccion titulo="En qué se ha ido">
-          {x.categorias.map((c, i) => {
-            const k = cat.categorias.get(c.categoria_id);
-            return (
-              <View key={c.categoria_id}>
-                {i > 0 ? <Divisor sangria={70} /> : null}
-                <Fila
-                  icono={k?.icono ?? 'tag'}
-                  titulo={k?.nombre ?? 'Categoría'}
-                  valor={<Monto valor={c.total} moneda={x.moneda} />}
-                />
-                <View style={{ paddingLeft: 70, paddingRight: t.esp.lg, paddingBottom: t.esp.md }}>
-                  <Barra valor={proporcion(c.total, mayor)} alto={4} etiqueta={k?.nombre ?? ''} />
-                </View>
-              </View>
-            );
-          })}
+        <Seccion titulo="En qué se ha ido" sinCaja>
+          <Tarjeta>
+            <BarrasHorizontales
+              formato={(m) => textoMonto(m, x.moneda)}
+              filas={x.categorias.map((c) => ({
+                clave: c.categoria_id,
+                nombre: cat.categorias.get(c.categoria_id)?.nombre ?? 'Categoría',
+                categoria: cat.categorias.get(c.categoria_id)?.icono ?? 'tag',
+                valor: c.total,
+              }))}
+            />
+          </Tarjeta>
         </Seccion>
       ) : null}
 
@@ -241,14 +254,13 @@ export default function DetalleViaje() {
 }
 
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+  const t = useTema();
   return (
     <View style={{ gap: 2 }}>
       <Texto rol="nota" tono="sobreTintaSuave">
         {etiqueta}
       </Texto>
-      <Texto rol="cifra" tono="sobreTinta">
-        {valor}
-      </Texto>
+      <CifraTexto valor={valor} color={t.c.sobreTinta} />
     </View>
   );
 }

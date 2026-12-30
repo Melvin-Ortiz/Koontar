@@ -154,7 +154,6 @@ function HojaLado({
         guia={GUIAS.debesHoy}
         value={saldo}
         onChangeText={setSaldo}
-        keyboardType="decimal-pad"
         placeholder="0.00"
       />
       <Campo
@@ -163,7 +162,6 @@ function HojaLado({
         guia={GUIAS.limite}
         value={limite}
         onChangeText={setLimite}
-        keyboardType="decimal-pad"
         placeholder="0.00"
       />
       <MensajeError>{error}</MensajeError>

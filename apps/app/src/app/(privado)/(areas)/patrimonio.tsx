@@ -37,6 +37,7 @@ import {
   Seccion,
   Tarjeta,
   Texto,
+  CifraTexto,
   Reparto,
 } from '@/ui/componentes';
 import { Monto, simbolo, textoMonto, TituloConOjo } from '@/ui/dinero';
@@ -252,14 +253,13 @@ function Desglose({
   valor: string;
   moneda: string;
 }) {
+  const t = useTema();
   return (
     <View style={{ gap: 2 }}>
       <Texto rol="nota" tono="sobreTintaSuave">
         {etiqueta}
       </Texto>
-      <Texto rol="cifra" tono="sobreTinta">
-        {textoMonto(valor, moneda, { decimales: false })}
-      </Texto>
+      <CifraTexto valor={textoMonto(valor, moneda, { decimales: false })} color={t.c.sobreTinta} />
     </View>
   );
 }

@@ -283,13 +283,12 @@ export default function Monedas() {
           <>
             <Campo
               etiqueta={`Cuánto vale 1 ${editando}`}
+              tipo="tasa"
               moneda={moneda}
               obligatorio
               guia={GUIAS.tasaCambio}
               value={valor}
               onChangeText={setValor}
-              keyboardType="decimal-pad"
-              inputMode="decimal"
               autoFocus
               placeholder="60.50"
               ayuda="La de tu banco o casa de cambio."

@@ -106,8 +106,6 @@ export default function CalculadoraSueldo() {
         ayuda="Antes de descuentos."
         value={entrada}
         onChangeText={setEntrada}
-        keyboardType="decimal-pad"
-        inputMode="decimal"
         placeholder="0.00"
         error={error}
       />

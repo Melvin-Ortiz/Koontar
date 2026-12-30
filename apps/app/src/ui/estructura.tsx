@@ -67,6 +67,7 @@ export function Pantalla({
   const v = useVentana();
   const ins = useSafeAreaInsets();
   const relleno = v.clase === 'telefono' ? t.esp.lg : v.clase === 'tablet' ? t.esp.xl : t.esp.xxl;
+  const separa = v.clase === 'telefono' ? 20 : t.esp.xl;
   const maximo =
     ancho === 'lectura' ? anchoLectura : ancho === 'formulario' ? anchoFormulario : undefined;
   const interior: StyleProp<ViewStyle> = [
@@ -74,7 +75,7 @@ export function Pantalla({
       paddingHorizontal: relleno,
       paddingTop: (v.clase === 'telefono' ? t.esp.lg : t.esp.xl) + (cabecera ? 0 : ins.top),
       paddingBottom: (v.clase === 'telefono' ? 128 : t.esp.xxxl) + ins.bottom,
-      gap: t.esp.xl,
+      gap: separa,
       width: '100%',
       maxWidth: maximo ? maximo + relleno * 2 : undefined,
       alignSelf: 'center',
@@ -107,7 +108,7 @@ export function Pantalla({
                 <Aparece estilo={interior}>{children}</Aparece>
               </>
             ) : (
-              <Aparece estilo={{ gap: t.esp.xl }}>{children}</Aparece>
+              <Aparece estilo={{ gap: separa }}>{children}</Aparece>
             )}
           </ScrollView>
         ) : (

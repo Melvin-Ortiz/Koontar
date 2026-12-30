@@ -102,7 +102,6 @@ export default function Regalia() {
           guia={GUIAS.ganadoAnio}
           value={total}
           onChangeText={setTotal}
-          keyboardType="decimal-pad"
           placeholder="0.00"
           ayuda="De enero a diciembre, sin horas extra ni bonos."
           error={total.trim() !== '' && !tot ? 'Ese monto no es válido.' : undefined}
@@ -115,7 +114,6 @@ export default function Regalia() {
           guia={GUIAS.sueldo}
           value={salario}
           onChangeText={setSalario}
-          keyboardType="decimal-pad"
           placeholder="0.00"
           ayuda="Antes de descuentos."
           error={salario.trim() !== '' && !s ? 'Ese monto no es válido.' : undefined}

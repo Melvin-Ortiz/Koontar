@@ -89,7 +89,6 @@ export function HojaCobrar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () =>
         obligatorio
         value={monto}
         onChangeText={setMonto}
-        keyboardType="decimal-pad"
       />
       <View style={{ gap: 8 }}>
         <Texto rol="etiqueta" tono="suave">
@@ -113,7 +112,6 @@ export function HojaCobrar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () =>
           obligatorio
           value={llego}
           onChangeText={setLlego}
-          keyboardType="decimal-pad"
           placeholder={estimado ?? '0.00'}
         />
       ) : null}

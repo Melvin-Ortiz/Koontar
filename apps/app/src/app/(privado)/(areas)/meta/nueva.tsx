@@ -181,6 +181,7 @@ export default function NuevaMeta() {
 
       <Campo
         etiqueta="Nombre"
+        tipo="titulo"
         obligatorio
         value={nombre}
         onChangeText={setNombre}
@@ -196,7 +197,6 @@ export default function NuevaMeta() {
         guia={GUIAS.objetivo}
         value={objetivo}
         onChangeText={setObjetivo}
-        keyboardType="decimal-pad"
         placeholder="0.00"
         error={err.objetivo}
         ayuda={
@@ -277,7 +277,6 @@ export default function NuevaMeta() {
         guia={GUIAS.apartarAhora}
         value={inicial}
         onChangeText={setInicial}
-        keyboardType="decimal-pad"
         placeholder="0.00"
         error={err.inicial}
         ayuda="Si ya tienes algo guardado."

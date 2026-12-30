@@ -108,7 +108,6 @@ export function HojaCuadrar({
         }}
         value={real}
         onChangeText={setReal}
-        keyboardType="decimal-pad"
         autoFocus
         placeholder={primera ? '0.00' : abs(saldo)}
         ayuda={

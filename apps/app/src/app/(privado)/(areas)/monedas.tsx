@@ -34,7 +34,7 @@ export default function TusMonedas() {
   const { moneda } = useEspacio();
   const cuentas = useCuentas();
   const catalogo = useMonedas();
-  const { tasaDe } = useCambio();
+  const { tasaDe, origenDe } = useCambio();
   const [ver, setVer] = useState(moneda);
   const [eligiendo, setEligiendo] = useState<Eligiendo>(null);
   const [de, setDe] = useState(moneda === 'USD' ? 'DOP' : 'USD');
@@ -67,6 +67,8 @@ export default function TusMonedas() {
   const y = tasaDe(a);
   const resultado = escrito && x && y ? convertir(escrito, x, y) : null;
   const tasa = tasaLegible(de, a, tasaDe);
+  // Entre dos monedas que no son la tuya se cruzan dos tasas: se dice la de cada una.
+  const origenes = [...new Set([origenDe(de), origenDe(a)].filter((o) => o !== null))];
   const elegir = (m: string) => {
     if (eligiendo === 'total') setVer(m);
     if (eligiendo === 'de') {
@@ -150,9 +152,9 @@ export default function TusMonedas() {
         <Tarjeta estilo={{ gap: t.esp.lg }}>
           <Campo
             etiqueta="Monto"
+            tipo="dinero"
             value={monto}
-            onChangeText={(z) => setMonto(z.replace(/[^\d.,]/g, ''))}
-            keyboardType="decimal-pad"
+            onChangeText={(z) => setMonto(z)}
             placeholder="0.00"
           />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
@@ -194,6 +196,11 @@ export default function TusMonedas() {
             {tasa ? (
               <Texto rol="etiqueta" tono="tenue">
                 {`1 ${tasa.de} = ${simbolo(tasa.a)} ${tasa.monto}`}
+              </Texto>
+            ) : null}
+            {tasa && origenes.length > 0 ? (
+              <Texto rol="nota" tono="tenue">
+                {`${origenes.join('. ')}.`}
               </Texto>
             ) : null}
           </View>

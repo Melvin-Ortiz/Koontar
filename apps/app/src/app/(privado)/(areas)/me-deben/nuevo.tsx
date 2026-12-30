@@ -164,8 +164,7 @@ export default function NuevoMeDeben() {
         obligatorio
         guia={dividir ? GUIAS.totalCuenta : undefined}
         value={total}
-        onChangeText={(x) => setTotal(x.replace(/[^\d.,]/g, ''))}
-        keyboardType="decimal-pad"
+        onChangeText={(x) => setTotal(x)}
         placeholder="0.00"
         error={err.monto}
       />
@@ -175,6 +174,7 @@ export default function NuevoMeDeben() {
           <View style={{ flex: 1 }}>
             <Campo
               etiqueta={dividir ? 'Con quién' : 'A quién'}
+              tipo="persona"
               guia={dividir ? GUIAS.conQuien : GUIAS.aQuien}
               value={nombre}
               onChangeText={setNombre}
@@ -233,7 +233,6 @@ export default function NuevoMeDeben() {
                         etiqueta={`Lo de ${p.nombre}`}
                         moneda={enMoneda}
                         value={p.monto}
-                        keyboardType="decimal-pad"
                         placeholder="0.00"
                         onChangeText={(x) =>
                           setPersonas((l) => l.map((y, j) => (j === i ? { ...y, monto: x } : y)))
@@ -305,6 +304,7 @@ export default function NuevoMeDeben() {
 
       <Campo
         etiqueta="Por qué (opcional)"
+        tipo="titulo"
         value={descripcion}
         onChangeText={setDescripcion}
         placeholder={dividir ? 'Cena del viernes' : 'Para el carro'}

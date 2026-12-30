@@ -515,7 +515,6 @@ function HojaMover({
           setMonto(x);
           solicitud.current = nuevaSolicitud();
         }}
-        keyboardType="decimal-pad"
         placeholder="0.00"
         autoFocus
         error={intento ? errMonto : undefined}
@@ -660,7 +659,6 @@ function HojaEntreMetas({
           setMonto(x);
           solicitud.current = nuevaSolicitud();
         }}
-        keyboardType="decimal-pad"
         placeholder="0.00"
         error={intento ? errMonto : undefined}
         ayuda={`Tienes ${textoMonto(apartado, moneda)} apartados en ${meta.nombre}.`}
@@ -760,6 +758,7 @@ function HojaEditar({
     >
       <Campo
         etiqueta="Nombre"
+        tipo="titulo"
         obligatorio
         value={nombre}
         onChangeText={setNombre}
@@ -773,7 +772,6 @@ function HojaEditar({
         guia={GUIAS.objetivo}
         value={objetivo}
         onChangeText={setObjetivo}
-        keyboardType="decimal-pad"
         error={err.objetivo}
       />
       <View style={{ gap: 8 }}>

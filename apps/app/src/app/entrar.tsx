@@ -199,9 +199,9 @@ export default function Entrar() {
           </View>
           <Campo
             etiqueta="Código"
+            tipo="codigo"
             value={codigo}
-            onChangeText={(x) => setCodigo(x.replace(/\D/g, '').slice(0, 6))}
-            keyboardType="number-pad"
+            onChangeText={setCodigo}
             autoComplete="one-time-code"
             textContentType="oneTimeCode"
             autoFocus
@@ -232,9 +232,9 @@ export default function Entrar() {
           </View>
           <Campo
             etiqueta="Correo"
+            tipo="correo"
             value={correo}
             onChangeText={setCorreo}
-            keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
             textContentType="emailAddress"
