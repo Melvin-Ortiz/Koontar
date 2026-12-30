@@ -29,7 +29,7 @@ import { totalAlMes } from '@/features/cobros/logica';
 import { useCostos } from '@/features/costos/datos';
 import { resumir as resumirCostos } from '@/features/costos/logica';
 import { useHistoria } from '@/features/historia/datos';
-import { GUIA_SALUD, TEXTO_CONFIANZA, TEXTO_NIVEL } from '@/features/analisis/salud';
+import { GUIA_SALUD, TEXTO_CONFIANZA, TEXTO_FALTA, TEXTO_NIVEL } from '@/features/analisis/salud';
 import {
   useCategorias,
   useEventos,
@@ -716,7 +716,7 @@ function SaludResumen() {
         <Tarjeta estilo={{ gap: t.esp.xs }}>
           <Texto rol="subtitulo">Aún sin puntaje</Texto>
           <Texto rol="etiqueta" tono="suave">
-            Anota este mes y te damos tu puntaje.
+            {TEXTO_FALTA[s.falta ?? 'mes']}
           </Texto>
         </Tarjeta>
       </Seccion>

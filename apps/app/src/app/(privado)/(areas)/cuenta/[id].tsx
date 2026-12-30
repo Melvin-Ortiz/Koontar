@@ -337,6 +337,11 @@ function Heroe({ c, monedaBase }: { c: CuentaConSaldo; monedaBase: string }) {
           {base ? `Son ${textoMonto(abs(base), monedaBase)}` : `Falta la tasa de ${c.moneda}`}
         </Texto>
       ) : null}
+      {c.programado && !esCero(c.programado) ? (
+        <Texto rol="nota" tono="sobreTintaSuave">
+          {`Programado: ${textoMonto(c.programado, c.moneda, { signo: true })}`}
+        </Texto>
+      ) : null}
       {ganancia ? (
         <Texto rol="nota" tono="sobreTintaSuave">
           {`${ganancia.startsWith('-') ? 'Pierdes' : 'Ganas'} ${textoMonto(abs(ganancia), c.moneda)}`}
@@ -1093,7 +1098,8 @@ function HojaArchivar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () => void
   const emergente = useEmergente();
   const cuentas = useCuentas();
   const archivar = useArchivarCuenta();
-  const saldo = monto(c.saldo);
+  // Archivar mueve también lo que ya está programado: se muestra lo que quedaría de verdad.
+  const saldo = sumar([monto(c.saldo), monto(c.programado ?? '0')]);
   const conSaldo = !esCero(saldo);
   const debe = saldo.startsWith('-');
   const destinos = (cuentas.data ?? []).filter(

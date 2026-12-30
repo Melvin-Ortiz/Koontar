@@ -52,6 +52,8 @@ const ICONO_EVENTO: Record<Evento['tipo'], NombreIcono> = {
   turno_san: 'hand-coins',
   meta: 'target',
   vence_certificado: 'hourglass',
+  programado: 'calendar',
+  por_confirmar: 'clock',
 };
 
 function rutaEvento(e: Evento): string | null {
@@ -66,6 +68,7 @@ function rutaEvento(e: Evento): string | null {
   if (e.tipo === 'cuota_san' || e.tipo === 'turno_san') return `/san/${e.ref_id}`;
   if (e.tipo === 'meta') return `/meta/${e.ref_id}`;
   if (e.tipo === 'recurrente') return '/recurrentes';
+  if (e.tipo === 'programado' || e.tipo === 'por_confirmar') return `/movimiento/${e.ref_id}`;
   return null;
 }
 

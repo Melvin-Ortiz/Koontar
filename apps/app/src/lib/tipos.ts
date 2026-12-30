@@ -85,14 +85,18 @@ export type Saldo = {
   moneda: string;
   disponible: boolean;
   archivada: boolean;
+  /** Lo que hay hoy: lo fechado de mañana en adelante no cuenta. */
   saldo: TextoMonto;
   valor: TextoMonto;
   valor_base: TextoMonto | null;
   tasa: string | null;
+  /** Lo ya guardado con fecha futura, con signo. */
+  programado: TextoMonto;
 };
 
 export type CuentaConSaldo = Cuenta & {
   saldo: TextoMonto;
+  programado?: TextoMonto;
   valor: TextoMonto;
   valor_base: TextoMonto | null;
 };
@@ -186,7 +190,11 @@ export type Evento = {
     | 'cuota_san'
     | 'turno_san'
     | 'meta'
-    | 'vence_certificado';
+    | 'vence_certificado'
+    /** Un movimiento ya guardado con fecha de mañana en adelante. */
+    | 'programado'
+    /** Un pago que llegó y espera un sí: aún no toca el saldo. */
+    | 'por_confirmar';
   titulo: string;
   monto: TextoMonto | null;
   moneda: string;
@@ -241,7 +249,10 @@ export type LineaPresupuesto = {
   planificado: TextoMonto;
   arrastre: TextoMonto;
   tiene_arrastre: boolean;
+  /** Gastado hasta hoy. */
   gastado: TextoMonto;
+  /** Ya guardado con fecha de este mes que no ha llegado; `disponible` lo descuenta. */
+  programado?: TextoMonto;
   disponible: TextoMonto;
 };
 

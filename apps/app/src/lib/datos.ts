@@ -68,6 +68,7 @@ export function useCuentas(incluirArchivadas = false) {
             saldo: s?.saldo ?? '0',
             valor: s?.valor ?? '0',
             valor_base: s?.valor_base ?? null,
+            programado: s?.programado ?? '0',
           };
         });
     },

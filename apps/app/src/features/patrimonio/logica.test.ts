@@ -374,13 +374,13 @@ describe('saldo por día', () => {
     ]);
   });
 
-  it('no cuenta lo que falta por confirmar y descuenta lo fechado después', () => {
+  it('no cuenta lo que falta por confirmar ni lo fechado después: el saldo ya es el de hoy', () => {
     const r = saldoPorDia(
       '900.00',
       [mov('2026-12-28', '-500.00', 'por_confirmar'), mov('2026-12-31', '-100.00')],
       '2026-12-29',
       2,
     );
-    expect(r.map((x) => x.saldo)).toEqual(['1000.00', '1000.00']);
+    expect(r.map((x) => x.saldo)).toEqual(['900.00', '900.00']);
   });
 });

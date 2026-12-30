@@ -68,6 +68,13 @@ export const TEXTO_CONFIANZA: Record<Salud['confianza'], string> = {
   alta: 'Basado en tus últimos tres meses.',
 };
 
+/** Qué anotar para tener un puntaje. */
+export const TEXTO_FALTA: Record<NonNullable<Salud['falta']>, string> = {
+  mes: 'Anota este mes y te damos tu puntaje.',
+  ingresos: 'Anota también lo que ganas y te damos tu puntaje.',
+  gastos: 'Anota también lo que gastas y te damos tu puntaje.',
+};
+
 /** ¿La dimensión ya tiene todos sus puntos (o casi)? */
 export function estaBien(d: Dimension): boolean {
   return d.puntos >= d.maximo * 0.8;

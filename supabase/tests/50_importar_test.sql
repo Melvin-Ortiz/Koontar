@@ -61,7 +61,7 @@ select prueba.ok((select r ->> 'creados' from r2) = '0' and (select r ->> 'ya_es
 create temp table r3 as select public.importar_movimientos(jsonb_build_object(
   'espacio_id', (select e from ki), 'cuenta_id', (select popular from ki), 'formato', 'hoja',
   'hasta', current_date + 5,
-  'filas', jsonb_build_array(prueba.fila(5, -2, 'gasto', '250')))) as r;
+  'filas', jsonb_build_array(prueba.fila(5, 0, 'gasto', '250')))) as r;
 select prueba.ok(prueba.saldo((select popular from ki)) = (select popular from antes) - 250,
   'lo nuevo sí descuenta');
 select prueba.ok(not (select (r ->> 'historia')::boolean from r3)

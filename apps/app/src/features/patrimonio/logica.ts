@@ -748,7 +748,7 @@ export function nombreConMoneda(c: { nombre: string; moneda: string }, base: str
 
 /**
  * El saldo de una cuenta al cierre de cada día, contado hacia atrás desde el de hoy. Lo que falta
- * por confirmar no cuenta, igual que en el saldo; lo fechado después de hoy se descuenta primero.
+ * por confirmar y lo fechado después de hoy no cuentan, igual que en el saldo.
  */
 export function saldoPorDia(
   saldo: TextoMonto,
@@ -759,10 +759,8 @@ export function saldoPorDia(
   const delDia = new Map<string, bigint>();
   let actual = aCentavos(saldo);
   for (const m of movimientos) {
-    if (m.estado !== 'confirmado') continue;
-    const x = aCentavos(m.importe);
-    if (m.fecha > hoy) actual -= x;
-    else delDia.set(m.fecha, (delDia.get(m.fecha) ?? 0n) + x);
+    if (m.estado !== 'confirmado' || m.fecha > hoy) continue;
+    delDia.set(m.fecha, (delDia.get(m.fecha) ?? 0n) + aCentavos(m.importe));
   }
   const salida: { fecha: string; saldo: TextoMonto }[] = [];
   for (let i = 0; i < dias; i++) {

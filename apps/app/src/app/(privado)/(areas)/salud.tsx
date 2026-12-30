@@ -7,7 +7,13 @@ import { View } from 'react-native';
 
 import { Medidor } from '@/ui/graficos';
 import { useFormato } from '@/features/analisis/formato';
-import { estaBien, GUIA_SALUD, TEXTO_CONFIANZA, TEXTO_NIVEL } from '@/features/analisis/salud';
+import {
+  estaBien,
+  GUIA_SALUD,
+  TEXTO_CONFIANZA,
+  TEXTO_FALTA,
+  TEXTO_NIVEL,
+} from '@/features/analisis/salud';
 import { useIndicadores } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import {
@@ -75,7 +81,7 @@ export default function SaludFinanciera() {
               Aún sin puntaje
             </Texto>
             <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
-              Anota este mes y te damos tu puntaje.
+              {TEXTO_FALTA[s.falta ?? 'mes']}
             </Texto>
           </>
         ) : (
@@ -109,12 +115,14 @@ export default function SaludFinanciera() {
         // Sin datos, "0 de 30" y "Bien" serían inventados: se dice qué se va a medir.
         <>
           <Boton
-            etiqueta="Anotar un gasto"
+            etiqueta={s.falta === 'ingresos' ? 'Anotar un ingreso' : 'Anotar un gasto'}
             icono="plus"
             tamano="lg"
             ancho={!v.amplia}
             llamado
-            alPresionar={() => router.push('/registrar')}
+            alPresionar={() =>
+              router.push(s.falta === 'ingresos' ? '/registrar?tipo=ingreso' : '/registrar')
+            }
           />
           <Seccion titulo="Qué vamos a medir" pie="Suman 100 puntos.">
             {s.dimensiones.map((dim, k) => (
@@ -173,7 +181,7 @@ export default function SaludFinanciera() {
                 valor={<Monto valor={d.fondo_emergencia} moneda={moneda} decimales={false} />}
               />
               <Kpi
-                etiqueta="Cuotas al mes"
+                etiqueta="Cuotas y pagos mínimos"
                 valor={<Monto valor={d.cuotas_mensuales} moneda={moneda} decimales={false} />}
               />
               <Kpi
