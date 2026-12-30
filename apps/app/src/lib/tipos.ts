@@ -305,6 +305,8 @@ export type San = {
   /** La ronda que se queda quien organiza. Falta en una base sin la columna. */
   ronda_extra?: 'primera' | 'ultima' | null;
   extra_movimiento_id?: string | null;
+  /** Ya había cobrado esa ronda antes de anotar el SAN aquí. */
+  extra_cobrada_en?: string | null;
 };
 
 export type Aviso = {

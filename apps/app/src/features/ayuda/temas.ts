@@ -16,6 +16,18 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
     titulo: 'Anotar',
     temas: [
       {
+        id: 'traer',
+        icono: 'download',
+        pregunta: 'Ya llevo mis cuentas en otro lado',
+        pasos: [
+          'Anota solo cómo está todo hoy: lo que tienes, lo que debes y lo que llevas juntado.',
+          'Un préstamo, una meta o un SAN empezados siguen desde donde van.',
+          'El pasado es opcional: puedes importarlo de tu banco.',
+        ],
+        ir: { etiqueta: 'Traer lo mío', ruta: '/traer' },
+        palabras: 'empezar excel otra app cuaderno migrar pasar deuda empezada meta empezada mitad',
+      },
+      {
         id: 'gasto',
         icono: 'note-pencil',
         pregunta: '¿Cómo anoto un gasto?',
@@ -163,8 +175,8 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
         pasos: [
           'En Plan, toca Nuevo SAN.',
           'Pon la cuota, cuántos son y en qué ronda te toca.',
+          'Si ya empezó, elige Ya empezó y di cuántas rondas van.',
           'Si el organizador se queda una ronda, dilo: todos pagan una cuota más.',
-          'Te avisamos cada cuota y el día que recibes.',
         ],
         ir: { etiqueta: 'Crear un SAN', ruta: '/san/nuevo' },
         palabras: 'ahorro grupo tanda sociedad cuota turno',

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   aporteMensual,
   cuerpoSan,
+  inicioDesde,
   fechaLimite,
   finPeriodo,
   gastoMensualTipico,
@@ -111,16 +112,51 @@ describe('SAN', () => {
     organizo: false,
     extra: null,
     nombres: ['Ana', '', ' Luis '],
+    empezado: null,
+    pagadas: null,
+    recibido: true,
+    cobrada: true,
   };
+  const hoy = '2027-01-10';
   it('valida y arma el cuerpo de crear_san', () => {
-    expect(validarSan(f)).toEqual({});
-    expect(validarSan({ ...f, miTurno: null }).miTurno).toBeDefined();
-    expect(validarSan({ ...f, miTurno: null, organizo: true })).toEqual({});
-    expect(validarSan({ ...f, participantes: 1 }).participantes).toBeDefined();
-    const c = cuerpoSan(f, 'e1');
+    expect(validarSan(f, hoy)).toEqual({});
+    expect(validarSan({ ...f, miTurno: null }, hoy).miTurno).toBeDefined();
+    expect(validarSan({ ...f, miTurno: null, organizo: true }, hoy)).toEqual({});
+    expect(validarSan({ ...f, participantes: 1 }, hoy).participantes).toBeDefined();
+    const c = cuerpoSan(f, 'e1', hoy);
     expect(c.cuota).toBe('5000.00');
     expect(c.nombres).toEqual(['Ana', '', 'Luis', '']);
     expect(c.ronda_extra).toBe(null);
+  });
+  it('un SAN que ya va por la mitad sigue desde ahí', () => {
+    const g = {
+      ...f,
+      participantes: 10,
+      miTurno: 3,
+      empezado: { van: '4', proxima: '2027-03-15' },
+    };
+    // 15 mar, 28 feb, 15 feb, 30 ene, 15 ene.
+    expect(inicioDesde('2027-03-15', 'quincenal', 4)).toBe('2027-01-15');
+    expect(inicioDesde('2027-03-15', 'mensual', 4)).toBe('2026-11-15');
+    expect(inicioDesde('2027-03-15', 'semanal', 4)).toBe('2027-02-15');
+    expect(validarSan(g, '2027-03-05')).toEqual({});
+    expect(cuerpoSan(g, 'e1', '2027-03-05')).toMatchObject({
+      fecha_inicio: '2027-01-15',
+      van: 4,
+      pagadas: 4,
+      recibido: true,
+      cobrada: false,
+    });
+    expect(cuerpoSan({ ...g, pagadas: '2', miTurno: 9 }, 'e1', '2027-03-05')).toMatchObject({
+      pagadas: 2,
+      recibido: false,
+    });
+    expect(
+      validarSan({ ...g, empezado: { van: '10', proxima: '2027-03-15' } }, hoy).van,
+    ).toBeDefined();
+    // La cuarta ronda es hoy mismo y ya la contó.
+    expect(cuerpoSan(g, 'e1', '2027-02-28').van).toBe(4);
+    expect(cuerpoSan(f, 'e1', hoy)).not.toHaveProperty('van');
   });
   it('con ronda del organizador hay un pago más, y la suya no la paga quien organiza', () => {
     const socio = misRondas('2027-01-15', 'quincenal', 10, 3, [], '2027-01-01', 'primera');

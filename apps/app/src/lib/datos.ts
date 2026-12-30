@@ -267,7 +267,7 @@ export function useSan(id: string) {
       if (error) throw error;
       const s = san as San | null;
       // Si organizo: el día en que cobré mi ronda, mientras ese ingreso no esté borrado.
-      let cobrada: string | null = null;
+      let cobrada: string | null = s?.extra_cobrada_en ?? null;
       if (s?.extra_movimiento_id) {
         const { data } = await supabase
           .from('movimientos')

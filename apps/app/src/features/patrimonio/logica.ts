@@ -520,6 +520,9 @@ export type FormCuenta = {
   plazo: string;
   cuota: string;
   fechaInicio: string;
+  /** Solo al crear un préstamo que ya se está pagando: de aquí sale la fecha de inicio. */
+  cuotasPagadas: string;
+  proximaCuota: string;
   informal: boolean;
   reditoPct: string;
   vencimiento: string;
@@ -546,6 +549,8 @@ export function formVacio(tipo: TipoCuenta, moneda: string): FormCuenta {
     plazo: '',
     cuota: '',
     fechaInicio: '',
+    cuotasPagadas: '',
+    proximaCuota: '',
     informal: false,
     reditoPct: '',
     vencimiento: '',
@@ -576,6 +581,8 @@ export function formDeCuenta(c: Cuenta): FormCuenta {
     plazo: txt(c.plazo_meses),
     cuota: txt(c.cuota),
     fechaInicio: c.fecha_inicio ?? '',
+    cuotasPagadas: '',
+    proximaCuota: '',
     informal: c.informal,
     reditoPct: txt(c.redito_pct),
     vencimiento: c.fecha_vencimiento ?? '',
@@ -625,6 +632,42 @@ export function cuotaSugerida(
   if (!capital || capital.startsWith('-') || esCero(capital) || tasa === null || plazo === null)
     return null;
   return cuotaFija(capital, Number(tasa), plazo);
+}
+
+/** Cuándo fue la primera cuota: la próxima, menos un mes por cada una ya pagada. */
+export function inicioPrestamo(
+  f: Pick<FormCuenta, 'fechaInicio' | 'cuotasPagadas' | 'proximaCuota'>,
+): Fecha | null {
+  const proxima = f.proximaCuota.trim();
+  if (fechas.esFecha(proxima))
+    return fechas.sumarMeses(proxima, -(leerEntero(f.cuotasPagadas, 0, 600) ?? 0));
+  const escrita = f.fechaInicio.trim();
+  return fechas.esFecha(escrita) ? escrita : null;
+}
+
+/** Lo que se debe hoy según el plan del préstamo, para quien no tiene el balance a mano. */
+export function deudaSegunPlan(
+  f: Pick<FormCuenta, 'montoOriginal' | 'tasa' | 'plazo' | 'cuota' | 'cuotasPagadas'>,
+): TextoMonto | null {
+  const capital = leerEntrada(f.montoOriginal);
+  const tasa = leerPorcentaje(f.tasa);
+  const plazo = leerEntero(f.plazo, 1, 600);
+  const pagadas = leerEntero(f.cuotasPagadas, 0, 600);
+  if (!capital || capital.startsWith('-') || esCero(capital)) return null;
+  if (tasa === null || plazo === null || pagadas === null || pagadas >= plazo) return null;
+  if (pagadas === 0) return capital;
+  try {
+    const filas = tablaAmortizacion(
+      capital,
+      Number(tasa),
+      plazo,
+      '2000-01-01',
+      leerEntrada(f.cuota) ?? undefined,
+    );
+    return filas[pagadas - 1]?.saldo ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export type ErroresCuenta = Partial<Record<keyof FormCuenta, string>>;
@@ -687,6 +730,15 @@ export function validarCuenta(
     if (f.plazo.trim() !== '' && leerEntero(f.plazo, 1, 600) === null)
       e.plazo = 'Escribe el plazo en meses, por ejemplo 36.';
     fechaOpcional('fechaInicio', f.fechaInicio);
+    fechaOpcional('proximaCuota', f.proximaCuota);
+    const plazo = leerEntero(f.plazo, 1, 600);
+    const pagadas = leerEntero(f.cuotasPagadas, 0, 600);
+    if (f.cuotasPagadas.trim() !== '' && pagadas === null)
+      e.cuotasPagadas = 'Escribe cuántas cuotas pagaste.';
+    else if (plazo !== null && pagadas !== null && pagadas >= plazo)
+      e.cuotasPagadas = `El préstamo tiene ${plazo} cuotas: ya estaría saldado.`;
+    if (!e.proximaCuota && opciones.hoy && f.proximaCuota && f.proximaCuota.trim() < opciones.hoy)
+      e.proximaCuota = 'La próxima no puede ser antes de hoy.';
   }
   if ((k.prestamo || k.otraDeuda) && f.informal) pctOpcional('reditoPct', f.reditoPct);
   if (k.prestamo || k.otraDeuda) montoOpcional('cuota', f.cuota, 'Escribe la cuota sin signo.');
@@ -735,7 +787,7 @@ export function aCambiosCuenta(f: FormCuenta): Record<string, unknown> {
       : k.otraDeuda
         ? montoONada(f.cuota)
         : null,
-    fecha_inicio: k.prestamo ? fechaONada(f.fechaInicio) : null,
+    fecha_inicio: k.prestamo ? inicioPrestamo(f) : null,
     informal: k.prestamo || k.otraDeuda ? f.informal : false,
     redito_pct: (k.prestamo || k.otraDeuda) && f.informal ? pctONada(f.reditoPct) : null,
     fecha_vencimiento: k.certificado ? fechaONada(f.vencimiento) : null,
@@ -761,7 +813,8 @@ export function aCuerpoCuenta(
     if (valor === null || valor === undefined) continue;
     cuerpo[clave] = typeof valor === 'number' ? String(valor) : valor;
   }
-  const saldo = f.saldo.trim() === '' ? null : leerEntrada(f.saldo);
+  const saldo =
+    f.saldo.trim() !== '' ? leerEntrada(f.saldo) : f.tipo === 'prestamo' ? deudaSegunPlan(f) : null;
   if (saldo && !esCero(saldo)) cuerpo.saldo = esPasivo(f.tipo) ? abs(saldo) : saldo;
   if (f.moneda !== monedaBase && f.tasaCambio.trim() !== '') {
     const t = leerEntrada(f.tasaCambio.replace(',', '.'), 6);

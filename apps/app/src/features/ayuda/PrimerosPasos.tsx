@@ -123,6 +123,11 @@ export function PrimerosPasos() {
                 />
               ))}
           </View>
+          <Enlace
+            etiqueta="Ya llevo mis cuentas en otro lado"
+            icono="download"
+            alPresionar={() => router.push('/traer')}
+          />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Enlace etiqueta="Cómo funciona" alPresionar={() => setViendo(true)} />
             <Enlace

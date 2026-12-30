@@ -20,7 +20,14 @@ import { textoMonto } from '@/ui/dinero';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
-import { camposDe, cuotaSugerida, esPasivo, type ErroresCuenta, type FormCuenta } from './logica';
+import {
+  camposDe,
+  cuotaSugerida,
+  deudaSegunPlan,
+  esPasivo,
+  type ErroresCuenta,
+  type FormCuenta,
+} from './logica';
 
 const NOMBRE_EJEMPLO: Record<TipoCuenta, string> = {
   efectivo: 'Billetera',
@@ -78,6 +85,8 @@ export function CamposCuenta({
   const inst = useInstituciones('DO');
   const k = camposDe(f.tipo);
   const sugerida = k.prestamo ? cuotaSugerida(f) : null;
+  // Sin escribir lo que se debe, sale del plan del préstamo.
+  const segunPlan = creando && k.prestamo && f.saldo.trim() === '' ? deudaSegunPlan(f) : null;
   const monedas = Array.from(new Set([monedaBase, f.moneda, 'DOP', 'USD', 'EUR']));
   const par = (a: ReactNode, b: ReactNode) => (
     <View style={{ flexDirection: v.amplia ? 'row' : 'column', gap: t.esp.lg }}>
@@ -236,7 +245,15 @@ export function CamposCuenta({
       ) : null}
 
       {k.prestamo ? (
-        <Seccion titulo="Datos del préstamo" sinCaja>
+        <Seccion
+          titulo="Datos del préstamo"
+          sinCaja
+          pie={
+            creando
+              ? 'Con lo que debes hoy y la cuota basta. Lo demás te muestra la tabla de pagos.'
+              : undefined
+          }
+        >
           <View style={{ gap: t.esp.lg }}>
             {par(
               <Campo
@@ -280,6 +297,34 @@ export function CamposCuenta({
                 error={errores.cuota}
               />,
             )}
+            {creando ? (
+              par(
+                <Campo
+                  etiqueta="Cuotas que ya pagaste (opcional)"
+                  tipo="entero"
+                  maximo={600}
+                  maxLength={3}
+                  placeholder="0"
+                  guia={GUIAS.cuotasPagadas}
+                  value={f.cuotasPagadas}
+                  onChangeText={(x) => cambiar({ cuotasPagadas: x })}
+                  error={errores.cuotasPagadas}
+                />,
+                <CampoFecha
+                  etiqueta="Próxima cuota (opcional)"
+                  value={f.proximaCuota}
+                  onChangeText={(x) => cambiar({ proximaCuota: x })}
+                  error={errores.proximaCuota}
+                />,
+              )
+            ) : (
+              <CampoFecha
+                etiqueta="Fecha de la primera cuota (opcional)"
+                value={f.fechaInicio}
+                onChangeText={(x) => cambiar({ fechaInicio: x })}
+                error={errores.fechaInicio}
+              />
+            )}
             {sugerida ? (
               <Aviso
                 tono="info"
@@ -296,12 +341,13 @@ export function CamposCuenta({
                 Si tu banco te cobra otra, escribe esa.
               </Aviso>
             ) : null}
-            <CampoFecha
-              etiqueta="Fecha de la primera cuota (opcional)"
-              value={f.fechaInicio}
-              onChangeText={(x) => cambiar({ fechaInicio: x })}
-              error={errores.fechaInicio}
-            />
+            {segunPlan ? (
+              <Aviso
+                titulo={`Hoy deberías unos ${textoMonto(segunPlan, f.moneda, { decimales: false })}`}
+              >
+                Lo anotamos así. Si tu banco dice otro balance, escríbelo arriba.
+              </Aviso>
+            ) : null}
             {completa || f.informal ? (
               <FilaInterruptor
                 titulo="Préstamo informal con rédito"

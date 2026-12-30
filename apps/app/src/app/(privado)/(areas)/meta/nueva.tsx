@@ -1,6 +1,6 @@
 // Crear una meta: tipo (fondo de emergencia, viaje, compra, deuda u otra), nombre, cuánto,
 // para cuándo y dónde se guarda. Muestra cuánto apartar al mes y permite apartar algo ya.
-import { aMensaje, comparar, fechas, leerEntrada, restar } from '@koontar/core';
+import { aMensaje, comparar, fechas, leerEntrada, restar, sumar } from '@koontar/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -20,7 +20,7 @@ import {
   CampoFecha,
   Etiqueta,
 } from '@/ui/componentes';
-import { Monto, textoMonto } from '@/ui/dinero';
+import { textoMonto } from '@/ui/dinero';
 import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
 import type { NombreIcono } from '@/ui/iconos';
@@ -92,6 +92,14 @@ export default function NuevaMeta() {
       c.moneda === moneda,
   );
 
+  // Lo que ya se lleva tiene que estar en alguna cuenta: si no, no se puede reservar.
+  const donde = guardables.find((c) => c.id === cuentaId);
+  const hay = donde
+    ? donde.saldo
+    : sumar((cuentas.data ?? []).filter((c) => c.disponible).map((c) => c.valor_base ?? '0'));
+  const llevas = leerEntrada(inicial);
+  const noEsta = !!cuentas.data && !!llevas && comparar(llevas, hay) > 0;
+
   function elegirTipo(v: TipoMetaUI) {
     const anterior = TIPOS_META.find((x) => x.valor === tipo)!;
     const nuevo = TIPOS_META.find((x) => x.valor === v)!;
@@ -125,7 +133,7 @@ export default function NuevaMeta() {
           p_meta: fila.id,
           p_monto: ini,
           p_solicitud: solicitud.current,
-          p_nota: 'Primer aporte',
+          p_nota: 'Lo que ya llevaba',
         });
       } catch (e) {
         // La meta quedó creada; se avisa que el primer aporte no entró.
@@ -147,7 +155,7 @@ export default function NuevaMeta() {
       hapticos.exito();
       emergente(
         r.aviso
-          ? `Meta creada, pero el primer aporte no se guardó: ${r.aviso}`
+          ? `Meta creada, pero sin lo que llevabas: ${r.aviso}`
           : `Meta "${nombre.trim()}" creada`,
         { error: !!r.aviso },
       );
@@ -236,6 +244,28 @@ export default function NuevaMeta() {
         }
       />
 
+      <Campo
+        etiqueta="Cuánto llevas ya (opcional)"
+        moneda={moneda}
+        guia={GUIAS.apartarAhora}
+        value={inicial}
+        onChangeText={setInicial}
+        placeholder="0.00"
+        error={err.inicial}
+        ayuda="Si ya la empezaste, sigues desde ahí."
+      />
+      {noEsta ? (
+        <Aviso
+          titulo="Ese dinero todavía no está en Koontar"
+          accion={{
+            etiqueta: 'Agregar la cuenta donde está',
+            alPresionar: () => router.push('/cuenta/nueva'),
+          }}
+        >
+          {`${donde ? `En ${donde.nombre}` : 'En tus cuentas para gastar'} hay ${textoMonto(hay, moneda, { decimales: false })}. Agrega la cuenta donde lo guardas y elígela abajo.`}
+        </Aviso>
+      ) : null}
+
       <View style={{ gap: 8 }}>
         <Etiqueta guia={GUIAS.paraCuando}>¿Para cuándo?</Etiqueta>
         <Chips
@@ -304,25 +334,6 @@ export default function NuevaMeta() {
             : 'Se descuenta de lo que puedes gastar.'}
         </Texto>
       </View>
-
-      <Campo
-        etiqueta="Apartar algo ahora (opcional)"
-        moneda={moneda}
-        guia={GUIAS.apartarAhora}
-        value={inicial}
-        onChangeText={setInicial}
-        placeholder="0.00"
-        error={err.inicial}
-        ayuda="Si ya tienes algo guardado."
-      />
-      {leerEntrada(inicial) && leerEntrada(objetivo) && !err.inicial ? (
-        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'baseline' }}>
-          <Texto rol="etiqueta" tono="suave">
-            Empiezas con
-          </Texto>
-          <Monto valor={leerEntrada(inicial)} moneda={moneda} decimales={false} />
-        </View>
-      ) : null}
 
       {completa ? <SelectorIcono valor={icono} alCambiar={setIcono} /> : null}
       <View style={{ height: t.esp.sm }} />

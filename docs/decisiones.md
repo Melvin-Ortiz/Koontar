@@ -300,3 +300,15 @@ entiende.
 - **Tarjeta sin tasa:** se usa 58 %, el promedio del Banco Central en 2026, y se avisa. Antes contaba
   como 0 % y quedaba de última. **Mínimo estimado:** interés del mes más 1/36 de la deuda.
 - **Tabla de un préstamo:** es un calendario, así que va en orden de fecha y abre en la próxima cuota.
+
+## 28. Se empieza desde como está todo hoy
+
+- **Decisión:** nadie tiene que copiar su pasado ni volver a empezar. La pantalla «Trae lo que ya
+  llevas» (`/traer`) dice qué anotar y qué tener a mano, y cada formulario acepta algo empezado.
+- **Préstamo:** con las cuotas pagadas y la próxima fecha sale la fecha de inicio; si no se sabe el
+  balance, lo que se debe hoy sale del plan. Lo que escriba la persona manda.
+- **SAN:** se dice cuántas rondas van, si se está al día y si ya se recibió. Las cuotas de antes
+  quedan en el saldo inicial del SAN (`crear_san`: `van`, `pagadas`, `recibido`, `cobrada`): no
+  salen de ninguna cuenta de hoy, y por eso tampoco se pueden devolver a una.
+- **Meta:** «Cuánto llevas ya» va al principio. Ese dinero tiene que estar en una cuenta de la app; si
+  no está, se ofrece agregarla.

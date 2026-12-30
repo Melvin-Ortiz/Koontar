@@ -96,7 +96,7 @@ export const GUIAS = {
       'Si el dinero sigue en tu cuenta de siempre, lo restamos de lo que puedes gastar. Si lo pasas a otra cuenta, elige esa.',
   },
   apartarAhora: {
-    texto: 'Lo que ya tienes juntado para esto. Tu dinero no se mueve, solo se reserva.',
+    texto: 'Lo que ya juntaste para esto. No se mueve de tu cuenta, solo queda reservado.',
     ejemplo: '5,000',
   },
   presupuesto: {
@@ -120,6 +120,13 @@ export const GUIAS = {
     ejemplo: '10 personas, 11 pagos: cada quien recibe 10 cuotas y una ronda es del organizador',
   },
   turno: { texto: 'En qué ronda te toca recibir. Los demás turnos solo pagas.' },
+  sanEmpieza: {
+    texto: 'Si ya va por la mitad, elige Ya empezó: di cuántas rondas van y sigues desde ahí.',
+  },
+  cuotasPagadas: {
+    texto: 'Las que ya pagaste de este préstamo. Con eso la tabla empieza donde vas.',
+    ejemplo: 'Vas por la 11: escribe 10',
+  },
   organizo: { texto: 'Si tú recoges el dinero, puedes marcar quién pagó y quién falta.' },
 
   // --- pagos programados

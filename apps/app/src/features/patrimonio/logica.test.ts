@@ -436,3 +436,40 @@ describe('saldo por día', () => {
     expect(r.map((x) => x.saldo)).toEqual(['900.00', '900.00']);
   });
 });
+
+describe('un préstamo que ya se está pagando', () => {
+  const f = {
+    ...formVacio('prestamo', 'DOP'),
+    nombre: 'Carro',
+    montoOriginal: '750000',
+    tasa: '14.5',
+    plazo: '48',
+    cuotasPagadas: '10',
+    proximaCuota: '2027-01-15',
+  };
+  it('sale su fecha de inicio y lo que se debe hoy', () => {
+    const cuerpo = aCuerpoCuenta(f, 'e1', 'DOP');
+    expect(cuerpo.fecha_inicio).toBe('2026-03-15');
+    const debe = Number(cuerpo.saldo);
+    expect(debe).toBeGreaterThan(600000);
+    expect(debe).toBeLessThan(640000);
+    const r = amortizacion(
+      {
+        monto_original: '750000',
+        tasa_anual: '14.5',
+        plazo_meses: 48,
+        cuota: null,
+        fecha_inicio: '2026-03-15',
+      } as never,
+      '2026-12-30',
+    );
+    expect('pagadas' in r && r.pagadas).toBe(10);
+  });
+  it('lo que diga la persona manda sobre el plan', () =>
+    expect(aCuerpoCuenta({ ...f, saldo: '610000' }, 'e1', 'DOP').saldo).toBe('610000.00'));
+  it('no puede tener pagadas todas las cuotas', () =>
+    expect(
+      validarCuenta({ ...f, cuotasPagadas: '48' }, { creando: true, monedaBase: 'DOP' })
+        .cuotasPagadas,
+    ).toBeDefined());
+});

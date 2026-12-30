@@ -16,7 +16,7 @@ export const AREAS: {
 
 /** El área a la que pertenece una ruta de detalle (para marcarla en la navegación). */
 export function areaDeRuta(nombre: string): string {
-  if (nombre === 'index' || nombre === 'avisos') return 'index';
+  if (['index', 'avisos', 'traer'].includes(nombre)) return 'index';
   if (nombre.startsWith('movimiento') || ['importar', 'recurrentes', 'anotar'].includes(nombre))
     return 'movimientos';
   if (
