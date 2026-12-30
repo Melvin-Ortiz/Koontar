@@ -54,10 +54,16 @@ const suscripcion = async () => {
   return r?.scope.endsWith(ALCANCE) ? await r.pushManager.getSubscription() : null;
 };
 
+/**
+ * La llave leída al mirar el estado: Safari quiere que entre el toque y la suscripción no haya
+ * esperas a la red.
+ */
+let llaveLeida: string | null = null;
 async function llavePublica(): Promise<string | null> {
   const { data, error } = await supabase.rpc('llave_notificaciones');
   // El servidor puede no tener todavía esta función: es lo mismo que no poder.
-  return error ? null : ((data as string | null) ?? null);
+  if (!error) llaveLeida = (data as string | null) ?? null;
+  return error ? null : llaveLeida;
 }
 
 async function registrar(s: PushSubscription) {
@@ -104,8 +110,8 @@ const mismaLlave = (s: PushSubscription, llave: string) => {
 };
 
 /** Suscribe el navegador y se lo dice al servidor. Se puede repetir sin que nada salga doble. */
-async function suscribir(usuario: string): Promise<boolean> {
-  const llave = await llavePublica();
+async function suscribir(usuario: string, yaLeida?: string | null): Promise<boolean> {
+  const llave = yaLeida ?? (await llavePublica());
   if (!llave) return false;
   const r = await activo(
     await navigator.serviceWorker.register(ARCHIVO, { scope: ALCANCE, updateViaCache: 'none' }),
@@ -140,7 +146,7 @@ export async function mostrarPrueba() {
 async function encender(usuario: string) {
   // El permiso va primero: algunos navegadores solo lo piden pegado al toque.
   if ((await Notification.requestPermission()) !== 'granted') return;
-  if (await suscribir(usuario)) await mostrarPrueba().catch(() => undefined);
+  if (await suscribir(usuario, llaveLeida)) await mostrarPrueba().catch(() => undefined);
 }
 
 /** Este equipo deja de recibir. */
@@ -211,6 +217,23 @@ export function useAtenderNotificaciones() {
       ultima = { ruta, cuando: Date.now() };
       if (`${location.pathname}${location.search}` !== ruta) router.push(ruta as never);
     };
+    // El permiso también se da o se quita fuera de la app: en Chrome, desde la barra de la
+    // dirección, que además deja la pregunta sin contestar si nadie la toca.
+    let permiso: PermissionStatus | null = null;
+    const alCambiarPermiso = () => {
+      void (permiso?.state === 'granted' ? suscribir(usuario) : Promise.resolve(false))
+        .catch(() => false)
+        .then(() => clienteConsultas.invalidateQueries({ queryKey: CLAVE }));
+    };
+    let vivo = true;
+    void navigator.permissions
+      ?.query({ name: 'notifications' })
+      .then((p) => {
+        if (!vivo) return;
+        permiso = p;
+        p.addEventListener('change', alCambiarPermiso);
+      })
+      .catch(() => undefined);
     const mensaje = (e: MessageEvent) => {
       const m = e.data as { koontar?: string; ruta?: string } | null;
       if (m?.koontar === 'abrir') void tomarPendiente().then((r) => abrir(r ?? m.ruta));
@@ -223,6 +246,8 @@ export function useAtenderNotificaciones() {
     document.addEventListener('visibilitychange', alVolver);
     window.addEventListener('pageshow', alVolver);
     return () => {
+      vivo = false;
+      permiso?.removeEventListener('change', alCambiarPermiso);
       navigator.serviceWorker.removeEventListener('message', mensaje);
       document.removeEventListener('visibilitychange', alVolver);
       window.removeEventListener('pageshow', alVolver);
