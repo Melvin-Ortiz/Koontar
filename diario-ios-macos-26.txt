@@ -1,0 +1,3 @@
+PAGINA /instalar CAMBIA ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=402x714 vista=402x714+0 root=0/714 foco=BODY
+PAGINA /instalar ABRE ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=402x714 vista=402x714+0 root=0/714 foco=BODY
+PAGINA /instalar VISIBLE hidden ua=iPhone; CPU iPhone OS 18_7 like Mac OS X) Apple instalada=false push=false permiso=undefined ventana=402x714 vista=402x714+0 root=0/714 foco=BODY
