@@ -2,7 +2,7 @@
 // VERSION_LEGAL: la app pide aceptarlo de nuevo y guarda la aceptación.
 // Borrador para revisión de un abogado dominicano antes del lanzamiento (capa 6).
 
-export const VERSION_LEGAL = '2026-12';
+export const VERSION_LEGAL = '2026-12-31';
 export const RESPONSABLE = 'Quisoft One';
 export const CORREO_CONTACTO = 'soporte@koontar.com';
 
@@ -49,7 +49,7 @@ export const DOCUMENTOS: Record<string, Documento> = {
   privacidad: {
     clave: 'privacidad',
     titulo: 'Política de privacidad',
-    actualizado: '28 de diciembre de 2026',
+    actualizado: '31 de diciembre de 2026',
     secciones: [
       {
         titulo: 'Quién es responsable',
@@ -68,7 +68,7 @@ export const DOCUMENTOS: Record<string, Documento> = {
       {
         titulo: 'Dónde se guardan',
         texto:
-          'En servidores de Supabase en Estados Unidos. Al crear tu cuenta autorizas esta transferencia internacional, con las garantías de seguridad del proveedor (cifrado en tránsito y en reposo). En tu equipo queda una copia de lo último que viste, para abrir sin internet; se borra al cerrar sesión.',
+          'En servidores protegidos en Estados Unidos. Al crear tu cuenta autorizas esta transferencia internacional. Tus datos viajan y se guardan cifrados. En tu equipo queda una copia de lo último que viste, para abrir sin internet; se borra al cerrar sesión.',
       },
       {
         titulo: 'Quién más los ve',
