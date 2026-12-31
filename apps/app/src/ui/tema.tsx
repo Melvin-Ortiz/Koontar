@@ -41,13 +41,14 @@ function crearTema(
   letraFacil: boolean,
   movimientoReducido: boolean,
   escalaLetra = 1,
+  paleta: Paleta = esquema === 'oscuro' ? oscuro : claro,
 ): Tema {
   const fam = letraFacil ? familiaLecturaFacil : familia;
   const titular = letraFacil ? familiaLecturaFacil : familiaTitular;
   const cache = new Map<RolTexto, TextStyle>();
   return {
     esquema,
-    c: esquema === 'oscuro' ? oscuro : claro,
+    c: paleta,
     esp: espacio,
     radio,
     sombra: sombra[esquema],
@@ -90,6 +91,22 @@ export function ProveedorTema({ children }: { children: ReactNode }) {
   const tema = useMemo(
     () => crearTema(esquema, prefs.letraFacil, reducido, ESCALA_LETRA[prefs.tamanoLetra] ?? 1),
     [esquema, prefs.letraFacil, reducido, prefs.tamanoLetra],
+  );
+  return <ContextoTema.Provider value={tema}>{children}</ContextoTema.Provider>;
+}
+
+/** Lo que va sobre un fondo oscuro aunque la app esté en claro: el panel lateral, un monto. */
+export function TemaOscuro({
+  children,
+  paleta = oscuro,
+}: {
+  children: ReactNode;
+  paleta?: Paleta;
+}) {
+  const { letraFacil, movimientoReducido, escalaLetra } = useTema();
+  const tema = useMemo(
+    () => crearTema('oscuro', letraFacil, movimientoReducido, escalaLetra, paleta),
+    [letraFacil, movimientoReducido, escalaLetra, paleta],
   );
   return <ContextoTema.Provider value={tema}>{children}</ContextoTema.Provider>;
 }

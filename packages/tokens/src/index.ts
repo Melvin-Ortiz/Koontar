@@ -200,6 +200,29 @@ export const oscuro: Paleta = {
   },
 };
 
+/**
+ * El panel lateral es siempre de noche, con el tema claro y con el oscuro: una paleta oscura
+ * tirando al azul del logo. `superficieAlt` es por donde pasa el ratón y `primarioSuave`, la
+ * sección donde estás.
+ */
+export const lateral: Paleta = {
+  ...oscuro,
+  fondo: '#0A1540',
+  superficie: '#0F1F58',
+  superficieAlt: '#1B2E6E',
+  elevada: '#142663',
+  textoSuave: '#D5DFF7',
+  textoTenue: '#BAC8E9',
+  borde: '#2E4288',
+  divisor: '#23367A',
+  primarioSuave: '#22408F',
+  control: '#1C3072',
+  controlActivo: '#2C50B4',
+};
+
+/** El fondo del panel lateral, de arriba abajo. */
+export const fondoLateral = ['#10266F', '#0A1540', '#091338'] as const;
+
 export const espacio = {
   xxs: 2,
   xs: 4,

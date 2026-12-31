@@ -544,14 +544,15 @@ export default function Anotar() {
           <Esqueleto alto={72} />
         </View>
       ) : v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 5, minWidth: 0, gap: t.esp.xl }}>
+        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'stretch' }}>
+          <View style={{ flex: 1, minWidth: 0, gap: t.esp.xl }}>
             {izquierda}
             {vacio ? <Ejemplos alUsar={setTexto} /> : null}
           </View>
-          <View style={{ flex: 6, minWidth: 0, gap: t.esp.lg }}>
+          <View style={{ flex: 1, minWidth: 0, gap: t.esp.lg }}>
             {resultado ?? (
-              <Tarjeta tono="suave">
+              // Del alto de lo de al lado: es el sitio donde va a salir la lista.
+              <Tarjeta tono="suave" estilo={{ flexGrow: 1, justifyContent: 'center' }}>
                 <EstadoVacio
                   compacto
                   icono="note-pencil"

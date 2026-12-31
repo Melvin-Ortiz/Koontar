@@ -11,6 +11,7 @@ import type { CuentaConSaldo } from '@/lib/tipos';
 import { Avatar, Boton, Divisor, Esqueleto, Fila, Seccion, Tarjeta, Texto } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
+import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -36,7 +37,7 @@ export default function MeDeben() {
   );
   if (q.isPending)
     return (
-      <Pantalla ancho="lectura">
+      <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
         {cabecera}
         <Esqueleto alto={130} radio={t.radio.xl} />
         <Esqueleto alto={200} radio={t.radio.lg} />
@@ -44,7 +45,7 @@ export default function MeDeben() {
     );
   if (q.isError)
     return (
-      <Pantalla ancho="lectura">
+      <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
         {cabecera}
         <EstadoError error={q.error} alReintentar={() => void q.refetch()} />
       </Pantalla>
@@ -59,7 +60,7 @@ export default function MeDeben() {
 
   if (deben.length === 0 && alDia.length === 0)
     return (
-      <Pantalla ancho="lectura">
+      <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
         {cabecera}
         <EstadoVacio
           icono="hand-coins"
@@ -77,9 +78,75 @@ export default function MeDeben() {
       : `Te paga ${fechas.plazo(c.fecha_vencimiento, hoy)}`;
   };
 
+  const resumen = (
+    <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.sm }}>
+      <Texto rol="apoyo" tono="sobreTintaSuave">
+        {deben.length === 1 ? 'Te debe 1 persona' : `Te deben ${deben.length} personas`}
+      </Texto>
+      <Monto
+        valor={total}
+        moneda={moneda}
+        rol="cifraHeroe"
+        ajustar
+        decimales={false}
+        estilo={{ color: t.c.sobreTinta }}
+      />
+    </Tarjeta>
+  );
+  const porCobrar =
+    deben.length > 0 ? (
+      <Seccion>
+        {deben.map((c, i) => (
+          <View key={c.id}>
+            {i > 0 ? <Divisor sangria={70} /> : null}
+            <Fila
+              inicio={<Avatar nombre={c.nombre} />}
+              titulo={c.nombre}
+              subtitulo={cuando(c)}
+              valor={<Monto valor={c.saldo} moneda={c.moneda} />}
+              alPresionar={() => router.push(`/cuenta/${c.id}`)}
+              finTocable
+              fin={
+                // En teléfono no cabe junto al nombre: se cobra al abrir a la persona.
+                v.amplia ? (
+                  <Boton
+                    tamano="sm"
+                    variante="secundario"
+                    etiqueta="Me pagó"
+                    etiquetaAccesible={`${c.nombre} me pagó`}
+                    alPresionar={() => setCobrando(c)}
+                  />
+                ) : undefined
+              }
+            />
+          </View>
+        ))}
+      </Seccion>
+    ) : null;
+  const saldadas =
+    alDia.length > 0 ? (
+      <Seccion titulo="Al día">
+        {alDia.map((c, i) => (
+          <View key={c.id}>
+            {i > 0 ? <Divisor sangria={70} /> : null}
+            <Fila
+              inicio={<Avatar nombre={c.nombre} />}
+              titulo={c.nombre}
+              subtitulo={
+                esCero(c.saldo)
+                  ? undefined
+                  : `Te pagó ${textoMonto(c.saldo.replace('-', ''), c.moneda)} de más`
+              }
+              alPresionar={() => router.push(`/cuenta/${c.id}`)}
+            />
+          </View>
+        ))}
+      </Seccion>
+    ) : null;
+
   return (
     <Pantalla
-      ancho="lectura"
+      ancho={v.grande ? 'completo' : 'lectura'}
       alRefrescar={() => void q.refetch()}
       pie={
         v.amplia ? undefined : (
@@ -88,69 +155,15 @@ export default function MeDeben() {
       }
     >
       {cabecera}
-      <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.sm }}>
-        <Texto rol="apoyo" tono="sobreTintaSuave">
-          {deben.length === 1 ? 'Te debe 1 persona' : `Te deben ${deben.length} personas`}
-        </Texto>
-        <Monto
-          valor={total}
-          moneda={moneda}
-          rol="cifraHeroe"
-          ajustar
-          decimales={false}
-          estilo={{ color: t.c.sobreTinta }}
-        />
-      </Tarjeta>
-
-      {deben.length > 0 ? (
-        <Seccion>
-          {deben.map((c, i) => (
-            <View key={c.id}>
-              {i > 0 ? <Divisor sangria={70} /> : null}
-              <Fila
-                inicio={<Avatar nombre={c.nombre} />}
-                titulo={c.nombre}
-                subtitulo={cuando(c)}
-                valor={<Monto valor={c.saldo} moneda={c.moneda} />}
-                alPresionar={() => router.push(`/cuenta/${c.id}`)}
-                finTocable
-                fin={
-                  // En teléfono no cabe junto al nombre: se cobra al abrir a la persona.
-                  v.amplia ? (
-                    <Boton
-                      tamano="sm"
-                      variante="secundario"
-                      etiqueta="Me pagó"
-                      etiquetaAccesible={`${c.nombre} me pagó`}
-                      alPresionar={() => setCobrando(c)}
-                    />
-                  ) : undefined
-                }
-              />
-            </View>
-          ))}
-        </Seccion>
-      ) : null}
-
-      {alDia.length > 0 ? (
-        <Seccion titulo="Al día">
-          {alDia.map((c, i) => (
-            <View key={c.id}>
-              {i > 0 ? <Divisor sangria={70} /> : null}
-              <Fila
-                inicio={<Avatar nombre={c.nombre} />}
-                titulo={c.nombre}
-                subtitulo={
-                  esCero(c.saldo)
-                    ? undefined
-                    : `Te pagó ${textoMonto(c.saldo.replace('-', ''), c.moneda)} de más`
-                }
-                alPresionar={() => router.push(`/cuenta/${c.id}`)}
-              />
-            </View>
-          ))}
-        </Seccion>
-      ) : null}
+      {v.grande ? (
+        <Parejas partes={[1, 1]} izquierda={[resumen, saldadas]} derecha={[porCobrar]} />
+      ) : (
+        <>
+          {resumen}
+          {porCobrar}
+          {saldadas}
+        </>
+      )}
 
       {cobrando ? <HojaCobrar c={cobrando} alCerrar={() => setCobrando(null)} /> : null}
     </Pantalla>

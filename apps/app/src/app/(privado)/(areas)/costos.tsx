@@ -233,7 +233,7 @@ export default function Costos() {
       />
       {v.grande ? (
         <Parejas
-          partes={[6, 5]}
+          partes={[7, 5]}
           izquierda={[heroe, grafico, cargos, verMas]}
           derecha={[enQue, pagarMenos, porCuenta]}
         />

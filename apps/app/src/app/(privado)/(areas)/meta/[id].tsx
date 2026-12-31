@@ -383,7 +383,7 @@ export default function DetalleMeta() {
       ) : null}
       {v.doble ? (
         <Parejas
-          partes={[3, 2]}
+          partes={[7, 5]}
           minimoDerecha={280}
           izquierda={[heroe, alcanza, historial]}
           derecha={[detalles]}

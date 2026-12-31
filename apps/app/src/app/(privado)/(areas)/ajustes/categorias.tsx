@@ -172,7 +172,7 @@ export default function Categorias() {
 
   if (q.isPending) {
     return (
-      <Pantalla ancho="lectura">
+      <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
         {cabecera}
         <Esqueleto alto={44} />
         <Esqueleto alto={360} radio={t.radio.lg} />
@@ -181,7 +181,7 @@ export default function Categorias() {
   }
   if (q.isError) {
     return (
-      <Pantalla ancho="lectura">
+      <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
         {cabecera}
         <EstadoError error={q.error} alReintentar={() => void q.refetch()} />
       </Pantalla>
@@ -230,9 +230,22 @@ export default function Categorias() {
     />
   );
 
+  const filas = (lista: Categoria[]) =>
+    lista.map((c, k) => (
+      <View key={c.id}>
+        {k > 0 ? <Divisor sangria={70} /> : null}
+        {fila(c)}
+        {hijas(c.id).map((h) => (
+          <View key={h.id} style={{ paddingLeft: t.esp.xl }}>
+            {fila(h, true)}
+          </View>
+        ))}
+      </View>
+    ));
+
   return (
     <Pantalla
-      ancho="lectura"
+      ancho={v.grande ? 'completo' : 'lectura'}
       alRefrescar={() => void q.refetch()}
       refrescando={q.isRefetching}
       pie={
@@ -264,17 +277,21 @@ export default function Categorias() {
       ) : (
         partes.map(({ titulo, lista }) => (
           <Seccion key={titulo} titulo={titulo}>
-            {lista.map((c, k) => (
-              <View key={c.id}>
-                {k > 0 ? <Divisor sangria={70} /> : null}
-                {fila(c)}
-                {hijas(c.id).map((h) => (
-                  <View key={h.id} style={{ paddingLeft: t.esp.xl }}>
-                    {fila(h, true)}
+            {v.grande && lista.length > 6 ? (
+              // En PC, una lista larga va en dos columnas y se lee de arriba abajo.
+              <View style={{ flexDirection: 'row', gap: t.esp.lg }}>
+                {[
+                  lista.slice(0, Math.ceil(lista.length / 2)),
+                  lista.slice(Math.ceil(lista.length / 2)),
+                ].map((mitad, c) => (
+                  <View key={c} style={{ flex: 1, minWidth: 0 }}>
+                    {filas(mitad)}
                   </View>
                 ))}
               </View>
-            ))}
+            ) : (
+              filas(lista)
+            )}
           </Seccion>
         ))
       )}

@@ -122,6 +122,17 @@ La tarjeta de tinta lleva un fondo dibujado que se mueve siempre, muy despacio (
 billete. Donde van las cifras el dibujo se apaga: el texto pequeño pasa de 4.5:1 en cualquier momento
 de la vuelta. El botón de registrar lleva el degradado de la cinta.
 
+### Columnas en lo ancho
+
+- Dos medidas y nada más: **7 y 5** cuando una columna lleva lo principal y la otra lo acompaña;
+  **1 y 1** en formularios y en listas que pesan lo mismo. Así el espacio del centro cae siempre en el
+  mismo sitio al pasar de una pantalla a otra.
+- `Parejas` (`ui/Parejas.tsx`) pone las secciones de los dos lados a la misma altura: empiezan y
+  terminan juntas si estirarlas no pasa del 80 %. Si no se puede, no se estira nada a medias.
+- Lo que se repite se alinea también en vertical: títulos, cajas y botones comparten borde con lo de
+  arriba y lo de abajo. En Registrar, la cabecera, las dos tarjetas y el pie van en las mismas columnas.
+- Un hueco no se rellena por rellenar. Si sobra sitio, se reparte; una pantalla corta va centrada.
+
 ### Movimiento
 
 - Lo que se toca se hunde un poco y vuelve con un resorte (`Tocable`), lo que llega sube y aparece
@@ -161,6 +172,8 @@ una ruta `/sistema` (aún no existe).
 | `ilustraciones.tsx` | `Ilustracion`: piezas propias con versión clara y oscura (ver [ilustracion.md](ilustracion.md))                                                                                                                                                                                                                                                                             |
 | `marca.tsx`         | `Simbolo` y `Marca`: el logo de Branding/; se cambia con `npm run marca`                                                                                                                                                                                                                                                                                                    |
 | `cinta.tsx`         | `RelieveTinta`, `FondoCinta`, `Desvanecido`: el degradado del logo                                                                                                                                                                                                                                                                                                          |
+| `lateral.tsx`       | `FondoLateral`, `FichaElegida`, `CasillaIcono`, `Tecla`: el panel de navegación en lo ancho                                                                                                                                                                                                                                                                                 |
+| `Parejas.tsx`       | Dos columnas con las secciones a la misma altura                                                                                                                                                                                                                                                                                                                            |
 | `movimiento.tsx`    | `Tocable`, `Aparece`, `Destello`, `Flota`, `useSuave`, `useEntrada`, `useConteo`. Todo se queda quieto si la persona pidió menos movimiento                                                                                                                                                                                                                                 |
 | `cuadricula.tsx`    | `CuadriculaIconos`: elegir un ícono, con las columnas que llenan el ancho                                                                                                                                                                                                                                                                                                   |
 | `tema.tsx`          | `ProveedorTema`, `useTema`, `crearEstilos`                                                                                                                                                                                                                                                                                                                                  |
@@ -217,7 +230,9 @@ La gente mira, no lee. En cada pantalla:
 
 En el teléfono, una barra que flota: Inicio, Movimientos, registrar en el centro, Plan y Patrimonio.
 Análisis se abre desde Inicio ("Ver análisis") y desde Movimientos. En tableta, riel; en escritorio,
-barra lateral con las cinco áreas. Las acciones de una cuenta o un movimiento van con `Acciones`:
+barra lateral con las cinco áreas. Los dos son un panel azul noche que flota, igual en claro y en
+oscuro: usan la paleta `lateral` dentro de `TemaOscuro` y las piezas de `ui/lateral.tsx` (la cinta del
+logo, la ficha que viaja a la sección donde estás y la tecla que hace lo mismo). Las acciones de una cuenta o un movimiento van con `Acciones`:
 botones redondos con su nombre en el teléfono, botones normales en lo ancho.
 
 ## Iconos

@@ -23,6 +23,7 @@ import {
 } from '@/ui/componentes';
 import { Monto, simbolo, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, Pantalla } from '@/ui/estructura';
+import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -48,7 +49,7 @@ export default function TusMonedas() {
   const cabecera = <Cabecera titulo="Tus monedas" volver />;
   if (cuentas.isPending)
     return (
-      <Pantalla ancho="lectura">
+      <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
         {cabecera}
         <Esqueleto alto={150} radio={t.radio.xl} />
         <Esqueleto alto={180} radio={t.radio.lg} />
@@ -56,7 +57,7 @@ export default function TusMonedas() {
     );
   if (cuentas.isError)
     return (
-      <Pantalla ancho="lectura">
+      <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
         {cabecera}
         <EstadoError error={cuentas.error} alReintentar={() => void cuentas.refetch()} />
       </Pantalla>
@@ -82,131 +83,145 @@ export default function TusMonedas() {
     setEligiendo(null);
   };
 
-  return (
-    <Pantalla ancho="lectura" alRefrescar={() => void cuentas.refetch()}>
-      {cabecera}
-      <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}>
-        <Texto rol="apoyo" tono="sobreTintaSuave">
-          Todo junto
-        </Texto>
-        <Monto
-          valor={total.total}
-          moneda={ver}
-          rol="cifraHeroe"
-          ajustar
-          estilo={{ color: t.c.sobreTinta }}
+  const junto = (
+    <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}>
+      <Texto rol="apoyo" tono="sobreTintaSuave">
+        Todo junto
+      </Texto>
+      <Monto
+        valor={total.total}
+        moneda={ver}
+        rol="cifraHeroe"
+        ajustar
+        estilo={{ color: t.c.sobreTinta }}
+      />
+      <View style={{ flexDirection: 'row' }}>
+        <Boton
+          variante="tinta"
+          tamano="sm"
+          icono="coins"
+          etiqueta={`Ver en ${ver}`}
+          etiquetaAccesible={`Total en ${nombre(ver)}. Cambiar de moneda`}
+          alPresionar={() => setEligiendo('total')}
         />
-        <View style={{ flexDirection: 'row' }}>
-          <Boton
-            variante="tinta"
-            tamano="sm"
-            icono="coins"
-            etiqueta={`Ver en ${ver}`}
-            etiquetaAccesible={`Total en ${nombre(ver)}. Cambiar de moneda`}
-            alPresionar={() => setEligiendo('total')}
-          />
-        </View>
-        {total.sinTasa.length > 0 ? (
-          <Texto rol="nota" tono="sobreTinta">
-            {`Falta la tasa de ${total.sinTasa.join(', ')}`}
-          </Texto>
-        ) : null}
-      </Tarjeta>
-
-      <Seccion
-        titulo="Lo que tienes"
-        accion={{ etiqueta: 'Tasas', alPresionar: () => router.push('/ajustes/monedas') }}
-      >
-        {lista.length === 0 ? (
-          <Fila
-            icono="wallet"
-            titulo="Agrega tu primera cuenta"
-            alPresionar={() => router.push('/cuenta/nueva')}
-          />
-        ) : (
-          lista.map((m, i) => {
-            const enVer = m.moneda === ver ? null : totalEn([m], ver, tasaDe);
-            return (
-              <View key={m.moneda}>
-                {i > 0 ? <Divisor sangria={70} /> : null}
-                <Fila
-                  unaLinea
-                  inicio={<Sello texto={simbolo(m.moneda)} />}
-                  titulo={nombre(m.moneda)}
-                  subtitulo={m.cuentas === 1 ? '1 cuenta' : `${m.cuentas} cuentas`}
-                  valor={<Monto valor={m.total} moneda={m.moneda} />}
-                  valorSub={
-                    enVer
-                      ? enVer.sinTasa.length
-                        ? 'sin tasa'
-                        : textoMonto(enVer.total, ver, { decimales: false })
-                      : undefined
-                  }
-                />
-              </View>
-            );
-          })
-        )}
-      </Seccion>
-
-      <Seccion titulo="Convertidor" sinCaja>
-        <Tarjeta estilo={{ gap: t.esp.lg }}>
-          <Campo
-            etiqueta="Monto"
-            tipo="dinero"
-            value={monto}
-            onChangeText={(z) => setMonto(z)}
-            placeholder="0.00"
-          />
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
-            <View style={{ flex: 1 }}>
-              <Boton
-                ancho
-                variante="secundario"
-                etiqueta={`${simbolo(de)} ${de}`}
-                etiquetaAccesible={`De ${nombre(de)}. Cambiar`}
-                alPresionar={() => setEligiendo('de')}
+      </View>
+      {total.sinTasa.length > 0 ? (
+        <Texto rol="nota" tono="sobreTinta">
+          {`Falta la tasa de ${total.sinTasa.join(', ')}`}
+        </Texto>
+      ) : null}
+    </Tarjeta>
+  );
+  const tienes = (
+    <Seccion
+      titulo="Lo que tienes"
+      accion={{ etiqueta: 'Tasas', alPresionar: () => router.push('/ajustes/monedas') }}
+    >
+      {lista.length === 0 ? (
+        <Fila
+          icono="wallet"
+          titulo="Agrega tu primera cuenta"
+          alPresionar={() => router.push('/cuenta/nueva')}
+        />
+      ) : (
+        lista.map((m, i) => {
+          const enVer = m.moneda === ver ? null : totalEn([m], ver, tasaDe);
+          return (
+            <View key={m.moneda}>
+              {i > 0 ? <Divisor sangria={70} /> : null}
+              <Fila
+                unaLinea
+                inicio={<Sello texto={simbolo(m.moneda)} />}
+                titulo={nombre(m.moneda)}
+                subtitulo={m.cuentas === 1 ? '1 cuenta' : `${m.cuentas} cuentas`}
+                valor={<Monto valor={m.total} moneda={m.moneda} />}
+                valorSub={
+                  enVer
+                    ? enVer.sinTasa.length
+                      ? 'sin tasa'
+                      : textoMonto(enVer.total, ver, { decimales: false })
+                    : undefined
+                }
               />
             </View>
-            <BotonIcono
-              icono="transfer"
-              etiqueta="Invertir"
-              alPresionar={() => {
-                setDe(a);
-                setA(de);
-              }}
+          );
+        })
+      )}
+    </Seccion>
+  );
+  const convertidor = (
+    <Seccion titulo="Convertidor" sinCaja>
+      <Tarjeta estilo={{ gap: t.esp.lg }}>
+        <Campo
+          etiqueta="Monto"
+          tipo="dinero"
+          value={monto}
+          onChangeText={(z) => setMonto(z)}
+          placeholder="0.00"
+        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
+          <View style={{ flex: 1 }}>
+            <Boton
+              ancho
+              variante="secundario"
+              etiqueta={`${simbolo(de)} ${de}`}
+              etiquetaAccesible={`De ${nombre(de)}. Cambiar`}
+              alPresionar={() => setEligiendo('de')}
             />
-            <View style={{ flex: 1 }}>
-              <Boton
-                ancho
-                variante="secundario"
-                etiqueta={`${simbolo(a)} ${a}`}
-                etiquetaAccesible={`A ${nombre(a)}. Cambiar`}
-                alPresionar={() => setEligiendo('a')}
-              />
-            </View>
           </View>
-          <View style={{ gap: 2 }}>
-            {resultado ? (
-              <Monto valor={resultado} moneda={a} rol="cifraGrande" ajustar ocultable={false} />
-            ) : (
-              <Texto rol="cifraGrande" tono="tenue">
-                {escrito ? 'Sin tasa' : `${simbolo(a)} 0.00`}
-              </Texto>
-            )}
-            {tasa ? (
-              <Texto rol="apoyo" tono="tenue">
-                {`1 ${tasa.de} = ${simbolo(tasa.a)} ${tasa.monto}`}
-              </Texto>
-            ) : null}
-            {tasa && origenes.length > 0 ? (
-              <Texto rol="nota" tono="tenue">
-                {`${origenes.join('. ')}.`}
-              </Texto>
-            ) : null}
+          <BotonIcono
+            icono="transfer"
+            etiqueta="Invertir"
+            alPresionar={() => {
+              setDe(a);
+              setA(de);
+            }}
+          />
+          <View style={{ flex: 1 }}>
+            <Boton
+              ancho
+              variante="secundario"
+              etiqueta={`${simbolo(a)} ${a}`}
+              etiquetaAccesible={`A ${nombre(a)}. Cambiar`}
+              alPresionar={() => setEligiendo('a')}
+            />
           </View>
-        </Tarjeta>
-      </Seccion>
+        </View>
+        <View style={{ gap: 2 }}>
+          {resultado ? (
+            <Monto valor={resultado} moneda={a} rol="cifraGrande" ajustar ocultable={false} />
+          ) : (
+            <Texto rol="cifraGrande" tono="tenue">
+              {escrito ? 'Sin tasa' : `${simbolo(a)} 0.00`}
+            </Texto>
+          )}
+          {tasa ? (
+            <Texto rol="apoyo" tono="tenue">
+              {`1 ${tasa.de} = ${simbolo(tasa.a)} ${tasa.monto}`}
+            </Texto>
+          ) : null}
+          {tasa && origenes.length > 0 ? (
+            <Texto rol="nota" tono="tenue">
+              {`${origenes.join('. ')}.`}
+            </Texto>
+          ) : null}
+        </View>
+      </Tarjeta>
+    </Seccion>
+  );
+
+  return (
+    <Pantalla ancho={v.grande ? 'completo' : 'lectura'} alRefrescar={() => void cuentas.refetch()}>
+      {cabecera}
+      {v.grande ? (
+        <Parejas izquierda={[junto, tienes]} derecha={[convertidor]} />
+      ) : (
+        <>
+          {junto}
+          {tienes}
+          {convertidor}
+        </>
+      )}
 
       <ElegirMoneda
         visible={eligiendo !== null}

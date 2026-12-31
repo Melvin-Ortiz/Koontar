@@ -130,7 +130,7 @@ export default function Importar() {
       <Pantalla>
         {cabecera}
         {v.grande ? (
-          <Parejas partes={[3, 2]} izquierda={[zona]} derecha={[lado]} />
+          <Parejas partes={[7, 5]} izquierda={[zona]} derecha={[lado]} />
         ) : (
           <>
             {zona}
@@ -548,8 +548,8 @@ function Revision({
       {cabecera}
       {v.grande ? (
         <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 2, minWidth: 0 }}>{izquierda}</View>
-          <View style={{ flex: 3, minWidth: 0 }}>{derecha}</View>
+          <View style={{ flex: 5, minWidth: 0 }}>{izquierda}</View>
+          <View style={{ flex: 7, minWidth: 0 }}>{derecha}</View>
         </View>
       ) : (
         <>

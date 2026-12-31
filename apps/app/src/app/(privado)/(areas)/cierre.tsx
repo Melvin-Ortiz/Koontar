@@ -263,7 +263,7 @@ export default function Cierre() {
       {navegador}
       {v.doble ? (
         <Parejas
-          partes={[3, 2]}
+          partes={[7, 5]}
           minimoDerecha={300}
           izquierda={[
             estado,

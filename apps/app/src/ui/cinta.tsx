@@ -109,7 +109,14 @@ export function FondoPanel({
 }
 
 /** El degradado de la cinta llenando su caja, para el botón de registrar. */
-export function FondoCinta({ radio }: { radio: number }) {
+export function FondoCinta({
+  radio,
+  ancho,
+}: {
+  radio: number;
+  /** En un botón largo con su nombre, el celeste queda para el final: lo escrito se lee. */
+  ancho?: boolean;
+}) {
   const t = useTema();
   const id = useIdSvg();
   const [a, b, c] = t.c.cinta;
@@ -119,8 +126,8 @@ export function FondoCinta({ radio }: { radio: number }) {
         <Defs>
           <LinearGradient id={id} x1="0" y1="1" x2="1" y2="0">
             <Stop offset="0" stopColor={a} />
-            <Stop offset="0.6" stopColor={b} />
-            <Stop offset="1.1" stopColor={c} />
+            <Stop offset={ancho ? 0.8 : 0.6} stopColor={b} />
+            <Stop offset={ancho ? 1.6 : 1.1} stopColor={c} />
           </LinearGradient>
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${id})`} />

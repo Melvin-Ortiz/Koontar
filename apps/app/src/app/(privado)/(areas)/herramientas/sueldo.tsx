@@ -97,6 +97,20 @@ export default function CalculadoraSueldo() {
     .find((f) => f.clave === 'isr_escala')
     ?.fuente?.replace(/\s*\([^)]*\)\s*$/, '');
 
+  const aRegalia = (
+    <Boton
+      variante="secundario"
+      icono="confetti"
+      etiqueta="Calcular mi regalía"
+      alPresionar={() => router.push('/herramientas/regalia')}
+    />
+  );
+  const nota = (
+    <Texto rol="nota" tono="tenue">
+      {`Cálculo orientativo, sin otros descuentos de tu empresa.${fuente ? ` Fuente: ${fuente}.` : ''}`}
+    </Texto>
+  );
+
   const formulario = (
     <View style={{ gap: t.esp.lg }}>
       <Campo
@@ -123,6 +137,12 @@ export default function CalculadoraSueldo() {
       <Aviso tono="info" titulo={`Tasas de ${anioTasas}`}>
         {`AFP ${parametros.afp} %, SFS ${parametros.sfs} % e ISR de la DGII${anioTasas < anio ? `, con las tasas de ${anioTasas}` : ''}.`}
       </Aviso>
+      {v.grande ? (
+        <>
+          {r ? aRegalia : null}
+          {nota}
+        </>
+      ) : null}
     </View>
   );
 
@@ -194,12 +214,7 @@ export default function CalculadoraSueldo() {
           </View>
         </Tarjeta>
       </Seccion>
-      <Boton
-        variante="secundario"
-        icono="confetti"
-        etiqueta="Calcular mi regalía"
-        alPresionar={() => router.push('/herramientas/regalia')}
-      />
+      {v.grande ? null : aRegalia}
     </View>
   ) : (
     <Tarjeta>
@@ -216,16 +231,14 @@ export default function CalculadoraSueldo() {
     <Pantalla ancho={v.grande ? 'completo' : 'formulario'}>
       {cabecera}
       {v.grande ? (
-        <Parejas partes={[5, 7]} izquierda={[formulario]} derecha={[resultado]} />
+        <Parejas partes={[1, 1]} izquierda={[formulario]} derecha={[resultado]} />
       ) : (
         <>
           {formulario}
           {resultado}
         </>
       )}
-      <Texto rol="nota" tono="tenue">
-        {`Cálculo orientativo, sin otros descuentos de tu empresa.${fuente ? ` Fuente: ${fuente}.` : ''}`}
-      </Texto>
+      {v.grande ? null : nota}
     </Pantalla>
   );
 }

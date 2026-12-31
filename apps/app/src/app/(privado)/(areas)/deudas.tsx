@@ -539,7 +539,7 @@ export default function Deudas() {
       {cabecera}
       {v.grande ? (
         <Parejas
-          partes={[6, 5]}
+          partes={[7, 5]}
           minimoDerecha={320}
           izquierda={[resumen, controles]}
           derecha={[lista]}

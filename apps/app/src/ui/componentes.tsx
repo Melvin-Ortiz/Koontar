@@ -840,7 +840,13 @@ export function Etiqueta({
   opcional,
   listo,
   guia,
-}: Exigencia & { children: string; listo?: boolean }) {
+  apartado,
+}: Exigencia & {
+  children: string;
+  listo?: boolean;
+  /** Encabeza un apartado dentro de una tarjeta, no un campo. */
+  apartado?: boolean;
+}) {
   const [nombre, dice] = sinOpcional(children);
   const ayuda = useGuia(guia, nombre);
   const puede = opcional || dice;
@@ -848,7 +854,7 @@ export function Etiqueta({
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 24 }}>
         <View style={{ flexShrink: 1 }}>
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol={apartado ? 'cuerpoFuerte' : 'etiqueta'} tono={apartado ? 'normal' : 'suave'}>
             {nombre}
           </Texto>
         </View>

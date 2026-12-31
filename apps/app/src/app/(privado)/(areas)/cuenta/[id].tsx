@@ -266,7 +266,7 @@ export default function DetalleCuenta() {
       />
       {v.grande ? (
         <Parejas
-          partes={[6, 5]}
+          partes={[7, 5]}
           minimoDerecha={320}
           izquierda={[izquierda]}
           derecha={[<UltimosMovimientos key="ultimos" c={c} />]}

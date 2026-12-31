@@ -372,7 +372,7 @@ export default function Inicio() {
       {d.tiene_movimientos || guia.bienvenida ? <HojaOferta o={ofertas} ejemplo={ejemplo} /> : null}
       {v.grande ? (
         <Parejas
-          partes={[7, 4]}
+          partes={[7, 5]}
           minimoDerecha={300}
           izquierda={[...principal, proximos, elMes, mas]}
           derecha={[

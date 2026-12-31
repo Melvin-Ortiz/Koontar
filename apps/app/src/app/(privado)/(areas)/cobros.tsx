@@ -198,7 +198,7 @@ export default function Cobros() {
       {cabecera}
       {v.grande ? (
         <Parejas
-          partes={[5, 6]}
+          partes={[1, 1]}
           izquierda={[
             heroe,
             aviso,

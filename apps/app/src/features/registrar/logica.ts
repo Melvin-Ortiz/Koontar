@@ -119,6 +119,11 @@ export function validar(
   return e;
 }
 
+/** Cómo queda la cuenta al guardar. En una tarjeta o un préstamo, el saldo negativo es lo que debes. */
+export function saldoDespues(saldo: string, monto: string, tipo: TipoRegistro): string {
+  return tipo === 'ingreso' ? sumar([saldo, monto]) : restar(saldo, monto);
+}
+
 /** El cuerpo que recibe registrar_movimiento / editar_movimiento. */
 export function aCuerpo(
   f: Formulario,

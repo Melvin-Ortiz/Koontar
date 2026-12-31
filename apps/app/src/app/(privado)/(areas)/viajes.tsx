@@ -9,6 +9,7 @@ import { useEspacio } from '@/lib/espacio';
 import { Boton, Divisor, Esqueleto, Fila, Seccion } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
+import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -32,21 +33,21 @@ export default function Viajes() {
   );
   if (q.isPending)
     return (
-      <Pantalla ancho="lectura">
+      <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
         {cabecera}
         <Esqueleto alto={170} radio={t.radio.lg} />
       </Pantalla>
     );
   if (q.isError)
     return (
-      <Pantalla ancho="lectura">
+      <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
         {cabecera}
         <EstadoError error={q.error} alReintentar={() => void q.refetch()} />
       </Pantalla>
     );
   if (q.data.length === 0)
     return (
-      <Pantalla ancho="lectura">
+      <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
         {cabecera}
         <EstadoVacio
           icono="airplane"
@@ -57,10 +58,11 @@ export default function Viajes() {
       </Pantalla>
     );
   const vivos = q.data.filter((x) => x.hasta >= hoy).reverse();
+  const tarjetas = vivos.map((x) => <TarjetaViaje key={x.id} v={x} />);
   const pasados = q.data.filter((x) => x.hasta < hoy);
   return (
     <Pantalla
-      ancho="lectura"
+      ancho={v.grande ? 'completo' : 'lectura'}
       alRefrescar={() => void q.refetch()}
       pie={
         v.amplia ? undefined : (
@@ -69,9 +71,15 @@ export default function Viajes() {
       }
     >
       {cabecera}
-      {vivos.map((x) => (
-        <TarjetaViaje key={x.id} v={x} />
-      ))}
+      {v.grande && vivos.length > 1 ? (
+        <Parejas
+          partes={[1, 1]}
+          izquierda={tarjetas.filter((_, i) => i % 2 === 0)}
+          derecha={tarjetas.filter((_, i) => i % 2 === 1)}
+        />
+      ) : (
+        tarjetas
+      )}
       {pasados.length > 0 ? (
         <Seccion titulo="Pasados">
           {pasados.map((x, i) => (

@@ -4,6 +4,7 @@ import {
   momentoDe,
   partesGuardadas,
   ordenarPorUso,
+  saldoDespues,
   teclear,
   validar,
   type Formulario,
@@ -217,5 +218,19 @@ describe('editar no pierde lo que ya tenía', () => {
       devolucion: true,
     });
     expect(aCuerpo({ ...base, ...r }, 'e', 's')).toMatchObject({ devolucion: false });
+  });
+});
+
+describe('cómo queda la cuenta', () => {
+  it('un gasto baja el saldo y un ingreso lo sube', () => {
+    expect(saldoDespues('5480.84', '1250', 'gasto')).toBe('4230.84');
+    expect(saldoDespues('5480.84', '0.16', 'ingreso')).toBe('5481.00');
+  });
+  it('una transferencia y un pago salen de la cuenta', () => {
+    expect(saldoDespues('100.00', '40', 'transferencia')).toBe('60.00');
+    expect(saldoDespues('100.00', '150', 'pago_deuda')).toBe('-50.00');
+  });
+  it('un gasto con tarjeta sube lo que debes', () => {
+    expect(saldoDespues('-61516.21', '100', 'gasto')).toBe('-61616.21');
   });
 });

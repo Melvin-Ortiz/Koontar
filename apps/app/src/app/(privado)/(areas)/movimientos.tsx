@@ -537,8 +537,8 @@ export default function Movimientos() {
       {pestanas}
       {dosColumnas ? (
         <View style={{ flex: 1, flexDirection: 'row', gap: t.esp.xl, minHeight: 0 }}>
-          <View style={{ flex: 5, minWidth: 0 }}>{lista}</View>
-          <Tarjeta relleno={false} estilo={{ flex: 4, minWidth: 0, overflow: 'hidden' }}>
+          <View style={{ flex: 7, minWidth: 0 }}>{lista}</View>
+          <Tarjeta relleno={false} estilo={{ flex: 5, minWidth: 0, overflow: 'hidden' }}>
             <ScrollView contentContainerStyle={{ padding: t.esp.xl }}>
               {elegido ? (
                 <DetalleMovimiento

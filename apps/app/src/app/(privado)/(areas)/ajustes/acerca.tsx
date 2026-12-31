@@ -66,7 +66,7 @@ export default function Acerca() {
     <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
       <Cabecera titulo="Acerca de Koontar" volver />
       {v.grande ? (
-        <Parejas partes={[7, 4]} izquierda={[<Novedades key="novedades" />]} derecha={[info]} />
+        <Parejas partes={[7, 5]} izquierda={[<Novedades key="novedades" />]} derecha={[info]} />
       ) : (
         <>
           <Novedades />

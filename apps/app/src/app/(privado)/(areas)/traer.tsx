@@ -6,8 +6,10 @@ import { View } from 'react-native';
 import { useCuentas, useMetas, useRecurrentes, useSanes } from '@/lib/datos';
 import { Divisor, Fila, Seccion, Texto } from '@/ui/componentes';
 import { Cabecera, Pantalla } from '@/ui/estructura';
+import { Parejas } from '@/ui/Parejas';
 import { Icono, type NombreIcono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
+import { useVentana } from '@/ui/ventana';
 
 type Parte = {
   icono: NombreIcono;
@@ -19,6 +21,7 @@ type Parte = {
 
 export default function Traer() {
   const t = useTema();
+  const v = useVentana();
   const cuentas = useCuentas();
   const metas = useMetas();
   const sanes = useSanes();
@@ -103,14 +106,23 @@ export default function Traer() {
       </View>
     ));
 
+  const delante = <Seccion titulo="Lo que tienes">{lista(tienes)}</Seccion>;
+  const debe = <Seccion titulo="Lo que debes y pagas">{lista(debes)}</Seccion>;
+
   return (
-    <Pantalla ancho="formulario">
+    <Pantalla ancho={v.grande ? 'completo' : 'formulario'}>
       <Cabecera titulo="Trae lo que ya llevas" volver />
       <Texto tono="suave">
         Anota solo cómo está todo hoy. No hace falta copiar el pasado, y nada empieza de cero.
       </Texto>
-      <Seccion titulo="Lo que tienes">{lista(tienes)}</Seccion>
-      <Seccion titulo="Lo que debes y pagas">{lista(debes)}</Seccion>
+      {v.grande ? (
+        <Parejas partes={[1, 1]} izquierda={[delante]} derecha={[debe]} />
+      ) : (
+        <>
+          {delante}
+          {debe}
+        </>
+      )}
       <Seccion
         titulo="¿Quieres también el pasado?"
         pie="Es opcional: sirve para comparar tus meses desde ya."
