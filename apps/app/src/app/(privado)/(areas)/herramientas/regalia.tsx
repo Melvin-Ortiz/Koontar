@@ -21,6 +21,7 @@ import {
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, Pantalla } from '@/ui/estructura';
+import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -234,16 +235,12 @@ export default function Regalia() {
     <Pantalla>
       <Cabecera titulo="Regalía pascual" volver />
       {v.doble ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
-            {formulario}
-            {ley}
-          </View>
-          <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
-            {resultadoTarjeta}
-            <Acciones monto={resultado} />
-          </View>
-        </View>
+        <Parejas
+          partes={[1, 1]}
+          quieta
+          izquierda={[formulario, ley]}
+          derecha={[resultadoTarjeta, <Acciones key="acciones" monto={resultado} />]}
+        />
       ) : (
         <>
           {resultadoTarjeta}

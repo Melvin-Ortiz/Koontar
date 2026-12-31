@@ -23,6 +23,7 @@ import {
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
+import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -196,18 +197,16 @@ export default function Cobros() {
     <Pantalla>
       {cabecera}
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 5, minWidth: 0, gap: t.esp.xl }}>
-            {heroe}
-            {aviso}
-            {grupo('Ya no llegan', parados, 'Debían llegar y no los vemos.')}
-            {quitados}
-          </View>
-          <View style={{ flex: 6, minWidth: 0, gap: t.esp.xl }}>
-            {grupo('Suscripciones', suscripciones)}
-            {grupo('Servicios y otros pagos', otros)}
-          </View>
-        </View>
+        <Parejas
+          partes={[5, 6]}
+          izquierda={[
+            heroe,
+            aviso,
+            grupo('Ya no llegan', parados, 'Debían llegar y no los vemos.'),
+            quitados,
+          ]}
+          derecha={[grupo('Suscripciones', suscripciones), grupo('Servicios y otros pagos', otros)]}
+        />
       ) : (
         <>
           {heroe}

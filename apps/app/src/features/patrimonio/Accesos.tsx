@@ -8,6 +8,7 @@ import { useMonedasEnUso } from '@/features/ajustes/tasa';
 import { useCuentas, useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { Tarjeta, Texto } from '@/ui/componentes';
+import { MARCA_CRECE, useCrece } from '@/ui/crece';
 import { Monto, simbolo } from '@/ui/dinero';
 import { Icono, type NombreIcono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
@@ -18,14 +19,17 @@ export function Accesos() {
   const cuentas = useCuentas();
   const viajes = useViajes();
   const enUso = useMonedasEnUso();
+  const crece = useCrece();
   const deben = (cuentas.data ?? []).filter(
     (c) => c.tipo === 'por_cobrar' && comparar(c.saldo, '0') > 0 && c.valor_base !== null,
   );
   const viaje = [...(viajes.data ?? [])].reverse().find((x) => x.hasta >= hoy);
   return (
     <View
+      {...(crece ? MARCA_CRECE : null)}
       style={{
         flexDirection: 'row',
+        flexGrow: crece ? 1 : 0,
         flexWrap: t.escalaLetra > 1 ? 'wrap' : 'nowrap',
         gap: t.esp.md,
       }}

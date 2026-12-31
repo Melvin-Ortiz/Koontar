@@ -3,7 +3,6 @@
 import { aMensaje } from '@koontar/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
 
 import { usePendientes } from '@/lib/cola';
 import { validarContrasena, validarCorreo } from '@/features/ajustes/logica';
@@ -14,13 +13,12 @@ import { useSesion } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
 import { Aviso, Boton, Campo, Fila, MensajeError, Seccion, Texto } from '@/ui/componentes';
 import { Cabecera, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
-import { useTema } from '@/ui/tema';
+import { Parejas } from '@/ui/Parejas';
 import { useVentana } from '@/ui/ventana';
 
 type Panel = null | 'correo' | 'contrasena' | 'salir';
 
 export default function Seguridad() {
-  const t = useTema();
   const v = useVentana();
   const emergente = useEmergente();
   const { sesion } = useSesion();
@@ -151,13 +149,7 @@ export default function Seguridad() {
     <Pantalla ancho={v.grande ? 'completo' : 'formulario'}>
       <Cabecera titulo="Seguridad" volver />
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
-            {acceso}
-            {sesionSeccion}
-          </View>
-          <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>{bloqueo}</View>
-        </View>
+        <Parejas partes={[1, 1]} izquierda={[acceso]} derecha={[bloqueo, sesionSeccion]} />
       ) : (
         <>
           {acceso}

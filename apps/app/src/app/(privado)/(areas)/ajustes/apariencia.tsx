@@ -14,6 +14,7 @@ import {
   type PreferenciaTema,
   type TamanoLetra,
 } from '@/ui/preferencias';
+import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -151,15 +152,11 @@ export default function Apariencia() {
     <Pantalla ancho={v.grande ? 'completo' : 'formulario'}>
       <Cabecera titulo="Apariencia" volver />
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
-            {tema}
-            {vistaSeccion}
-            {lectura}
-            {privacidad}
-          </View>
-          <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>{muestra}</View>
-        </View>
+        <Parejas
+          partes={[1, 1]}
+          izquierda={[tema, vistaSeccion, privacidad]}
+          derecha={[muestra, lectura]}
+        />
       ) : (
         <>
           {tema}

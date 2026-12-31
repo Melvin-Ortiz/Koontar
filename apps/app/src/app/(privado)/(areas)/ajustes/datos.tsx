@@ -13,6 +13,7 @@ import { useEspacio } from '@/lib/espacio';
 import { rpc } from '@/lib/supabase';
 import { Aviso, Boton, Campo, Fila, MensajeError, Seccion, Tarjeta, Texto } from '@/ui/componentes';
 import { Cabecera, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
+import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -166,10 +167,7 @@ export default function TusDatos() {
     <Pantalla ancho={v.grande ? 'completo' : 'formulario'}>
       <Cabecera titulo="Tus datos" volver />
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>{exportarSeccion}</View>
-          <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>{borrarSeccion}</View>
-        </View>
+        <Parejas partes={[1, 1]} izquierda={[exportarSeccion]} derecha={[borrarSeccion]} />
       ) : (
         <>
           {exportarSeccion}

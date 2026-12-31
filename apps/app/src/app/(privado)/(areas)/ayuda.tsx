@@ -12,6 +12,7 @@ import { useEspacio } from '@/lib/espacio';
 import { Boton, Campo, Divisor, FichaIcono, Fila, Seccion, Tarjeta, Texto } from '@/ui/componentes';
 import { Cabecera, EstadoVacio, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
+import { Parejas } from '@/ui/Parejas';
 import { Icono } from '@/ui/iconos';
 import { Aparece } from '@/ui/movimiento';
 import { useTema } from '@/ui/tema';
@@ -28,6 +29,8 @@ export default function Ayuda() {
   const buscando = texto.trim() !== '';
   const hallados = buscarTemas(texto);
 
+  const mitad = Math.ceil(GLOSARIO.length / 2);
+
   const grupos = TEMAS.map((g) => (
     <Seccion key={g.titulo} titulo={g.titulo}>
       {g.temas.map((x, k) => (
@@ -40,17 +43,25 @@ export default function Ayuda() {
   ));
   const glosario = (
     <Seccion titulo="Palabras que usamos">
-      {GLOSARIO.map((x, k) => (
-        <View key={x.palabra}>
-          {k > 0 ? <Divisor /> : null}
-          <View style={{ paddingHorizontal: t.esp.lg, paddingVertical: 12, gap: 2 }}>
-            <Texto rol="cuerpoFuerte">{x.palabra}</Texto>
-            <Texto rol="apoyo" tono="suave" equilibrado>
-              {x.dice}
-            </Texto>
-          </View>
-        </View>
-      ))}
+      <View style={{ flexDirection: v.grande ? 'row' : 'column' }}>
+        {(v.grande ? [GLOSARIO.slice(0, mitad), GLOSARIO.slice(mitad)] : [GLOSARIO]).map(
+          (palabras, c) => (
+            <View key={c} style={{ flex: v.grande ? 1 : undefined, minWidth: 0 }}>
+              {palabras.map((x, k) => (
+                <View key={x.palabra}>
+                  {k > 0 ? <Divisor /> : null}
+                  <View style={{ paddingHorizontal: t.esp.lg, paddingVertical: 12, gap: 2 }}>
+                    <Texto rol="cuerpoFuerte">{x.palabra}</Texto>
+                    <Texto rol="apoyo" tono="suave" equilibrado>
+                      {x.dice}
+                    </Texto>
+                  </View>
+                </View>
+              ))}
+            </View>
+          ),
+        )}
+      </View>
     </Seccion>
   );
   const mas = (
@@ -127,16 +138,15 @@ export default function Ayuda() {
             />
           </Tarjeta>
           {v.grande ? (
-            <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-              <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
-                {grupos.filter((_, k) => k % 2 === 0)}
-                {mas}
-              </View>
-              <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
-                {grupos.filter((_, k) => k % 2 === 1)}
-                {glosario}
-              </View>
-            </View>
+            <>
+              <Parejas
+                partes={[1, 1]}
+                quieta
+                izquierda={[grupos[0], grupos[2]]}
+                derecha={[grupos[1], mas, grupos[3]]}
+              />
+              {glosario}
+            </>
           ) : (
             <>
               {grupos}

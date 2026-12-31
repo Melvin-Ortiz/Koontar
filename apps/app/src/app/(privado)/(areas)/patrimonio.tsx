@@ -41,6 +41,7 @@ import {
 import { Monto, simbolo, textoMonto, TituloConOjo } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
 import { GraficoLinea } from '@/ui/graficos';
+import { Parejas } from '@/ui/Parejas';
 import { Icono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
@@ -112,64 +113,56 @@ export default function Patrimonio() {
     void ind.refetch();
   };
 
-  const izquierda = (
-    <View style={{ gap: t.esp.xl, flex: v.grande ? 7 : undefined, minWidth: 0 }}>
-      <Heroe ind={ind} />
-      <Consejo de="patrimonio" />
-      <Accesos />
-      {faltaTasa ? (
-        <Aviso
-          tono="aviso"
-          titulo="Falta la tasa de una moneda"
-          accion={{ etiqueta: 'Ir a Ajustes', alPresionar: () => router.push('/ajustes' as never) }}
-        >
-          {`Las cuentas en otra moneda sin tasa no se suman al total en ${moneda}.`}
-        </Aviso>
-      ) : null}
-      <Evolucion />
-      {grupo('disponible') ? <BloqueGrupo g={grupo('disponible')!} /> : null}
-      {grupo('ahorro') ? <BloqueGrupo g={grupo('ahorro')!} /> : null}
-      {!v.grande && grupo('te_deben') ? <BloqueGrupo g={grupo('te_deben')!} /> : null}
-      {!v.grande && grupo('deudas') ? <BloqueGrupo g={grupo('deudas')!} /> : null}
-      {!v.grande && grupo('deudas') ? <ResumenPlan /> : null}
-      {!v.grande && grupo('bienes') ? <BloqueGrupo g={grupo('bienes')!} /> : null}
-    </View>
-  );
+  const bloque = (clave: Grupo<CuentaConSaldo>['clave']) =>
+    grupo(clave) ? <BloqueGrupo key={clave} g={grupo(clave)!} /> : null;
+  const plan = grupo('deudas') ? <ResumenPlan key="plan" /> : null;
 
-  const derecha = (
-    <View style={{ gap: t.esp.xl, flex: 5, minWidth: 320 }}>
-      {grupo('deudas') ? (
-        <>
-          <BloqueGrupo g={grupo('deudas')!} />
-          <ResumenPlan />
-        </>
-      ) : (
-        <Seccion titulo="Deudas">
-          <Fila
-            icono="check-circle"
-            titulo="No tienes deudas registradas"
-            subtitulo="Agrega tarjetas y préstamos."
-            alPresionar={() =>
-              router.push({ pathname: '/cuenta/nueva', params: { tipo: 'tarjeta' } })
-            }
-          />
-        </Seccion>
-      )}
-      {grupo('te_deben') ? <BloqueGrupo g={grupo('te_deben')!} /> : null}
-      {grupo('bienes') ? <BloqueGrupo g={grupo('bienes')!} /> : null}
-    </View>
+  const arriba = [
+    <Heroe key="heroe" ind={ind} />,
+    <Consejo key="consejo" de="patrimonio" />,
+    <Accesos key="accesos" />,
+    faltaTasa ? (
+      <Aviso
+        key="tasa"
+        tono="aviso"
+        titulo="Falta la tasa de una moneda"
+        accion={{ etiqueta: 'Ir a Ajustes', alPresionar: () => router.push('/ajustes' as never) }}
+      >
+        {`Las cuentas en otra moneda sin tasa no se suman al total en ${moneda}.`}
+      </Aviso>
+    ) : null,
+    <Evolucion key="evolucion" />,
+    bloque('disponible'),
+    bloque('ahorro'),
+  ];
+  const sinDeudas = (
+    <Seccion key="sin-deudas" titulo="Deudas">
+      <Fila
+        icono="check-circle"
+        titulo="No tienes deudas registradas"
+        subtitulo="Agrega tarjetas y préstamos."
+        alPresionar={() => router.push({ pathname: '/cuenta/nueva', params: { tipo: 'tarjeta' } })}
+      />
+    </Seccion>
   );
 
   return (
     <Pantalla alRefrescar={refrescar} refrescando={cuentas.isRefetching}>
       {cabecera}
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          {izquierda}
-          {derecha}
-        </View>
+        <Parejas
+          minimoDerecha={320}
+          izquierda={arriba}
+          derecha={[bloque('deudas') ?? sinDeudas, plan, bloque('te_deben'), bloque('bienes')]}
+        />
       ) : (
-        izquierda
+        <View style={{ gap: t.esp.xl }}>
+          {arriba}
+          {bloque('te_deben')}
+          {bloque('deudas')}
+          {plan}
+          {bloque('bienes')}
+        </View>
       )}
       {hayArchivadas ? (
         <View style={{ alignItems: 'flex-start' }}>

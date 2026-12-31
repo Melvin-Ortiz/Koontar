@@ -82,6 +82,7 @@ import { Monto, simbolo, textoMonto, TituloConOjo } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { usePreferencias } from '@/ui/preferencias';
 import { hapticos } from '@/ui/hapticos';
+import { Parejas } from '@/ui/Parejas';
 import { Icono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
@@ -220,7 +221,7 @@ export default function DetalleCuenta() {
     ) : null;
 
   const izquierda = (
-    <View style={{ gap: t.esp.xl, flex: v.grande ? 6 : undefined, minWidth: 0 }}>
+    <>
       {archivada ? (
         <Aviso tono="aviso" titulo="Esta cuenta está archivada">
           Su historial se conserva.
@@ -236,7 +237,7 @@ export default function DetalleCuenta() {
           <Fila icono="note" titulo={c.nota} />
         </Seccion>
       ) : null}
-    </View>
+    </>
   );
 
   return (
@@ -264,15 +265,15 @@ export default function DetalleCuenta() {
         }
       />
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          {izquierda}
-          <View style={{ flex: 5, minWidth: 320 }}>
-            <UltimosMovimientos c={c} />
-          </View>
-        </View>
+        <Parejas
+          partes={[6, 5]}
+          minimoDerecha={320}
+          izquierda={[izquierda]}
+          derecha={[<UltimosMovimientos key="ultimos" c={c} />]}
+        />
       ) : (
         <>
-          {izquierda}
+          <View style={{ gap: t.esp.xl }}>{izquierda}</View>
           <UltimosMovimientos c={c} />
         </>
       )}

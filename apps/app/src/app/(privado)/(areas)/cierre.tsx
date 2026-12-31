@@ -29,6 +29,7 @@ import {
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { BarrasHorizontales } from '@/ui/graficos';
+import { Parejas } from '@/ui/Parejas';
 import { Icono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
@@ -261,17 +262,21 @@ export default function Cierre() {
       <Cabecera titulo="Cierre de mes" volver />
       {navegador}
       {v.doble ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 3, gap: t.esp.xl, minWidth: 0 }}>
-            {estado}
-            {numeros}
-            {completa ? <Categorias periodo={periodo} categoriasResumen={r.categorias} /> : null}
-          </View>
-          <View style={{ flex: 2, gap: t.esp.xl, minWidth: 300 }}>
-            {pendientes}
-            {completa ? <MesesCerrados alElegir={setPeriodo} /> : null}
-          </View>
-        </View>
+        <Parejas
+          partes={[3, 2]}
+          minimoDerecha={300}
+          izquierda={[
+            estado,
+            numeros,
+            completa ? (
+              <Categorias key="categorias" periodo={periodo} categoriasResumen={r.categorias} />
+            ) : null,
+          ]}
+          derecha={[
+            pendientes,
+            completa ? <MesesCerrados key="cerrados" alElegir={setPeriodo} /> : null,
+          ]}
+        />
       ) : (
         <>
           {estado}

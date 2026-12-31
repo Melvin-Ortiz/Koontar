@@ -42,6 +42,7 @@ import {
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
+import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -399,13 +400,7 @@ export default function DetalleSan() {
         </Aviso>
       ) : null}
       {v.doble ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
-            {resumen}
-            {deudores}
-          </View>
-          <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>{turnos}</View>
-        </View>
+        <Parejas partes={[1, 1]} izquierda={[resumen, deudores]} derecha={[turnos]} />
       ) : (
         <>
           {resumen}

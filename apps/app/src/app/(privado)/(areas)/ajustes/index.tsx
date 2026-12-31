@@ -30,6 +30,7 @@ import { simbolo } from '@/ui/dinero';
 import { Cabecera, EstadoVacio, Pantalla } from '@/ui/estructura';
 import type { NombreIcono } from '@/ui/iconos';
 import { usePreferencias } from '@/ui/preferencias';
+import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -334,17 +335,11 @@ export default function Ajustes() {
           />
         )
       ) : v.doble ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
-            {tarjetaPerfil}
-            {seccion('Tu cuenta')}
-            {seccion('Koontar')}
-          </View>
-          <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
-            {seccion('Tu dinero')}
-            {seccion('Cómo se ve y te avisa')}
-          </View>
-        </View>
+        <Parejas
+          partes={[1, 1]}
+          izquierda={[tarjetaPerfil, seccion('Tu cuenta'), seccion('Koontar')]}
+          derecha={[seccion('Tu dinero'), seccion('Cómo se ve y te avisa')]}
+        />
       ) : (
         <>
           {tarjetaPerfil}

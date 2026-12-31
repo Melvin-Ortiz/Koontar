@@ -23,6 +23,7 @@ import {
   Texto,
 } from '@/ui/componentes';
 import { Hoja, useEmergente } from '@/ui/estructura';
+import { MARCA_COLA_SIEMPRE, MARCA_CRECE, useCrece } from '@/ui/crece';
 import { Icono, type NombreIcono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
@@ -49,11 +50,17 @@ export function ZonaArchivos({
 }) {
   const t = useTema();
   const v = useVentana();
+  const crece = useCrece();
   const elegir = () => void elegirArchivos().then((a) => a.length > 0 && alElegir(a));
   return (
-    <View style={{ gap: t.esp.md }}>
+    <View
+      {...(crece ? MARCA_CRECE : null)}
+      style={{ gap: crece ? 0 : t.esp.md, flexGrow: crece ? 1 : 0 }}
+    >
       <View
         style={{
+          flexGrow: crece ? 1 : 0,
+          justifyContent: 'center',
           borderWidth: 2,
           borderStyle: 'dashed',
           borderColor: encima ? t.c.primario : t.c.borde,
@@ -96,15 +103,24 @@ export function ZonaArchivos({
           </Texto>
         ) : null}
       </View>
-      <View style={{ flexDirection: 'row', gap: t.esp.sm, alignItems: 'flex-start' }}>
-        <Icono nombre="lock" tamano={18} color={t.c.textoSuave} />
-        <View style={{ flex: 1 }}>
-          <Texto rol="nota" tono="suave">
-            Se lee en tu equipo. El archivo y su clave no se envían.
-          </Texto>
+      <View
+        {...(crece ? MARCA_COLA_SIEMPRE : null)}
+        style={{ gap: t.esp.md, paddingTop: crece ? t.esp.md : 0 }}
+      >
+        <View style={{ flexDirection: 'row', gap: t.esp.sm, alignItems: 'flex-start' }}>
+          <Icono nombre="lock" tamano={18} color={t.c.textoSuave} />
+          <View style={{ flex: 1 }}>
+            <Texto rol="nota" tono="suave">
+              Se lee en tu equipo. El archivo y su clave no se envían.
+            </Texto>
+          </View>
         </View>
+        <Enlace
+          etiqueta="Pegar texto en vez de un archivo"
+          icono="clipboard"
+          alPresionar={alPegar}
+        />
       </View>
-      <Enlace etiqueta="Pegar texto en vez de un archivo" icono="clipboard" alPresionar={alPegar} />
     </View>
   );
 }

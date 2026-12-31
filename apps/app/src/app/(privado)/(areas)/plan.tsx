@@ -56,6 +56,8 @@ import {
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
+import { Pila } from '@/ui/crece';
+import { Parejas } from '@/ui/Parejas';
 import { esIcono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
@@ -79,9 +81,8 @@ const FRECUENCIA: Record<San['frecuencia'], string> = {
 };
 
 export default function Plan() {
-  const t = useTema();
   const v = useVentana();
-  const { hoy } = useEspacio();
+  const { hoy, completa } = useEspacio();
   const [periodo, setPeriodo] = useState(periodoDe(hoy));
   const [refrescando, setRefrescando] = useState(false);
 
@@ -145,16 +146,16 @@ export default function Plan() {
       {cabecera}
       <Consejo de="plan" />
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 7, gap: t.esp.xl, minWidth: 0 }}>
-            {presupuesto}
-            {herramientas}
-          </View>
-          <View style={{ flex: 5, gap: t.esp.xl, minWidth: 320 }}>
-            <BloqueMetas columnas={1} />
-            <BloqueSanes />
-          </View>
-        </View>
+        <Parejas
+          minimoDerecha={320}
+          izquierda={[presupuesto, completa ? null : herramientas]}
+          derecha={[
+            <BloqueMetas key="metas" columnas={1} />,
+            <BloqueSanes key="sanes" />,
+            // Con una línea por categoría, el presupuesto es lo largo: las herramientas van al lado.
+            completa ? herramientas : null,
+          ]}
+        />
       ) : (
         <>
           {presupuesto}
@@ -193,6 +194,7 @@ function BloquePresupuesto({
   alCambiarPeriodo: (delta: number) => void;
 }) {
   const t = useTema();
+  const v = useVentana();
   const emergente = useEmergente();
   const { espacio, completa, moneda, hoy, cambiarVista } = useEspacio();
   const q = usePresupuesto(inicioPeriodo(periodo));
@@ -244,8 +246,10 @@ function BloquePresupuesto({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        flexWrap: 'wrap',
+        flexWrap: v.grande ? 'nowrap' : 'wrap',
         gap: t.esp.sm,
+        // Las flechas del mes son más altas que un título: al lado de Metas empezaría más abajo.
+        height: v.grande && t.escalaLetra === 1 ? 32 : undefined,
       }}
     >
       <Texto rol="subtitulo" rolAccesible="header">
@@ -1015,9 +1019,19 @@ function BloqueMetas({ columnas }: { columnas: number }) {
     );
   }
   const tieneFondo = metas.some((m) => m.tipo === 'emergencia');
+  const tarjetas = metas.map((m) => (
+    <TarjetaMeta
+      key={m.id}
+      meta={m}
+      moneda={moneda}
+      hoy={hoy}
+      completa={completa}
+      alPresionar={() => router.push(`/meta/${m.id}`)}
+    />
+  ));
   return (
     <Seccion titulo="Metas" accion={accion} sinCaja>
-      <View style={{ gap: t.esp.md }}>
+      <Pila gap={t.esp.md}>
         {!tieneFondo ? (
           <Aviso
             titulo="Empieza tu fondo de emergencia"
@@ -1026,19 +1040,14 @@ function BloqueMetas({ columnas }: { columnas: number }) {
             {textoFondo}
           </Aviso>
         ) : null}
-        <Rejilla maximo={columnas} minimo={300}>
-          {metas.map((m) => (
-            <TarjetaMeta
-              key={m.id}
-              meta={m}
-              moneda={moneda}
-              hoy={hoy}
-              completa={completa}
-              alPresionar={() => router.push(`/meta/${m.id}`)}
-            />
-          ))}
-        </Rejilla>
-      </View>
+        {columnas === 1 ? (
+          tarjetas
+        ) : (
+          <Rejilla maximo={columnas} minimo={300}>
+            {tarjetas}
+          </Rejilla>
+        )}
+      </Pila>
     </Seccion>
   );
 }

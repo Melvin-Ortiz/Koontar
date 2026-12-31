@@ -27,6 +27,7 @@ import {
   Texto,
 } from '@/ui/componentes';
 import { Cabecera, EstadoError, Pantalla, useEmergente } from '@/ui/estructura';
+import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -122,7 +123,7 @@ export default function PreferenciasAvisos() {
   const sale = horaDeSalida(perfil.hora_avisos, perfil.silencio_desde, perfil.silencio_hasta);
 
   const cuando = (
-    <View style={{ gap: t.esp.xl }}>
+    <>
       <EnEsteEquipo />
       <Seccion titulo="Cuándo te avisamos" sinCaja>
         <View style={{ gap: t.esp.sm }}>
@@ -196,7 +197,7 @@ export default function PreferenciasAvisos() {
           alCambiar={(x) => void guardarPerfil({ avisos_sin_montos: x })}
         />
       </Seccion>
-    </View>
+    </>
   );
 
   const tipos = prefs.isPending ? (
@@ -204,7 +205,7 @@ export default function PreferenciasAvisos() {
   ) : prefs.isError ? (
     <EstadoError error={prefs.error} enLinea alReintentar={() => void prefs.refetch()} />
   ) : (
-    <View style={{ gap: t.esp.xl }}>
+    <>
       {GRUPOS_AVISO.map((g) => (
         <Seccion key={g.titulo} titulo={g.titulo}>
           {g.tipos.map((x, k) => {
@@ -240,24 +241,21 @@ export default function PreferenciasAvisos() {
           })}
         </Seccion>
       ))}
-    </View>
+    </>
   );
 
   return (
     <Pantalla ancho={v.grande ? 'completo' : 'formulario'}>
       <Cabecera titulo="Avisos" volver />
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, minWidth: 0 }}>{cuando}</View>
-          <View style={{ flex: 1, minWidth: 0 }}>{tipos}</View>
-        </View>
+        <Parejas partes={[1, 1]} izquierda={[cuando]} derecha={[tipos]} />
       ) : (
         <>
-          {cuando}
+          <View style={{ gap: t.esp.xl }}>{cuando}</View>
           <Texto rol="subtitulo" rolAccesible="header">
             Qué avisos quieres
           </Texto>
-          {tipos}
+          <View style={{ gap: t.esp.xl }}>{tipos}</View>
         </>
       )}
     </Pantalla>

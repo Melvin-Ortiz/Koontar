@@ -60,6 +60,7 @@ import { Aviso, Boton, Chips, Esqueleto, Tarjeta, Texto } from '@/ui/componentes
 import { textoMonto } from '@/ui/dinero';
 import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
+import { Parejas } from '@/ui/Parejas';
 import { Icono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
@@ -113,10 +114,10 @@ export default function Importar() {
 
   if (vacio) {
     const lado = (
-      <View style={{ gap: t.esp.xl }}>
+      <>
         <BancosQueLee />
         <Anteriores importaciones={anteriores.data ?? []} cuentas={cat.cuentas} />
-      </View>
+      </>
     );
     const zona = (
       <ZonaArchivos
@@ -129,14 +130,11 @@ export default function Importar() {
       <Pantalla>
         {cabecera}
         {v.grande ? (
-          <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
-            <View style={{ flex: 3, minWidth: 0 }}>{zona}</View>
-            <View style={{ flex: 2, minWidth: 0 }}>{lado}</View>
-          </View>
+          <Parejas partes={[3, 2]} izquierda={[zona]} derecha={[lado]} />
         ) : (
           <>
             {zona}
-            {lado}
+            <View style={{ gap: t.esp.xl }}>{lado}</View>
           </>
         )}
         {pegar}

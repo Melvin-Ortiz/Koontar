@@ -51,6 +51,7 @@ import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from
 import { hapticos } from '@/ui/hapticos';
 import type { NombreIcono } from '@/ui/iconos';
 import { Ilustracion } from '@/ui/ilustraciones';
+import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -381,14 +382,12 @@ export default function DetalleMeta() {
         </Aviso>
       ) : null}
       {v.doble ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 3, gap: t.esp.xl, minWidth: 0 }}>
-            {heroe}
-            {alcanza}
-            {historial}
-          </View>
-          <View style={{ flex: 2, gap: t.esp.xl, minWidth: 280 }}>{detalles}</View>
-        </View>
+        <Parejas
+          partes={[3, 2]}
+          minimoDerecha={280}
+          izquierda={[heroe, alcanza, historial]}
+          derecha={[detalles]}
+        />
       ) : (
         <>
           {heroe}

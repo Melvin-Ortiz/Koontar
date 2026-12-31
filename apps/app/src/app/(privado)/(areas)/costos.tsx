@@ -16,6 +16,7 @@ import { Boton, Esqueleto, Fila, Seccion, Segmentado, Tarjeta, Texto } from '@/u
 import { Monto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
 import { BarrasHorizontales, GraficoBarras } from '@/ui/graficos';
+import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -231,19 +232,11 @@ export default function Costos() {
         ]}
       />
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 6, minWidth: 0, gap: t.esp.xl }}>
-            {heroe}
-            {grafico}
-            {cargos}
-            {verMas}
-          </View>
-          <View style={{ flex: 5, minWidth: 0, gap: t.esp.xl }}>
-            {enQue}
-            {pagarMenos}
-            {porCuenta}
-          </View>
-        </View>
+        <Parejas
+          partes={[6, 5]}
+          izquierda={[heroe, grafico, cargos, verMas]}
+          derecha={[enQue, pagarMenos, porCuenta]}
+        />
       ) : (
         <>
           {heroe}

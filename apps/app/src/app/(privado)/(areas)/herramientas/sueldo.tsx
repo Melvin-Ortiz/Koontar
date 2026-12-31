@@ -25,6 +25,7 @@ import {
 } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
+import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -215,10 +216,7 @@ export default function CalculadoraSueldo() {
     <Pantalla ancho={v.grande ? 'completo' : 'formulario'}>
       {cabecera}
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 5, minWidth: 0 }}>{formulario}</View>
-          <View style={{ flex: 7, minWidth: 0 }}>{resultado}</View>
-        </View>
+        <Parejas partes={[5, 7]} izquierda={[formulario]} derecha={[resultado]} />
       ) : (
         <>
           {formulario}

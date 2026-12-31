@@ -28,6 +28,7 @@ import {
 } from 'react-native';
 
 import { FondoPanel } from './cinta';
+import { ContextoCrece, MARCA_COLA, MARCA_CRECE, useCrece } from './crece';
 import {
   AVISO_ENTRADA,
   esNumero,
@@ -164,6 +165,7 @@ export function Tarjeta({
 }) {
   const t = useTema();
   const s = useEstilosBase();
+  const crece = useCrece();
   const fondo =
     tono === 'tinta'
       ? t.c.paneles[panel][2]
@@ -179,17 +181,31 @@ export function Tarjeta({
     },
     tono === 'tinta' && { borderRadius: t.radio.xl, overflow: 'hidden' as const },
     relleno && s.tarjetaRelleno,
+    crece && s.tarjetaCrece,
     estilo,
   ];
-  const dentro = (
+  const marca = crece ? MARCA_CRECE : null;
+  const dibujo = (
     <>
       {tono === 'tinta' ? <FondoPanel tono={panel} centrada={centrada} /> : null}
       {children}
     </>
   );
-  if (!alPresionar) return <View style={base}>{dentro}</View>;
+  // Lo que se estira es la tarjeta, no otra tarjeta que lleve dentro.
+  const dentro = crece ? (
+    <ContextoCrece.Provider value={null}>{dibujo}</ContextoCrece.Provider>
+  ) : (
+    dibujo
+  );
+  if (!alPresionar)
+    return (
+      <View {...marca} style={base}>
+        {dentro}
+      </View>
+    );
   return (
     <Tocable
+      {...marca}
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
       hundir={0.98}
@@ -226,8 +242,9 @@ export function Seccion({
 }) {
   const s = useEstilosBase();
   const ayuda = useGuia(guia, titulo ?? '');
+  const crece = useCrece();
   return (
-    <View style={s.seccion}>
+    <View {...(crece ? MARCA_CRECE : null)} style={[s.seccion, crece && s.crece]}>
       {titulo || accion ? (
         <View style={s.seccionCabecera}>
           {titulo ? (
@@ -250,14 +267,20 @@ export function Seccion({
         children
       ) : (
         // La sombra va afuera: con las esquinas recortadas no se vería.
-        <View style={s.seccionSombra}>
-          <View style={s.seccionCaja}>{children}</View>
+        <View style={[s.seccionSombra, crece && s.crece]}>
+          <View style={[s.seccionCaja, crece && s.seccionCajaCrece]}>
+            <ContextoCrece.Provider value={crece ? 'fila' : null}>
+              {children}
+            </ContextoCrece.Provider>
+          </View>
         </View>
       )}
       {pie ? (
-        <Texto rol="nota" tono="tenue" estilo={s.seccionPie}>
-          {pie}
-        </Texto>
+        <View {...(crece ? MARCA_COLA : null)}>
+          <Texto rol="nota" tono="tenue" estilo={s.seccionPie}>
+            {pie}
+          </Texto>
+        </View>
       ) : null}
     </View>
   );
@@ -581,6 +604,7 @@ export function Fila({
   const v = useVentana();
   const sinIcono = !v.amplia && t.escalaLetra > 1.15 && valor !== undefined;
   const finFuera = !!alPresionar && !!fin && !!finTocable;
+  const crece = useCrece('fila') && s.crece;
   // En el teléfono, un poco más juntas: caben más en pantalla y siguen siendo fáciles de tocar.
   const junta = v.amplia ? undefined : { minHeight: 56, paddingVertical: 7 };
   // Si no cabe, el nombre baja a otra línea: cortado no se sabe de qué es el monto.
@@ -636,7 +660,9 @@ export function Fila({
   );
   if (!alPresionar) {
     return (
-      <View style={[s.filaBase, junta, seleccionada && { backgroundColor: t.c.primarioSuave }]}>
+      <View
+        style={[s.filaBase, junta, crece, seleccionada && { backgroundColor: t.c.primarioSuave }]}
+      >
         {contenido}
       </View>
     );
@@ -653,6 +679,7 @@ export function Fila({
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         s.filaBase,
         junta,
+        crece,
         finFuera && { flex: 1, paddingRight: 0 },
         !finFuera && seleccionada && { backgroundColor: t.c.primarioSuave },
         hovered && !seleccionada && { backgroundColor: t.c.superficieAlt },
@@ -667,6 +694,7 @@ export function Fila({
     <View
       style={[
         { flexDirection: 'row', alignItems: 'center', paddingRight: t.esp.lg, gap: t.esp.sm },
+        crece,
         seleccionada && { backgroundColor: t.c.primarioSuave },
       ]}
     >
@@ -1868,6 +1896,9 @@ const useEstilosBase = crearEstilos((t) => ({
   deshabilitado: { opacity: 0.45 },
   tarjeta: { borderRadius: t.radio.lg },
   tarjetaRelleno: { padding: 18 },
+  crece: { flexGrow: 1 },
+  tarjetaCrece: { flexGrow: 1, justifyContent: 'space-around' },
+  seccionCajaCrece: { flexGrow: 1, justifyContent: 'space-around' },
   filaIcono: {
     width: 42,
     height: 42,

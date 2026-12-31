@@ -66,12 +66,12 @@ import {
   Medidor,
   Rosca,
 } from '@/ui/graficos';
+import { Parejas } from '@/ui/Parejas';
 import { Icono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
 export default function Analisis() {
-  const t = useTema();
   const v = useVentana();
   const { hoy } = useEspacio();
   const [periodo, setPeriodo] = useState<Periodo>('mes');
@@ -105,19 +105,11 @@ export default function Analisis() {
       <Consejo de={v.grande ? 'analisisPc' : 'analisis'} />
       {selector}
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 7, gap: t.esp.xl, minWidth: 0 }}>
-            {flujo}
-            {categorias}
-            {dias}
-          </View>
-          <View style={{ flex: 5, gap: t.esp.xl, minWidth: 320 }}>
-            {fin}
-            {vigila}
-            {salud}
-            {herramientas}
-          </View>
-        </View>
+        <Parejas
+          minimoDerecha={320}
+          izquierda={[flujo, categorias, dias]}
+          derecha={[fin, vigila, salud, herramientas]}
+        />
       ) : (
         <>
           {flujo}

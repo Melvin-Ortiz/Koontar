@@ -12,6 +12,7 @@ import { useEspacio } from '@/lib/espacio';
 import { rpc } from '@/lib/supabase';
 import type { EstadoTarjeta } from '@/lib/tipos';
 import { BotonIcono, Enlace, Tarjeta, Texto } from '@/ui/componentes';
+import { Pila } from '@/ui/crece';
 import { simbolo, textoMonto } from '@/ui/dinero';
 import { hapticos } from '@/ui/hapticos';
 import { Icono } from '@/ui/iconos';
@@ -119,16 +120,16 @@ export function ParaTi() {
     guardarOcultas(espacio.id, x);
   };
   return (
-    <View style={{ gap: t.esp.md }}>
+    <Pila gap={t.esp.md}>
       <Texto rol="subtitulo" rolAccesible="header">
         Para ti
       </Texto>
-      <View style={{ gap: t.esp.sm }}>
+      <Pila gap={t.esp.sm}>
         {visibles.map((f) => (
           <FichaParaTi key={f.id} f={f} alOcultar={() => ocultar(f.id)} />
         ))}
-      </View>
-    </View>
+      </Pila>
+    </Pila>
   );
 }
 

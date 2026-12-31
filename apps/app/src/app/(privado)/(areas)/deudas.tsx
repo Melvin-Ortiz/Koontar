@@ -61,6 +61,7 @@ import {
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
+import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -537,13 +538,12 @@ export default function Deudas() {
     <Pantalla alRefrescar={q.refetch} refrescando={q.isRefetching}>
       {cabecera}
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 6, minWidth: 0, gap: t.esp.xl }}>
-            {resumen}
-            {controles}
-          </View>
-          <View style={{ flex: 5, minWidth: 320, gap: t.esp.xl }}>{lista}</View>
-        </View>
+        <Parejas
+          partes={[6, 5]}
+          minimoDerecha={320}
+          izquierda={[resumen, controles]}
+          derecha={[lista]}
+        />
       ) : (
         <>
           {resumen}
