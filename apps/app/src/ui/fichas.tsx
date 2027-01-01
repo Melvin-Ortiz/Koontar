@@ -67,12 +67,27 @@ export function FichasIr({
 export type Punto = { icono: NombreIcono; titulo: string; texto: string };
 
 /** Para qué sirve, en dos o tres renglones. */
-export function Puntos({ puntos }: { puntos: readonly Punto[] }) {
+export function Puntos({
+  puntos,
+  enFila,
+}: {
+  puntos: readonly Punto[];
+  /** Uno al lado del otro, a todo el ancho. */
+  enFila?: boolean;
+}) {
   const t = useTema();
   return (
-    <View style={{ gap: t.esp.lg }}>
+    <View style={{ gap: enFila ? t.esp.xxl : t.esp.lg, flexDirection: enFila ? 'row' : 'column' }}>
       {puntos.map((p) => (
-        <View key={p.titulo} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <View
+          key={p.titulo}
+          style={{
+            flex: enFila ? 1 : undefined,
+            flexDirection: 'row',
+            alignItems: enFila ? 'flex-start' : 'center',
+            gap: 14,
+          }}
+        >
           <Icono nombre={p.icono} tamano={24} color={t.c.textoSuave} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Texto rol="etiqueta">{p.titulo}</Texto>

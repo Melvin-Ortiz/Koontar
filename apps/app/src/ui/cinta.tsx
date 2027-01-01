@@ -60,10 +60,13 @@ const conAlfa = (color: string, alfa: number) =>
 export function FondoPanel({
   tono = 'base',
   centrada = false,
+  parejo = false,
 }: {
   tono?: TonoPanel;
   /** Lo escrito va al centro de la tarjeta, no a la izquierda. */
   centrada?: boolean;
+  /** Hay cifras de lado a lado: el dibujo se apaga igual en todo el ancho. */
+  parejo?: boolean;
 }) {
   const t = useTema();
   const [{ w, h }, setCaja] = useState({ w: 0, h: 0 });
@@ -106,7 +109,9 @@ export function FondoPanel({
         style={[
           TODO,
           {
-            backgroundImage: `linear-gradient(90deg, ${conAlfa(medio, 0.88)} 0px, ${conAlfa(medio, 0.8)} ${texto}px, ${conAlfa(medio, 0.42)} ${texto + 110}px, ${conAlfa(medio, 0)} ${texto + 290}px)`,
+            backgroundImage: parejo
+              ? `linear-gradient(0deg, ${conAlfa(medio, 0.78)} 0%, ${conAlfa(medio, 0.62)} 60%, ${conAlfa(medio, 0.3)} 100%)`
+              : `linear-gradient(90deg, ${conAlfa(medio, 0.88)} 0px, ${conAlfa(medio, 0.8)} ${texto}px, ${conAlfa(medio, 0.42)} ${texto + 110}px, ${conAlfa(medio, 0)} ${texto + 290}px)`,
           } as ViewStyle,
         ]}
       />

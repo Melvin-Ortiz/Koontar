@@ -11,6 +11,7 @@ import type { CuentaConSaldo } from '@/lib/tipos';
 import { Avatar, Boton, Divisor, Esqueleto, Fila, Seccion, Tarjeta, Texto } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
+import { FichasIr } from '@/ui/fichas';
 import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
@@ -144,6 +145,30 @@ export default function MeDeben() {
       </Seccion>
     ) : null;
 
+  // En escritorio, las dos maneras de que alguien te deba quedan a la vista.
+  const anotar = (
+    <Seccion titulo="Anotar algo nuevo">
+      <View style={{ padding: t.esp.lg }}>
+        <FichasIr
+          fichas={[
+            {
+              icono: 'hand-coins',
+              titulo: 'Presté dinero',
+              detalle: 'Sale de tu cuenta y queda anotado quién te lo debe.',
+              alPresionar: nuevo,
+            },
+            {
+              icono: 'users-three',
+              titulo: 'Pagué por varios',
+              detalle: 'Divides la cuenta y cada quien te debe lo suyo.',
+              alPresionar: () => router.push('/me-deben/nuevo?modo=dividir' as never),
+            },
+          ]}
+        />
+      </View>
+    </Seccion>
+  );
+
   return (
     <Pantalla
       ancho={v.grande ? 'completo' : 'lectura'}
@@ -156,7 +181,7 @@ export default function MeDeben() {
     >
       {cabecera}
       {v.grande ? (
-        <Parejas partes={[1, 1]} izquierda={[resumen, saldadas]} derecha={[porCobrar]} />
+        <Parejas partes={[1, 1]} izquierda={[resumen, anotar]} derecha={[porCobrar, saldadas]} />
       ) : (
         <>
           {resumen}

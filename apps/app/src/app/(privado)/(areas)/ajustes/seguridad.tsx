@@ -3,26 +3,28 @@
 import { aMensaje } from '@koontar/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 
 import { usePendientes } from '@/lib/cola';
 import { validarContrasena, validarCorreo } from '@/features/ajustes/logica';
 import { dejarDeRecibir } from '@/features/ajustes/notificaciones';
 import { AjusteBloqueo } from '@/features/bloqueo/AjusteBloqueo';
-import { useEspacio } from '@/lib/espacio';
 import { useSesion } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
 import { Aviso, Boton, Campo, Fila, MensajeError, Seccion, Texto } from '@/ui/componentes';
 import { Cabecera, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
+import { Puntos } from '@/ui/fichas';
 import { Parejas } from '@/ui/Parejas';
+import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
 type Panel = null | 'correo' | 'contrasena' | 'salir';
 
 export default function Seguridad() {
+  const t = useTema();
   const v = useVentana();
   const emergente = useEmergente();
   const { sesion } = useSesion();
-  const { completa } = useEspacio();
   const pendientes = usePendientes();
   const correo = sesion?.user.email ?? '';
   const correoPendiente = sesion?.user.new_email ?? null;
@@ -142,6 +144,14 @@ export default function Seguridad() {
         alPresionar={() => abrir('salir')}
         destructiva
       />
+      {v.grande ? (
+        <Fila
+          icono="device-mobile"
+          titulo="¿Perdiste un teléfono?"
+          subtitulo="Cierra la sesión en todos tus dispositivos."
+          alPresionar={() => abrir('salir')}
+        />
+      ) : null}
     </Seccion>
   );
 
@@ -157,9 +167,36 @@ export default function Seguridad() {
           {sesionSeccion}
         </>
       )}
-      <Texto rol="nota" tono="tenue">
-        Nunca te pediremos tu contraseña.
-      </Texto>
+      {v.grande ? (
+        <Seccion titulo="Cómo cuidamos lo tuyo">
+          <View style={{ padding: t.esp.xl }}>
+            <Puntos
+              enFila
+              puntos={[
+                {
+                  icono: 'bank',
+                  titulo: 'Nadie mueve tu dinero',
+                  texto: 'Koontar no es un banco: anota, pero no guarda ni mueve dinero.',
+                },
+                {
+                  icono: 'key',
+                  titulo: 'Nunca te pediremos la contraseña',
+                  texto: 'Ni por correo ni por teléfono. Si alguien lo hace, no somos nosotros.',
+                },
+                {
+                  icono: 'download',
+                  titulo: 'Tus datos son tuyos',
+                  texto: 'Los descargas o los borras cuando quieras, desde Tus datos.',
+                },
+              ]}
+            />
+          </View>
+        </Seccion>
+      ) : (
+        <Texto rol="nota" tono="tenue">
+          Nunca te pediremos tu contraseña.
+        </Texto>
+      )}
 
       <Hoja
         corta
@@ -261,16 +298,16 @@ export default function Seguridad() {
           cargando={cargando}
           alPresionar={() => void salir(false)}
         />
-        {completa ? (
-          <Boton
-            variante="secundario"
-            etiqueta="Cerrar sesión en todos mis dispositivos"
-            ancho
-            alPresionar={() => void salir(true)}
-          />
-        ) : null}
+        <Boton
+          variante="secundario"
+          etiqueta="Cerrar sesión en todos mis dispositivos"
+          ancho
+          alPresionar={() => void salir(true)}
+        />
         <MensajeError>{error}</MensajeError>
-        {completa ? <Aviso tono="info">Útil si perdiste un teléfono.</Aviso> : null}
+        <Texto rol="nota" tono="tenue">
+          En todos: útil si perdiste un teléfono.
+        </Texto>
       </Hoja>
     </Pantalla>
   );

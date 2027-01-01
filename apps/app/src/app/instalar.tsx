@@ -9,18 +9,34 @@ import { View } from 'react-native';
 
 import { useInstalar } from '@/features/instalar/instalar';
 import { useSesion } from '@/lib/sesion';
-import { Boton, FichaIcono, Tarjeta, Texto } from '@/ui/componentes';
+import { Boton, Divisor, FichaIcono, Tarjeta, Texto } from '@/ui/componentes';
 import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
+import { Puntos } from '@/ui/fichas';
+import { DosColumnas } from '@/ui/formulario';
 import { useTema } from '@/ui/tema';
+import { useVentana } from '@/ui/ventana';
 
 const VENTAJAS = [
-  { icono: 'bell', texto: 'Te avisa aunque esté cerrada' },
-  { icono: 'wifi-slash', texto: 'Abre sin internet' },
-  { icono: 'squares', texto: 'Ocupa toda la pantalla' },
+  {
+    icono: 'bell',
+    titulo: 'Te avisa aunque esté cerrada',
+    texto: 'Cortes, cuotas y pagos que vencen, a tiempo.',
+  },
+  {
+    icono: 'wifi-slash',
+    titulo: 'Abre sin internet',
+    texto: 'Anotas igual, y se guarda al volver la conexión.',
+  },
+  {
+    icono: 'squares',
+    titulo: 'Ocupa toda la pantalla',
+    texto: 'Con su icono propio, sin la barra del navegador.',
+  },
 ] as const;
 
 export default function Instalar() {
   const t = useTema();
+  const v = useVentana();
   const emergente = useEmergente();
   const dentro = useSesion().sesion !== null;
   const i = useInstalar();
@@ -40,9 +56,8 @@ export default function Instalar() {
     }
   };
 
-  return (
-    <Pantalla ancho="formulario">
-      <Cabecera titulo="Instalar Koontar" volver />
+  const guia = (
+    <>
       <View style={{ alignItems: 'center', gap: t.esp.md }}>
         <Image
           source={{ uri: '/iconos/koontar-192.png' }}
@@ -96,20 +111,47 @@ export default function Instalar() {
           ) : null}
         </Tarjeta>
       ) : null}
+    </>
+  );
+  const ventajas = <Puntos puntos={VENTAJAS} />;
 
-      {lista ? null : (
-        <View style={{ gap: t.esp.md }}>
-          {VENTAJAS.map((x) => (
-            <View
-              key={x.texto}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}
+  if (v.grande)
+    return (
+      <Pantalla>
+        <Cabecera
+          titulo="Instalar Koontar"
+          subtitulo="En esta computadora, con su propia ventana"
+          volver
+        />
+        <DosColumnas
+          izquierda={
+            <Tarjeta
+              estilo={{ flexGrow: 1, gap: t.esp.xl, padding: t.esp.xxl, justifyContent: 'center' }}
             >
-              <FichaIcono nombre={x.icono} tamano={36} />
-              <Texto tono="suave">{x.texto}</Texto>
-            </View>
-          ))}
-        </View>
-      )}
+              {guia}
+            </Tarjeta>
+          }
+          derecha={
+            <Tarjeta estilo={{ flexGrow: 1, gap: t.esp.xl, padding: t.esp.xxl }}>
+              <Texto rol="subtitulo">{lista ? 'Lo que ya tienes' : 'Lo que ganas'}</Texto>
+              {ventajas}
+              <Divisor />
+              <Texto rol="subtitulo">También en tu teléfono</Texto>
+              <Texto tono="suave">
+                Abre Koontar en el navegador del teléfono, entra con tu cuenta y ve a Ajustes,
+                Instalar Koontar. Todo se ve igual en los dos.
+              </Texto>
+            </Tarjeta>
+          }
+        />
+      </Pantalla>
+    );
+
+  return (
+    <Pantalla ancho="formulario">
+      <Cabecera titulo="Instalar Koontar" volver />
+      {guia}
+      {lista ? null : ventajas}
     </Pantalla>
   );
 }

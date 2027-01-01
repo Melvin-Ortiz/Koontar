@@ -7,6 +7,7 @@ import { View } from 'react-native';
 
 import { useMarcarAvisos } from '@/features/ajustes/datos';
 import { ICONO_AVISO, rutaAviso, textoAviso } from '@/features/ajustes/logica';
+import { LoQueViene } from '@/features/ajustes/LoQueViene';
 import { useNotificaciones } from '@/features/ajustes/notificaciones';
 import { useAvisos } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
@@ -23,6 +24,7 @@ import {
   Segmentado,
 } from '@/ui/componentes';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla, useEmergente } from '@/ui/estructura';
+import { BotonLista, DosColumnas } from '@/ui/formulario';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -113,7 +115,7 @@ export default function Avisos() {
 
   if (q.isPending) {
     return (
-      <Pantalla ancho={v.grande ? 'lectura' : 'completo'}>
+      <Pantalla ancho="completo">
         {cabecera}
         <Esqueleto alto={44} />
         <Esqueleto alto={280} radio={t.radio.lg} />
@@ -122,33 +124,15 @@ export default function Avisos() {
   }
   if (q.isError) {
     return (
-      <Pantalla ancho={v.grande ? 'lectura' : 'completo'}>
+      <Pantalla ancho="completo">
         {cabecera}
         <EstadoError error={q.error} alReintentar={() => void q.refetch()} />
       </Pantalla>
     );
   }
 
-  return (
-    <Pantalla
-      ancho={v.grande ? 'lectura' : 'completo'}
-      alRefrescar={() => void q.refetch()}
-      refrescando={q.isRefetching}
-    >
-      {cabecera}
-      {notificaciones.estado === 'apagadas' ? (
-        <Recuadro
-          tono="info"
-          titulo="Recíbelos aunque Koontar esté cerrado"
-          accion={{
-            etiqueta: 'Encender notificaciones',
-            alPresionar: () =>
-              notificaciones.cambiar.mutate(true, {
-                onError: (e) => emergente(aMensaje(e), { error: true }),
-              }),
-          }}
-        />
-      ) : null}
+  const cuerpo = (
+    <>
       {lista.length > 0 ? (
         <View
           style={{
@@ -254,6 +238,51 @@ export default function Avisos() {
             ))}
           </Seccion>
         ))
+      )}
+    </>
+  );
+
+  return (
+    <Pantalla ancho="completo" alRefrescar={() => void q.refetch()} refrescando={q.isRefetching}>
+      {cabecera}
+      {notificaciones.estado === 'apagadas' ? (
+        <Recuadro
+          tono="info"
+          titulo="Recíbelos aunque Koontar esté cerrado"
+          accion={{
+            etiqueta: 'Encender notificaciones',
+            alPresionar: () =>
+              notificaciones.cambiar.mutate(true, {
+                onError: (e) => emergente(aMensaje(e), { error: true }),
+              }),
+          }}
+        />
+      ) : null}
+      {v.grande && lista.length > 0 ? (
+        <DosColumnas
+          partes={[7, 5]}
+          izquierda={<View style={{ gap: t.esp.lg }}>{cuerpo}</View>}
+          derecha={
+            <View style={{ gap: t.esp.xl }}>
+              <LoQueViene />
+              <Seccion titulo="Cómo te avisamos">
+                <BotonLista
+                  caja={false}
+                  icono="bell"
+                  etiqueta={
+                    notificaciones.estado === 'encendidas'
+                      ? 'También con Koontar cerrado'
+                      : 'Solo dentro de Koontar'
+                  }
+                  valor="Elegir qué avisos recibir"
+                  alPresionar={() => router.push('/ajustes/avisos')}
+                />
+              </Seccion>
+            </View>
+          }
+        />
+      ) : (
+        cuerpo
       )}
     </Pantalla>
   );

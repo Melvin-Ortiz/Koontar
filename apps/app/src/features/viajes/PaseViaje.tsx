@@ -35,7 +35,7 @@ export function PaseViaje(p: Datos) {
         borderBottomRightRadius: v.grande ? 0 : t.radio.xl,
       }}
     >
-      <FondoPanel tono="viaje" />
+      <FondoPanel tono="viaje" parejo />
       <TemaOscuro>
         <Cuerpo {...p} />
       </TemaOscuro>
