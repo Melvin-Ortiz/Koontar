@@ -165,6 +165,7 @@ function Riel({ area, actual }: { area: string; actual: string }) {
     <View
       style={{
         width: bajo ? 92 : 100,
+        zIndex: 1,
         paddingLeft: margen,
         paddingTop: bajo ? 0 : Math.max(ins.top, margen),
         paddingBottom: bajo ? 0 : Math.max(ins.bottom, margen),
@@ -302,6 +303,8 @@ function BarraLateral({ area, actual }: { area: string; actual: string }) {
     <View
       style={{
         width: ANCHO,
+        // Su sombra cae sobre la pantalla en vez de cortarse en el borde.
+        zIndex: 1,
         paddingLeft: MARGEN,
         paddingTop: Math.max(ins.top, MARGEN),
         paddingBottom: Math.max(ins.bottom, MARGEN),

@@ -59,12 +59,15 @@ import type { CuentaConSaldo } from '@/lib/tipos';
 import { Aviso, Boton, Chips, Esqueleto, Tarjeta, Texto } from '@/ui/componentes';
 import { textoMonto } from '@/ui/dinero';
 import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
+import { DosColumnas, PieFormulario } from '@/ui/formulario';
 import { hapticos } from '@/ui/hapticos';
 import { Parejas } from '@/ui/Parejas';
 import { Icono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
+/** El archivo y la cuenta a la izquierda; la lista, que es lo que se revisa, más ancha. */
+const PARTES = [5, 7] as const;
 const SIN_IMPORTACIONES: Importacion[] = [];
 
 const volver = () => (router.canGoBack() ? router.back() : router.replace('/movimientos' as never));
@@ -499,6 +502,10 @@ function Revision({
   );
 
   const cuantas = marcadas.length === 1 ? '1 movimiento' : `${marcadas.length} movimientos`;
+  const marcados = `${marcadas.length} de ${filas.length} ${filas.length === 1 ? 'marcado' : 'marcados'}`;
+  const aDonde = cuenta
+    ? `Van a ${cuenta.nombre}. Puedes deshacerlo después.`
+    : `Creamos “${nueva.nombre.trim()}” y los guardamos ahí.`;
   const falta = !elegida
     ? 'Elige a qué cuenta van'
     : marcadas.length === 0
@@ -514,43 +521,39 @@ function Revision({
   return (
     <Pantalla
       pie={
-        <View
-          style={
-            v.amplia
-              ? {
-                  flexDirection: 'row',
-                  justifyContent: 'flex-end',
-                  alignItems: 'center',
-                  gap: t.esp.lg,
-                }
-              : { gap: t.esp.sm }
-          }
-        >
-          {!falta && !guardando ? (
-            <Texto rol="nota" tono="suave" alinear={v.amplia ? 'right' : 'center'}>
-              {cuenta
-                ? `Van a ${cuenta.nombre}. Puedes deshacerlo después.`
-                : `Creamos “${nueva.nombre.trim()}” y los guardamos ahí.`}
-            </Texto>
-          ) : null}
-          <Boton
-            etiqueta={guardando ? 'Guardando' : (falta ?? `Guardar ${cuantas}`)}
-            icono={falta ? undefined : 'check'}
-            ancho={!v.amplia}
-            tamano="lg"
+        v.amplia ? (
+          <PieFormulario
+            partes={PARTES}
+            titular={falta ?? marcados}
+            detalle={falta ? marcados : aDonde}
+            boton={guardando ? 'Guardando' : `Guardar ${cuantas}`}
             cargando={guardando}
             deshabilitado={!!falta || guardando || cargando}
-            alPresionar={() => void guardar()}
+            alGuardar={() => void guardar()}
           />
-        </View>
+        ) : (
+          <View style={{ gap: t.esp.sm }}>
+            {!falta && !guardando ? (
+              <Texto rol="nota" tono="suave" alinear="center">
+                {aDonde}
+              </Texto>
+            ) : null}
+            <Boton
+              etiqueta={guardando ? 'Guardando' : (falta ?? `Guardar ${cuantas}`)}
+              icono={falta ? undefined : 'check'}
+              ancho
+              tamano="lg"
+              cargando={guardando}
+              deshabilitado={!!falta || guardando || cargando}
+              alPresionar={() => void guardar()}
+            />
+          </View>
+        )
       }
     >
       {cabecera}
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 5, minWidth: 0 }}>{izquierda}</View>
-          <View style={{ flex: 7, minWidth: 0 }}>{derecha}</View>
-        </View>
+        <DosColumnas partes={PARTES} izquierda={izquierda} derecha={derecha} />
       ) : (
         <>
           {izquierda}

@@ -133,6 +133,8 @@ de la vuelta. El botón de registrar lleva el degradado de la cinta.
   arriba y lo de abajo. En Registrar, la cabecera, las dos tarjetas y el pie van en las mismas columnas.
 - Un formulario va en dos tarjetas en escritorio, en una columna de tarjetas en tableta y en renglones
   cortos en el teléfono: las mismas funciones, cada una con su diseño.
+- El pie de guardar es otra tarjeta: deja el mismo aire con el panel que las demás, termina a su altura y
+  lo de adentro cae en los bordes de adentro de las de arriba. En el teléfono va pegado abajo.
 - Un hueco no se rellena por rellenar. Si sobra sitio, se reparte; una pantalla corta va centrada.
 
 ### Movimiento

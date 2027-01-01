@@ -10,6 +10,7 @@ import {
   useState,
   type ComponentRef,
   type ReactNode,
+  useContext,
 } from 'react';
 import {
   ActivityIndicator,
@@ -28,7 +29,7 @@ import {
 } from 'react-native';
 
 import { FondoPanel } from './cinta';
-import { ContextoCrece, MARCA_COLA, MARCA_CRECE, useCrece } from './crece';
+import { ContextoCrece, ContextoHolgado, MARCA_COLA, MARCA_CRECE, useCrece } from './crece';
 import {
   AVISO_ENTRADA,
   esNumero,
@@ -165,6 +166,7 @@ export function Tarjeta({
   const t = useTema();
   const s = useEstilosBase();
   const crece = useCrece();
+  const holgado = useContext(ContextoHolgado);
   const fondo =
     tono === 'tinta'
       ? t.c.paneles[panel][2]
@@ -180,6 +182,7 @@ export function Tarjeta({
     },
     tono === 'tinta' && { borderRadius: t.radio.xl, overflow: 'hidden' as const },
     relleno && s.tarjetaRelleno,
+    relleno && holgado && { paddingHorizontal: t.esp.xl },
     crece && s.tarjetaCrece,
     estilo,
   ];

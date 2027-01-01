@@ -15,6 +15,9 @@ export const MARCA_CRECE = { dataSet: { crece: '1' } } as object;
 export const MARCA_COLA = { dataSet: { cola: 'corta' } } as object;
 export const MARCA_COLA_SIEMPRE = { dataSet: { cola: 'siempre' } } as object;
 
+/** En tableta, las tarjetas de un formulario llevan el mismo aire por dentro que la del pie. */
+export const ContextoHolgado = createContext(false);
+
 export function useCrece(como: Exclude<Crece, null> = 'bloque'): boolean {
   return useContext(ContextoCrece) === como;
 }

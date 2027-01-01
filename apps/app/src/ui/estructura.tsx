@@ -37,6 +37,7 @@ import { Aparece } from './movimiento';
 import { Ilustracion, type NombreIlustracion } from './ilustraciones';
 import type { RefVista } from './primeraVista';
 import { useRespiro } from './respiro';
+import { ContextoHolgado } from './crece';
 import { useTema } from './tema';
 import { useVentana } from './ventana';
 
@@ -44,6 +45,9 @@ import { useVentana } from './ventana';
 
 /** Un botón de abajo: su aire de siempre, o justo encima de la raya de inicio si la hay. */
 const sobreLaRaya = (aire: number, raya: number) => Math.max(aire, raya > 0 ? raya + 4 : 0);
+
+/** Sobre el pie flotante, lo que se desplaza se va apagando en esta franja. */
+const DESVANECE = 24;
 
 /**
  * Contenedor de una pantalla. Usa todo el ancho (las pantallas de datos no se encajonan);
@@ -102,7 +106,7 @@ export function Pantalla({
     },
     estilo,
   ];
-  return (
+  const pantalla = (
     <View ref={raiz} style={{ flex: 1, backgroundColor: t.c.fondo }}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -140,7 +144,43 @@ export function Pantalla({
             {children}
           </View>
         )}
-        {pie ? (
+        {pie && v.amplia ? (
+          // Una tarjeta más: con el aire del panel de al lado y los bordes de las de arriba. Lo que
+          // pasa por debajo se desvanece antes de llegar.
+          <View
+            pointerEvents="box-none"
+            style={[
+              {
+                marginTop: -DESVANECE,
+                paddingTop: DESVANECE,
+                paddingHorizontal: relleno,
+                // Termina a la misma altura que el panel.
+                paddingBottom: Math.max(v.ancho >= 1280 ? 12 : 8, ins.bottom),
+              },
+              Platform.OS === 'web'
+                ? ({
+                    backgroundImage: `linear-gradient(180deg, ${t.c.fondo}00 0px, ${t.c.fondo} ${DESVANECE}px)`,
+                  } as unknown as ViewStyle)
+                : null,
+            ]}
+          >
+            <View
+              ref={refPie}
+              style={{
+                width: '100%',
+                maxWidth: maximo,
+                alignSelf: 'center',
+                paddingHorizontal: t.esp.xl,
+                paddingVertical: t.esp.md,
+                borderRadius: t.radio.xl,
+                backgroundColor: t.c.superficie,
+                boxShadow: t.sombra.flotante,
+              }}
+            >
+              {pie}
+            </View>
+          </View>
+        ) : pie ? (
           <View
             ref={refPie}
             style={{
@@ -148,8 +188,8 @@ export function Pantalla({
               paddingTop: t.esp.md,
               paddingBottom: sobreLaRaya(t.esp.md, ins.bottom),
               backgroundColor: t.c.superficie,
-              borderTopLeftRadius: v.amplia ? 0 : t.radio.xl,
-              borderTopRightRadius: v.amplia ? 0 : t.radio.xl,
+              borderTopLeftRadius: t.radio.xl,
+              borderTopRightRadius: t.radio.xl,
               boxShadow: t.sombra.flotante,
             }}
           >
@@ -158,6 +198,11 @@ export function Pantalla({
         ) : null}
       </KeyboardAvoidingView>
     </View>
+  );
+  return (
+    <ContextoHolgado.Provider value={v.amplia && ancho === 'formulario' && !!pie}>
+      {pantalla}
+    </ContextoHolgado.Provider>
   );
 }
 

@@ -444,24 +444,29 @@ export function DosColumnas({
   izquierda,
   derecha,
   centradas,
+  enTarjeta,
   partes = [1, 1],
 }: {
   izquierda: ReactNode;
   derecha: ReactNode;
   centradas?: boolean;
+  /** Van dentro de una sola tarjeta: cada una cae donde empieza lo de adentro de las de arriba. */
+  enTarjeta?: boolean;
   partes?: readonly [number, number];
 }) {
   const t = useTema();
+  const aire = enTarjeta ? { paddingHorizontal: t.esp.xl } : null;
   return (
     <View
       style={{
         flexDirection: 'row',
         gap: t.esp.xl,
+        marginHorizontal: enTarjeta ? -t.esp.xl : 0,
         alignItems: centradas ? 'center' : 'stretch',
       }}
     >
-      <View style={{ flex: partes[0], minWidth: 0 }}>{izquierda}</View>
-      <View style={{ flex: partes[1], minWidth: 0 }}>{derecha}</View>
+      <View style={[{ flex: partes[0], minWidth: 0 }, aire]}>{izquierda}</View>
+      <View style={[{ flex: partes[1], minWidth: 0 }, aire]}>{derecha}</View>
     </View>
   );
 }
@@ -562,6 +567,7 @@ export function PieFormulario({
   cargando,
   deshabilitado,
   error,
+  partes,
 }: {
   titular: string;
   detalle?: string;
@@ -570,6 +576,8 @@ export function PieFormulario({
   cargando?: boolean;
   deshabilitado?: boolean;
   error?: string | null;
+  /** El reparto de las columnas de arriba, si no es mitad y mitad. */
+  partes?: readonly [number, number];
 }) {
   const v = useVentana();
   const frase = (
@@ -602,7 +610,7 @@ export function PieFormulario({
     <View style={{ gap: 8 }}>
       <MensajeError>{error}</MensajeError>
       {v.grande ? (
-        <DosColumnas centradas izquierda={frase} derecha={accion} />
+        <DosColumnas centradas enTarjeta partes={partes} izquierda={frase} derecha={accion} />
       ) : (
         <>
           {frase}
