@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { useCategorias, useCuentas, useEtiquetas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { corto as acortar } from '@/lib/nombres';
 import type { Categoria, CuentaConSaldo, Etiqueta, MovimientoFila } from '@/lib/tipos';
 import { Boton, BotonIcono, Fila } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
@@ -83,7 +84,8 @@ export function subtituloMovimiento(m: MovimientoFila, cat: Catalogos, corto = f
   const origen = r.origen ? cat.cuentas.get(r.origen)?.nombre : undefined;
   const destino = r.destino ? cat.cuentas.get(r.destino)?.nombre : undefined;
   if (m.tipo === 'ajuste' || m.tipo === 'apertura') partes.push(origen ?? NOMBRE_TIPO[m.tipo]);
-  else if (origen && destino) partes.push(`${origen} a ${destino}`);
+  else if (origen && destino)
+    partes.push(`${acortar(origen, corto ? 18 : 32)} a ${acortar(destino, corto ? 18 : 32)}`);
   else if (m.tipo !== 'gasto' && m.tipo !== 'ingreso' && (m.descripcion || m.comercio))
     partes.push(NOMBRE_TIPO[m.tipo]);
   // En el teléfono basta con la categoría: la cuenta se ve al abrirlo.

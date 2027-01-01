@@ -129,7 +129,7 @@ export default function Traer() {
       >
         <Fila
           icono="upload"
-          titulo="Importar tu banco"
+          titulo="Traer lo de tu banco"
           subtitulo="En PDF, Excel o CSV."
           alPresionar={() => router.push('/importar')}
         />

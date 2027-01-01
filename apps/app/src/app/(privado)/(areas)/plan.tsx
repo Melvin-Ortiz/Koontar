@@ -29,6 +29,7 @@ import {
 } from '@/lib/datos';
 import { clienteConsultas, releerTodo } from '@/lib/consultas';
 import { useEspacio } from '@/lib/espacio';
+import { corto } from '@/lib/nombres';
 import { rpc, supabase } from '@/lib/supabase';
 import type { Categoria, LineaPresupuesto, PresupuestoMes, San } from '@/lib/tipos';
 import {
@@ -472,7 +473,7 @@ function PresupuestoCompleto({
             }
           />
           <Kpi
-            etiqueta="Asignaste"
+            etiqueta="Repartiste"
             valor={
               <Monto
                 valor={d.planificado}
@@ -500,7 +501,7 @@ function PresupuestoCompleto({
         <Tarjeta tono="suave">
           <View style={{ gap: t.esp.sm }}>
             <Texto rol="apoyo" tono="suave">
-              Por asignar (base cero)
+              Por repartir
             </Texto>
             <Monto
               valor={resto}
@@ -511,16 +512,16 @@ function PresupuestoCompleto({
             />
             <Texto rol="apoyo" tono="suave">
               {cmp === 0
-                ? 'Todo tu dinero tiene destino.'
+                ? 'Repartiste todo lo que entra.'
                 : cmp > 0
-                  ? 'Falta darle destino.'
-                  : 'Asignaste más de lo que entra.'}
+                  ? 'Ponlo en una categoría o en una meta.'
+                  : 'Repartiste más de lo que entra.'}
             </Texto>
             <Fila
               icono="briefcase"
               titulo={
                 d.ingreso_esperado
-                  ? `Ingreso esperado: ${textoMonto(d.ingreso_esperado, moneda, { decimales: false })}`
+                  ? `Esperas recibir: ${textoMonto(d.ingreso_esperado, moneda, { decimales: false })}`
                   : 'Escribe cuánto esperas recibir'
               }
               subtitulo={
@@ -536,7 +537,7 @@ function PresupuestoCompleto({
         <Acciones
           opciones={[
             {
-              etiqueta: v.amplia ? 'Asignar a una categoría' : 'Asignar',
+              etiqueta: v.amplia ? 'Poner límite a una categoría' : 'Poner límite',
               icono: 'plus',
               alPresionar: alAgregar,
             },
@@ -558,7 +559,11 @@ function PresupuestoCompleto({
             icono="chart-pie"
             titulo={sinPlan ? 'Este mes no tiene presupuesto' : 'Nada que mostrar'}
             texto="Ponle un límite a cada categoría."
-            accion={{ etiqueta: 'Asignar a una categoría', icono: 'plus', alPresionar: alAgregar }}
+            accion={{
+              etiqueta: 'Poner límite a una categoría',
+              icono: 'plus',
+              alPresionar: alAgregar,
+            }}
             secundaria={
               alCopiar
                 ? {
@@ -619,10 +624,10 @@ function LineaFila({
   const p = sinAsignar ? 0 : proporcion(linea.gastado, total);
   const conProgramado = !!linea.programado && !esCero(linea.programado);
   const detalle = [
-    `Asignado ${textoMonto(linea.planificado, moneda, { decimales: false })}`,
+    `Límite ${textoMonto(linea.planificado, moneda, { decimales: false })}`,
     `gastado ${textoMonto(linea.gastado, moneda, { decimales: false })}`,
     linea.tiene_arrastre && !esCero(linea.arrastre)
-      ? `arrastre ${textoMonto(linea.arrastre, moneda, { decimales: false, signo: true })}`
+      ? `del mes pasado ${textoMonto(linea.arrastre, moneda, { decimales: false, signo: true })}`
       : null,
     conProgramado
       ? `programado ${textoMonto(linea.programado!, moneda, { decimales: false })}`
@@ -649,7 +654,7 @@ function LineaFila({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${nombre}. ${detalle}. ${estado}. Toca para cambiar lo asignado.`}
+      accessibilityLabel={`${nombre}. ${detalle}. ${estado}. Toca para cambiar el límite.`}
       onPress={() => {
         hapticos.toque();
         alPresionar();
@@ -759,7 +764,7 @@ function HojaAsignar({
       await guardar.mutateAsync({ categoriaId: f.categoriaId, monto, arrastre: f.arrastre });
       hapticos.exito();
       emergente(
-        `${cat?.nombre ?? 'Categoría'}: ${textoMonto(monto, moneda, { decimales: false })} asignados`,
+        `${corto(cat?.nombre ?? 'Categoría')}: ${textoMonto(monto, moneda, { decimales: false })} de límite`,
       );
       alCerrar();
     } catch (e) {
@@ -774,7 +779,7 @@ function HojaAsignar({
     try {
       await quitar.mutateAsync(id);
       alCerrar();
-      emergente(`${cat?.nombre ?? 'Categoría'} quitada del presupuesto`, {
+      emergente(`${corto(cat?.nombre ?? 'Categoría')} quitada del presupuesto`, {
         deshacer: antes
           ? async () => {
               try {
@@ -803,7 +808,9 @@ function HojaAsignar({
       visible
       alCerrar={alCerrar}
       titulo={
-        f.nueva && !cat ? 'Asignar a una categoría' : `Asignar a ${cat?.nombre ?? 'la categoría'}`
+        f.nueva && !cat
+          ? 'Poner límite a una categoría'
+          : `Límite de ${corto(cat?.nombre ?? 'la categoría')}`
       }
       pie={
         <View style={{ gap: t.esp.sm }}>
@@ -835,11 +842,11 @@ function HojaAsignar({
           </Texto>
           {opciones.length === 0 ? (
             <Texto rol="apoyo" tono="suave">
-              Todas tus categorías ya tienen monto.
+              Todas tus categorías ya tienen límite.
             </Texto>
           ) : (
             <Chips
-              etiqueta="Categoría a asignar"
+              etiqueta="Categoría del límite"
               opciones={opciones.map((c) => ({
                 valor: c.id,
                 etiqueta: c.nombre,
@@ -869,8 +876,8 @@ function HojaAsignar({
       />
       <FilaInterruptor
         icono="repeat"
-        titulo="Arrastrar al mes siguiente"
-        subtitulo="Pasa lo que sobre o falte."
+        titulo="Pasar lo que sobre al otro mes"
+        subtitulo="Si te pasas, se resta."
         guia={GUIAS.arrastre}
         valor={f.arrastre}
         alCambiar={(arrastre) => setF((x) => ({ ...x, arrastre }))}
@@ -908,8 +915,8 @@ function HojaIngreso({
       await guardar.mutateAsync(monto);
       emergente(
         monto
-          ? `Ingreso esperado: ${textoMonto(monto, moneda, { decimales: false })}`
-          : 'Ingreso esperado borrado',
+          ? `Esperas recibir: ${textoMonto(monto, moneda, { decimales: false })}`
+          : 'Lo que esperas recibir, borrado',
       );
       alCerrar();
     } catch (e) {
@@ -938,7 +945,7 @@ function HojaIngreso({
     >
       <Texto rol="apoyo" tono="suave">
         Cuánto esperas recibir en {nombrePeriodo(periodo).toLowerCase()}: tu sueldo y cualquier otro
-        ingreso fijo. Con esto sabes cuánto te queda por asignar.
+        ingreso fijo. Con esto sabes cuánto te queda por repartir.
       </Texto>
       <Campo
         etiqueta="Ingreso del mes (opcional)"
@@ -948,7 +955,7 @@ function HojaIngreso({
         onChangeText={setValor}
         placeholder="0.00"
         error={invalido ? 'Escribe un monto válido.' : undefined}
-        ayuda="Vacío: se usa lo que ya entró este mes."
+        ayuda="Si lo dejas vacío, usamos lo que ya entró."
         onSubmitEditing={() => void enviar()}
       />
     </Hoja>

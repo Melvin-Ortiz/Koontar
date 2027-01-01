@@ -11,6 +11,7 @@ import { useState } from 'react';
 
 import { GUIAS } from '@/features/ayuda/guias';
 import { useEspacio } from '@/lib/espacio';
+import { corto } from '@/lib/nombres';
 import { Aviso, Campo, Kpi, Reparto, Tarjeta, Texto } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Hoja } from '@/ui/estructura';
@@ -84,7 +85,7 @@ export function HojaJuntar({
               <Kpi
                 etiqueta="Cuota nueva"
                 valor={<Monto valor={r.cuota} moneda={moneda} decimales={false} />}
-                nota={`Junta ${nombres.join(' y ')}`}
+                nota={`Junta ${nombres.map((n) => corto(n)).join(' y ')}`}
               />
               <Kpi
                 etiqueta="Libre en"

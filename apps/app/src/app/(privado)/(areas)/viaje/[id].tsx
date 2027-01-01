@@ -8,6 +8,7 @@ import { FilaMovimiento, useCatalogos } from '@/features/movimientos/FilaMovimie
 import { cuandoViaje, estadoViaje, rangoFechas } from '@/features/viajes/logica';
 import { useAccion, useMovimientos, useTasas, useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { corto } from '@/lib/nombres';
 import { rpc } from '@/lib/supabase';
 import {
   Barra,
@@ -267,7 +268,7 @@ export default function DetalleViaje() {
         corta
         visible={borrando}
         alCerrar={() => setBorrando(false)}
-        titulo={`Borrar ${x.nombre}`}
+        titulo={`Borrar ${corto(x.nombre)}`}
         pie={
           <Boton
             variante="peligro"

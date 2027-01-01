@@ -2,6 +2,7 @@
 // teléfono, una tira de caras que se marca con el pulgar.
 import { Pressable, ScrollView, View } from 'react-native';
 
+import { nombresCortos } from '@/lib/nombres';
 import { Avatar, Texto } from '@/ui/componentes';
 import { FichasElegir } from '@/ui/formulario';
 import { hapticos } from '@/ui/hapticos';
@@ -36,6 +37,7 @@ export function Personas({ etiqueta, gente, marcadas, alMarcar, varias }: Datos)
 
 export function TiraPersonas({ etiqueta, gente, marcadas, alMarcar, varias }: Datos) {
   const t = useTema();
+  const cortos = nombresCortos(gente.map((g) => g.nombre));
   return (
     <ScrollView
       horizontal
@@ -44,7 +46,7 @@ export function TiraPersonas({ etiqueta, gente, marcadas, alMarcar, varias }: Da
       style={{ marginHorizontal: -t.esp.lg }}
       contentContainerStyle={{ paddingHorizontal: t.esp.lg - 4, paddingVertical: 4, gap: 4 }}
     >
-      {gente.map((g) => {
+      {gente.map((g, i) => {
         const activa = marcadas.includes(g.nombre);
         return (
           <Pressable
@@ -88,7 +90,7 @@ export function TiraPersonas({ etiqueta, gente, marcadas, alMarcar, varias }: Da
               ) : null}
             </View>
             <Texto rol="nota" alinear="center" lineas={1} tono={activa ? 'primario' : 'normal'}>
-              {g.nombre}
+              {cortos[i]}
             </Texto>
           </Pressable>
         );

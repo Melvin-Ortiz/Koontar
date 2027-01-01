@@ -140,9 +140,9 @@ export default function Perfil() {
           </View>
         </View>
       </Seccion>
-      <Seccion titulo="Tu espacio" sinCaja>
+      <Seccion titulo="Tu libreta" sinCaja>
         <Campo
-          etiqueta="Nombre del espacio"
+          etiqueta="Nombre de tu libreta"
           tipo="titulo"
           obligatorio
           guia={GUIAS.espacio}
@@ -241,12 +241,12 @@ export default function Perfil() {
       enfocar={ver === 'cobro' && !espacio.salario_mensual}
       alto={v.grande ? 236 : undefined}
       giro={3}
-      titulo="Salario mensual"
+      titulo="Tu sueldo al mes"
       valor={salario}
       alEscribir={setSalario}
       moneda={espacio.moneda_base}
       error={errores.salario}
-      efecto={{ texto: 'Antes de descuentos. Para estimar tu fin de mes, regalía y sueldo neto.' }}
+      efecto={{ texto: 'Antes de descuentos. Con él calculamos tu fin de mes y tu regalía.' }}
     />
   );
   const cobro = (
@@ -269,7 +269,7 @@ export default function Perfil() {
   if (v.grande && !ver)
     return (
       <Pantalla pie={pie}>
-        <Cabecera titulo="Perfil y espacio" subtitulo="Quién eres y cuándo cobras" volver />
+        <Cabecera titulo="Tu perfil" subtitulo="Quién eres y cuándo cobras" volver />
         <DosColumnas
           izquierda={<Tarjeta estilo={{ flexGrow: 1, padding: t.esp.xl }}>{datos}</Tarjeta>}
           derecha={
@@ -300,7 +300,7 @@ export default function Perfil() {
     >
       <Cabecera
         titulo={
-          ver === 'cobro' ? 'Tu sueldo' : ver === 'datos' ? 'Nombre y espacio' : 'Perfil y espacio'
+          ver === 'cobro' ? 'Tu sueldo' : ver === 'datos' ? 'Tu nombre y tu libreta' : 'Tu perfil'
         }
         volver
       />

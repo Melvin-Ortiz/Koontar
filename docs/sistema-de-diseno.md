@@ -118,7 +118,7 @@ principal, los controles y el botón de registrar. Las tarjetas no llevan borde:
 sombra en claro y por un filo de luz arriba en oscuro.
 
 La tarjeta de tinta lleva un fondo dibujado que se mueve siempre, muy despacio (`FondoPanel`, en
-`ui/cinta.tsx`): en Inicio, las cintas del logo; en Patrimonio, lomas; en un viaje, nubes; en las demás,
+`ui/cinta.tsx`): en Inicio, las cintas del logo; en Cuentas, lomas; en un viaje, nubes; en las demás,
 el grabado de un billete. El monto de un formulario y el panel lateral llevan cintas lisas, más apagadas. Donde van las cifras el dibujo se apaga: el texto pequeño pasa de 4.5:1 en cualquier momento
 de la vuelta. El botón de registrar lleva el degradado de la cinta.
 
@@ -236,9 +236,28 @@ La gente mira, no lee. En cada pantalla:
 - sin subtítulos que repitan el título, ni notas que repitan lo que ya se ve;
 - se queda siempre lo que protege: qué se borra, qué no se puede deshacer, qué se envía y a dónde.
 
+### Lo que escribe la persona
+
+El contenido se adapta a la estructura, nunca al revés (`lib/nombres.ts`):
+
+- **Al escribir:** un nombre admite 60 letras y una descripción, 80, igual que en la base. La cuenta
+  ("48/60") sale solo al acercarse al límite.
+- **Al mostrar:** en una lista, el título ocupa dos líneas como mucho, y una en los movimientos; luego,
+  puntos. Debajo de una cara va nombre e inicial ("María A."), con otra inicial si dos coinciden. En una
+  frase o un botón, `corto()` corta en palabra entera.
+- **Una palabra enorme** se parte con guion; nunca ensancha su tarjeta ni pisa la de al lado.
+- **Entero** se ve siempre al abrirlo, y el lector de pantalla lo lee completo.
+
+### Palabras que entiende cualquiera
+
+- Se dice lo que pasa, no el término: "Corregir saldo" y no "cuadrar"; "Baja la deuda" y no "capital";
+  "Cuentas" y no "patrimonio"; "interés" para lo que cobra una deuda y "tasa" solo para cambiar moneda.
+- Si el banco usa otra palabra, va en la ayuda ("El banco le dice capital") y en Palabras que usamos.
+- Una pregunta se entiende sola, sin mirar lo de arriba: "¿Cuánto piensas gastar?", no "¿Con cuánto?".
+
 ## Navegación
 
-En el teléfono, una barra que flota: Inicio, Movimientos, registrar en el centro, Plan y Patrimonio.
+En el teléfono, una barra que flota: Inicio, Movimientos, registrar en el centro, Plan y Cuentas.
 Análisis se abre desde Inicio ("Ver análisis") y desde Movimientos. En tableta, riel; en escritorio,
 barra lateral con las cinco áreas. Los dos son un panel azul noche que flota, igual en claro y en
 oscuro: usan la paleta `lateral` dentro de `TemaOscuro` y las piezas de `ui/lateral.tsx` (la cinta del

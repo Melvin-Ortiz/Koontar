@@ -209,7 +209,7 @@ export default function Cierre() {
                 valor={<Monto valor={r.fijos} moneda={moneda} decimales={false} />}
               />
               <Kpi
-                etiqueta="Gastos variables"
+                etiqueta="Gastos del día a día"
                 valor={<Monto valor={r.flexibles} moneda={moneda} decimales={false} />}
               />
               <Kpi etiqueta="Movimientos" valor={String(r.movimientos)} />
@@ -386,7 +386,7 @@ function Categorias({
               <Fila
                 icono={porId.get(l.categoria_id)?.icono ?? 'tag'}
                 titulo={porId.get(l.categoria_id)?.nombre ?? 'Categoría'}
-                subtitulo={`Asignaste ${textoMonto(l.planificado, moneda, { decimales: false })} y gastaste ${textoMonto(l.gastado, moneda, { decimales: false })}`}
+                subtitulo={`Pusiste ${textoMonto(l.planificado, moneda, { decimales: false })} y gastaste ${textoMonto(l.gastado, moneda, { decimales: false })}`}
                 valor={
                   <Monto valor={l.disponible} moneda={moneda} decimales={false} tipo="peligro" />
                 }

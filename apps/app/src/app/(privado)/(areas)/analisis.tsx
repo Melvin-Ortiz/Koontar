@@ -549,7 +549,7 @@ function LlegoAFinDeMes() {
     r.fuente === 'presupuesto'
       ? 'el ingreso esperado de tu presupuesto'
       : r.fuente === 'salario'
-        ? 'tu salario mensual'
+        ? 'tu sueldo'
         : r.fuente === 'promedio'
           ? 'tu ingreso promedio'
           : null;
@@ -642,14 +642,14 @@ function LlegoAFinDeMes() {
         <Texto rol="nota" tono="tenue">
           {fuenteTexto
             ? `Estimado con tus pagos fijos, ${fuenteTexto} y lo que sueles gastar.`
-            : 'Agrega tu salario en Ajustes para contar tu cobro.'}
+            : 'Agrega tu sueldo en Ajustes para contar tu cobro.'}
         </Texto>
         {!fuenteTexto ? (
           <Boton
             variante="secundario"
             tamano="sm"
             icono="briefcase"
-            etiqueta="Agregar mi salario"
+            etiqueta="Agregar mi sueldo"
             alPresionar={() => router.push('/ajustes/perfil?ver=cobro' as never)}
           />
         ) : null}
@@ -817,7 +817,7 @@ function Vigila() {
     <Seccion titulo="Lo que se va solo">
       <Fila
         icono="repeat"
-        titulo="Cobros fijos"
+        titulo="Lo que se cobra solo"
         subtitulo={
           activos.length > 0
             ? `${activos.length === 1 ? '1 cobro' : `${activos.length} cobros`}, ${formato(totalAlMes(activos))} al mes`
@@ -847,7 +847,7 @@ function Herramientas() {
       <Fila
         icono="calculator"
         titulo="Sueldo neto"
-        subtitulo="Con AFP, SFS e ISR."
+        subtitulo="Lo que te llega después de los descuentos."
         alPresionar={() => router.push('/herramientas/sueldo')}
       />
       <Fila

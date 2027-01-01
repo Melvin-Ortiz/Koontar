@@ -134,7 +134,7 @@ describe('onboarding', () => {
     expect(validarPaso('cobro', b).dias_cobro).toMatch(/distintos/);
     b.dias_cobro = [15, 45];
     expect(validarPaso('cobro', b).dias_cobro).toMatch(/1 al 31/);
-    b.cuentas[0]!.nombre = 'x'.repeat(41);
+    b.cuentas[0]!.nombre = 'x'.repeat(61);
     expect(validarPaso('dinero', b)['nombre_efectivo']).toMatch(/corto/);
   });
 });

@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { useAccion } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { nuevaSolicitud } from '@/lib/ids';
+import { corto } from '@/lib/nombres';
 import { rpc } from '@/lib/supabase';
 import type { CuentaConSaldo } from '@/lib/tipos';
 import { Boton, Campo, MensajeError, Texto } from '@/ui/componentes';
@@ -64,14 +65,14 @@ export function HojaCuadrar({
       return hapticos.aviso();
     }
     if (esCero(diferencia)) {
-      emergente('Ya cuadraba');
+      emergente('Tu saldo ya estaba bien');
       return alCerrar();
     }
     setError(null);
     try {
       await guardar.mutateAsync(diferencia);
       hapticos.exito();
-      emergente(`${c.nombre} quedó en ${textoMonto(abs(objetivo!), c.moneda)}`);
+      emergente(`${corto(c.nombre)} quedó en ${textoMonto(abs(objetivo!), c.moneda)}`);
       alGuardar();
     } catch (e) {
       setError(aMensaje(e));
@@ -83,12 +84,12 @@ export function HojaCuadrar({
       corta
       visible
       alCerrar={alCerrar}
-      titulo={primera ? '¿Cuánto tienes hoy?' : 'Cuadrar saldo'}
+      titulo={primera ? '¿Cuánto tienes hoy?' : 'Corregir saldo'}
       pie={
         <View style={{ gap: 8 }}>
           <MensajeError>{error}</MensajeError>
           <Boton
-            etiqueta={primera ? 'Guardar mi saldo' : 'Cuadrar'}
+            etiqueta={primera ? 'Guardar mi saldo' : 'Corregir'}
             ancho
             cargando={guardar.isPending}
             alPresionar={() => void cuadrar()}
@@ -97,7 +98,9 @@ export function HojaCuadrar({
       }
     >
       <Campo
-        etiqueta={debe ? `Cuánto debes hoy en ${c.nombre}` : `Cuánto hay hoy en ${c.nombre}`}
+        etiqueta={
+          debe ? `Cuánto debes hoy en ${corto(c.nombre)}` : `Cuánto hay hoy en ${corto(c.nombre)}`
+        }
         moneda={c.moneda}
         obligatorio
         guia={{

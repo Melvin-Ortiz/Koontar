@@ -305,7 +305,7 @@ export default function Movimientos() {
           <>
             <Boton
               variante="secundario"
-              etiqueta="Importar"
+              etiqueta="Traer del banco"
               icono="upload"
               alPresionar={() => router.push('/importar' as never)}
             />
@@ -332,7 +332,7 @@ export default function Movimientos() {
             />
             <BotonIcono
               icono="upload"
-              etiqueta="Importar movimientos del banco"
+              etiqueta="Traer movimientos del banco"
               alPresionar={() => router.push('/importar' as never)}
             />
           </>
@@ -460,7 +460,7 @@ export default function Movimientos() {
         alPresionar: () => router.push('/registrar' as never),
       }}
       secundaria={{
-        etiqueta: 'Importar desde el banco',
+        etiqueta: 'Traer los del banco',
         alPresionar: () => router.push('/importar' as never),
       }}
     />
@@ -940,7 +940,7 @@ function Pendientes() {
       }
       pie={
         conError > 0
-          ? 'Los rechazados no se reintentan solos.'
+          ? 'Los que dieron error no se envían solos.'
           : segundoPlano.enviaCerrada()
             ? 'Se envían solos al volver el internet, aunque cierres Koontar.'
             : 'Se envían al abrir Koontar con internet.'

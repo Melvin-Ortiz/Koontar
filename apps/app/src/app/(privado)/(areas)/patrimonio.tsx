@@ -59,7 +59,7 @@ export default function Patrimonio() {
   const nueva = () => router.push('/cuenta/nueva');
   const cabecera = (
     <Cabecera
-      titulo="Patrimonio"
+      titulo="Cuentas"
 
       acciones={
         v.amplia ? (
@@ -125,10 +125,10 @@ export default function Patrimonio() {
       <Aviso
         key="tasa"
         tono="aviso"
-        titulo="Falta la tasa de una moneda"
+        titulo="Falta a cuánto está una moneda"
         accion={{ etiqueta: 'Ir a Ajustes', alPresionar: () => router.push('/ajustes' as never) }}
       >
-        {`Las cuentas en otra moneda sin tasa no se suman al total en ${moneda}.`}
+        {`Sin su tasa de cambio, esas cuentas no se suman al total en ${moneda}.`}
       </Aviso>
     ) : null,
     <Evolucion key="evolucion" />,
@@ -200,7 +200,7 @@ function Heroe({ ind }: { ind: ReturnType<typeof useIndicadores> }) {
       panel="patrimonio"
       estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}
     >
-      <TituloConOjo guia={GUIAS.patrimonioNeto}>Tu patrimonio neto</TituloConOjo>
+      <TituloConOjo guia={GUIAS.patrimonioNeto}>Tu patrimonio</TituloConOjo>
       <Monto
         valor={neto}
         moneda={moneda}
@@ -420,8 +420,8 @@ function ResumenPlan() {
       {plan.sinTasa > 0 ? (
         <Texto rol="nota" tono="aviso">
           {plan.sinTasa === 1
-            ? 'A una deuda le falta la tasa.'
-            : `A ${plan.sinTasa} deudas les falta la tasa.`}
+            ? 'A una deuda le falta el interés.'
+            : `A ${plan.sinTasa} deudas les falta el interés.`}
         </Texto>
       ) : null}
     </Tarjeta>

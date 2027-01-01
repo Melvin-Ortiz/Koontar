@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { GUIAS } from '@/features/ayuda/guias';
+import { corto, LARGO_NOMBRE } from '@/lib/nombres';
 import { CuadriculaIconos } from '@/ui/cuadricula';
 import { validarNombre } from '@/features/ajustes/logica';
 import { escribir, useAccion, useCategorias } from '@/lib/datos';
@@ -136,7 +137,7 @@ export default function Categorias() {
       {
         onSuccess: () => {
           setBorrador(null);
-          emergente(`Archivaste ${c.nombre}`, {
+          emergente(`Archivaste ${corto(c.nombre)}`, {
             deshacer: () =>
               archivar.mutate(
                 { id: c.id, archivada: false },
@@ -153,7 +154,7 @@ export default function Categorias() {
     archivar.mutate(
       { id: c.id, archivada: false },
       {
-        onSuccess: () => emergente(`Restauraste ${c.nombre}`),
+        onSuccess: () => emergente(`Restauraste ${corto(c.nombre)}`),
         onError: (x) => emergente(aMensaje(x), { error: true }),
       },
     );
@@ -219,14 +220,14 @@ export default function Categorias() {
       titulo={c.nombre}
       subtitulo={
         sangria
-          ? `Dentro de ${nombrePorId.get(c.padre_id ?? '') ?? 'otra categoría'}`
+          ? `Dentro de ${corto(nombrePorId.get(c.padre_id ?? '') ?? 'otra categoría')}`
           : c.sistema
             ? 'Del sistema'
             : undefined
       }
       fin={c.sistema ? <Insignia etiqueta="Sistema" /> : undefined}
       alPresionar={() => abrir(c)}
-      etiquetaAccesible={`Editar ${c.nombre}`}
+      etiquetaAccesible={`Editar ${corto(c.nombre)}`}
     />
   );
 
@@ -307,7 +308,7 @@ export default function Categorias() {
                   variante="fantasma"
                   tamano="sm"
                   etiqueta="Restaurar"
-                  etiquetaAccesible={`Restaurar ${c.nombre}`}
+                  etiquetaAccesible={`Restaurar ${corto(c.nombre)}`}
                   alPresionar={() => restaurar(c)}
                 />
               }
@@ -367,7 +368,7 @@ export default function Categorias() {
               />
             ) : null}
             {borrador.sistema ? (
-              <Texto tono="suave">{`${borrador.nombre} es del sistema: solo cambia su ícono.`}</Texto>
+              <Texto tono="suave">{`${corto(borrador.nombre)} es del sistema: solo cambia su ícono.`}</Texto>
             ) : (
               <Campo
                 etiqueta="Nombre"
@@ -375,7 +376,7 @@ export default function Categorias() {
                 obligatorio
                 value={borrador.nombre}
                 onChangeText={(x) => setBorrador({ ...borrador, nombre: x })}
-                maxLength={40}
+                maxLength={LARGO_NOMBRE}
                 autoFocus={!borrador.id}
                 placeholder={
                   borrador.tipo === 'gasto'

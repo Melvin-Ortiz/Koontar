@@ -106,7 +106,7 @@ export default function CalculadoraSueldo() {
       suelto={suelto}
       alto={v.grande ? 236 : undefined}
       giro={4}
-      titulo="Sueldo bruto mensual"
+      titulo="Tu sueldo al mes"
       valor={entrada}
       alEscribir={setEntrada}
       moneda={moneda}
@@ -123,7 +123,7 @@ export default function CalculadoraSueldo() {
       <Boton
         variante="fantasma"
         tamano="sm"
-        etiqueta="Usar mi salario guardado"
+        etiqueta="Usar mi sueldo guardado"
         alPresionar={() => setEntrada(guardado)}
       />
     ) : null;
@@ -166,14 +166,14 @@ export default function CalculadoraSueldo() {
             nombre="ISR (impuesto sobre la renta)"
             valor={r.isr}
             bruto={r.bruto}
-            nota={aCentavos(r.isr) === 0n ? 'Tu sueldo está exento.' : undefined}
+            nota={aCentavos(r.isr) === 0n ? 'Con tu sueldo no te toca pagarlo.' : undefined}
           />
           <View style={{ borderTopWidth: 1, borderTopColor: t.c.divisor, paddingTop: t.esp.lg }}>
             <Reparto>
               <Kpi
                 etiqueta="Total de descuentos"
                 valor={<Monto valor={r.descuentos} moneda={moneda} />}
-                nota={`${Math.round(proporcion(r.descuentos, r.bruto) * 1000) / 10} % del bruto`}
+                nota={`${Math.round(proporcion(r.descuentos, r.bruto) * 1000) / 10} % de tu sueldo`}
               />
               <Kpi etiqueta="Neto mensual" valor={<Monto valor={r.neto} moneda={moneda} />} />
               <Kpi
@@ -257,8 +257,8 @@ export default function CalculadoraSueldo() {
                       bruto={cifras.bruto}
                       nota={
                         r && aCentavos(r.isr) === 0n
-                          ? 'Tu sueldo está exento.'
-                          : 'Sube por tramos: solo lo que pasa de cada uno paga más.'
+                          ? 'Con tu sueldo no te toca pagarlo.'
+                          : 'Mientras más ganas, mayor es la parte que pagas.'
                       }
                     />
                   </View>
@@ -269,7 +269,7 @@ export default function CalculadoraSueldo() {
                     valor={cifras.descuentos}
                     nota={
                       r
-                        ? `${Math.round(proporcion(r.descuentos, r.bruto) * 1000) / 10} % del bruto`
+                        ? `${Math.round(proporcion(r.descuentos, r.bruto) * 1000) / 10} % de tu sueldo`
                         : undefined
                     }
                     vacia={!r}

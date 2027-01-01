@@ -158,7 +158,7 @@ export function textoAviso(a: { tipo: string; titulo: string; cuerpo: string }):
   }
   if (a.tipo === 'meta_riesgo') {
     const m = /^(.*) va atrasada$/.exec(a.titulo);
-    if (m) return { titulo: m[1]!, cuerpo: 'Va atrasada. Aporta algo más o mueve la fecha.' };
+    if (m) return { titulo: m[1]!, cuerpo: 'Va atrasada. Aparta algo más o mueve la fecha.' };
   }
   if (a.tipo === 'por_confirmar') return { titulo: a.titulo, cuerpo: 'Toca para revisarlos.' };
   return { titulo: a.titulo, cuerpo: a.cuerpo };
@@ -201,7 +201,7 @@ export function validarCobro(
       return 'Los dos días de cobro deben ser distintos.';
   }
   if (f === 'semanal' && !proximo.trim()) return 'Escribe la fecha de tu próximo cobro.';
-  if (proximo.trim() && !FECHA.test(proximo.trim())) return 'Escribe la fecha así: 2027-01-30.';
+  if (proximo.trim() && !FECHA.test(proximo.trim())) return 'Elige una fecha válida.';
   return null;
 }
 

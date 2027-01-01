@@ -221,7 +221,7 @@ function FilaLinea({
       : `${sale ? 'sale' : 'entra'} ${textoMonto(abs(l.monto), moneda)}`,
     que.texto,
     f.duplicada ? 'parece que ya está' : null,
-    l.noCuadra ? 'no cuadra con el balance' : null,
+    l.noCuadra ? 'no coincide con el balance' : null,
     f.error,
   ]
     .filter(Boolean)
@@ -326,7 +326,7 @@ function FilaLinea({
                 </View>
               </View>
               {f.duplicada ? <Insignia etiqueta="Ya está" tono="aviso" /> : null}
-              {l.noCuadra ? <Insignia etiqueta="No cuadra aquí" tono="aviso" /> : null}
+              {l.noCuadra ? <Insignia etiqueta="No coincide" tono="aviso" /> : null}
               {l.signoDudoso ? <Insignia etiqueta="¿Entra o sale?" tono="aviso" /> : null}
             </View>
             {telefono ? monto : null}
@@ -427,7 +427,7 @@ function EditarLinea({
         <Texto tono="suave">
           {[
             fechas.larga(l.fecha),
-            l.posteo ? `asentado ${fechas.corta(l.posteo, hoy)}` : null,
+            l.posteo ? `en el banco el ${fechas.corta(l.posteo, hoy)}` : null,
             l.referencia ? `ref. ${l.referencia}` : null,
           ]
             .filter(Boolean)

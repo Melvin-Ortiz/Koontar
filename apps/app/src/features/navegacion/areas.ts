@@ -10,7 +10,7 @@ export const AREAS: {
   { ruta: '/', nombre: 'index', etiqueta: 'Inicio', icono: 'house' },
   { ruta: '/movimientos', nombre: 'movimientos', etiqueta: 'Movimientos', icono: 'list' },
   { ruta: '/plan', nombre: 'plan', etiqueta: 'Plan', icono: 'target' },
-  { ruta: '/patrimonio', nombre: 'patrimonio', etiqueta: 'Patrimonio', icono: 'scales' },
+  { ruta: '/patrimonio', nombre: 'patrimonio', etiqueta: 'Cuentas', icono: 'scales' },
   { ruta: '/analisis', nombre: 'analisis', etiqueta: 'Análisis', icono: 'chart-bar' },
 ];
 

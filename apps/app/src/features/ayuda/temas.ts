@@ -22,7 +22,7 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
         pasos: [
           'Anota solo cómo está todo hoy: lo que tienes, lo que debes y lo que llevas juntado.',
           'Un préstamo, una meta o un SAN empezados siguen desde donde van.',
-          'El pasado es opcional: puedes importarlo de tu banco.',
+          'El pasado es opcional: puedes traerlo de tu banco.',
         ],
         ir: { etiqueta: 'Traer lo mío', ruta: '/traer' },
         palabras: 'empezar excel otra app cuaderno migrar pasar deuda empezada meta empezada mitad',
@@ -102,14 +102,14 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
       {
         id: 'banco',
         icono: 'bank',
-        pregunta: '¿Cómo importo mi banco?',
+        pregunta: '¿Cómo traigo lo de mi banco?',
         pasos: [
           'Descarga tu estado de cuenta desde la página del banco.',
-          'Súbelo en Importar. Se lee en tu equipo, no se envía.',
+          'En Movimientos, toca la flecha o «Traer del banco», y súbelo. Se lee en tu equipo, no se envía.',
           'Marca lo que quieres guardar.',
         ],
-        ir: { etiqueta: 'Importar un estado', ruta: '/importar' },
-        palabras: 'pdf excel csv estado de cuenta importar bhd popular banreservas',
+        ir: { etiqueta: 'Traer un estado de cuenta', ruta: '/importar' },
+        palabras: 'importar pdf excel csv estado de cuenta importar bhd popular banreservas',
       },
     ],
   },
@@ -121,12 +121,12 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
         icono: 'scales',
         pregunta: 'Mi saldo no coincide',
         pasos: [
-          'Abre la cuenta en Patrimonio y toca Cuadrar.',
+          'Abre la cuenta en Cuentas y toca Corregir saldo.',
           'Escribe lo que hay de verdad.',
           'Koontar anota la diferencia como un ajuste, no como un gasto.',
         ],
         ir: { etiqueta: 'Ver mis cuentas', ruta: '/patrimonio' },
-        palabras: 'saldo mal ajuste diferencia no cuadra',
+        palabras: 'cuadrar saldo mal ajuste diferencia no cuadra',
       },
       {
         id: 'tarjeta',
@@ -273,7 +273,7 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
 export const GLOSARIO: { palabra: string; dice: string }[] = [
   { palabra: 'Corte', dice: 'El día en que el banco cierra tu estado de la tarjeta.' },
   { palabra: 'Patrimonio', dice: 'Todo lo que tienes menos todo lo que debes.' },
-  { palabra: 'Comprometido', dice: 'Dinero que tienes, pero ya le toca a un pago que viene.' },
+  { palabra: 'Para tus pagos', dice: 'Dinero que tienes, pero ya le toca a un pago que viene.' },
   { palabra: 'Apartado', dice: 'Dinero que reservaste para una meta. Sigue en tu cuenta.' },
   { palabra: 'Ajuste', dice: 'La diferencia entre lo anotado y lo que hay de verdad.' },
   { palabra: 'Capital', dice: 'Lo que te prestaron, sin contar los intereses.' },

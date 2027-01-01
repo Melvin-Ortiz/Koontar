@@ -146,7 +146,7 @@ export default function Ajustes() {
       filas: [
         {
           icono: 'user-circle',
-          titulo: 'Nombre y espacio',
+          titulo: 'Tu nombre y tu libreta',
           ahora: espacio.nombre,
           ruta: '/ajustes/perfil?ver=datos',
           palabras: 'perfil pais foto avatar',

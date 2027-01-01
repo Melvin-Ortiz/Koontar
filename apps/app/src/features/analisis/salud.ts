@@ -28,7 +28,7 @@ export const GUIA_SALUD: Record<Dimension['clave'], Guia> = {
   emergencia: {
     icono: 'shield-check',
     explicacion: 'Cuántos meses de gastos cubres.',
-    mejorar: 'Aporta a tu fondo en cada cobro. La meta: tres meses.',
+    mejorar: 'Aparta algo para tu fondo en cada cobro. La meta: tres meses.',
     bien: 'Úsalo solo para imprevistos.',
     accion: {
       etiqueta: 'Crear mi fondo de emergencia',

@@ -131,13 +131,13 @@ export default function TusDatos() {
   };
 
   const exportarSeccion = (
-    <Seccion titulo="Exportar mis datos" sinCaja>
+    <Seccion titulo="Descargar mis datos" sinCaja>
       <Tarjeta estilo={{ gap: t.esp.md }}>
         <Texto tono="suave">Todo lo tuyo en un archivo.</Texto>
         <Boton
           variante="secundario"
           icono={Platform.OS === 'web' ? 'download' : 'export'}
-          etiqueta={Platform.OS === 'web' ? 'Descargar mis datos' : 'Exportar y compartir'}
+          etiqueta={Platform.OS === 'web' ? 'Descargar mis datos' : 'Descargar y compartir'}
           cargando={exportando}
           alPresionar={() => void exportar()}
         />
@@ -219,14 +219,14 @@ export default function TusDatos() {
         }
       >
         <Aviso tono="peligro" titulo="Esto borra todo">
-          Se borra todo para siempre. Los espacios compartidos siguen para los demás.
+          Se borra todo para siempre. Lo que compartes sigue para los demás.
         </Aviso>
-        <Texto tono="suave">Tienes 7 días para cancelarlo. Antes, exporta tus datos.</Texto>
+        <Texto tono="suave">Tienes 7 días para cancelarlo. Antes, descarga tus datos.</Texto>
         <Boton
           variante="secundario"
           tamano="sm"
           icono="download"
-          etiqueta="Exportar mis datos primero"
+          etiqueta="Descargar mis datos primero"
           cargando={exportando}
           alPresionar={() => void exportar()}
         />

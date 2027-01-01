@@ -16,6 +16,7 @@ import {
   type CuandoPaga,
   type Persona,
 } from '@/features/me-deben/logica';
+import { corto, LARGO_NOMBRE } from '@/lib/nombres';
 import { AsiQueda } from '@/ui/AsiQueda';
 import { Personas, TiraPersonas } from '@/features/me-deben/Personas';
 import { Repartida } from '@/features/me-deben/Repartida';
@@ -131,7 +132,7 @@ export default function NuevoMeDeben() {
       });
       hapticos.exito();
       emergente(
-        `${lista.length === 1 ? `Anotado: ${lista[0]!.nombre} te debe` : 'Anotado lo que te deben'}${siEspera(r)}`,
+        `${lista.length === 1 ? `Anotado: ${corto(lista[0]!.nombre)} te debe` : 'Anotado lo que te deben'}${siEspera(r)}`,
       );
       router.replace('/me-deben' as never);
     } catch (e) {
@@ -160,9 +161,9 @@ export default function NuevoMeDeben() {
       ? `Te devuelven ${otros}. A ti te tocan ${textoMonto(mia, enMoneda)}.`
       : 'Elige quiénes estaban y te decimos cuánto le toca a cada uno.'
     : nuevaDeuda
-      ? `${yaDebe!.nombre} te deberá ${textoMonto(nuevaDeuda, enMoneda)} en total.`
+      ? `${corto(yaDebe!.nombre)} te deberá ${textoMonto(nuevaDeuda, enMoneda)} en total.`
       : cuenta && leido
-        ? `${cuenta.nombre} queda en ${textoMonto(restar(cuenta.saldo, leido), enMoneda)}.`
+        ? `${corto(cuenta.nombre)} queda en ${textoMonto(restar(cuenta.saldo, leido), enMoneda)}.`
         : 'Baja de tu cuenta y queda como dinero que te deben.';
 
   const monto = (suelto: boolean) => (
@@ -206,7 +207,7 @@ export default function NuevoMeDeben() {
           value={!dividir && conDetalle.some((c) => c.nombre === nombre) ? '' : nombre}
           onChangeText={setNombre}
           placeholder="Escribe su nombre"
-          maxLength={40}
+          maxLength={LARGO_NOMBRE}
           onSubmitEditing={() => dividir && agregar(nombre)}
         />
       </View>

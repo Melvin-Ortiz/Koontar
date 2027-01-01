@@ -55,6 +55,7 @@ import { registrar } from '@/lib/cola';
 import { useInstituciones } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { nuevaSolicitud } from '@/lib/ids';
+import { corto } from '@/lib/nombres';
 import type { CuentaConSaldo } from '@/lib/tipos';
 import { Aviso, Boton, Chips, Esqueleto, Tarjeta, Texto } from '@/ui/componentes';
 import { textoMonto } from '@/ui/dinero';
@@ -109,7 +110,7 @@ export default function Importar() {
 
   const cabecera = (
     <Cabecera
-      titulo="Importar del banco"
+      titulo="Traer del banco"
 
       volver={volver}
     />
@@ -504,8 +505,8 @@ function Revision({
   const cuantas = marcadas.length === 1 ? '1 movimiento' : `${marcadas.length} movimientos`;
   const marcados = `${marcadas.length} de ${filas.length} ${filas.length === 1 ? 'marcado' : 'marcados'}`;
   const aDonde = cuenta
-    ? `Van a ${cuenta.nombre}. Puedes deshacerlo después.`
-    : `Creamos “${nueva.nombre.trim()}” y los guardamos ahí.`;
+    ? `Van a ${corto(cuenta.nombre)}. Puedes deshacerlo después.`
+    : `Creamos “${corto(nueva.nombre.trim())}” y los guardamos ahí.`;
   const falta = !elegida
     ? 'Elige a qué cuenta van'
     : marcadas.length === 0
@@ -645,7 +646,7 @@ function Terminado({
           </Texto>
           <Texto tono="suave">
             {[
-              cuenta ? `En ${cuenta.nombre}.` : null,
+              cuenta ? `En ${corto(cuenta.nombre)}.` : null,
               r.unidos > 0
                 ? r.unidos === 1
                   ? '1 es un pase entre tus cuentas.'
@@ -697,7 +698,7 @@ function Terminado({
           />
           {!siguiente ? (
             <Boton
-              etiqueta="Importar otro"
+              etiqueta="Traer otro"
               variante="secundario"
               ancho={!v.amplia}
               alPresionar={alEmpezar}
@@ -714,7 +715,7 @@ function Terminado({
                 void (async () => {
                   try {
                     for (const id of r.importaciones) await deshacer.mutateAsync(id);
-                    emergente('Importación deshecha.');
+                    emergente('Listo, quitamos esos movimientos.');
                     alReintentar();
                   } catch (e) {
                     emergente(aMensaje(e), { error: true });

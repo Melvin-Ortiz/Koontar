@@ -364,7 +364,7 @@ export function DetalleMovimiento({
       {m.categorias.length > 0 ? (
         <Seccion
           titulo={m.categorias.length > 1 ? 'Reparto por categoría' : 'Categoría'}
-          pie={moneda !== base ? `Montos en ${base}, la moneda de tu espacio.` : undefined}
+          pie={moneda !== base ? `Montos en ${base}, tu moneda principal.` : undefined}
         >
           {m.categorias.map((c) => {
             const k = cat.categorias.get(c.categoria_id);

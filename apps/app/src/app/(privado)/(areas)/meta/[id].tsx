@@ -21,6 +21,7 @@ import { useAccion, useCuentas, useMetas } from '@/lib/datos';
 import { releerTodo } from '@/lib/consultas';
 import { useEspacio } from '@/lib/espacio';
 import { nuevaSolicitud } from '@/lib/ids';
+import { corto, LARGO_NOMBRE } from '@/lib/nombres';
 import { rpc, supabase } from '@/lib/supabase';
 import type { Meta } from '@/lib/tipos';
 import {
@@ -137,7 +138,7 @@ export default function DetalleMeta() {
       if (archivada) {
         emergente(
           esCero(apartado)
-            ? `Meta "${meta!.nombre}" archivada`
+            ? `Meta "${corto(meta!.nombre)}" archivada`
             : `Meta archivada. Lo apartado vuelve a contar como disponible.`,
           {
             deshacer: async () => {
@@ -304,7 +305,7 @@ export default function DetalleMeta() {
 
   const historial =
     aportes.length === 0 ? (
-      <Seccion titulo="Aportes" sinCaja>
+      <Seccion titulo="Lo que has apartado" sinCaja>
         <Tarjeta>
           <EstadoVacio
             compacto
@@ -324,9 +325,9 @@ export default function DetalleMeta() {
         </Tarjeta>
       </Seccion>
     ) : (
-      <Seccion titulo="Aportes" pie={aportes.length === 1 ? '1 movimiento' : undefined}>
+      <Seccion titulo="Lo que has apartado" pie={aportes.length === 1 ? '1 movimiento' : undefined}>
         <ListaPaginas
-          que="aportes"
+          que="veces"
           items={aportes}
           porPagina={completa ? 8 : 5}
           pintar={(a, primero) => (
@@ -484,8 +485,8 @@ function HojaMover({
       alCerrar();
       emergente(
         modo === 'apartar'
-          ? `Apartaste ${textoMonto(m, moneda)} para ${meta.nombre}${siEspera(r)}`
-          : `Retiraste ${textoMonto(m, moneda)} de ${meta.nombre}${siEspera(r)}`,
+          ? `Apartaste ${textoMonto(m, moneda)} para ${corto(meta.nombre)}${siEspera(r)}`
+          : `Retiraste ${textoMonto(m, moneda)} de ${corto(meta.nombre)}${siEspera(r)}`,
         {
           deshacer: async () => {
             if (r.estado === 'en_cola') return descartarPendiente(solicitud.current);
@@ -636,7 +637,7 @@ function HojaEntreMetas({
       // Una sola operación en el servidor: o se mueve todo o nada.
       const r = await mover.mutateAsync({ hacia: dest.id, monto: m });
       hapticos.exito();
-      emergente(`Moviste ${textoMonto(m, moneda)} a ${dest.nombre}${siEspera(r)}`);
+      emergente(`Moviste ${textoMonto(m, moneda)} a ${corto(dest.nombre)}${siEspera(r)}`);
       alCerrar();
     } catch (err) {
       setError(aMensaje(err));
@@ -707,7 +708,7 @@ function HojaEntreMetas({
         }}
         placeholder="0.00"
         error={intento ? errMonto : undefined}
-        ayuda={`Tienes ${textoMonto(apartado, moneda)} apartados en ${meta.nombre}.`}
+        ayuda={`Tienes ${textoMonto(apartado, moneda)} apartados en ${corto(meta.nombre)}.`}
       />
       <Enlace
         etiqueta="Mover todo lo apartado"
@@ -808,7 +809,7 @@ function HojaEditar({
         obligatorio
         value={nombre}
         onChangeText={setNombre}
-        maxLength={40}
+        maxLength={LARGO_NOMBRE}
         error={err.nombre}
       />
       <Campo
@@ -842,7 +843,7 @@ function HojaEditar({
         ) : null}
       </View>
       {aporte ? (
-        <Aviso tono="exito" titulo="Aporte sugerido">
+        <Aviso tono="exito" titulo="Cuánto apartar">
           Con estos datos, aparta unos {textoMonto(aporte, moneda, { decimales: false })} cada mes.
         </Aviso>
       ) : null}
@@ -853,7 +854,7 @@ function HojaEditar({
           opciones={[
             {
               valor: 'ninguna',
-              etiqueta: 'Lo aparto de lo disponible',
+              etiqueta: 'Se queda en mis cuentas',
               icono: 'wallet' as NombreIcono,
             },
             ...guardables.map((c) => ({ valor: c.id, etiqueta: c.nombre, icono: iconoCuenta(c) })),

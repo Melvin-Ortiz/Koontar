@@ -20,6 +20,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { GUIAS } from '@/features/ayuda/guias';
+import { LARGO_NOMBRE } from '@/lib/nombres';
 import { Aparece, Tocable } from '@/ui/movimiento';
 import { useInstituciones, usePaises } from '@/lib/datos';
 import { claves, clienteConsultas } from '@/lib/consultas';
@@ -465,7 +466,7 @@ function PasoDinero({ b, cambiar, errores }: PropsPaso) {
               obligatorio
               guia={GUIAS.nombreCuenta}
               value={c.nombre}
-              maxLength={40}
+              maxLength={LARGO_NOMBRE}
               onChangeText={(x) => actualizar(c.clave, { nombre: x })}
               error={errores[`nombre_${c.clave}`]}
             />

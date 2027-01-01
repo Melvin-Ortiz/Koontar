@@ -358,7 +358,7 @@ export default function Anotar() {
         <Aviso
           tono="info"
           titulo="Parece un estado de cuenta"
-          accion={{ etiqueta: 'Importarlo', alPresionar: irAImportar }}
+          accion={{ etiqueta: 'Traerlo completo', alPresionar: irAImportar }}
         >
           Lo leemos completo.
         </Aviso>

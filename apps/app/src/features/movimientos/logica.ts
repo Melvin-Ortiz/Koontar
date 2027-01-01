@@ -221,9 +221,9 @@ export function validarRecurrente(f: FormRecurrente): ErroresRecurrente {
       e.destino = f.tipo === 'pago_deuda' ? 'Elige qué deuda pagas.' : 'Elige a qué cuenta va.';
     else if (f.destinoId === f.cuentaId) e.destino = 'El destino no puede ser la misma cuenta.';
   }
-  if (!fechas.esFecha(f.proxima)) e.proxima = 'Escribe la fecha como AAAA-MM-DD.';
+  if (!fechas.esFecha(f.proxima)) e.proxima = 'Elige una fecha válida.';
   if (f.hasta.trim()) {
-    if (!fechas.esFecha(f.hasta.trim())) e.hasta = 'Escribe la fecha como AAAA-MM-DD.';
+    if (!fechas.esFecha(f.hasta.trim())) e.hasta = 'Elige una fecha válida.';
     else if (fechas.esFecha(f.proxima) && f.hasta.trim() < f.proxima)
       e.hasta = 'Debe ser igual o después de la próxima fecha.';
   }

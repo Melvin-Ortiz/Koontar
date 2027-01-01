@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 
 import { useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { corto, LARGO_NOMBRE } from '@/lib/nombres';
 import type { Categoria, CuentaConSaldo } from '@/lib/tipos';
 import {
   Aviso,
@@ -179,8 +180,8 @@ function FilaBorrador({
     personas
       ? cuenta
         ? b.tipo === 'me_deben'
-          ? `Sale de ${cuenta.nombre}`
-          : `Entra a ${cuenta.nombre}`
+          ? `Sale de ${corto(cuenta.nombre)}`
+          : `Entra a ${corto(cuenta.nombre)}`
         : 'Solo la deuda'
       : b.tipo === 'devolucion'
         ? 'Devolución'
@@ -188,7 +189,7 @@ function FilaBorrador({
     personas
       ? null
       : doble
-        ? `${cuenta?.nombre ?? 'Sin cuenta'} a ${otra?.nombre ?? 'otra cuenta'}`
+        ? `${corto(cuenta?.nombre ?? 'Sin cuenta')} a ${corto(otra?.nombre ?? 'otra cuenta')}`
         : (categoria?.nombre ?? 'Sin categoría'),
     doble || personas ? null : (cuenta?.nombre ?? null),
     fechas.relativa(b.fecha, hoy),
@@ -381,7 +382,7 @@ function EditarBorrador({
     >
       {b.repetido ? (
         <Aviso tono="aviso" titulo="Parece que ya lo tienes">
-          {`${b.repetido.nombre || 'Un movimiento igual'}, ${fechas.relativa(b.repetido.fecha, hoy)}, por el mismo monto.`}
+          {`${corto(b.repetido.nombre || 'Un movimiento igual')}, ${fechas.relativa(b.repetido.fecha, hoy)}, por el mismo monto.`}
         </Aviso>
       ) : null}
       <Seccion titulo="Qué es" sinCaja>
@@ -408,7 +409,7 @@ function EditarBorrador({
           obligatorio
           value={x.persona ?? ''}
           onChangeText={(persona) => poner({ persona })}
-          maxLength={40}
+          maxLength={LARGO_NOMBRE}
           autoCapitalize="words"
         />
       ) : null}
@@ -456,8 +457,8 @@ function EditarBorrador({
           {destinos.length === 0 ? (
             <Texto tono="suave">
               {x.tipo === 'pago_deuda'
-                ? 'No tienes una tarjeta o un préstamo en esta moneda. Agrégalo en Patrimonio.'
-                : 'No tienes otra cuenta en esta moneda. Agrégala en Patrimonio.'}
+                ? 'No tienes una tarjeta o un préstamo en esta moneda. Agrégalo en Cuentas.'
+                : 'No tienes otra cuenta en esta moneda. Agrégala en Cuentas.'}
             </Texto>
           ) : (
             <View style={{ gap: t.esp.sm }}>

@@ -28,6 +28,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { iniciales, juntos, palabraLarga } from '@/lib/nombres';
+
 import { FondoPanel } from './cinta';
 import { ContextoCrece, ContextoHolgado, MARCA_COLA, MARCA_CRECE, useCrece } from './crece';
 import {
@@ -75,6 +77,18 @@ const REPARTO =
       } as unknown as Record<'parejo' | 'sinViudas', TextStyle>)
     : { parejo: undefined, sinViudas: undefined };
 
+/** Una palabra que no cabe se parte donde manda el idioma ("otorrinolarin-gólogo"). */
+const CON_GUION = Platform.OS === 'web' ? ({ hyphens: 'auto' } as unknown as TextStyle) : undefined;
+
+/** El texto ya armado, con cada número pegado a su signo. Con algo que no sea texto, nada. */
+function enTexto(hijos: ReactNode): string | undefined {
+  if (typeof hijos === 'string') return juntos(hijos);
+  const partes = Array.isArray(hijos) ? (hijos as ReactNode[]) : [];
+  return partes.length > 0 && partes.every((x) => typeof x === 'string' || typeof x === 'number')
+    ? juntos(partes.join(''))
+    : undefined;
+}
+
 export function Texto({
   children,
   rol = 'cuerpo',
@@ -114,6 +128,7 @@ export function Texto({
     sobreTintaSuave: t.c.sobreTintaSuave,
     acento: t.c.acento,
   };
+  const entero = enTexto(children);
   return (
     <RNText
       numberOfLines={lineas}
@@ -124,10 +139,11 @@ export function Texto({
         t.texto(rol),
         { color: color ?? colores[tono], textAlign: alinear },
         REPARTO[equilibrado ? 'parejo' : 'sinViudas'],
+        entero && palabraLarga(entero) ? CON_GUION : null,
         estilo,
       ]}
     >
-      {children}
+      {entero ?? children}
     </RNText>
   );
 }
@@ -609,9 +625,10 @@ export function Fila({
   const crece = useCrece('fila') && s.crece;
   // En el teléfono, un poco más juntas: caben más en pantalla y siguen siendo fáciles de tocar.
   const junta = v.amplia ? undefined : { minHeight: 56, paddingVertical: 7 };
-  // Si no cabe, el nombre baja a otra línea: cortado no se sabe de qué es el monto.
-  // Con letra grande hace falta una línea más para decir lo mismo.
-  const maxLineas = (lineas ?? (valor === undefined ? 2 : 3)) + (t.escalaLetra > 1 ? 2 : 0);
+  // Si no cabe, el nombre baja a otra línea; a la tercera, puntos: una fila no crece con lo que
+  // escriba la persona. Con letra grande hacen falta más líneas para decir lo mismo.
+  const deMas = t.escalaLetra > 1 ? 2 : 0;
+  const maxLineas = (lineas ?? (valor === undefined ? 2 : 3)) + deMas;
   // Con un monto de millones en un teléfono estrecho, el monto baja antes que partir una palabra.
   // Una palabra larguísima (la referencia de un banco) sí se parte: no cabría ni sola.
   const cabeEntera = `${titulo} ${subtitulo ?? ''}`.split(/\s+/).every((x) => x.length < 16);
@@ -632,12 +649,12 @@ export function Fila({
           <Texto
             rol="cuerpo"
             tono={destructiva ? 'peligro' : 'normal'}
-            lineas={corta ? 1 : maxLineas}
+            lineas={corta ? 1 : (lineas ?? 2) + deMas}
           >
             {titulo}
           </Texto>
           {subtitulo ? (
-            <Texto rol="nota" tono="tenue" lineas={maxLineas}>
+            <Texto rol="nota" tono="tenue" lineas={corta ? 2 : maxLineas}>
               {subtitulo}
             </Texto>
           ) : null}
@@ -888,6 +905,8 @@ function Hecho() {
 }
 /** Con menos ancho que este, lo escrito necesita todo el campo y el visto no sale. */
 const CABE_VISTO = 132;
+/** Con menos que esto, la cuenta de letras ("48/60") taparía lo que se escribe. */
+const CABE_CUENTA = 190;
 
 function PanelGuia({ guia }: { guia: Guia }) {
   const t = useTema();
@@ -981,6 +1000,12 @@ export function Campo({
   const valor = props.value ?? '';
   const visto = tipo && llevaMiles(tipo) ? conMiles(valor, !foco) : props.value;
   const listo = !error && valor.trim() !== '';
+  // Cuánto falta para el límite solo se dice al acercarse: antes estorba, y de golpe asusta.
+  const tope = (tipo && esNumero(tipo)) || sinEtiqueta ? 0 : (props.maxLength ?? 0);
+  const quedan =
+    foco && tope >= 20 && tope - valor.length <= Math.min(50, tope / 4)
+      ? Math.max(0, tope - valor.length)
+      : null;
   const poner = (x: string) => {
     if (!tipo || (!esNumero(tipo) && componiendo.current)) return props.onChangeText?.(x);
     const { valor: limpio, quitado } = limpiar(tipo, x, { maximo, conSigno }, valor);
@@ -1063,7 +1088,16 @@ export function Campo({
           ]}
         />
         {sufijo}
-        {obligatorio && listo && ancho >= CABE_VISTO ? <Hecho /> : null}
+        {quedan !== null && (props.multiline || ancho >= CABE_CUENTA) ? (
+          <View accessibilityLiveRegion="polite" accessibilityLabel={`Quedan ${quedan} letras`}>
+            <Texto rol="nota" tono={quedan === 0 ? 'aviso' : 'tenue'}>
+              {`${valor.length}/${props.maxLength}`}
+            </Texto>
+          </View>
+        ) : null}
+        {obligatorio && (quedan === null || ancho < CABE_CUENTA) && listo && ancho >= CABE_VISTO ? (
+          <Hecho />
+        ) : null}
       </View>
       <PieCampo
         error={error}
@@ -1956,13 +1990,6 @@ export function Avatar({
   tamano?: number;
 }) {
   const t = useTema();
-  const iniciales =
-    nombre
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((p) => p[0]?.toUpperCase() ?? '')
-      .join('') || 'K';
   return (
     <View
       accessibilityElementsHidden
@@ -1991,7 +2018,7 @@ export function Avatar({
             { color: t.c.primario, fontFamily: t.fuente('seminegrita') },
           ]}
         >
-          {iniciales}
+          {iniciales(nombre)}
         </RNText>
       )}
     </View>

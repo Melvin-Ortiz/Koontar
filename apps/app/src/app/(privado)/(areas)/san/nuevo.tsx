@@ -8,6 +8,7 @@ import { View } from 'react-native';
 import { GUIAS } from '@/features/ayuda/guias';
 import { useAccion } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { corto, LARGO_NOMBRE } from '@/lib/nombres';
 import { rpc } from '@/lib/supabase';
 import {
   Boton,
@@ -97,7 +98,7 @@ export default function NuevoSan() {
     try {
       const id = await crear.mutateAsync(undefined);
       hapticos.exito();
-      emergente(`SAN "${f.nombre.trim()}" anotado`);
+      emergente(`SAN "${corto(f.nombre.trim())}" anotado`);
       router.replace(`/san/${id}`);
     } catch (e) {
       setError(aMensaje(e));
@@ -149,7 +150,7 @@ export default function NuevoSan() {
       guia={GUIAS.san}
       value={f.nombre}
       onChangeText={(x) => cambiar({ nombre: x })}
-      maxLength={40}
+      maxLength={LARGO_NOMBRE}
       placeholder="SAN de la oficina"
       error={err.nombre}
     />
@@ -397,7 +398,7 @@ export default function NuevoSan() {
               tipo="persona"
               etiqueta={`Turno ${n}`}
               value={f.nombres[n - 1] ?? ''}
-              maxLength={40}
+              maxLength={LARGO_NOMBRE}
               onChangeText={(x) => {
                 const nombres = [...f.nombres];
                 while (nombres.length < n) nombres.push('');

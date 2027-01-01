@@ -85,7 +85,7 @@ export default function Regalia() {
       suelto={suelto}
       alto={v.grande ? 236 : undefined}
       giro={-5}
-      titulo={modo === 'variable' ? `Lo que ganaste en ${anio}` : 'Tu salario mensual'}
+      titulo={modo === 'variable' ? `Lo que ganaste en ${anio}` : 'Tu sueldo al mes'}
       valor={escrito}
       alEscribir={cambiarMonto}
       moneda={moneda}
@@ -166,7 +166,7 @@ export default function Regalia() {
     modo === 'variable'
       ? `${textoMonto(tot, moneda)} ÷ 12`
       : meses === 12
-        ? 'Un mes de salario.'
+        ? 'Un mes de sueldo.'
         : `${textoMonto(s, moneda)} × ${String(meses).replace('.', ',')} meses ÷ 12`;
   const plazo = pasada
     ? `Debían pagártela a más tardar el ${fechaLarga(limite)}.`
@@ -199,7 +199,7 @@ export default function Regalia() {
         Qué dice la ley
       </Texto>
       <Texto rol="cuerpo">
-        Te toca la doceava parte de lo que ganaste en el año, a más tardar el 20 de diciembre.
+        Te toca lo que ganaste en el año, dividido entre 12, a más tardar el 20 de diciembre.
       </Texto>
       {masLey ? (
         <>
@@ -250,7 +250,7 @@ export default function Regalia() {
                     {textoMonto(resultado ?? '0', moneda)}
                   </Texto>
                   <Texto rol="apoyo" tono="suave">
-                    {resultado ? cuenta : 'La doceava parte de lo que ganaste en el año.'}
+                    {resultado ? cuenta : 'Lo que ganaste en el año, dividido entre 12.'}
                   </Texto>
                   <Texto rol="apoyo">{plazo}</Texto>
                 </View>

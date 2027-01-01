@@ -9,6 +9,7 @@ import {
   type TextoMonto,
 } from '@koontar/core';
 
+import { corto } from '@/lib/nombres';
 import type { Categoria, EstadoTarjeta } from '@/lib/tipos';
 
 import type { CobroFijo } from '../cobros/logica';
@@ -143,7 +144,7 @@ export function hacerFichas(d: DatosParaTi): Ficha[] {
       id: `tarjeta-${id}-${e.fecha_limite}`,
       icono: 'credit-card',
       tono: 'aviso',
-      titulo: `Tu ${nombre} vence ${cuando(e.fecha_limite, hoy)}`,
+      titulo: `Tu ${corto(nombre)} vence ${cuando(e.fecha_limite, hoy)}`,
       texto: `Paga ${d.dinero(pagar, moneda)} y evita intereses.`,
       accion: {
         etiqueta: 'Registrar el pago',
@@ -160,9 +161,9 @@ export function hacerFichas(d: DatosParaTi): Ficha[] {
       id: `subio-${c.clave}-${c.cambio.fecha}`,
       icono: 'trend-up',
       tono: 'aviso',
-      titulo: `${c.nombre} te cobró más`,
+      titulo: `${corto(c.nombre)} te cobró más`,
       texto: `Pasó de ${d.dinero(c.cambio.antes, m)} a ${d.dinero(c.cambio.ahora, m)}.`,
-      accion: { etiqueta: 'Ver tus cobros fijos', ruta: '/cobros' },
+      accion: { etiqueta: 'Ver lo que se cobra solo', ruta: '/cobros' },
     });
   }
 

@@ -9,6 +9,7 @@ import { GUIAS } from '@/features/ayuda/guias';
 import { escribir, useAccion, useCuentas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { nuevaSolicitud } from '@/lib/ids';
+import { corto, LARGO_NOMBRE } from '@/lib/nombres';
 import { rpc, supabase } from '@/lib/supabase';
 import { Aviso, Campo, CampoFecha, Seccion, Segmentado, Tarjeta } from '@/ui/componentes';
 import { textoMonto } from '@/ui/dinero';
@@ -66,7 +67,7 @@ export default function NuevaMeta() {
   const inicialTipo = tipoMeta(params.tipo);
   const info = TIPOS_META.find((x) => x.valor === inicialTipo)!;
   const [tipo, setTipo] = useState<TipoMetaUI>(inicialTipo);
-  const [nombre, setNombre] = useState(params.nombre?.slice(0, 40) || info.nombre);
+  const [nombre, setNombre] = useState(params.nombre?.slice(0, LARGO_NOMBRE) || info.nombre);
   const [icono, setIcono] = useState<string>(info.icono);
   const [objetivo, setObjetivo] = useState(
     params.objetivo ? (leerEntrada(params.objetivo) ?? '') : '',
@@ -160,7 +161,7 @@ export default function NuevaMeta() {
       emergente(
         r.aviso
           ? `Meta creada, pero sin lo que llevabas: ${r.aviso}`
-          : `Meta "${nombre.trim()}" creada`,
+          : `Meta "${corto(nombre.trim())}" creada`,
         { error: !!r.aviso },
       );
       router.replace(`/meta/${r.id}`);
@@ -220,7 +221,7 @@ export default function NuevaMeta() {
         </Aviso>
       ) : tipo !== 'emergencia' && cara ? (
         <Aviso
-          titulo={`Tu ${cara.nombre} cobra ${cara.tasaAnual} % al año`}
+          titulo={`Tu ${corto(cara.nombre)} cobra ${cara.tasaAnual} % al año`}
           accion={{ etiqueta: 'Ver cómo salir de ella', alPresionar: () => router.push('/deudas') }}
         >
           Pagarla primero te rinde más que ahorrar para otra cosa.
@@ -236,7 +237,7 @@ export default function NuevaMeta() {
         obligatorio
         value={nombre}
         onChangeText={setNombre}
-        maxLength={40}
+        maxLength={LARGO_NOMBRE}
         placeholder={tipo === 'compra' ? 'Nevera nueva' : 'Mi meta'}
         error={err.nombre}
       />
@@ -245,7 +246,7 @@ export default function NuevaMeta() {
   );
   const cuandoYComo = (
     <Apartado
-      titulo="Tu camino"
+      titulo="¿Para cuándo?"
       guia={GUIAS.paraCuando}
       error={atajo === 'otra' ? undefined : err.fecha}
     >
@@ -292,7 +293,7 @@ export default function NuevaMeta() {
             alPresionar: () => router.push('/cuenta/nueva'),
           }}
         >
-          {`${donde ? `En ${donde.nombre}` : 'En tus cuentas para gastar'} hay ${d(hay)}. Agrega la cuenta donde lo guardas y elígela abajo.`}
+          {`${donde ? `En ${corto(donde.nombre)}` : 'En tus cuentas para gastar'} hay ${d(hay)}. Agrega la cuenta donde lo guardas y elígela abajo.`}
         </Aviso>
       ) : null}
     </Apartado>
@@ -301,12 +302,12 @@ export default function NuevaMeta() {
     <FilaElegir
       caja={caja}
       etiqueta="Dónde se guarda"
-      vacio="Lo aparto de lo disponible"
+      vacio="Se queda en mis cuentas"
       icono="wallet"
       opciones={[
         {
           valor: 'ninguna',
-          titulo: 'Lo aparto de lo disponible',
+          titulo: 'Se queda en mis cuentas',
           detalle: v.amplia ? 'Baja lo que puedes gastar' : undefined,
           icono: 'wallet' as NombreIcono,
         },
@@ -338,7 +339,7 @@ export default function NuevaMeta() {
           ? 'Escribe cuánto quieres juntar'
           : !nombre.trim()
             ? 'Ponle un nombre'
-            : `${nombre.trim()}: ${d(meta)}`
+            : `${corto(nombre.trim())}: ${d(meta)}`
       }
       detalle={
         aporte

@@ -8,6 +8,8 @@ import {
   type TextoMonto,
 } from '@koontar/core';
 
+import { corto } from '@/lib/nombres';
+
 export type Persona = { nombre: string; monto: string };
 
 /** Partes iguales entre quien paga y los demás. Los centavos que sobran los pone quien paga. */
@@ -68,8 +70,8 @@ export function cuandoPaga(x: CuandoPaga, hoy: Fecha): Fecha | null {
 export function nombrarGente(nombres: readonly string[]): string {
   if (nombres.length <= 1) return nombres[0] ?? '';
   return nombres.length === 2
-    ? `${nombres[0]} y ${nombres[1]}`
-    : `${nombres[0]} y ${nombres.length - 1} más`;
+    ? `${corto(nombres[0])} y ${corto(nombres[1])}`
+    : `${corto(nombres[0])} y ${nombres.length - 1} más`;
 }
 
 /** Lo que se va a guardar, o qué falta para poder guardarlo. Los montos ya vienen escritos. */

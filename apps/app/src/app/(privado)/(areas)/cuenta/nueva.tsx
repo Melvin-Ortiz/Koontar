@@ -27,6 +27,7 @@ import {
 } from '@/features/patrimonio/logica';
 import { useIndicadores } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { corto } from '@/lib/nombres';
 import type { TipoCuenta } from '@/lib/tipos';
 import { AsiQueda } from '@/ui/AsiQueda';
 import { Fila, Seccion, Tarjeta, Texto } from '@/ui/componentes';
@@ -86,7 +87,7 @@ export default function NuevaCuenta() {
     try {
       const id = await crear.mutateAsync(aCuerpoCuenta(f, espacio.id, moneda));
       hapticos.exito();
-      emergente(`${f.nombre.trim()} se agregó a tus cuentas`);
+      emergente(`${corto(f.nombre.trim())} se agregó a tus cuentas`);
       router.replace(`/cuenta/${id}`);
     } catch (e) {
       setError(aMensaje(e));
@@ -212,7 +213,7 @@ export default function NuevaCuenta() {
         cambios={[
           {
             icono: 'scales',
-            nombre: 'Tu patrimonio neto',
+            nombre: 'Tu patrimonio',
             antes: textoMonto(neto, moneda, { decimales: false }),
             despues: despues ? textoMonto(despues, moneda, { decimales: false }) : null,
           },
@@ -265,7 +266,7 @@ export default function NuevaCuenta() {
           ? 'Ponle un nombre'
           : f.tipo === 'bien' && !saldo
             ? 'Escribe cuánto vale'
-            : `${f.nombre.trim()}${saldo ? `: ${pasivo ? 'debes ' : ''}${d(saldo)}` : ''}`
+            : `${corto(f.nombre.trim())}${saldo ? `: ${pasivo ? 'debes ' : ''}${d(saldo)}` : ''}`
       }
       detalle={saldo ? `${info.nombre} en ${f.moneda}` : `${info.nombre}, sin monto todavía`}
       boton="Agregar cuenta"
@@ -341,7 +342,7 @@ const PARA_QUE: Partial<Record<TipoCuenta, readonly Punto[]>> = {
     },
     {
       icono: 'scales',
-      titulo: 'Comprobar que cuadra',
+      titulo: 'Comprobar que coincide',
       texto: 'Dices lo que hay de verdad y buscamos la diferencia.',
     },
   ],
@@ -353,7 +354,7 @@ const PARA_QUE: Partial<Record<TipoCuenta, readonly Punto[]>> = {
     },
     {
       icono: 'scales',
-      titulo: 'Contar y cuadrar',
+      titulo: 'Contar tu dinero',
       texto: 'Cuentas lo que tienes y ajustamos la diferencia.',
     },
   ],

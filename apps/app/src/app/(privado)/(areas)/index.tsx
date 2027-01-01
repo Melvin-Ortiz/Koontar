@@ -178,10 +178,10 @@ export default function Inicio() {
         <Reparto>
           <Desglose etiqueta="En tus cuentas" valor={d.saldo_disponible} moneda={moneda} />
           {!esCero(d.comprometido) ? (
-            <Desglose etiqueta="Ya comprometido" valor={d.comprometido} moneda={moneda} menos />
+            <Desglose etiqueta="Para tus pagos" valor={d.comprometido} moneda={moneda} menos />
           ) : null}
           {!esCero(d.apartado_metas) ? (
-            <Desglose etiqueta="Apartado en metas" valor={d.apartado_metas} moneda={moneda} menos />
+            <Desglose etiqueta="Para tus metas" valor={d.apartado_metas} moneda={moneda} menos />
           ) : null}
         </Reparto>
       ) : null}
@@ -228,7 +228,7 @@ export default function Inicio() {
       titulo="Próximos 7 días"
       accion={
         completa
-          ? { etiqueta: 'Ver flujo', alPresionar: () => router.push('/analisis') }
+          ? { etiqueta: 'Ver lo que viene', alPresionar: () => router.push('/analisis') }
           : undefined
       }
     >

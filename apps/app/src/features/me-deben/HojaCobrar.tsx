@@ -8,6 +8,7 @@ import { ICONO_TIPO, nombreConMoneda } from '@/features/patrimonio/logica';
 import { useCuentas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { nuevaSolicitud } from '@/lib/ids';
+import { corto } from '@/lib/nombres';
 import type { CuentaConSaldo } from '@/lib/tipos';
 import { Boton, Campo, Chips, MensajeError, Texto } from '@/ui/componentes';
 import { textoMonto } from '@/ui/dinero';
@@ -60,7 +61,7 @@ export function HojaCobrar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () =>
         descripcion: `Pago de ${c.nombre}`,
       });
       hapticos.exito();
-      emergente(`${c.nombre} te pagó ${textoMonto(m, c.moneda)}${siEspera(r)}`);
+      emergente(`${corto(c.nombre)} te pagó ${textoMonto(m, c.moneda)}${siEspera(r)}`);
       alCerrar();
     } catch (e) {
       setError(aMensaje(e));
@@ -73,7 +74,7 @@ export function HojaCobrar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () =>
       corta
       visible
       alCerrar={alCerrar}
-      titulo={`${c.nombre} te pagó`}
+      titulo={`${corto(c.nombre)} te pagó`}
       pie={
         <Boton
           etiqueta="Guardar"

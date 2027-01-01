@@ -1,5 +1,6 @@
 // Lo que te cobra el banco: comisiones, intereses, mora, seguros e impuestos a las
 // transferencias, sacados de los movimientos. Cuánto suman, en qué, en qué cuenta y qué hacer.
+import { corto } from '@/lib/nombres';
 import type { NombreIcono } from '@/ui/iconos';
 import { comparar, esCero, fechas } from '@koontar/core';
 import { router } from 'expo-router';
@@ -81,9 +82,9 @@ export default function Costos() {
       <EstadoVacio
         icono="bank"
         titulo="No vemos cobros de tu banco"
-        texto="Salen solos al importar tus estados."
+        texto="Salen solos cuando traes tus estados de cuenta."
         accion={{
-          etiqueta: 'Importar del banco',
+          etiqueta: 'Traer del banco',
           icono: 'upload',
           alPresionar: () => router.push('/importar'),
         }}
@@ -233,7 +234,7 @@ export default function Costos() {
               <Fila
                 icono={ICONO[c.tipo]}
                 titulo={nombreConcepto(c.nombre)}
-                subtitulo={`${fechas.corta(c.fecha, hoy)} · ${cat.cuentas.get(c.cuentaId)?.nombre ?? NOMBRE_COSTO[c.tipo]}`}
+                subtitulo={`${fechas.corta(c.fecha, hoy)} · ${corto(cat.cuentas.get(c.cuentaId)?.nombre ?? NOMBRE_COSTO[c.tipo])}`}
                 valor={
                   <Monto
                     valor={c.base}

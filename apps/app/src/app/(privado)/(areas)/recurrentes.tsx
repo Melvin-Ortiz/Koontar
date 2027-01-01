@@ -38,6 +38,7 @@ import {
 } from '@/features/movimientos/logica';
 import { useRecurrentes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { corto } from '@/lib/nombres';
 import type { CuentaConSaldo, Recurrente } from '@/lib/tipos';
 import {
   Boton,
@@ -164,8 +165,8 @@ export default function Recurrentes() {
       await guardar.mutateAsync({ id: r.id, fila: { activo, proxima_fecha: proxima } });
       emergente(
         activo
-          ? `${r.descripcion} vuelve a llegar. Próxima fecha: ${fechas.corta(proxima, hoy)}.`
-          : `${r.descripcion} quedó en pausa`,
+          ? `${corto(r.descripcion)} vuelve a llegar. Próxima fecha: ${fechas.corta(proxima, hoy)}.`
+          : `${corto(r.descripcion)} quedó en pausa`,
         {
           deshacer: async () => {
             try {
@@ -197,7 +198,7 @@ export default function Recurrentes() {
         },
       });
       cerrar();
-      emergente(`${r.descripcion} ya no llegará`, {
+      emergente(`${corto(r.descripcion)} ya no llegará`, {
         deshacer: async () => {
           try {
             await guardar.mutateAsync({ id: r.id, fila: { activo: r.activo, hasta: r.hasta } });
@@ -308,7 +309,7 @@ export default function Recurrentes() {
           }
           valorSub={!r.activo && !terminado(r) ? 'En pausa' : undefined}
           alPresionar={() => setAbierto(r.id)}
-          etiquetaAccesible={`${r.descripcion}, ${NOMBRE_TIPO[r.tipo]}, ${partes.join(', ')}`}
+          etiquetaAccesible={`${corto(r.descripcion)}, ${NOMBRE_TIPO[r.tipo]}, ${partes.join(', ')}`}
         />
       </View>
     );
@@ -353,7 +354,7 @@ export default function Recurrentes() {
   const confirmar = (
     <BotonLista
       icono="check-circle"
-      etiqueta="En su fecha llegan para que los confirmes"
+      etiqueta="Los que ya llegaron"
       valor="Ver los que están por confirmar"
       caja={v.grande}
       alPresionar={() =>
@@ -596,7 +597,7 @@ function Editor({
       await guardar.mutateAsync({ id: recurrente?.id, fila: fila as never });
       hapticos.exito();
       emergente(
-        recurrente ? 'Pago programado actualizado' : `${fila.descripcion} quedó programado`,
+        recurrente ? 'Pago programado actualizado' : `${corto(fila.descripcion)} quedó programado`,
       );
       alCerrar();
     } catch (e) {
@@ -691,7 +692,7 @@ function Editor({
           {destinos.length === 0 ? (
             <Texto rol="nota" tono="suave">
               {f.tipo === 'pago_deuda'
-                ? 'Aún no tienes tarjetas ni préstamos. Agrégalos en Patrimonio.'
+                ? 'Aún no tienes tarjetas ni préstamos. Agrégalos en Cuentas.'
                 : 'Necesitas otra cuenta para transferir.'}
             </Texto>
           ) : (

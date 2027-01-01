@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { GUIAS } from '@/features/ayuda/guias';
 import { useInstituciones } from '@/lib/datos';
+import { LARGO_NOMBRE } from '@/lib/nombres';
 import type { TipoCuenta } from '@/lib/tipos';
 import {
   Aviso,
@@ -50,7 +51,7 @@ export const SALDO: Record<TipoCuenta, { etiqueta: string; ayuda?: string }> = {
   tarjeta: { etiqueta: 'Cuánto debes hoy' },
   prestamo: {
     etiqueta: 'Cuánto debes todavía',
-    ayuda: 'El capital pendiente.',
+    ayuda: 'Sin contar los intereses que faltan.',
   },
   otra_deuda: { etiqueta: 'Cuánto debes' },
   certificado: { etiqueta: 'Monto del certificado' },
@@ -108,7 +109,7 @@ export function CamposCuenta({
         value={f.nombre}
         onChangeText={(x) => cambiar({ nombre: x })}
         placeholder={NOMBRE_EJEMPLO[f.tipo]}
-        maxLength={40}
+        maxLength={LARGO_NOMBRE}
         error={errores.nombre}
       />
 
@@ -178,7 +179,7 @@ export function CamposCuenta({
           tipo="tasa"
           moneda={monedaBase}
           guia={GUIAS.tasaCambio}
-          ayuda="Vacía: se usa la de Ajustes."
+          ayuda="Si la dejas vacía, usamos la de Ajustes."
           value={f.tasaCambio}
           onChangeText={(x) => cambiar({ tasaCambio: x })}
           error={errores.tasaCambio}
@@ -453,7 +454,7 @@ export function CamposCuenta({
             )}
             {completa || !creando ? (
               <Campo
-                etiqueta="Retención de impuestos (opcional)"
+                etiqueta="Lo que el banco quita de impuestos (opcional)"
                 tipo="porcentaje"
                 placeholder="10"
                 sufijo={<Texto tono="tenue">%</Texto>}

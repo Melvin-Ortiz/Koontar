@@ -7,6 +7,7 @@ import { View } from 'react-native';
 
 import { useMovimiento } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { corto } from '@/lib/nombres';
 import { Divisor, Esqueleto, Fila, Seccion, Texto } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Apartado, Apartados } from '@/ui/formulario';
@@ -74,7 +75,9 @@ export function ContextoMovimiento({ id }: { id: string }) {
           ? `${c.veces} veces en los últimos seis meses. Este está en lo normal.`
           : `${c.veces} veces en los últimos seis meses. Este es un ${mas} % ${c.frente! > 1 ? 'más alto' : 'más bajo'} que los demás.`;
   return (
-    <Seccion titulo={gasto ? `Cuánto va en ${nombre}` : `Cuánto ha entrado de ${nombre}`}>
+    <Seccion
+      titulo={gasto ? `Cuánto va en ${corto(nombre)}` : `Cuánto ha entrado de ${corto(nombre)}`}
+    >
       <Apartados>
         <View style={{ gap: t.esp.md }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 16 }}>
@@ -105,7 +108,7 @@ export function ContextoMovimiento({ id }: { id: string }) {
             formato={d}
             series={[{ nombre: gasto ? 'Gastaste' : 'Recibiste', color: t.c.primario }]}
             valores={[c.meses.map((x) => x.total)]}
-            resumen={`${nombre}, mes por mes. En total, ${d(c.total)}.`}
+            resumen={`${corto(nombre)}, mes por mes. En total, ${d(c.total)}.`}
           />
         ) : null}
         {c.otros.length > 0 ? (

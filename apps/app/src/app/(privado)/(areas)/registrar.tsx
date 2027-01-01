@@ -35,6 +35,7 @@ import {
   type TipoRegistro,
 } from '@/features/registrar/logica';
 import { ElegirCuenta } from '@/features/patrimonio/ElegirCuenta';
+import { corto } from '@/lib/nombres';
 import { Apartados, DosColumnas, PanelMonto, PieFormulario } from '@/ui/formulario';
 import { useCambio } from '@/features/ajustes/tasa';
 import { ElegirMoneda } from '@/features/monedas/ElegirMoneda';
@@ -499,12 +500,12 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   const efecto = !cuenta
     ? null
     : quedara && cuenta.tipo === 'tarjeta' && comparar(quedara, '0') < 0
-      ? `Deberás ${textoMonto(quedara.replace('-', ''), cuenta.moneda)} en ${cuenta.nombre}`
+      ? `Deberás ${textoMonto(quedara.replace('-', ''), cuenta.moneda)} en ${corto(cuenta.nombre)}`
       : quedara
-        ? `${cuenta.nombre} queda en ${textoMonto(quedara, cuenta.moneda)}`
+        ? `${corto(cuenta.nombre)} queda en ${textoMonto(quedara, cuenta.moneda)}`
         : cuenta.tipo === 'tarjeta' && comparar(cuenta.saldo, '0') < 0
-          ? `Debes ${textoMonto(cuenta.saldo.replace('-', ''), cuenta.moneda)} en ${cuenta.nombre}`
-          : `Tienes ${textoMonto(cuenta.saldo, cuenta.moneda)} en ${cuenta.nombre}`;
+          ? `Debes ${textoMonto(cuenta.saldo.replace('-', ''), cuenta.moneda)} en ${corto(cuenta.nombre)}`
+          : `Tienes ${textoMonto(cuenta.saldo, cuenta.moneda)} en ${corto(cuenta.nombre)}`;
   // Al pasar dinero o pagar, también se ve cómo queda el otro lado.
   const llega = destino && quedara ? (leerEntrada(fEnvio.montoDestino) ?? montoReal) : null;
   const delOtroLado =
@@ -513,10 +514,10 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
           const x = saldoDespues(destino.saldo, llega, 'ingreso');
           const debe = comparar(x, '0') < 0;
           return destino.tipo === 'por_cobrar'
-            ? ` · ${destino.nombre} te deberá ${textoMonto(x, destino.moneda)}`
+            ? ` · ${corto(destino.nombre)} te deberá ${textoMonto(x, destino.moneda)}`
             : debe
-              ? ` · Deberás ${textoMonto(x.replace('-', ''), destino.moneda)} en ${destino.nombre}`
-              : ` · ${destino.nombre} queda en ${textoMonto(x, destino.moneda)}`;
+              ? ` · Deberás ${textoMonto(x.replace('-', ''), destino.moneda)} en ${corto(destino.nombre)}`
+              : ` · ${corto(destino.nombre)} queda en ${textoMonto(x, destino.moneda)}`;
         })()
       : '';
   const corregirCobro = () => {
@@ -555,8 +556,8 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
       cobro={
         cobro?.estimado && !corrigiendo
           ? {
-              texto: `${textoMonto(cobro.estimado, monedaCuenta)} en ${cuenta?.nombre}`,
-              lectura: `En ${cuenta?.nombre}: ${textoMonto(cobro.estimado, monedaCuenta)}. Corregir`,
+              texto: `${textoMonto(cobro.estimado, monedaCuenta)} en ${corto(cuenta?.nombre ?? '')}`,
+              lectura: `En ${corto(cuenta?.nombre ?? '')}: ${textoMonto(cobro.estimado, monedaCuenta)}. Corregir`,
               alCorregir: corregirCobro,
             }
           : undefined
@@ -664,12 +665,12 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         {cobro && !corrigiendo && cobro.estimado ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`En ${cuenta?.nombre}: ${textoMonto(cobro.estimado, monedaCuenta)}. Corregir`}
+            accessibilityLabel={`En ${corto(cuenta?.nombre ?? '')}: ${textoMonto(cobro.estimado, monedaCuenta)}. Corregir`}
             onPress={corregirCobro}
             style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}
           >
             <Texto rol="cuerpo" tono="suave">
-              {`${textoMonto(cobro.estimado, monedaCuenta)} en ${cuenta?.nombre}`}
+              {`${textoMonto(cobro.estimado, monedaCuenta)} en ${corto(cuenta?.nombre ?? '')}`}
             </Texto>
             <Icono nombre="pencil" tamano={16} color={t.c.textoTenue} />
           </Pressable>
@@ -760,6 +761,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                   <View
                     style={{
                       minHeight: 2 * Number(t.texto('nota').lineHeight),
+                      alignSelf: 'stretch',
                       justifyContent: 'center',
                     }}
                   >
@@ -849,7 +851,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         <View style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
           <Icono nombre="warning" tamano={16} color={t.c.aviso} />
           <Texto rol="nota" tono="aviso">
-            {`${cuenta?.nombre} quedaría en ${textoMonto(quedaria, cuenta?.moneda ?? moneda)}.`}
+            {`${corto(cuenta?.nombre ?? '')} quedaría en ${textoMonto(quedaria, cuenta?.moneda ?? moneda)}.`}
           </Texto>
         </View>
       ) : null}
@@ -1078,7 +1080,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
               guia={GUIAS.tasaCambio}
               value={f.tasa}
               onChangeText={(x) => cambiar({ tasa: x })}
-              ayuda="Vacía: se usa la de Ajustes."
+              ayuda="Si la dejas vacía, usamos la de Ajustes."
             />
           ) : null}
           {f.tipo === 'gasto' || f.tipo === 'ingreso' ? (
@@ -1094,7 +1096,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     </>
   );
 
-  const lugar = `${f.tipo === 'ingreso' ? 'Entra a' : 'Sale de'} ${cuenta?.nombre ?? ''} · ${
+  const lugar = `${f.tipo === 'ingreso' ? 'Entra a' : 'Sale de'} ${corto(cuenta?.nombre ?? '')} · ${
     f.fecha === hoy
       ? 'Hoy'
       : f.fecha === fechas.sumarDias(hoy, -1)

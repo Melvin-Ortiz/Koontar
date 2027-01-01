@@ -11,6 +11,7 @@ import { rangoFechas } from '@/features/viajes/logica';
 import { PaseViaje } from '@/features/viajes/PaseViaje';
 import { useAccion, useMonedas, useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { corto, LARGO_NOMBRE } from '@/lib/nombres';
 import { rpc } from '@/lib/supabase';
 import type { Viaje } from '@/lib/tipos';
 import { Campo, CampoFecha, Esqueleto, Segmentado, Tarjeta, Etiqueta } from '@/ui/componentes';
@@ -80,7 +81,7 @@ function Formulario({ viaje }: { viaje?: Viaje }) {
         hasta,
       });
       hapticos.exito();
-      emergente(viaje ? 'Viaje actualizado' : `${nombre.trim()} está listo`);
+      emergente(viaje ? 'Viaje actualizado' : `${corto(nombre.trim())} está listo`);
       if (viaje && router.canGoBack()) router.back();
       else router.replace(`/viaje/${id}` as never);
     } catch (e) {
@@ -117,7 +118,7 @@ function Formulario({ viaje }: { viaje?: Viaje }) {
       value={nombre}
       onChangeText={setNombre}
       placeholder="Nueva York"
-      maxLength={40}
+      maxLength={LARGO_NOMBRE}
       error={err.nombre}
     />
   );
@@ -168,7 +169,7 @@ function Formulario({ viaje }: { viaje?: Viaje }) {
     </Apartado>
   );
   const dinero = (
-    <Apartado titulo="¿Con cuánto cuentas?" guia={GUIAS.presupuestoViaje} opcional>
+    <Apartado titulo="¿Cuánto piensas gastar?" guia={GUIAS.presupuestoViaje} opcional>
       <View style={{ flexDirection: v.amplia ? 'row' : 'column', gap: v.amplia ? t.esp.lg : 12 }}>
         <View style={{ flex: v.amplia ? 1 : undefined }}>
           <Campo
@@ -213,7 +214,7 @@ function Formulario({ viaje }: { viaje?: Viaje }) {
   ];
   const pie = (
     <PieFormulario
-      titular={nombre.trim() ? `${nombre.trim()}, ${dias ?? 0} días` : 'Escribe a dónde vas'}
+      titular={nombre.trim() ? `${corto(nombre.trim())}, ${dias ?? 0} días` : 'Escribe a dónde vas'}
       detalle={errores.hasta ?? rangoFechas(desde, hasta, hoy)}
       boton={viaje ? 'Guardar cambios' : 'Crear viaje'}
       alGuardar={() => void alGuardar()}

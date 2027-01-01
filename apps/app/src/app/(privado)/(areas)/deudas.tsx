@@ -39,6 +39,7 @@ import {
 } from '@/features/ruta/logica';
 import { useCuentas, useMetas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { corto } from '@/lib/nombres';
 import {
   Aviso,
   Boton,
@@ -66,13 +67,13 @@ import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
 const EXPLICACION: Record<Estrategia, string> = {
-  avalancha: 'Primero la que cobra más. Pagas menos intereses.',
-  bola_de_nieve: 'Primero la más pequeña. Saldas una pronto.',
+  avalancha: 'Pagas menos intereses en total.',
+  bola_de_nieve: 'Sales de una deuda más pronto.',
 };
 
 const NOMBRE_ESTRATEGIA: Record<Estrategia, string> = {
-  avalancha: 'Avalancha',
-  bola_de_nieve: 'Bola de nieve',
+  avalancha: 'La que más cobra',
+  bola_de_nieve: 'La más pequeña',
 };
 
 const RAPIDOS = ['0', '1000', '2500', '5000', '10000'];
@@ -441,7 +442,7 @@ export default function Deudas() {
       <View style={{ gap: t.esp.sm }}>
         {igual && primera ? (
           <Boton
-            etiqueta={`Pagar ${primera.nombre}`}
+            etiqueta={`Pagar ${corto(primera.nombre, 20)}`}
             icono="hand-coins"
             ancho
             alPresionar={() =>
@@ -486,17 +487,17 @@ export default function Deudas() {
           tono="aviso"
           titulo={
             sinTasa.length === 1
-              ? `A ${sinTasa[0]!.nombre} le falta la tasa`
-              : `A ${sinTasa.length} deudas les falta la tasa`
+              ? `A ${corto(sinTasa[0]!.nombre)} le falta el interés`
+              : `A ${sinTasa.length} deudas les falta el interés`
           }
           accion={{
-            etiqueta: 'Poner la tasa',
+            etiqueta: 'Poner el interés',
             alPresionar: () => router.push(`/cuenta/${sinTasa[0]!.id}`),
           }}
         >
           {sinTasa.every((x) => x.tipo === 'tarjeta')
             ? `Mientras, usamos ${TASA_TARJETA_USUAL} %, lo que suele cobrar una tarjeta. La tuya sale en tu estado de cuenta.`
-            : 'Sin la tasa, el plan sale más corto de lo real.'}
+            : 'Sin el interés, el plan sale más corto de lo real.'}
         </Aviso>
       ) : null}
       {sinMinimo.length > 0 ? (
@@ -504,7 +505,7 @@ export default function Deudas() {
           tono="info"
           titulo={
             sinMinimo.length === 1
-              ? `${sinMinimo[0]!.nombre} no tiene pago mensual`
+              ? `${corto(sinMinimo[0]!.nombre)} no tiene pago mensual`
               : `${sinMinimo.length} deudas no tienen pago mensual`
           }
           accion={{
@@ -579,13 +580,14 @@ function compararEnPalabras(
   const [x, y] = [primeraVictoria(comp.avalancha), primeraVictoria(comp.bola)];
   const antes =
     x !== null && y !== null && y < x
-      ? `Bola de nieve salda tu primera deuda en ${textoMeses(y)}, no en ${textoMeses(x)}.`
+      ? `Empezar por la más pequeña salda tu primera deuda en ${textoMeses(y)}, no en ${textoMeses(x)}.`
       : '';
   // Unos pesos en años de pagos no deciden nada: se cuentan desde el 1 % de los intereses.
   const cuenta =
     !esCero(comp.ahorroAvalancha) &&
     Number(comp.ahorroAvalancha) >= Number(comp.bola.intereses) * 0.01;
-  if (cuenta) return `Avalancha te ahorra ${d(comp.ahorroAvalancha)}. ${antes}`.trim();
+  if (cuenta)
+    return `Empezar por la que más cobra te ahorra ${d(comp.ahorroAvalancha)}. ${antes}`.trim();
   return antes ? `Te cuestan casi lo mismo. ${antes}` : 'Las dos te cuestan casi lo mismo.';
 }
 

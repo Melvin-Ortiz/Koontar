@@ -19,6 +19,7 @@ import { useAccion, useCuentas, useSan } from '@/lib/datos';
 import { releerTodo } from '@/lib/consultas';
 import { useEspacio } from '@/lib/espacio';
 import { nuevaSolicitud } from '@/lib/ids';
+import { corto } from '@/lib/nombres';
 import { rpc, supabase } from '@/lib/supabase';
 import type { San } from '@/lib/tipos';
 import {
@@ -371,7 +372,7 @@ export default function DetalleSan() {
                       : 'calendar'
                 }
                 titulo={`${r.ronda}. ${fechas.corta(r.fecha, hoy)}`}
-                subtitulo={`${r.recibe === san.mi_turno ? 'Recibes tú' : r.estado === 'mia' ? 'Recibes tú, por organizar' : `Recibe ${nombre(r.recibe)}`}${r.pagadosRonda ? ` · ${r.pagadosRonda} pagos` : ''}`}
+                subtitulo={`${r.recibe === san.mi_turno ? 'Recibes tú' : r.estado === 'mia' ? 'Recibes tú, por organizar' : `Recibe ${corto(nombre(r.recibe))}`}${r.pagadosRonda ? ` · ${r.pagadosRonda} pagos` : ''}`}
                 seleccionada={r.recibe === san.mi_turno}
                 fin={est.texto ? <Insignia etiqueta={est.texto} tono={est.tono} /> : undefined}
                 alPresionar={() => setHoja({ tipo: 'ronda', ronda: r.ronda })}
@@ -511,7 +512,7 @@ function HojaPagar({
       const r = await pagar.mutateAsync({ ronda, cuenta: cuentaId });
       hapticos.exito();
       emergente(
-        `Pagaste la cuota ${ronda} de ${san.nombre}: ${textoMonto(san.cuota, moneda)}${siEspera(r)}`,
+        `Pagaste la cuota ${ronda} de ${corto(san.nombre)}: ${textoMonto(san.cuota, moneda)}${siEspera(r)}`,
       );
       alCerrar();
     } catch (e) {
@@ -635,7 +636,7 @@ function HojaRecibir({
     try {
       const mov = await recibir.mutateAsync(cuentaId);
       hapticos.exito();
-      emergente(`Recibiste ${textoMonto(monto, moneda)} de ${conSan(san.nombre)}`, {
+      emergente(`Recibiste ${textoMonto(monto, moneda)} de ${conSan(corto(san.nombre))}`, {
         // Borrar ese movimiento deja el SAN como estaba.
         deshacer: async () => {
           try {
@@ -771,7 +772,7 @@ function HojaRonda({
       await marcar.mutateAsync({ turno, pagado });
       hapticos.toque();
       if (!pagado) {
-        emergente(`Pago de ${nombre(turno)} desmarcado`, {
+        emergente(`Pago de ${corto(nombre(turno))} desmarcado`, {
           deshacer: async () => {
             try {
               await rpc('marcar_pago_san', {
@@ -808,7 +809,7 @@ function HojaRonda({
             ? 'recibes tú'
             : recibe === ORGANIZADOR && san.organizo
               ? 'recibes tú, por organizar'
-              : `recibe ${nombre(recibe)}`}
+              : `recibe ${corto(nombre(recibe))}`}
         </Texto>
         <Texto rol="cuerpo">
           Pagaron {deLaRonda.length} de {pagan.length}:{' '}

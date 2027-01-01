@@ -348,3 +348,11 @@ entiende.
   foto movida no se arregla: se dice antes de tomarla.
 - **Costo:** todo es local y sin inteligencia artificial de pago. Lo que no está en las reglas no se
   entiende, y un recibo escrito a mano tampoco. La voz la sigue convirtiendo el navegador.
+
+## 32. Avanzada por dentro, sencilla de leer
+
+- **Decisión:** cualquier persona debe entender cada pantalla sin saber de finanzas. Los cálculos no se
+  simplifican; se simplifican las palabras. La pestaña Patrimonio pasa a llamarse Cuentas, que es lo que
+  se busca ahí; la ruta `/patrimonio` no cambia.
+- **Nombres:** el límite sube de 40 a 60 letras (`20270124000000_nombres_largos.sql`), porque un nombre
+  dominicano completo no cabía. La migración va antes que la app: la versión anterior sigue funcionando.
