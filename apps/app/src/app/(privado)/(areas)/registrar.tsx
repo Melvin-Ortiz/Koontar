@@ -15,7 +15,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, TextInput, View, type TextStyle } from 'react-native';
 
-import { nombreConMoneda } from '@/features/patrimonio/logica';
+import { esPasivo, nombreConMoneda } from '@/features/patrimonio/logica';
 import { GUIAS } from '@/features/ayuda/guias';
 import { categoriaPara } from '@/features/anotar/borrador';
 import { useContextoAnotar } from '@/features/anotar/datos';
@@ -26,19 +26,15 @@ import {
   ordenarPorUso,
   partesGuardadas,
   teclear,
+  fraseRegistro,
   saldoDespues,
   tipoCategoriaDe,
   validar,
   type Formulario,
   type TipoRegistro,
 } from '@/features/registrar/logica';
-import {
-  Apartados,
-  DosColumnas,
-  FichasCuenta,
-  MontoEscritorio,
-  ResumenRegistro,
-} from '@/features/registrar/Escritorio';
+import { ElegirCuenta } from '@/features/patrimonio/ElegirCuenta';
+import { Apartados, DosColumnas, PanelMonto, PieFormulario } from '@/ui/formulario';
 import { useCambio } from '@/features/ajustes/tasa';
 import { ElegirMoneda } from '@/features/monedas/ElegirMoneda';
 import { almacen } from '@/lib/almacen';
@@ -107,6 +103,14 @@ const NOMBRES: Record<TipoRegistro, string> = {
   ingreso: 'Ingreso',
   transferencia: 'Transferencia',
   pago_deuda: 'Pago de deuda',
+};
+
+/** Qué es cada clase de movimiento, para no tener que adivinarlo por el nombre. */
+const QUE_ES: Record<TipoRegistro, string> = {
+  gasto: 'Dinero que sale de tus cuentas',
+  ingreso: 'Dinero que te entra',
+  transferencia: 'Dinero que pasas de una cuenta a otra',
+  pago_deuda: 'Dinero que baja lo que debes',
 };
 
 /** El dibujo del monto cambia de postura con la clase de movimiento. */
@@ -462,6 +466,18 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     f.tipo === 'pago_deuda'
       ? (cuentas.data ?? []).filter((c) => ['tarjeta', 'prestamo', 'otra_deuda'].includes(c.tipo))
       : (cuentas.data ?? []).filter((c) => c.id !== f.cuentaId && !['bien'].includes(c.tipo));
+  // En PC, a dónde puede ir el dinero va separado: no es lo mismo tu ahorro que lo que te deben.
+  const gruposDestino =
+    f.tipo === 'pago_deuda'
+      ? [{ nombre: '', cuentas: destinos }]
+      : [
+          {
+            nombre: 'Tus cuentas',
+            cuentas: destinos.filter((c) => !esPasivo(c.tipo) && c.tipo !== 'por_cobrar'),
+          },
+          { nombre: 'Lo que debes', cuentas: destinos.filter((c) => esPasivo(c.tipo)) },
+          { nombre: 'Personas', cuentas: destinos.filter((c) => c.tipo === 'por_cobrar') },
+        ].filter((g) => g.cuentas.length > 0);
   const tecladoPropio = Platform.OS !== 'web' || v.clase === 'telefono';
   const montoMostrado = conMiles(f.monto);
   const err = mostrarErrores ? errores : {};
@@ -486,6 +502,20 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         : cuenta.tipo === 'tarjeta' && comparar(cuenta.saldo, '0') < 0
           ? `Debes ${textoMonto(cuenta.saldo.replace('-', ''), cuenta.moneda)} en ${cuenta.nombre}`
           : `Tienes ${textoMonto(cuenta.saldo, cuenta.moneda)} en ${cuenta.nombre}`;
+  // Al pasar dinero o pagar, también se ve cómo queda el otro lado.
+  const llega = destino && quedara ? (leerEntrada(fEnvio.montoDestino) ?? montoReal) : null;
+  const delOtroLado =
+    destino && llega
+      ? (() => {
+          const x = saldoDespues(destino.saldo, llega, 'ingreso');
+          const debe = comparar(x, '0') < 0;
+          return destino.tipo === 'por_cobrar'
+            ? ` · ${destino.nombre} te deberá ${textoMonto(x, destino.moneda)}`
+            : debe
+              ? ` · Deberás ${textoMonto(x.replace('-', ''), destino.moneda)} en ${destino.nombre}`
+              : ` · ${destino.nombre} queda en ${textoMonto(x, destino.moneda)}`;
+        })()
+      : '';
   const corregirCobro = () => {
     setCorrigiendo(true);
     cambiar({ montoCuenta: cobro?.estimado ?? '' });
@@ -507,12 +537,12 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
       />
     ) : null;
   const montoPc = (
-    <MontoEscritorio
+    <PanelMonto
       giro={GIRO[f.tipo]}
       alto={altoPrimero}
       titulo={`Monto ${f.devolucion ? 'de la devolución' : DEL[f.tipo]}`}
-      valor={f.monto ? montoMostrado : ''}
-      alEscribir={(x) => ponerMonto(limpiar('dinero', x).valor)}
+      valor={f.monto}
+      alEscribir={ponerMonto}
       alEnviar={() => void guardar()}
       moneda={monedaMonto}
       alCambiarMoneda={conMoneda ? () => setEligiendoMoneda(true) : undefined}
@@ -527,7 +557,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             }
           : undefined
       }
-      efecto={efecto ? { texto: efecto, alerta: !!quedaria } : null}
+      efecto={efecto ? { texto: `${efecto}${delOtroLado}`, alerta: !!quedaria } : null}
     />
   );
   const bloqueMonto = (
@@ -763,12 +793,11 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     alElegir: (id: string) => void,
   ) =>
     enPc ? (
-      <FichasCuenta
+      <ElegirCuenta
         etiqueta={etiqueta}
         cuentas={lista}
         elegida={elegida}
         alElegir={alElegir}
-        iconoDe={iconoCuenta}
         monedaBase={moneda}
       />
     ) : (
@@ -823,13 +852,22 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             alPresionar={() => router.push('/cuenta/nueva')}
           />
         ) : (
-          <View ref={refFin}>
-            {elegirCuenta(
-              f.tipo === 'pago_deuda' ? 'Deuda que pagas' : 'Cuenta destino',
-              destinos,
-              f.destinoId,
-              (id) => cambiar({ destinoId: id }),
-            )}
+          <View ref={refFin} style={{ gap: t.esp.lg }}>
+            {(enPc ? gruposDestino : [{ nombre: '', cuentas: destinos }]).map((g) => (
+              <View key={g.nombre} style={{ gap: 8 }}>
+                {g.nombre ? (
+                  <Texto rol="nota" tono="suave">
+                    {g.nombre}
+                  </Texto>
+                ) : null}
+                {elegirCuenta(
+                  f.tipo === 'pago_deuda' ? 'Deuda que pagas' : g.nombre || 'Cuenta destino',
+                  g.cuentas,
+                  f.destinoId,
+                  (id) => cambiar({ destinoId: id }),
+                )}
+              </View>
+            ))}
           </View>
         )}
         {err.destino ? (
@@ -1066,13 +1104,12 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
       ]}
     />
   );
+  const etiquetaGuardar = params.id
+    ? 'Guardar cambios'
+    : `Guardar ${f.devolucion ? 'devolución' : NOMBRES[f.tipo].toLowerCase()}`;
   const botonGuardar = (
     <Boton
-      etiqueta={
-        params.id
-          ? 'Guardar cambios'
-          : `Guardar ${f.devolucion ? 'devolución' : NOMBRES[f.tipo].toLowerCase()}`
-      }
+      etiqueta={etiquetaGuardar}
       ancho
       tamano="lg"
       cargando={enviando}
@@ -1090,6 +1127,11 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         <Texto rol="encabezado" rolAccesible="header">
           {params.id ? 'Editar movimiento' : 'Registrar'}
         </Texto>
+        {enPc ? (
+          <Texto rol="nota" tono="suave">
+            {f.devolucion ? 'Te devolvieron una compra' : QUE_ES[f.tipo]}
+          </Texto>
+        ) : null}
       </View>
     </View>
   );
@@ -1104,7 +1146,22 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   );
   // Con muchas cuentas a donde transferir, la fecha pasa al otro lado y las dos quedan parejas.
   const fechaConElDinero = !conMoneda && destinos.length > 4;
-  const categoriaElegida = cats.find((c) => c.id === elegidaCat)?.nombre;
+  const frase = fraseRegistro({
+    tipo: f.tipo,
+    devolucion: f.devolucion,
+    monto: montoLeido && comparar(montoLeido, '0') > 0 ? textoMonto(montoLeido, monedaMonto) : null,
+    cuenta: cuenta?.nombre ?? null,
+    destino: destino?.nombre ?? null,
+    categoria: f.divisiones.length
+      ? 'varias categorías'
+      : (cats.find((c) => c.id === elegidaCat)?.nombre ?? null),
+    dia:
+      f.fecha === hoy
+        ? 'Hoy'
+        : f.fecha === fechas.sumarDias(hoy, -1)
+          ? 'Ayer'
+          : fechas.corta(f.fecha, hoy),
+  });
 
   return (
     <Pantalla
@@ -1140,17 +1197,11 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             </Pressable>
           ) : null}
           {enPc ? (
-            <DosColumnas
-              centradas
-              izquierda={
-                <ResumenRegistro
-                  monto={`${f.devolucion ? 'Devolución' : NOMBRES[f.tipo]} de ${textoMonto(montoLeido ?? '0', monedaMonto)}`}
-                  detalle={[categoriaElegida, lugar, destino ? `Va a ${destino.nombre}` : null]
-                    .filter(Boolean)
-                    .join(' · ')}
-                />
-              }
-              derecha={botonGuardar}
+            <PieFormulario
+              {...frase}
+              boton={etiquetaGuardar}
+              alGuardar={() => void guardar()}
+              cargando={enviando}
             />
           ) : (
             botonGuardar

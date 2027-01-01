@@ -4,6 +4,7 @@ import {
   momentoDe,
   partesGuardadas,
   ordenarPorUso,
+  fraseRegistro,
   saldoDespues,
   teclear,
   validar,
@@ -232,5 +233,41 @@ describe('cómo queda la cuenta', () => {
   });
   it('un gasto con tarjeta sube lo que debes', () => {
     expect(saldoDespues('-61516.21', '100', 'gasto')).toBe('-61616.21');
+  });
+});
+
+describe('la frase del pie', () => {
+  const x = {
+    tipo: 'gasto' as const,
+    devolucion: false,
+    monto: 'RD$ 1,250.00',
+    cuenta: 'Efectivo',
+    destino: null,
+    categoria: 'Supermercado',
+    dia: 'Hoy',
+  };
+  it('dice qué se guarda, de dónde sale y cuándo', () => {
+    expect(fraseRegistro(x)).toEqual({
+      titular: 'Gastas RD$ 1,250.00',
+      detalle: 'Sale de Efectivo · Supermercado · Hoy',
+    });
+    expect(fraseRegistro({ ...x, tipo: 'ingreso', categoria: null }).detalle).toBe(
+      'Entra a Efectivo · Hoy',
+    );
+  });
+  it('mientras falte algo, dice el siguiente paso', () => {
+    expect(fraseRegistro({ ...x, monto: null }).titular).toBe('Escribe el monto');
+    expect(fraseRegistro({ ...x, tipo: 'transferencia' }).titular).toBe('Elige a dónde va');
+    expect(fraseRegistro({ ...x, tipo: 'pago_deuda' }).titular).toBe('Elige qué deuda pagas');
+  });
+  it('en una transferencia y un pago se dice a dónde va', () => {
+    const y = { ...x, destino: 'Popular' };
+    expect(fraseRegistro({ ...y, tipo: 'transferencia' })).toEqual({
+      titular: 'Pasas RD$ 1,250.00 a Popular',
+      detalle: 'Sale de Efectivo · Hoy',
+    });
+    expect(fraseRegistro({ ...y, destino: 'Visa', tipo: 'pago_deuda' }).titular).toBe(
+      'Pagas RD$ 1,250.00 de Visa',
+    );
   });
 });

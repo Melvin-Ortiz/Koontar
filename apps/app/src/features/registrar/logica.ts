@@ -124,6 +124,48 @@ export function saldoDespues(saldo: string, monto: string, tipo: TipoRegistro): 
   return tipo === 'ingreso' ? sumar([saldo, monto]) : restar(saldo, monto);
 }
 
+/**
+ * Lo que se va a guardar, dicho de corrido, para el pie. Mientras falte algo, lo primero que dice es
+ * qué falta: así siempre se sabe cuál es el siguiente paso.
+ */
+export function fraseRegistro(x: {
+  tipo: TipoRegistro;
+  devolucion: boolean;
+  /** Ya escrito con su moneda; null si falta. */
+  monto: string | null;
+  cuenta: string | null;
+  destino: string | null;
+  categoria: string | null;
+  dia: string;
+}): { titular: string; detalle: string } {
+  const { tipo, monto, cuenta, destino, categoria, dia } = x;
+  const entra = tipo === 'ingreso';
+  const mueve = tipo === 'transferencia' || tipo === 'pago_deuda';
+  const detalle = [
+    cuenta && `${entra ? 'Entra a' : 'Sale de'} ${cuenta}`,
+    // Con el monto puesto, el titular ya dice a dónde va.
+    mueve && destino && !monto && `${tipo === 'pago_deuda' ? 'Paga' : 'Va a'} ${destino}`,
+    !mueve && categoria,
+    dia,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  if (!monto) return { titular: 'Escribe el monto', detalle };
+  if (mueve && !destino)
+    return {
+      titular: tipo === 'pago_deuda' ? 'Elige qué deuda pagas' : 'Elige a dónde va',
+      detalle,
+    };
+  if (x.devolucion) return { titular: `Te devuelven ${monto}`, detalle };
+  const titular = {
+    gasto: `Gastas ${monto}`,
+    ingreso: `Recibes ${monto}`,
+    transferencia: `Pasas ${monto} a ${destino}`,
+    pago_deuda: `Pagas ${monto} de ${destino}`,
+  }[tipo];
+  return { titular, detalle };
+}
+
 /** El cuerpo que recibe registrar_movimiento / editar_movimiento. */
 export function aCuerpo(
   f: Formulario,

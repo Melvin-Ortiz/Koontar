@@ -1,5 +1,5 @@
 // Anotar lo que te deben: un préstamo a una persona, o una cuenta que pagaste por varios.
-import { aMensaje, leerEntrada } from '@koontar/core';
+import { aMensaje, fechas, leerEntrada, multiplicar, restar, sumar } from '@koontar/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -7,37 +7,52 @@ import { View } from 'react-native';
 import { GUIAS } from '@/features/ayuda/guias';
 import { siEspera } from '@/lib/cola';
 import { useAnotarMeDeben, usePersonas } from '@/features/me-deben/datos';
-import { miParte, partesIguales, validarMeDeben, type Persona } from '@/features/me-deben/logica';
-import { ICONO_TIPO, nombreConMoneda } from '@/features/patrimonio/logica';
+import {
+  cuandoPaga,
+  fraseMeDeben,
+  miParte,
+  partesIguales,
+  validarMeDeben,
+  type CuandoPaga,
+  type Persona,
+} from '@/features/me-deben/logica';
+import { AsiQueda } from '@/features/me-deben/AsiQueda';
+import { Personas, TiraPersonas } from '@/features/me-deben/Personas';
+import { Repartida } from '@/features/me-deben/Repartida';
+import { ElegirCuenta, saldoDe } from '@/features/patrimonio/ElegirCuenta';
 import { useCategorias, useCuentas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { nuevaSolicitud } from '@/lib/ids';
 import {
-  Avatar,
   Boton,
-  BotonIcono,
   Campo,
   CampoFecha,
-  Chips,
   Divisor,
-  Fila,
-  FilaInterruptor,
-  MensajeError,
   Seccion,
   Segmentado,
+  Tarjeta,
   Texto,
-  Etiqueta,
 } from '@/ui/componentes';
 import { textoMonto } from '@/ui/dinero';
 import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
+import {
+  Apartado,
+  Apartados,
+  DosColumnas,
+  FilaElegir,
+  PanelMonto,
+  PieFormulario,
+} from '@/ui/formulario';
 import { hapticos } from '@/ui/hapticos';
 import type { NombreIcono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
+import { useVentana } from '@/ui/ventana';
 
 const YA_ME_DEBIA = 'ya';
 
 export default function NuevoMeDeben() {
   const t = useTema();
+  const v = useVentana();
   const emergente = useEmergente();
   const { espacio, moneda, hoy } = useEspacio();
   const params = useLocalSearchParams<{
@@ -59,6 +74,7 @@ export default function NuevoMeDeben() {
   const [nombre, setNombre] = useState('');
   const [iguales, setIguales] = useState(true);
   const [fechaPago, setFechaPago] = useState('');
+  const [cuando, setCuando] = useState<CuandoPaga>('sin');
   const [categoria, setCategoria] = useState<string | null>(params.categoria || null);
   const categorias = useCategorias();
   const [verErrores, setVerErrores] = useState(false);
@@ -124,205 +140,371 @@ export default function NuevoMeDeben() {
     }
   };
 
-  const sugeridas = conocidas
-    .map((c) => c.nombre)
-    .filter((n, i, x) => x.indexOf(n) === i && !lista.some((p) => p.nombre === n))
-    .slice(0, 8);
+  // ---------------------------------------------------------------- las piezas
 
-  return (
-    <Pantalla
-      ancho="formulario"
-      pie={
-        <View style={{ gap: t.esp.sm }}>
-          <MensajeError>{error}</MensajeError>
+  const otros =
+    dividir && leido && lista.length > 0
+      ? iguales
+        ? textoMonto(multiplicar(reparto!.cada, String(lista.length)), enMoneda)
+        : mia
+          ? textoMonto(restar(leido, mia), enMoneda)
+          : null
+      : null;
+  const conocida = (n: string) =>
+    conocidas.find((c) => c.nombre.toLowerCase() === n.trim().toLowerCase());
+  const yaDebe = !dividir && lista[0] ? conocida(lista[0].nombre) : undefined;
+  const nuevaDeuda =
+    yaDebe && yaDebe.moneda === enMoneda && leido ? sumar([yaDebe.saldo, leido]) : null;
+  const efecto = dividir
+    ? otros && mia
+      ? `Te devuelven ${otros}. A ti te tocan ${textoMonto(mia, enMoneda)}.`
+      : 'Elige quiénes estaban y te digo cuánto le toca a cada uno.'
+    : nuevaDeuda
+      ? `${yaDebe!.nombre} te deberá ${textoMonto(nuevaDeuda, enMoneda)} en total.`
+      : cuenta && leido
+        ? `${cuenta.nombre} queda en ${textoMonto(restar(cuenta.saldo, leido), enMoneda)}.`
+        : 'Baja de tu cuenta y queda como dinero que te deben.';
+
+  const monto = (suelto: boolean) => (
+    <PanelMonto
+      suelto={suelto}
+      alto={v.grande ? 236 : undefined}
+      giro={dividir ? 8 : -10}
+      titulo={dividir ? 'Total de la cuenta' : 'Cuánto prestaste'}
+      valor={total}
+      alEscribir={setTotal}
+      alEnviar={() => void guardar()}
+      moneda={enMoneda}
+      error={err.monto}
+      efecto={{ texto: efecto }}
+    />
+  );
+
+  const marcadas = dividir ? personas.map((p) => p.nombre) : nombre.trim() ? [nombre.trim()] : [];
+  const marcar = (n: string) => {
+    if (!dividir) setNombre(nombre === n ? '' : n);
+    else if (personas.some((p) => p.nombre === n))
+      setPersonas((l) => l.filter((p) => p.nombre !== n));
+    else agregar(n);
+  };
+  const conDetalle = conocidas
+    .filter((c, i, x) => x.findIndex((y) => y.nombre === c.nombre) === i)
+    .slice(0, 8)
+    .map((c) => ({ nombre: c.nombre, detalle: saldoDe(c) }));
+  const gente = [
+    ...conDetalle,
+    ...personas
+      .filter((p) => !conDetalle.some((c) => c.nombre === p.nombre))
+      .map((p) => ({ nombre: p.nombre, detalle: 'Persona nueva' })),
+  ];
+  const escrita = (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: t.esp.sm }}>
+      <View style={{ flex: 1 }}>
+        <Campo
+          etiqueta={gente.length > 0 ? 'Otra persona' : 'Nombre'}
+          tipo="persona"
+          value={!dividir && conDetalle.some((c) => c.nombre === nombre) ? '' : nombre}
+          onChangeText={setNombre}
+          placeholder="Escribe su nombre"
+          maxLength={40}
+          onSubmitEditing={() => dividir && agregar(nombre)}
+        />
+      </View>
+      {dividir ? (
+        <View>
           <Boton
-            etiqueta="Guardar"
-            ancho
+            variante="secundario"
             tamano="lg"
-            cargando={anotar.isPending}
-            alPresionar={() => void guardar()}
+            icono="plus"
+            etiqueta="Agregar"
+            deshabilitado={!nombre.trim()}
+            alPresionar={() => agregar(nombre)}
           />
         </View>
+      ) : null}
+    </View>
+  );
+  const quienes = (
+    <Apartado
+      titulo={dividir ? '¿Quiénes estaban contigo?' : '¿A quién?'}
+      guia={dividir ? GUIAS.conQuien : GUIAS.aQuien}
+      error={err.personas}
+    >
+      {gente.length === 0 ? null : v.amplia ? (
+        <Personas
+          etiqueta={dividir ? 'Quiénes estaban' : 'A quién le prestaste'}
+          gente={gente}
+          marcadas={marcadas}
+          alMarcar={marcar}
+          varias={dividir}
+        />
+      ) : (
+        <TiraPersonas
+          etiqueta={dividir ? 'Quiénes estaban' : 'A quién le prestaste'}
+          gente={gente}
+          marcadas={marcadas}
+          alMarcar={marcar}
+          varias={dividir}
+        />
+      )}
+      {escrita}
+    </Apartado>
+  );
+
+  const repartida = (
+    <Apartado
+      titulo="Cómo se reparte"
+      error={err.partes}
+      fin={
+        <Segmentado
+          etiqueta="Cómo se reparte"
+          valor={iguales ? 'iguales' : 'distintas'}
+          alCambiar={(x) => setIguales(x === 'iguales')}
+          opciones={[
+            { valor: 'iguales', etiqueta: 'Partes iguales' },
+            { valor: 'distintas', etiqueta: 'A cada quien lo suyo' },
+          ]}
+        />
       }
     >
-      <Cabecera titulo="Me deben" volver />
+      <Repartida
+        total={leido}
+        mia={mia ?? null}
+        partes={lista.map((p) => ({
+          nombre: p.nombre,
+          monto: iguales ? (reparto?.cada ?? null) : leerEntrada(p.monto),
+          escrito: p.monto,
+        }))}
+        iguales={iguales}
+        moneda={enMoneda}
+        alEscribir={(i, x) =>
+          setPersonas((l) => l.map((y, j) => (j === i ? { ...y, monto: x } : y)))
+        }
+        alQuitar={(i) => setPersonas((l) => l.filter((_, j) => j !== i))}
+        firmes={personas.length}
+      />
+    </Apartado>
+  );
+
+  const quien = lista[0]?.nombre ?? 'Esa persona';
+  const debia = yaDebe && yaDebe.moneda === enMoneda ? yaDebe.saldo : '0.00';
+  const asiQueda = (
+    <Apartado titulo="Así queda">
+      <AsiQueda
+        cambios={[
+          {
+            icono: 'hand-coins',
+            nombre: `${quien} te debe`,
+            antes: textoMonto(debia, enMoneda),
+            despues: leido ? textoMonto(sumar([debia, leido]), enMoneda) : null,
+          },
+          ...(elegida !== YA_ME_DEBIA && cuenta
+            ? [
+                {
+                  icono: 'wallet' as const,
+                  nombre: cuenta.nombre,
+                  antes: textoMonto(cuenta.saldo, enMoneda),
+                  despues: leido ? textoMonto(restar(cuenta.saldo, leido), enMoneda) : null,
+                },
+              ]
+            : []),
+        ]}
+        nota={
+          elegida === YA_ME_DEBIA
+            ? 'Se anota sin tocar tus cuentas.'
+            : 'No es un gasto: cambia de sitio y vuelve cuando te paguen.'
+        }
+      />
+    </Apartado>
+  );
+
+  const extraCuenta = dividir
+    ? []
+    : [
+        {
+          valor: YA_ME_DEBIA,
+          titulo: 'Ya me lo debía',
+          detalle: 'No sale de ninguna cuenta',
+          icono: 'clock' as const,
+        },
+      ];
+  const pagasteCon = (fila: boolean) => (
+    <ElegirCuenta
+      etiqueta={dividir ? 'Pagaste con' : 'Salió de'}
+      cuentas={mias}
+      elegida={elegida}
+      alElegir={setCuentaId}
+      monedaBase={moneda}
+      extra={extraCuenta}
+      fila={fila}
+    />
+  );
+  const tuParte = (caja: boolean) => (
+    <FilaElegir
+      caja={caja}
+      etiqueta="Tu parte cuenta como"
+      vacio="Sin categoría"
+      icono="tag"
+      columnas={2}
+      opciones={(categorias.data ?? [])
+        .filter((c) => c.tipo === 'gasto' && !c.archivada_en && !c.padre_id && !c.sistema)
+        .map((c) => ({ valor: c.id, titulo: c.nombre, icono: c.icono as NombreIcono }))}
+      valor={categoria}
+      alElegir={(id) => setCategoria(categoria === id ? null : id)}
+    />
+  );
+  const porQue = (
+    <Campo
+      etiqueta="Por qué (opcional)"
+      tipo="titulo"
+      value={descripcion}
+      onChangeText={setDescripcion}
+      placeholder={dividir ? 'Cena del viernes' : 'Para el carro'}
+      maxLength={80}
+    />
+  );
+  const elegirCuando = (x: CuandoPaga) => {
+    setCuando(x);
+    setFechaPago(cuandoPaga(x, hoy) ?? (x === 'otra' ? fechaPago : ''));
+  };
+  const cuandoTePaga = (
+    <Apartado titulo="¿Cuándo te pagan?" guia={GUIAS.cuandoPaga} opcional>
       <Segmentado
+        etiqueta="Cuándo te pagan"
         ancho
-        etiqueta="Qué pasó"
-        valor={dividir ? 'dividir' : 'preste'}
-        alCambiar={(x) => {
-          setDividir(x === 'dividir');
-          if (x === 'dividir' && elegida === YA_ME_DEBIA) setCuentaId(null);
-        }}
+        valor={cuando}
+        alCambiar={elegirCuando}
         opciones={[
-          { valor: 'preste', etiqueta: 'Presté dinero' },
-          { valor: 'dividir', etiqueta: 'Pagué por varios' },
+          { valor: 'sin', etiqueta: 'Sin fecha' },
+          { valor: 'semana', etiqueta: 'En 7 días' },
+          { valor: 'mes', etiqueta: 'Fin de mes' },
+          { valor: 'otra', etiqueta: 'Otra' },
         ]}
       />
-      <Campo
-        etiqueta={dividir ? 'Total de la cuenta' : 'Cuánto'}
-        moneda={enMoneda}
-        obligatorio
-        guia={dividir ? GUIAS.totalCuenta : undefined}
-        value={total}
-        onChangeText={(x) => setTotal(x)}
-        placeholder="0.00"
-        error={err.monto}
-      />
-
-      <View style={{ gap: t.esp.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: t.esp.sm }}>
-          <View style={{ flex: 1 }}>
-            <Campo
-              etiqueta={dividir ? 'Con quién' : 'A quién'}
-              tipo="persona"
-              guia={dividir ? GUIAS.conQuien : GUIAS.aQuien}
-              value={nombre}
-              onChangeText={setNombre}
-              placeholder="Nombre"
-              maxLength={40}
-              onSubmitEditing={() => dividir && agregar(nombre)}
-              error={err.personas}
-            />
-          </View>
-          {dividir ? (
-            <View>
-              <Boton
-                variante="secundario"
-                tamano="lg"
-                icono="plus"
-                etiqueta="Agregar"
-                deshabilitado={!nombre.trim()}
-                alPresionar={() => agregar(nombre)}
-              />
-            </View>
-          ) : null}
-        </View>
-        {sugeridas.length > 0 ? (
-          <View style={{ gap: 6 }}>
-            <Texto rol="nota" tono="tenue">
-              Ya anotadas
-            </Texto>
-            <Chips
-              etiqueta="Personas que ya anotaste"
-              opciones={sugeridas.map((n) => ({ valor: n, etiqueta: n }))}
-              activos={[]}
-              alCambiar={(n) => (dividir ? agregar(n) : setNombre(n))}
-            />
-          </View>
-        ) : null}
-      </View>
-
-      {dividir && personas.length > 0 ? (
-        <Seccion>
-          <FilaInterruptor titulo="Partes iguales" valor={iguales} alCambiar={setIguales} />
-          <Divisor />
-          <Fila
-            icono="user-circle"
-            titulo="Tú"
-            valor={mia ? textoMonto(mia, enMoneda) : undefined}
-          />
-          {lista.map((p, i) => (
-            <View key={`${p.nombre}-${i}`}>
-              <Divisor sangria={70} />
-              <Fila
-                inicio={<Avatar nombre={p.nombre} tamano={28} />}
-                titulo={p.nombre}
-                valor={
-                  iguales ? (
-                    reparto ? (
-                      textoMonto(reparto.cada, enMoneda)
-                    ) : undefined
-                  ) : i < personas.length ? (
-                    <View style={{ width: 128 }}>
-                      <Campo
-                        etiqueta={`Lo de ${p.nombre}`}
-                        moneda={enMoneda}
-                        value={p.monto}
-                        placeholder="0.00"
-                        onChangeText={(x) =>
-                          setPersonas((l) => l.map((y, j) => (j === i ? { ...y, monto: x } : y)))
-                        }
-                      />
-                    </View>
-                  ) : undefined
-                }
-                fin={
-                  i < personas.length ? (
-                    <BotonIcono
-                      icono="x"
-                      etiqueta={`Quitar a ${p.nombre}`}
-                      alPresionar={() => setPersonas((l) => l.filter((_, j) => j !== i))}
-                    />
-                  ) : undefined
-                }
-                finTocable
-              />
-            </View>
-          ))}
-        </Seccion>
-      ) : null}
-      {err.partes ? (
-        <Texto rol="nota" tono="peligro">
-          {err.partes}
+      {cuando === 'otra' ? (
+        <CampoFecha etiqueta="Fecha" value={fechaPago} onChangeText={setFechaPago} min={hoy} />
+      ) : (
+        <Texto rol="nota" tono="tenue">
+          {fechaPago
+            ? `Te avisamos el ${fechas.larga(fechaPago)}.`
+            : 'Con una fecha, te avisamos para que no se te pase.'}
         </Texto>
-      ) : null}
+      )}
+    </Apartado>
+  );
 
-      <View style={{ gap: t.esp.sm }}>
-        <Texto rol="etiqueta" tono="suave">
-          {dividir ? 'Pagaste con' : 'Salió de'}
-        </Texto>
-        <Chips
-          etiqueta="Cuenta de donde salió"
-          opciones={[
-            ...mias.map((c) => ({
-              valor: c.id,
-              etiqueta: nombreConMoneda(c, moneda),
-              icono: ICONO_TIPO[c.tipo] as NombreIcono,
-            })),
-            ...(dividir
-              ? []
-              : [{ valor: YA_ME_DEBIA, etiqueta: 'Ya me lo debía', icono: 'clock' as const }]),
-          ]}
-          activos={elegida ? [elegida] : []}
-          alCambiar={setCuentaId}
+  const modo = (
+    <Segmentado
+      ancho
+      etiqueta="Qué pasó"
+      valor={dividir ? 'dividir' : 'preste'}
+      alCambiar={(x) => {
+        setDividir(x === 'dividir');
+        if (x === 'dividir' && elegida === YA_ME_DEBIA) setCuentaId(null);
+      }}
+      opciones={[
+        { valor: 'preste', etiqueta: 'Presté dinero' },
+        { valor: 'dividir', etiqueta: 'Pagué por varios' },
+      ]}
+    />
+  );
+  const frase = fraseMeDeben({
+    dividir,
+    total: leido ? textoMonto(leido, enMoneda) : null,
+    otros,
+    personas: lista.map((p) => p.nombre),
+    cuenta: elegida === YA_ME_DEBIA ? null : (cuenta?.nombre ?? null),
+  });
+  const pie = (
+    <PieFormulario
+      {...frase}
+      boton="Guardar"
+      alGuardar={() => void guardar()}
+      cargando={anotar.isPending}
+      error={error}
+    />
+  );
+  const cabecera = (
+    <Cabecera
+      titulo="Me deben"
+      subtitulo={
+        v.amplia
+          ? dividir
+            ? 'Pagaste tú y los demás te devuelven su parte'
+            : 'Alguien te debe dinero'
+          : undefined
+      }
+      volver
+    />
+  );
+
+  // ---------------------------------------------------------------- en PC: la cuenta y el reparto
+
+  if (v.grande)
+    return (
+      <Pantalla pie={pie}>
+        <DosColumnas centradas izquierda={cabecera} derecha={modo} />
+        <DosColumnas
+          izquierda={
+            <Tarjeta relleno={false} estilo={{ flexGrow: 1 }}>
+              {monto(false)}
+              <Apartados>
+                {quienes}
+                <Apartado titulo={dividir ? 'Pagaste con' : 'Salió de'} error={err.cuenta}>
+                  {pagasteCon(false)}
+                </Apartado>
+              </Apartados>
+            </Tarjeta>
+          }
+          derecha={
+            <Tarjeta relleno={false} estilo={{ flexGrow: 1 }}>
+              <Apartados>
+                {dividir ? repartida : asiQueda}
+                {cuandoTePaga}
+                <View style={{ gap: t.esp.lg }}>
+                  {porQue}
+                  {dividir ? tuParte(true) : null}
+                </View>
+              </Apartados>
+            </Tarjeta>
+          }
         />
-        {err.cuenta ? (
-          <Texto rol="nota" tono="peligro">
-            {err.cuenta}
-          </Texto>
-        ) : null}
-      </View>
+      </Pantalla>
+    );
 
+  // ------------------------------ en el teléfono: primero cuánto y quiénes; lo demás, en renglones
+
+  return (
+    <Pantalla ancho="formulario" pie={pie}>
+      {cabecera}
+      {modo}
+      {monto(true)}
+      <Tarjeta estilo={{ gap: t.esp.lg }}>{quienes}</Tarjeta>
       {dividir ? (
-        <View style={{ gap: t.esp.sm }}>
-          <Etiqueta guia={GUIAS.tuParte}>Tu parte cuenta como</Etiqueta>
-          <Chips
-            etiqueta="Categoría de tu parte"
-            opciones={(categorias.data ?? [])
-              .filter((c) => c.tipo === 'gasto' && !c.archivada_en && !c.padre_id && !c.sistema)
-              .map((c) => ({ valor: c.id, etiqueta: c.nombre, icono: c.icono as NombreIcono }))}
-            activos={categoria ? [categoria] : []}
-            alCambiar={(id) => setCategoria(categoria === id ? null : id)}
-          />
-        </View>
+        lista.length > 0 ? (
+          <Tarjeta>{repartida}</Tarjeta>
+        ) : null
+      ) : lista.length > 0 && leido ? (
+        <Tarjeta>{asiQueda}</Tarjeta>
       ) : null}
-
-      <Campo
-        etiqueta="Por qué (opcional)"
-        tipo="titulo"
-        value={descripcion}
-        onChangeText={setDescripcion}
-        placeholder={dividir ? 'Cena del viernes' : 'Para el carro'}
-        maxLength={80}
-      />
-      <CampoFecha
-        etiqueta="Cuándo te paga (opcional)"
-        guia={GUIAS.cuandoPaga}
-        value={fechaPago}
-        onChangeText={setFechaPago}
-        min={hoy}
-      />
+      <Seccion>
+        {pagasteCon(true)}
+        {dividir ? (
+          <>
+            <Divisor sangria={50} />
+            {tuParte(false)}
+          </>
+        ) : null}
+      </Seccion>
+      {err.cuenta ? (
+        <Texto rol="nota" tono="peligro">
+          {err.cuenta}
+        </Texto>
+      ) : null}
+      <Tarjeta estilo={{ gap: t.esp.xl }}>
+        {cuandoTePaga}
+        {porQue}
+      </Tarjeta>
     </Pantalla>
   );
 }

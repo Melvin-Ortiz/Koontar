@@ -2,7 +2,6 @@
 // donde estás y la tecla que hace lo mismo que el botón.
 import { fondoLateral } from '@koontar/tokens';
 import { Image } from 'expo-image';
-import type { ReactNode } from 'react';
 import { Animated, Platform, View, type ViewStyle } from 'react-native';
 
 import { Texto } from './componentes';
