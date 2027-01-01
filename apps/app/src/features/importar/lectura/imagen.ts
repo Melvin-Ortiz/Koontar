@@ -55,6 +55,7 @@ export function trozosDePalabras(
         ancho: (p.x1 - p.x0) * escala,
         alto: (p.y1 - p.y0) * escala,
         texto,
+        confianza: p.confianza,
       },
     ];
   });

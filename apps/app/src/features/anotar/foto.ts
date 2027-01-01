@@ -21,6 +21,17 @@ export type LecturaFoto =
   /** No es una factura: un estado de cuenta, un Excel… lo lee Importar. */
   | { tipo: 'otro' };
 
+/** Con una foto movida los números se confunden entre sí: un total borroso se pide comparar. */
+function conDudas(f: Factura | null, trozos: readonly Trozo[]): Factura | null {
+  if (!f?.total || !f.seguro) return f;
+  const cifras = f.total.replace(/\D/g, '');
+  const visto = Math.max(
+    0,
+    ...trozos.filter((x) => x.texto.replace(/\D/g, '') === cifras).map((x) => x.confianza ?? 100),
+  );
+  return visto >= 80 ? f : { ...f, seguro: false };
+}
+
 const esPdf = (b: Uint8Array) => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44;
 
 export async function leerFactura(
@@ -43,7 +54,7 @@ export async function leerFactura(
       );
       const renglones = renglonesDe(trozos);
       suTexto = pareceFactura(renglones);
-      texto = leerTextoFactura(renglones, hoy);
+      texto = conDudas(leerTextoFactura(renglones, hoy), trozos);
     } catch (e) {
       // Con el código ya se sabe cuánto fue: el nombre del comercio puede faltar.
       if (!qr) throw e;

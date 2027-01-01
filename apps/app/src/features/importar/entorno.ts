@@ -1,6 +1,7 @@
 // Lo que el lector necesita del navegador: abrir PDF con pdf.js y reconocer letras con
 // tesseract.js. Las dos piezas las sirve la propia app desde /lector (scripts/lector.mjs) y
 // solo se descargan al usarlas. El archivo y su clave nunca salen del equipo.
+import { emparejarLuz, grisesDe, inclinacion } from './lectura/foto';
 import { trozosDePalabras, type PalabraVista } from './lectura/imagen';
 import type { Entorno } from './lectura/leer';
 import type { DocumentoPdf } from './lectura/pdf';
@@ -108,6 +109,7 @@ async function abrirPdf(bytes: Uint8Array, clave: string | undefined) {
 
 /** Ancho con el que se reconocen bien las letras de un estado sin gastar la memoria del teléfono. */
 const ANCHO_OCR = 2000;
+const ALTO_OCR = 6000;
 
 function lienzo(ancho: number, alto: number) {
   const c = document.createElement('canvas');
@@ -245,10 +247,60 @@ export const entorno: Entorno = {
 
   async mirarImagen(bytes, tipo, avance) {
     const mapa = await abrirImagen(bytes, tipo);
-    const escala = ANCHO_OCR / mapa.width;
-    const { c, ctx } = lienzo(ANCHO_OCR, Math.min(mapa.height * escala, 6000));
-    ctx.drawImage(mapa, 0, 0, ANCHO_OCR, mapa.height * escala);
-    mapa.close();
-    return reconocer(c, 1, avance);
+    try {
+      const { c, acostada } = enderezar(mapa);
+      const primera = await reconocer(c, 1, (p) => avance(acostada ? p / 2 : p));
+      if (letrasClaras(primera) >= (acostada ? 300 : 60)) return primera;
+      // Acostada puede estar hacia cualquiera de los dos lados, y una derecha puede estar al revés.
+      const otra = lienzo(c.width, c.height);
+      otra.ctx.translate(c.width, c.height);
+      otra.ctx.rotate(Math.PI);
+      otra.ctx.drawImage(c, 0, 0);
+      const alReves = await reconocer(otra.c, 1, (p) => avance(acostada ? 0.5 + p / 2 : p));
+      const mejor = letrasClaras(alReves) > letrasClaras(primera) ? alReves : primera;
+      if (!acostada || letrasClaras(mejor) >= 60) return mejor;
+      // Un código QR grande la hizo parecer acostada.
+      const derecha = await reconocer(enderezar(mapa, true).c, 1, avance);
+      return letrasClaras(derecha) > letrasClaras(mejor) ? derecha : mejor;
+    } finally {
+      mapa.close();
+    }
   },
 };
+
+/** Cuántas letras se leyeron con seguridad: una foto al revés casi no tiene. */
+const letrasClaras = (trozos: readonly Trozo[]) =>
+  trozos.reduce((n, x) => n + ((x.confianza ?? 0) >= 75 ? x.texto.length : 0), 0);
+
+/** La foto con la luz pareja y los renglones derechos, al ancho con que mejor se lee. */
+function enderezar(mapa: ImageBitmap, dePie = false): { c: HTMLCanvasElement; acostada: boolean } {
+  const escala = Math.min(ANCHO_OCR / mapa.width, ALTO_OCR / mapa.height);
+  const foto = lienzo(mapa.width * escala, mapa.height * escala);
+  foto.ctx.drawImage(mapa, 0, 0, foto.c.width, foto.c.height);
+  const datos = foto.ctx.getImageData(0, 0, foto.c.width, foto.c.height);
+  const limpia = emparejarLuz(grisesDe(datos.data, foto.c.width, foto.c.height));
+  const { grados, acostada } = inclinacion(limpia, dePie);
+  const puesta = new ImageData(limpia.ancho, limpia.alto);
+  for (let i = 0, j = 0; i < limpia.px.length; i++, j += 4) {
+    puesta.data[j] = puesta.data[j + 1] = puesta.data[j + 2] = limpia.px[i]!;
+    puesta.data[j + 3] = 255;
+  }
+  foto.c.width = limpia.ancho;
+  foto.c.height = limpia.alto;
+  foto.ctx.putImageData(puesta, 0, 0);
+
+  const giro = ((acostada ? 90 : 0) - grados) * (Math.PI / 180);
+  const sen = Math.abs(Math.sin(giro));
+  const cos = Math.abs(Math.cos(giro));
+  const ancho = foto.c.width * cos + foto.c.height * sen;
+  const alto = foto.c.width * sen + foto.c.height * cos;
+  const k = Math.min(ANCHO_OCR / ancho, ALTO_OCR / alto);
+  const derecha = lienzo(ancho * k, alto * k);
+  derecha.ctx.translate(derecha.c.width / 2, derecha.c.height / 2);
+  derecha.ctx.rotate(giro);
+  derecha.ctx.scale(k, k);
+  derecha.ctx.drawImage(foto.c, -foto.c.width / 2, -foto.c.height / 2);
+  // Safari no suelta la memoria de un lienzo hasta que se encoge.
+  foto.c.width = foto.c.height = 0;
+  return { c: derecha.c, acostada };
+}

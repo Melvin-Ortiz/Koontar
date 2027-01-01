@@ -20,6 +20,8 @@ export type Trozo = {
   ancho: number;
   alto: number;
   texto: string;
+  /** De 0 a 100, cuando salió de reconocer una foto. */
+  confianza?: number;
 };
 
 export type Celda = { x: number; fin: number; texto: string };
