@@ -24,7 +24,7 @@ import { useCorreos } from '../anotar/datos';
 import { useCobros } from '../cobros/datos';
 import { useCostos } from '../costos/datos';
 import { useHistoria } from '../historia/datos';
-import { comoDictar } from '../anotar/voz';
+import { comoDictar, yaLoUso } from '../anotar/voz';
 import { LEE_PDF } from '../importar/entorno';
 
 import { hacerFichas, type Ficha } from './logica';
@@ -82,6 +82,7 @@ function useFichas(): Ficha[] {
           return estado ? [{ id: c.id, nombre: c.nombre, moneda: c.moneda, estado }] : [];
         }),
       correos: correos.data?.length ?? 0,
+      sinDictar: comoDictar() !== null && !yaLoUso(),
       monedaDe: (id) => monedas.get(id) ?? moneda,
       dinero: (m, de = moneda) =>
         ocultarMontos ? `${simbolo(de)} ••••` : textoMonto(m, de, { decimales: false }),
@@ -183,23 +184,34 @@ export function AtajoAnotar() {
     hapticos.toque();
     router.push({ pathname: '/anotar', params: con ? { con } : {} } as never);
   };
-  const boton = (icono: 'microphone' | 'camera', etiqueta: string, con: 'voz' | 'foto') => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={etiqueta}
-      onPress={() => abrir(con)}
-      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: pressed || hovered ? t.c.primarioSuave : 'transparent',
-      })}
-    >
-      <Icono nombre={icono} tamano={24} color={t.c.primario} />
-    </Pressable>
-  );
+  const voz = comoDictar() !== null;
+  // Hablar es lo más rápido: el micrófono va lleno y de último, donde cae el pulgar.
+  const boton = (icono: 'microphone' | 'camera', etiqueta: string, con: 'voz' | 'foto') => {
+    const lleno = con === 'voz';
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={etiqueta}
+        onPress={() => abrir(con)}
+        style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
+          width: 44,
+          height: 44,
+          borderRadius: 22,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: lleno
+            ? pressed || hovered
+              ? t.c.accion
+              : t.c.primario
+            : pressed || hovered
+              ? t.c.primarioSuave
+              : 'transparent',
+        })}
+      >
+        <Icono nombre={icono} tamano={24} color={lleno ? t.c.sobrePrimario : t.c.primario} />
+      </Pressable>
+    );
+  };
   return (
     <View
       style={{
@@ -229,12 +241,16 @@ export function AtajoAnotar() {
         <Icono nombre="note-pencil" tamano={24} color={t.c.textoSuave} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Texto tono="suave" lineas={1}>
-            {v.amplia ? '500 de comida y 200 de pasaje' : '500 de comida'}
+            {v.amplia
+              ? `${voz ? 'Di' : 'Escribe'} qué gastaste: “500 de comida y 200 de pasaje”`
+              : `${voz ? 'Dime' : 'Escribe'} qué gastaste`}
           </Texto>
         </View>
       </Pressable>
-      {comoDictar() ? boton('microphone', 'Dictar un gasto', 'voz') : null}
       {LEE_PDF ? boton('camera', 'Foto de una factura', 'foto') : null}
+      {voz ? (
+        <View style={{ marginLeft: 4 }}>{boton('microphone', 'Dictar un gasto', 'voz')}</View>
+      ) : null}
     </View>
   );
 }

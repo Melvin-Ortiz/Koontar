@@ -332,3 +332,19 @@ entiende.
   micrófono del teclado; en la computadora no sale. Un permiso negado dice dónde devolverlo.
 - **Pegar movimientos:** al copiar se pierden las columnas. `lectura/pegado.ts` prueba varias formas y
   gana la que cuadra con los balances. Si no se sabe a qué fecha o moneda va un monto, no se adivina.
+
+## 31. Anótalo entiende notas de voz, no comandos
+
+- **Decisión:** a la app se le habla como a otra persona. `features/anotar/charla.ts` quita saludos,
+  muletillas y despedidas, aplica las correcciones ("500, no, perdón, 600"), no cuenta dos veces un
+  total con su desglose y separa varios movimientos dichos sin pausas. Nada se guarda sin confirmar.
+- **Cómo se mide:** `charla.test.ts` lleva más de 160 notas inventadas, tal como las devuelve el
+  reconocimiento: sin puntuación y con errores de quien habla. Una frase que falle se añade ahí.
+- **Pausas:** en la computadora se oye corrido; en Android, por tandas hasta que una pase en silencio;
+  en el iPhone, una sola vez, porque falla si se repite sin tocar. Seguir dictando suma a lo escrito.
+  Si el iPhone enciende el micrófono y no entrega nada dos veces, se lleva al teclado.
+- **Fotos:** antes de reconocer las letras, `lectura/foto.ts` empareja la luz, encuentra el papel, lo
+  recorta y lo endereza, aunque esté acostado. Si el total se leyó con dudas, se pide compararlo. Una
+  foto movida no se arregla: se dice antes de tomarla.
+- **Costo:** todo es local y sin inteligencia artificial de pago. Lo que no está en las reglas no se
+  entiende, y un recibo escrito a mano tampoco. La voz la sigue convirtiendo el navegador.

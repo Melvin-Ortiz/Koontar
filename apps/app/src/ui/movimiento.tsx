@@ -451,6 +451,38 @@ export function Onda({
   );
 }
 
+/** Unas barras que suben y bajan: el micrófono está oyendo. */
+export function Voz({ color }: { color: string }) {
+  const t = useTema();
+  return (
+    <View
+      aria-hidden
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 3, width: 27, height: 20 }}
+    >
+      {[0.45, 0.8, 1, 0.65, 0.35].map((alto, i) => (
+        <View
+          key={i}
+          style={[
+            { width: 3, height: 20 * alto, borderRadius: 2, backgroundColor: color },
+            t.movimientoReducido || nativo
+              ? null
+              : bucleWeb(
+                  {
+                    '0%': { transform: 'scaleY(.35)' },
+                    '50%': { transform: 'scaleY(1)' },
+                    '100%': { transform: 'scaleY(.35)' },
+                  },
+                  820 + i * 90,
+                  'ease-in-out',
+                  i * -170,
+                ),
+          ]}
+        />
+      ))}
+    </View>
+  );
+}
+
 /** Algo que flota muy despacio, para que una pantalla quieta no parezca muerta. */
 export function Flota({
   children,

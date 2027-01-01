@@ -15,6 +15,21 @@ export type FalloVoz =
 /** Tras dos fallos seguidos de red con conexión, es que este navegador no tiene el servicio. */
 export const TOPE_RED = 2;
 
+export const TOPE_MUDO = 2;
+
+/**
+ * Cómo se sigue oyendo cuando la persona hace una pausa para pensar:
+ * - `corrido`: el navegador oye hasta que se le diga. En la computadora.
+ * - `tandas`: se corta en cada pausa y se vuelve a empezar. En Android.
+ * - `una`: una sola vez. El iPhone falla si se le pide otra sin tocar.
+ */
+export const comoOir = (sistema: Equipo['sistema'] | undefined): 'corrido' | 'tandas' | 'una' =>
+  sistema === 'ios' ? 'una' : sistema === 'android' ? 'tandas' : 'corrido';
+
+/** Lo que ya estaba escrito y lo que se acaba de decir: seguir dictando suma, no borra. */
+export const sumarDicho = (antes: string, dicho: string): string =>
+  [antes.trim(), dicho.trim()].filter(Boolean).join('\n');
+
 export function modoDictado(p: {
   tieneReconocedor: boolean;
   equipo: Equipo | null;
@@ -40,7 +55,7 @@ export function falloDeVoz(
     sistema: Equipo['sistema'];
     conRed: boolean;
     permiso: 'granted' | 'denied' | 'prompt' | null;
-    /** Fallos de red seguidos, contando este. */
+    /** Fallos seguidos de esa misma clase, contando este. */
     seguidos: number;
   },
 ): FalloVoz {
@@ -49,6 +64,10 @@ export function falloDeVoz(
   if (error === 'not-allowed') return p.permiso === 'granted' ? sinServicio : 'permiso';
   if (error === 'service-not-allowed' || error === 'language-not-supported') return sinServicio;
   if (error === 'audio-capture') return 'microfono';
+  // El iPhone a veces enciende el micrófono y no entrega nada, ni un error. La primera vez puede ser
+  // que nadie habló; la segunda, mejor el micrófono del teclado, que sí funciona.
+  if (error === 'mudo')
+    return p.seguidos >= TOPE_MUDO && p.sistema === 'ios' ? 'teclado' : 'silencio';
   if (error === 'network') return p.conRed && p.seguidos >= TOPE_RED ? sinServicio : 'red';
   return 'silencio';
 }

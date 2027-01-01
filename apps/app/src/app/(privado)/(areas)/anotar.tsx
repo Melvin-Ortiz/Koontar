@@ -30,14 +30,10 @@ import { entender } from '@/features/anotar/entender';
 import type { Factura } from '@/features/anotar/factura';
 import { leerFactura } from '@/features/anotar/foto';
 import { sumarFrase } from '@/features/anotar/frecuentes';
-import {
-  LoQueMasAnotas,
-  Muestra,
-  NotaPrivacidad,
-  TambienEntiende,
-  useFrecuentes,
-} from '@/features/anotar/Inicio';
+import { GuiaAnotar } from '@/features/anotar/Guia';
+import { LoQueMasAnotas, NotaPrivacidad, useFrecuentes } from '@/features/anotar/Inicio';
 import { ListaBorradores, type EnLista } from '@/features/anotar/ListaBorradores';
+import { recordarUso } from '@/features/anotar/voz';
 import { elegirArchivos, useSoltar, type ArchivoElegido } from '@/features/importar/archivos';
 import type { Avance } from '@/features/importar/lectura/leer';
 import { FalloLectura, type MotivoFallo } from '@/features/importar/lectura/tipos';
@@ -295,6 +291,7 @@ export default function Anotar() {
     ).catch(() => {});
 
     const n = ids.length + enCola;
+    if (n > 0 && marcados.some((b) => b.origen === 'frase')) recordarUso();
     if (Object.keys(fallos).length > 0) {
       hapticos.aviso();
       return;
@@ -503,11 +500,7 @@ export default function Anotar() {
         <LoQueMasAnotas ctx={ctx} alSumar={sumar} />
       </Apartado>
     ) : null;
-  const tambien = (
-    <Apartado titulo="También puedes escribir">
-      <TambienEntiende alUsar={setTexto} />
-    </Apartado>
-  );
+  const guia = ctx ? <GuiaAnotar ctx={ctx} alUsar={setTexto} /> : null;
   const sinAvisos = verCorreos && lista.length === 0 && sinLeer.length === 0 && !correos.isPending;
 
   const hayAvisos =
@@ -559,7 +552,9 @@ export default function Anotar() {
     >
       <Cabecera
         titulo={v.amplia ? 'Anótalo por mí' : 'Anótalo'}
-        subtitulo={v.amplia ? 'Escribe, dicta o sube una factura, y lo registramos' : undefined}
+        subtitulo={
+          v.amplia ? 'Dilo, escríbelo, pégalo o toma una foto, y lo registramos' : undefined
+        }
         volver={volver}
         acciones={
           <Boton
@@ -584,7 +579,7 @@ export default function Anotar() {
                 {cuadro}
                 <Apartados>
                   {hayAvisos ? <View style={{ gap: t.esp.md }}>{avisos}</View> : null}
-                  {masAnotas ?? tambien}
+                  {masAnotas}
                   <NotaPrivacidad />
                 </Apartados>
               </Tarjeta>
@@ -606,12 +601,7 @@ export default function Anotar() {
                 </View>
               ) : (
                 <Tarjeta relleno={false} estilo={{ flexGrow: 1 }}>
-                  <Apartados>
-                    <Apartado titulo="Varios a la vez, y salen separados">
-                      <Muestra ctx={ctx} alUsar={setTexto} />
-                    </Apartado>
-                    {masAnotas ? tambien : null}
-                  </Apartados>
+                  <Apartados>{guia}</Apartados>
                 </Tarjeta>
               )
             }
@@ -627,12 +617,7 @@ export default function Anotar() {
           {vacio && masAnotas ? <Tarjeta>{masAnotas}</Tarjeta> : null}
           {vacio ? (
             <>
-              <Tarjeta>
-                <Apartado titulo="Varios a la vez, y salen separados">
-                  <Muestra ctx={ctx} alUsar={setTexto} />
-                </Apartado>
-              </Tarjeta>
-              <Tarjeta>{tambien}</Tarjeta>
+              <Tarjeta>{guia}</Tarjeta>
               <NotaPrivacidad />
             </>
           ) : null}

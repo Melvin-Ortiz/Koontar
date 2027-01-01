@@ -7,6 +7,7 @@ import { equipo, estaInstalada } from '@/lib/equipo';
 import { FondoMonto } from '@/ui/cinta';
 import { Aviso, Boton, BotonIcono, Texto } from '@/ui/componentes';
 import { hapticos } from '@/ui/hapticos';
+import { Voz } from '@/ui/movimiento';
 import { TemaOscuro, useTema } from '@/ui/tema';
 
 import { LEE_PDF } from '../importar/entorno';
@@ -34,7 +35,7 @@ export function Compositor({
   cabeza?: boolean;
 }) {
   const t = useTema();
-  const voz = useVoz(alCambiar, dictar);
+  const voz = useVoz(texto, alCambiar, dictar);
   const activa = voz.estado !== 'quieta';
   const campo = useRef<ComponentRef<typeof TextInput>>(null);
   const abajo = cabeza ? 0 : t.radio.xl;
@@ -81,11 +82,20 @@ type DatosCuadro = {
 
 function Cuadro({ texto, alCambiar, alFoto, alPegar, grande, voz, activa, campo }: DatosCuadro) {
   const t = useTema();
+  const oyendo = voz.estado === 'oyendo';
+  const ancho = !grande && !!voz.modo;
   return (
     <View style={{ padding: grande ? t.esp.xl : t.esp.lg, gap: t.esp.md }}>
-      <Texto rol="etiqueta" tono="suave">
-        {voz.estado === 'oyendo' ? 'Te escucho' : 'Escribe qué pasó con tu dinero'}
-      </Texto>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 24 }}>
+        {oyendo ? <Voz color={t.c.exito} /> : null}
+        <Texto rol="etiqueta" tono="suave">
+          {oyendo
+            ? 'Te escucho: di cuánto fue y en qué'
+            : voz.estado === 'pidiendo'
+              ? 'Permite el micrófono para escucharte'
+              : 'Cuéntame qué pasó con tu dinero'}
+        </Texto>
+      </View>
       <View style={{ flexDirection: 'row', gap: t.esp.sm }}>
         <TextInput
           ref={campo}
@@ -94,7 +104,7 @@ function Cuadro({ texto, alCambiar, alFoto, alPegar, grande, voz, activa, campo 
           multiline
           autoFocus={grande}
           maxLength={20000}
-          placeholder={voz.estado === 'oyendo' ? 'Te escucho' : '500 de comida y 200 de pasaje'}
+          placeholder={oyendo ? 'Habla como en una nota de voz' : '500 de comida y 200 de pasaje'}
           placeholderTextColor={t.c.textoTenue}
           accessibilityLabel="Escribe lo que gastaste o recibiste"
           style={[
@@ -127,41 +137,49 @@ function Cuadro({ texto, alCambiar, alFoto, alPegar, grande, voz, activa, campo 
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
         {voz.modo ? (
-          <Boton
-            tamano="sm"
-            variante={activa ? 'primario' : 'secundario'}
-            icono={activa ? 'stop' : 'microphone'}
-            etiqueta={activa ? 'Parar' : 'Dictar'}
-            alPresionar={() => {
-              hapticos.toque();
-              if (activa) voz.parar();
-              else {
-                voz.empezar();
-                // El micrófono del teclado sale al abrir el teclado.
-                if (voz.modo === 'teclado') campo.current?.focus();
-              }
-            }}
-          />
+          <View style={ancho ? { width: '100%' } : null}>
+            <Boton
+              tamano={grande ? 'sm' : 'md'}
+              ancho={ancho}
+              icono={activa ? 'stop' : 'microphone'}
+              etiqueta={activa ? 'Listo' : texto.trim() ? 'Seguir dictando' : 'Dictar'}
+              alPresionar={() => {
+                hapticos.toque();
+                if (activa) voz.parar();
+                else {
+                  voz.empezar();
+                  // El micrófono del teclado sale al abrir el teclado.
+                  if (voz.modo === 'teclado') campo.current?.focus();
+                }
+              }}
+            />
+          </View>
         ) : null}
         {LEE_PDF ? (
-          <Boton
-            tamano="sm"
-            variante="secundario"
-            icono="camera"
-            etiqueta="Factura"
-            etiquetaAccesible="Foto o PDF de una factura"
-            alPresionar={alFoto}
-          />
+          <View style={ancho ? { flex: 1 } : null}>
+            <Boton
+              tamano="sm"
+              variante="secundario"
+              ancho={ancho}
+              icono="camera"
+              etiqueta="Factura"
+              etiquetaAccesible="Foto o PDF de una factura"
+              alPresionar={alFoto}
+            />
+          </View>
         ) : null}
         {Platform.OS === 'web' ? (
-          <Boton
-            tamano="sm"
-            variante="secundario"
-            icono="clipboard"
-            etiqueta="Pegar"
-            etiquetaAccesible="Pegar un aviso del banco"
-            alPresionar={alPegar}
-          />
+          <View style={ancho ? { flex: 1 } : null}>
+            <Boton
+              tamano="sm"
+              variante="secundario"
+              ancho={ancho}
+              icono="clipboard"
+              etiqueta="Pegar"
+              etiquetaAccesible="Pegar un aviso del banco"
+              alPresionar={alPegar}
+            />
+          </View>
         ) : null}
       </View>
     </View>

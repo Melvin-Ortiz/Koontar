@@ -16,6 +16,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, TextInput, View, type TextStyle } from 'react-native';
 
 import { esPasivo, nombreConMoneda } from '@/features/patrimonio/logica';
+import { comoDictar } from '@/features/anotar/voz';
 import { GUIAS } from '@/features/ayuda/guias';
 import { categoriaPara } from '@/features/anotar/borrador';
 import { useContextoAnotar } from '@/features/anotar/datos';
@@ -1160,9 +1161,9 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     <Boton
       variante="secundario"
       tamano="sm"
-      icono="note-pencil"
-      etiqueta="Anótalo"
-      alPresionar={() => router.replace('/anotar' as never)}
+      icono={comoDictar() ? 'microphone' : 'note-pencil'}
+      etiqueta={comoDictar() ? 'Dictarlo' : 'Anótalo'}
+      alPresionar={() => router.replace((comoDictar() ? '/anotar?con=voz' : '/anotar') as never)}
     />
   );
   // Con muchas cuentas a donde transferir, la fecha pasa al otro lado y las dos quedan parejas.

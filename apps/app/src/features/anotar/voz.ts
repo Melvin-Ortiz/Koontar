@@ -5,7 +5,14 @@ import { useEffect, useRef, useState } from 'react';
 import { almacen } from '@/lib/almacen';
 import { equipo, estaInstalada } from '@/lib/equipo';
 
-import { falloDeVoz, modoDictado, type FalloVoz, type ModoDictado } from './dictado';
+import {
+  comoOir,
+  falloDeVoz,
+  modoDictado,
+  sumarDicho,
+  type FalloVoz,
+  type ModoDictado,
+} from './dictado';
 
 type Resultado = { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> };
 type Reconocedor = {
@@ -47,6 +54,23 @@ export const comoDictar = (): ModoDictado =>
     noPuede: noPuede(),
   });
 
+/** Ya anotó algo diciéndolo o escribiéndolo: no hace falta contarle que se puede. */
+const USADO = 'koontar.anotalo.v1';
+export const yaLoUso = () => {
+  try {
+    return almacen.getItem(USADO) !== null;
+  } catch {
+    return true;
+  }
+};
+export const recordarUso = () => {
+  try {
+    almacen.setItem(USADO, '1');
+  } catch {
+    // Sin almacenamiento solo se le vuelve a contar.
+  }
+};
+
 async function permisoDelMicrofono(): Promise<PermissionState | null> {
   try {
     return (await navigator.permissions.query({ name: 'microphone' as PermissionName })).state;
@@ -60,18 +84,25 @@ async function permisoDelMicrofono(): Promise<PermissionState | null> {
 const ESPERA_INICIO = 5_000;
 /** Después de tocar Terminar, lo último que se dijo tarda un poco en llegar. */
 const ESPERA_FIN = 2_500;
+/** Con el micrófono abierto y sin una palabra: o nadie habla, o el teléfono no la está pasando. */
+const ESPERA_PALABRA = 9_000;
+/** Terminó de contar: se deja de oír sin que toque nada. */
+const ESPERA_PAUSA = 5_000;
 
-/** `alOir` recibe todo lo dicho hasta ahora en esta grabación. */
-export function useVoz(alOir: (texto: string) => void, alEntrar: boolean) {
+/** `alOir` recibe lo que ya estaba escrito más lo que se va diciendo. */
+export function useVoz(texto: string, alOir: (texto: string) => void, alEntrar: boolean) {
   const [modo, setModo] = useState<ModoDictado>(comoDictar);
   /** `pidiendo`: el navegador puede estar preguntando por el micrófono; todavía no oye. */
   const [estado, setEstado] = useState<'quieta' | 'pidiendo' | 'oyendo'>('quieta');
   const [fallo, setFallo] = useState<FalloVoz | null>(null);
   const actual = useRef<{ parar: () => void; soltar: () => void } | null>(null);
   const fallosDeRed = useRef(0);
+  const mudas = useRef(0);
   const oir = useRef(alOir);
+  const escrito = useRef(texto);
   useEffect(() => {
     oir.current = alOir;
+    escrito.current = texto;
   });
   useEffect(() => () => actual.current?.soltar(), []);
 
@@ -82,7 +113,11 @@ export function useVoz(alOir: (texto: string) => void, alEntrar: boolean) {
       return;
     }
     const C = clase()!;
-    const r = new C();
+    const manera = comoOir(equipo()?.sistema);
+    const base = escrito.current;
+    /** Lo que quedó de las tandas anteriores de esta misma nota. */
+    let previo = '';
+    let r: Reconocedor;
     let reloj: ReturnType<typeof setTimeout> | undefined;
     let vivo = true;
     let oyo = false;
@@ -98,11 +133,12 @@ export function useVoz(alOir: (texto: string) => void, alEntrar: boolean) {
     const fallar = async (error: string) => {
       const permiso = await permisoDelMicrofono();
       if (error === 'network') fallosDeRed.current++;
+      if (error === 'mudo') mudas.current++;
       const que = falloDeVoz(error, {
         sistema: equipo()?.sistema ?? 'otro',
         conRed: navigator.onLine,
         permiso,
-        seguidos: fallosDeRed.current,
+        seguidos: error === 'mudo' ? mudas.current : fallosDeRed.current,
       });
       if (que === 'teclado' || que === 'no_puede') {
         try {
@@ -122,54 +158,79 @@ export function useVoz(alOir: (texto: string) => void, alEntrar: boolean) {
       }
       terminar();
     };
-
-    r.lang = 'es-DO';
-    r.continuous = false;
-    r.interimResults = true;
-    r.onstart = () => {
-      if (!vivo) return;
+    const parar = () => {
+      pedidoParar = true;
+      try {
+        r.stop();
+      } catch {
+        // Todavía no había empezado.
+      }
       clearTimeout(reloj);
-      setEstado('oyendo');
+      reloj = setTimeout(soltar, ESPERA_FIN);
     };
-    r.onresult = (e) => {
-      if (!vivo) return;
-      oyo = true;
-      fallosDeRed.current = 0;
-      oir.current(
-        Array.from(e.results)
+
+    /** Una tanda: de empezar a oír hasta que el navegador corta. */
+    const oirTanda = (): boolean => {
+      let enEsta = '';
+      r = new C();
+      r.lang = 'es-DO';
+      r.continuous = manera === 'corrido';
+      r.interimResults = true;
+      r.onstart = () => {
+        if (!vivo || pedidoParar) return;
+        clearTimeout(reloj);
+        setEstado('oyendo');
+        reloj = setTimeout(
+          () => {
+            if (oyo) return parar();
+            dicho = true;
+            soltar();
+            void fallar('mudo');
+          },
+          oyo ? ESPERA_PAUSA : ESPERA_PALABRA,
+        );
+      };
+      r.onresult = (e) => {
+        if (!vivo) return;
+        oyo = true;
+        fallosDeRed.current = 0;
+        mudas.current = 0;
+        enEsta = Array.from(e.results)
           .map((x) => x[0]?.transcript ?? '')
           .join(' ')
-          .trim(),
-      );
-    };
-    r.onerror = (e) => {
-      if (!vivo || dicho || (e.error === 'aborted' && pedidoParar)) return;
-      dicho = true;
-      void fallar(e.error);
-    };
-    r.onend = () => {
-      // Safari a veces termina sin haber oído nada y sin decir por qué.
-      if (vivo && !oyo && !dicho && !pedidoParar) void fallar('no-speech');
-      terminar();
-    };
-    actual.current = {
-      soltar,
-      parar: () => {
-        pedidoParar = true;
-        try {
-          r.stop();
-        } catch {
-          // Todavía no había empezado.
-        }
+          .trim();
+        oir.current(sumarDicho(base, `${previo} ${enEsta}`));
+        if (pedidoParar) return;
         clearTimeout(reloj);
-        reloj = setTimeout(soltar, ESPERA_FIN);
-      },
+        if (manera === 'corrido') reloj = setTimeout(parar, ESPERA_PAUSA);
+      };
+      r.onerror = (e) => {
+        // Ya se oyó la nota: que después haya silencio es que terminó.
+        if (!vivo || dicho || (oyo && e.error === 'no-speech')) return;
+        if (e.error === 'aborted' && pedidoParar) return;
+        dicho = true;
+        void fallar(e.error);
+      };
+      r.onend = () => {
+        if (!vivo) return;
+        previo = `${previo} ${enEsta}`.trim();
+        // En Android cada pausa corta: se sigue oyendo hasta que una tanda pase en silencio.
+        if (manera === 'tandas' && enEsta && !pedidoParar && !dicho && oirTanda()) return;
+        // Safari a veces termina sin haber oído nada y sin decir por qué.
+        if (!oyo && !dicho && !pedidoParar) void fallar('no-speech');
+        terminar();
+      };
+      try {
+        r.start();
+        return true;
+      } catch {
+        return false;
+      }
     };
+    actual.current = { soltar, parar };
     setFallo(null);
     setEstado('pidiendo');
-    try {
-      r.start();
-    } catch {
+    if (!oirTanda()) {
       dicho = true;
       terminar();
       void fallar('service-not-allowed');
@@ -177,7 +238,7 @@ export function useVoz(alOir: (texto: string) => void, alEntrar: boolean) {
     }
     void permisoDelMicrofono().then((p) => {
       // Mientras el navegador pregunta no hay apuro; ya con el permiso, no empezar es que no puede.
-      if (p !== 'granted' || !vivo) return;
+      if (p !== 'granted' || !vivo || reloj) return;
       reloj = setTimeout(() => {
         dicho = true;
         soltar();
