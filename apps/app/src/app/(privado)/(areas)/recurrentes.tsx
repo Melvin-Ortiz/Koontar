@@ -4,17 +4,30 @@
 //
 // Parámetros de la ruta: nuevo=1 abre el formulario (con descripcion, monto, cuenta, categoria,
 // frecuencia y proxima, ya lleno); id abre uno para editar.
-import { aMensaje, fechas, leerEntrada } from '@koontar/core';
+import {
+  aMensaje,
+  comparar,
+  convertir,
+  fechas,
+  leerEntrada,
+  proporcion,
+  restar,
+  sumar,
+} from '@koontar/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { useCambio } from '@/features/ajustes/tasa';
+import { saldoDe } from '@/features/patrimonio/ElegirCuenta';
 import { nombreConMoneda } from '@/features/patrimonio/logica';
 import { GUIAS } from '@/features/ayuda/guias';
 import { useGuardarRecurrente } from '@/features/movimientos/datos';
 import { useCatalogos } from '@/features/movimientos/FilaMovimiento';
 import {
   aFilaRecurrente,
+  alMes,
+  loQueViene,
   proximaReal,
   FRECUENCIA_CORTA,
   NOMBRE_FRECUENCIA,
@@ -27,7 +40,6 @@ import { useRecurrentes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import type { CuentaConSaldo, Recurrente } from '@/lib/tipos';
 import {
-  Aviso,
   Boton,
   BotonIcono,
   Campo,
@@ -38,13 +50,21 @@ import {
   MensajeError,
   Seccion,
   Segmentado,
+  Tarjeta,
   Texto,
   CampoFecha,
   Etiqueta,
-  type Guia,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
+import {
+  Apartado,
+  Apartados,
+  BotonLista,
+  DosColumnas,
+  FilaElegir,
+  PanelMonto,
+} from '@/ui/formulario';
 import { hapticos } from '@/ui/hapticos';
 import type { NombreIcono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
@@ -98,6 +118,7 @@ export default function Recurrentes() {
   const q = useRecurrentes();
   const cat = useCatalogos();
   const guardar = useGuardarRecurrente();
+  const { tasaDe } = useCambio();
   // null: cerrado; 'nuevo': crear; un id: editar.
   const [abierto, setAbierto] = useState<string | null>(
     params.nuevo === '1' ? 'nuevo' : (params.id ?? null),
@@ -317,31 +338,165 @@ export default function Recurrentes() {
     );
   }
 
-  return (
-    <Pantalla ancho="lectura">
-      {cabecera}
-      <Aviso tono="info" titulo="Llegan para que los confirmes">
-        En su fecha pasan a Por confirmar.
-      </Aviso>
-      {grupos.activos.length > 0 ? (
-        <Seccion titulo="Activos">{grupos.activos.map(fila)}</Seccion>
-      ) : null}
+  const activos = [...grupos.activos].sort((a, b) => (a.proxima_fecha < b.proxima_fecha ? -1 : 1));
+  const enBase = (r: Recurrente) => {
+    const m = cat.cuentas.get(r.cuenta_id)?.moneda ?? moneda;
+    const tasa = m === moneda ? '1' : tasaDe(m);
+    return tasa ? convertir(alMes(r.monto, r.frecuencia), tasa, '1') : '0';
+  };
+  const entra = sumar(activos.filter((r) => r.tipo === 'ingreso').map(enBase));
+  const sale = sumar(
+    activos.filter((r) => r.tipo === 'gasto' || r.tipo === 'pago_deuda').map(enBase),
+  );
+  const resumen = <CadaMes entra={entra} sale={sale} moneda={moneda} />;
+  const viene = loQueViene(activos, hoy);
+  const confirmar = (
+    <BotonLista
+      icono="check-circle"
+      etiqueta="En su fecha llegan para que los confirmes"
+      valor="Ver los que están por confirmar"
+      caja={v.grande}
+      alPresionar={() =>
+        router.push({ pathname: '/movimientos', params: { por_confirmar: '1' } } as never)
+      }
+    />
+  );
+  const listas = (
+    <>
+      {activos.length > 0 ? <Seccion titulo="Activos">{activos.map(fila)}</Seccion> : null}
       {grupos.pausados.length > 0 ? (
         <Seccion titulo="En pausa">{grupos.pausados.map(fila)}</Seccion>
       ) : null}
       {completa && grupos.terminados.length > 0 ? (
         <Seccion titulo="Terminados">{grupos.terminados.map(fila)}</Seccion>
       ) : null}
-      <Boton
-        variante="secundario"
-        etiqueta="Ver los que están por confirmar"
-        icono="check-circle"
-        alPresionar={() =>
-          router.push({ pathname: '/movimientos', params: { por_confirmar: '1' } } as never)
-        }
-      />
+    </>
+  );
+
+  if (v.grande)
+    return (
+      <Pantalla>
+        {cabecera}
+        <DosColumnas
+          partes={[7, 5]}
+          izquierda={<View style={{ gap: t.esp.xl }}>{listas}</View>}
+          derecha={
+            <Seccion titulo="Cada mes">
+              <Apartados>
+                {resumen}
+                {viene.length > 0 ? (
+                  <Apartado titulo="Los próximos 30 días">
+                    <View>
+                      {viene.slice(0, 7).map((x, k) => {
+                        const c = cat.cuentas.get(x.r.cuenta_id);
+                        return (
+                          <View
+                            key={`${x.r.id}-${x.fecha}-${k}`}
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              gap: 12,
+                              minHeight: 40,
+                            }}
+                          >
+                            <View style={{ width: 64 }}>
+                              <Texto rol="etiqueta" tono="suave" lineas={1}>
+                                {x.fecha === hoy ? 'Hoy' : fechas.corta(x.fecha, x.fecha)}
+                              </Texto>
+                            </View>
+                            <View style={{ flex: 1, minWidth: 0 }}>
+                              <Texto rol="cuerpo" lineas={1}>
+                                {x.r.descripcion}
+                              </Texto>
+                            </View>
+                            <Monto
+                              valor={x.r.monto}
+                              moneda={c?.moneda ?? moneda}
+                              tipo={
+                                x.r.tipo === 'ingreso'
+                                  ? 'entrada'
+                                  : x.r.tipo === 'transferencia'
+                                    ? 'neutro'
+                                    : 'salida'
+                              }
+                              decimales={false}
+                            />
+                          </View>
+                        );
+                      })}
+                    </View>
+                  </Apartado>
+                ) : null}
+                {confirmar}
+              </Apartados>
+            </Seccion>
+          }
+        />
+        {hoja}
+      </Pantalla>
+    );
+
+  return (
+    <Pantalla ancho="lectura">
+      {cabecera}
+      {activos.length > 0 ? <Tarjeta>{resumen}</Tarjeta> : null}
+      {listas}
+      <Seccion>{confirmar}</Seccion>
       {hoja}
     </Pantalla>
+  );
+}
+
+/** Lo fijo de un mes: lo que entra, lo que sale y lo que queda para lo demás. */
+function CadaMes({ entra, sale, moneda }: { entra: string; sale: string; moneda: string }) {
+  const t = useTema();
+  const queda = restar(entra, sale);
+  const negativo = queda.startsWith('-');
+  const parte = comparar(entra, '0') > 0 ? Math.min(1, proporcion(sale, entra)) : 1;
+  const d = (m: string) => textoMonto(m, moneda, { decimales: false });
+  return (
+    <View style={{ gap: 14 }}>
+      <View style={{ gap: 2 }}>
+        <Texto rol="apoyo" tono="suave">
+          {comparar(entra, '0') === 0
+            ? 'Sale fijo cada mes'
+            : negativo
+              ? 'Te falta cada mes para lo fijo'
+              : 'Te queda cada mes después de lo fijo'}
+        </Texto>
+        <Texto rol="cifraGrande" tono={negativo && comparar(entra, '0') > 0 ? 'peligro' : 'normal'}>
+          {d(negativo ? queda.slice(1) : queda)}
+        </Texto>
+      </View>
+      <View
+        accessible={false}
+        style={{
+          height: 8,
+          borderRadius: 4,
+          overflow: 'hidden',
+          flexDirection: 'row',
+          backgroundColor: t.c.exito,
+        }}
+      >
+        <View style={{ width: `${Math.round(parte * 100)}%`, backgroundColor: t.c.primario }} />
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+        <View>
+          <Texto rol="nota" tono="suave">
+            Sale
+          </Texto>
+          <Texto rol="cifra">{d(sale)}</Texto>
+        </View>
+        <View style={{ alignItems: 'flex-end' }}>
+          <Texto rol="nota" tono="suave">
+            Entra
+          </Texto>
+          <Texto rol="cifra" tono="exito">
+            {d(entra)}
+          </Texto>
+        </View>
+      </View>
+    </View>
   );
 }
 
@@ -480,6 +635,24 @@ function Editor({
           { valor: 'pago_deuda', etiqueta: 'Pagar deuda' },
         ]}
       />
+      <PanelMonto
+        suelto
+        enfocar={false}
+        giro={-7}
+        titulo="Cuánto es"
+        valor={f.monto}
+        alEscribir={(x) => cambiar({ monto: x })}
+        alEnviar={() => void alGuardar()}
+        moneda={cuenta?.moneda ?? moneda}
+        entrada={f.tipo === 'ingreso'}
+        error={err.monto}
+        efecto={{
+          texto:
+            leerEntrada(f.monto) && fechas.esFecha(f.proxima)
+              ? `${NOMBRE_FRECUENCIA[f.frecuencia]}, desde el ${fechas.larga(proximaReal(f))}.`
+              : 'Si un mes cambia, lo ajustas al confirmar.',
+        }}
+      />
       <Campo
         etiqueta="Nombre"
         tipo="titulo"
@@ -497,40 +670,24 @@ function Editor({
         maxLength={80}
         error={err.descripcion}
       />
-      <Campo
-        etiqueta="Monto"
-        moneda={cuenta?.moneda ?? moneda}
-        obligatorio
-        guia={GUIAS.montoPago}
-        value={f.monto}
-        onChangeText={(x) => cambiar({ monto: x })}
-        placeholder="0.00"
-        icono="money"
-        error={err.monto}
-        ayuda={
-          leerEntrada(f.monto) && !err.monto
-            ? `Se registrará ${textoMonto(leerEntrada(f.monto), cuenta?.moneda ?? moneda)}. Cuando llegue, puedes editarlo antes de confirmarlo.`
-            : 'Si cambia, lo ajustas al confirmar.'
-        }
-      />
-      <Bloque titulo={f.tipo === 'ingreso' ? 'Entra a' : 'Sale de'} error={err.cuenta}>
-        <Chips
+      <Bloque error={err.cuenta}>
+        <FilaElegir
+          caja="hoja"
           etiqueta={f.tipo === 'ingreso' ? 'Cuenta donde entra' : 'Cuenta de donde sale'}
+          vacio="Elige una cuenta"
+          icono="wallet"
           opciones={origenes.map((c) => ({
             valor: c.id,
-            etiqueta: nombreConMoneda(c, moneda),
+            titulo: nombreConMoneda(c, moneda),
+            detalle: saldoDe(c),
             icono: iconoCuenta(c),
           }))}
-          activos={fe.cuentaId ? [fe.cuentaId] : []}
-          alCambiar={(id) => cambiar({ cuentaId: id })}
+          valor={fe.cuentaId}
+          alElegir={(id) => cambiar({ cuentaId: id })}
         />
       </Bloque>
       {f.tipo === 'transferencia' || f.tipo === 'pago_deuda' ? (
-        <Bloque
-          titulo={f.tipo === 'pago_deuda' ? 'Qué pagas' : 'Va a'}
-          guia={f.tipo === 'pago_deuda' ? GUIAS.pagarDeuda : GUIAS.transferir}
-          error={err.destino}
-        >
+        <Bloque error={err.destino}>
           {destinos.length === 0 ? (
             <Texto rol="nota" tono="suave">
               {f.tipo === 'pago_deuda'
@@ -538,15 +695,19 @@ function Editor({
                 : 'Necesitas otra cuenta para transferir.'}
             </Texto>
           ) : (
-            <Chips
-              etiqueta={f.tipo === 'pago_deuda' ? 'Deuda que pagas' : 'Cuenta destino'}
+            <FilaElegir
+              caja="hoja"
+              etiqueta={f.tipo === 'pago_deuda' ? 'Deuda que pagas' : 'Cuenta donde llega'}
+              vacio={f.tipo === 'pago_deuda' ? 'Elige qué pagas' : 'Elige a dónde va'}
+              icono={f.tipo === 'pago_deuda' ? 'credit-card' : 'wallet'}
               opciones={destinos.map((c) => ({
                 valor: c.id,
-                etiqueta: c.nombre,
+                titulo: c.nombre,
+                detalle: saldoDe(c),
                 icono: iconoCuenta(c),
               }))}
-              activos={f.destinoId ? [f.destinoId] : []}
-              alCambiar={(id) => cambiar({ destinoId: id })}
+              valor={f.destinoId}
+              alElegir={(id) => cambiar({ destinoId: id })}
             />
           )}
           {cuenta && f.destinoId && cat.cuentas.get(f.destinoId)?.moneda !== cuenta.moneda ? (
@@ -556,17 +717,20 @@ function Editor({
           ) : null}
         </Bloque>
       ) : (
-        <Bloque titulo="Categoría" opcional>
-          <Chips
-            etiqueta="Categoría"
+        <Bloque>
+          <FilaElegir
+            caja="hoja"
+            etiqueta="En qué va"
+            vacio="Sin categoría"
+            icono="tag"
             opciones={[
-              { valor: '', etiqueta: 'Sin categoría' },
+              { valor: 'ninguna', titulo: 'Sin categoría' },
               ...categorias
                 .filter((c) => c.sistema === null)
-                .map((c) => ({ valor: c.id, etiqueta: c.nombre, icono: c.icono as NombreIcono })),
+                .map((c) => ({ valor: c.id, titulo: c.nombre, icono: c.icono as NombreIcono })),
             ]}
-            activos={[f.categoriaId ?? '']}
-            alCambiar={(id) => cambiar({ categoriaId: id || null })}
+            valor={f.categoriaId}
+            alElegir={(id) => cambiar({ categoriaId: id === 'ninguna' ? null : id })}
           />
         </Bloque>
       )}
@@ -618,8 +782,6 @@ function Editor({
         error={err.hasta}
         ayuda="Para cuotas que terminan."
       />
-      <Fila icono="check-circle" titulo="Cómo llega" subtitulo="Espera tu confirmación." />
-
       {recurrente && (alPausar || alBorrar) ? (
         <View style={{ gap: t.esp.sm }}>
           <Divisor />
@@ -697,22 +859,16 @@ function Editor({
 function Bloque({
   titulo,
   error,
-  opcional,
-  guia,
   children,
 }: {
-  titulo: string;
-  guia?: Guia;
+  titulo?: string;
   error?: string;
-  opcional?: boolean;
   children: ReactNode;
 }) {
   const t = useTema();
   return (
     <View style={{ gap: t.esp.sm }}>
-      <Etiqueta opcional={opcional} guia={guia}>
-        {titulo}
-      </Etiqueta>
+      {titulo ? <Etiqueta>{titulo}</Etiqueta> : null}
       {children}
       {error ? (
         <Texto rol="nota" tono="peligro">

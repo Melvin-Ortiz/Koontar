@@ -50,6 +50,7 @@ export function Repartida({
         alignItems: 'center',
         gap: 12,
         minHeight: 56,
+        paddingVertical: iguales ? 0 : 6,
         borderTopWidth: i >= 0 ? 1 : 0,
         borderTopColor: t.c.divisor,
       }}

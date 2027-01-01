@@ -294,3 +294,30 @@ export function partirCuota(titulo: string): { titulo: string; cuota?: string } 
   const p = /^(Cuota \d+) · (.+)$/.exec(titulo);
   return p ? { titulo: p[2]!, cuota: p[1] } : { titulo };
 }
+
+/** Lo que pesa un pago programado en un mes corriente: uno semanal cae 52 veces al año. */
+export function alMes(monto: TextoMonto, frecuencia: Recurrente['frecuencia']): TextoMonto {
+  const c = aCentavos(monto);
+  return deCentavos(
+    { semanal: (c * 52n) / 12n, quincenal: c * 2n, mensual: c, anual: c / 12n }[frecuencia],
+  );
+}
+
+/** Cada vez que toca un pago activo de aquí a unos días, en orden. Lo atrasado cuenta como hoy. */
+export function loQueViene<
+  R extends Pick<Recurrente, 'activo' | 'proxima_fecha' | 'frecuencia' | 'hasta' | 'dia'>,
+>(rs: readonly R[], hoy: Fecha, dias = 30): { r: R; fecha: Fecha }[] {
+  const fin = fechas.sumarDias(hoy, dias);
+  const veces: { r: R; fecha: Fecha }[] = [];
+  for (const r of rs) {
+    if (!r.activo) continue;
+    for (let i = 0; i < 12; i++) {
+      let f = i === 0 ? r.proxima_fecha : fechas.sumarPeriodo(r.proxima_fecha, r.frecuencia, i);
+      if (i > 0 && r.dia && (r.frecuencia === 'mensual' || r.frecuencia === 'anual'))
+        f = fechas.diaDelMes(f, r.dia);
+      if (f > fin || (r.hasta && f > r.hasta)) break;
+      veces.push({ r, fecha: f < hoy ? hoy : f });
+    }
+  }
+  return veces.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+}

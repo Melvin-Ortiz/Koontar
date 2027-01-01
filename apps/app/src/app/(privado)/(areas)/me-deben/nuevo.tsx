@@ -16,7 +16,7 @@ import {
   type CuandoPaga,
   type Persona,
 } from '@/features/me-deben/logica';
-import { AsiQueda } from '@/features/me-deben/AsiQueda';
+import { AsiQueda } from '@/ui/AsiQueda';
 import { Personas, TiraPersonas } from '@/features/me-deben/Personas';
 import { Repartida } from '@/features/me-deben/Repartida';
 import { ElegirCuenta, saldoDe } from '@/features/patrimonio/ElegirCuenta';
@@ -146,7 +146,7 @@ export default function NuevoMeDeben() {
     dividir && leido && lista.length > 0
       ? iguales
         ? textoMonto(multiplicar(reparto!.cada, String(lista.length)), enMoneda)
-        : mia
+        : mia && lista.every((p) => leerEntrada(p.monto))
           ? textoMonto(restar(leido, mia), enMoneda)
           : null
       : null;
@@ -158,7 +158,7 @@ export default function NuevoMeDeben() {
   const efecto = dividir
     ? otros && mia
       ? `Te devuelven ${otros}. A ti te tocan ${textoMonto(mia, enMoneda)}.`
-      : 'Elige quiénes estaban y te digo cuánto le toca a cada uno.'
+      : 'Elige quiénes estaban y te decimos cuánto le toca a cada uno.'
     : nuevaDeuda
       ? `${yaDebe!.nombre} te deberá ${textoMonto(nuevaDeuda, enMoneda)} en total.`
       : cuenta && leido
@@ -258,6 +258,7 @@ export default function NuevoMeDeben() {
       fin={
         <Segmentado
           etiqueta="Cómo se reparte"
+          ancho={!v.amplia}
           valor={iguales ? 'iguales' : 'distintas'}
           alCambiar={(x) => setIguales(x === 'iguales')}
           opciones={[

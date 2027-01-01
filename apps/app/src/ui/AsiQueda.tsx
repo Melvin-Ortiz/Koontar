@@ -1,4 +1,4 @@
-// Un préstamo antes y después: lo que te debe esa persona sube y tu cuenta baja lo mismo.
+// Antes y después: qué cambia al guardar, con sus cifras. Así nadie tiene que imaginárselo.
 import { View } from 'react-native';
 
 import { Texto } from '@/ui/componentes';
@@ -7,7 +7,7 @@ import { useTema } from '@/ui/tema';
 
 export type Cambio = { icono: NombreIcono; nombre: string; antes: string; despues: string | null };
 
-export function AsiQueda({ cambios, nota }: { cambios: readonly Cambio[]; nota: string }) {
+export function AsiQueda({ cambios, nota }: { cambios: readonly Cambio[]; nota?: string }) {
   const t = useTema();
   return (
     <View style={{ gap: 8 }}>
@@ -33,14 +33,16 @@ export function AsiQueda({ cambios, nota }: { cambios: readonly Cambio[]; nota: 
             </Texto>
             <Icono nombre="arrow-right" tamano={16} color={t.c.textoTenue} />
             <Texto rol="cifra" tono={c.despues ? 'normal' : 'tenue'}>
-              {c.despues ?? 'Escribe el monto'}
+              {c.despues ?? '—'}
             </Texto>
           </View>
         </View>
       ))}
-      <Texto rol="nota" tono="tenue">
-        {nota}
-      </Texto>
+      {nota ? (
+        <Texto rol="nota" tono="tenue">
+          {nota}
+        </Texto>
+      ) : null}
     </View>
   );
 }

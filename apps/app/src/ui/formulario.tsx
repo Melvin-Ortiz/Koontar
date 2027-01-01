@@ -25,6 +25,8 @@ type DatosMonto = {
   alCambiarMoneda?: () => void;
   /** Dinero que entra: la cifra va en verde. */
   entrada?: boolean;
+  /** Puede ser negativo: una cuenta en rojo. */
+  conSigno?: boolean;
   error?: string;
   /** Lo que se cobra en la moneda de la cuenta, si el monto está en otra. */
   cobro?: { texto: string; lectura: string; alCorregir: () => void };
@@ -74,6 +76,7 @@ function CuerpoMonto({
   moneda,
   alCambiarMoneda,
   entrada,
+  conSigno,
   error,
   cobro,
   efecto,
@@ -151,8 +154,8 @@ function CuerpoMonto({
         <TextInput
           autoFocus={enfocar ?? v.grande}
           value={escrito}
-          onChangeText={(x) => alEscribir(limpiar('dinero', x).valor)}
-          keyboardType="decimal-pad"
+          onChangeText={(x) => alEscribir(limpiar('dinero', x, { conSigno }).valor)}
+          keyboardType={conSigno ? 'numbers-and-punctuation' : 'decimal-pad'}
           placeholder={ejemplo}
           placeholderTextColor={t.c.textoTenue}
           accessibilityLabel={titulo}
@@ -229,6 +232,8 @@ export function FichasElegir<T extends string>({
   alElegir,
   varias,
   columnas = 2,
+  accion,
+  llenar,
 }: {
   etiqueta: string;
   opciones: readonly OpcionFicha<T>[];
@@ -236,30 +241,36 @@ export function FichasElegir<T extends string>({
   alElegir: (v: T) => void;
   varias?: boolean;
   columnas?: number;
+  /** No se queda elegida: tocarla hace algo. */
+  accion?: boolean;
+  /** Si la última queda sola en su fila, ocupa todo el ancho. */
+  llenar?: boolean;
 }) {
   const t = useTema();
   const hueco = 8 * (columnas - 1);
   return (
     <View
-      accessibilityRole={varias ? undefined : 'radiogroup'}
+      accessibilityRole={varias || accion ? undefined : 'radiogroup'}
       accessibilityLabel={etiqueta}
       style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
     >
-      {opciones.map((o) => {
+      {opciones.map((o, k) => {
         const activa = elegidas.includes(o.valor);
+        const sola = llenar && k === opciones.length - 1 && k % columnas === 0;
         return (
           <Pressable
             key={o.valor}
-            accessibilityRole={varias ? 'checkbox' : 'radio'}
-            aria-checked={activa}
+            accessibilityRole={accion ? 'button' : varias ? 'checkbox' : 'radio'}
+            aria-checked={accion ? undefined : activa}
             accessibilityLabel={[o.lectura ?? o.titulo, o.detalle].filter(Boolean).join(', ')}
             onPress={() => {
               hapticos.toque();
               alElegir(o.valor);
             }}
             style={({ hovered }: { pressed: boolean; hovered?: boolean }) => ({
-              width:
-                Platform.OS === 'web'
+              width: sola
+                ? '100%'
+                : Platform.OS === 'web'
                   ? (`calc((100% - ${hueco}px) / ${columnas})` as unknown as number)
                   : `${Math.floor(100 / columnas) - 2}%`,
               minHeight: 62,
@@ -294,6 +305,7 @@ export function FichasElegir<T extends string>({
                 </Texto>
               ) : null}
             </View>
+            {accion ? <Icono nombre="plus" tamano={16} color={t.c.textoTenue} peso="bold" /> : null}
             {varias && activa ? (
               <Icono nombre="check" tamano={18} color={t.c.primario} peso="bold" />
             ) : null}
@@ -301,6 +313,71 @@ export function FichasElegir<T extends string>({
         );
       })}
     </View>
+  );
+}
+
+/** Un renglón con lo que ya está elegido, que se toca para cambiarlo. */
+export function BotonLista({
+  etiqueta,
+  valor,
+  detalle,
+  icono,
+  sinElegir,
+  caja = true,
+  alPresionar,
+}: {
+  etiqueta: string;
+  valor: string;
+  detalle?: string;
+  icono: NombreIcono;
+  sinElegir?: boolean;
+  /** Con su propia caja, dentro de una tarjeta o suelta en una hoja; si no, es un renglón. */
+  caja?: boolean | 'hoja';
+  alPresionar: () => void;
+}) {
+  const t = useTema();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${etiqueta}: ${valor}. Cambiar`}
+      onPress={() => {
+        hapticos.toque();
+        alPresionar();
+      }}
+      style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        minHeight: 60,
+        paddingHorizontal: caja ? 12 : t.esp.lg,
+        paddingVertical: 8,
+        borderRadius: caja ? t.radio.md : 0,
+        backgroundColor:
+          hovered || pressed
+            ? t.c.superficieAlt
+            : caja === 'hoja'
+              ? t.c.superficie
+              : caja
+                ? t.c.fondo
+                : 'transparent',
+      })}
+    >
+      <Icono nombre={icono} tamano={22} color={t.c.textoSuave} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Texto rol="nota" tono="suave" lineas={1}>
+          {etiqueta}
+        </Texto>
+        <Texto rol="etiqueta" tono={sinElegir ? 'suave' : 'normal'} lineas={1}>
+          {valor}
+        </Texto>
+      </View>
+      {detalle ? (
+        <Texto rol="nota" tono="suave" estilo={{ fontVariant: ['tabular-nums'] }}>
+          {detalle}
+        </Texto>
+      ) : null}
+      <Icono nombre="caret-right" tamano={16} color={t.c.textoTenue} peso="bold" />
+    </Pressable>
   );
 }
 
@@ -326,50 +403,23 @@ export function FilaElegir<T extends string>({
   valor: T | null;
   alElegir: (v: T) => void;
   columnas?: number;
-  /** Con su propia caja, dentro de una tarjeta; si no, es un renglón de una lista. */
-  caja?: boolean;
+  /** Con su propia caja, dentro de una tarjeta o suelta en una hoja; si no, es un renglón. */
+  caja?: boolean | 'hoja';
 }) {
-  const t = useTema();
   const v = useVentana();
   const [abierta, setAbierta] = useState(false);
   const elegida = opciones.find((o) => o.valor === valor);
   return (
     <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${etiqueta}: ${elegida?.titulo ?? vacio}. Cambiar`}
-        onPress={() => {
-          hapticos.toque();
-          setAbierta(true);
-        }}
-        style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) => ({
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-          minHeight: caja ? 62 : 60,
-          paddingHorizontal: caja ? 12 : t.esp.lg,
-          paddingVertical: 8,
-          borderRadius: caja ? t.radio.md : 0,
-          backgroundColor:
-            hovered || pressed ? t.c.superficieAlt : caja ? t.c.fondo : 'transparent',
-        })}
-      >
-        <Icono nombre={elegida?.icono ?? icono} tamano={22} color={t.c.textoSuave} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Texto rol="nota" tono="suave" lineas={1}>
-            {etiqueta}
-          </Texto>
-          <Texto rol="etiqueta" tono={elegida ? 'normal' : 'suave'} lineas={1}>
-            {elegida?.titulo ?? vacio}
-          </Texto>
-        </View>
-        {elegida?.detalle ? (
-          <Texto rol="nota" tono="suave" estilo={{ fontVariant: ['tabular-nums'] }}>
-            {elegida.detalle}
-          </Texto>
-        ) : null}
-        <Icono nombre="caret-right" tamano={16} color={t.c.textoTenue} peso="bold" />
-      </Pressable>
+      <BotonLista
+        etiqueta={etiqueta}
+        valor={elegida?.titulo ?? vacio}
+        sinElegir={!elegida}
+        detalle={elegida?.detalle}
+        icono={elegida?.icono ?? icono}
+        caja={caja}
+        alPresionar={() => setAbierta(true)}
+      />
       <Hoja visible={abierta} alCerrar={() => setAbierta(false)} titulo={etiqueta}>
         <FichasElegir
           etiqueta={etiqueta}
@@ -469,6 +519,7 @@ export function Apartado({
   fin?: ReactNode;
   children: ReactNode;
 }) {
+  const v = useVentana();
   const rotulo = (
     <Etiqueta apartado guia={guia} opcional={opcional}>
       {titulo}
@@ -476,13 +527,16 @@ export function Apartado({
   );
   return (
     <View style={{ gap: 12 }}>
-      {fin ? (
+      {fin && v.amplia ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, minWidth: 0 }}>{rotulo}</View>
           {fin}
         </View>
       ) : (
-        rotulo
+        <>
+          {rotulo}
+          {fin}
+        </>
       )}
       {children}
       {error ? (
@@ -504,6 +558,7 @@ export function PieFormulario({
   boton,
   alGuardar,
   cargando,
+  deshabilitado,
   error,
 }: {
   titular: string;
@@ -511,6 +566,7 @@ export function PieFormulario({
   boton: string;
   alGuardar: () => void;
   cargando?: boolean;
+  deshabilitado?: boolean;
   error?: string | null;
 }) {
   const v = useVentana();
@@ -531,7 +587,14 @@ export function PieFormulario({
     </View>
   );
   const accion = (
-    <Boton etiqueta={boton} ancho tamano="lg" cargando={cargando} alPresionar={alGuardar} />
+    <Boton
+      etiqueta={boton}
+      ancho
+      tamano="lg"
+      cargando={cargando}
+      deshabilitado={deshabilitado}
+      alPresionar={alGuardar}
+    />
   );
   return (
     <View style={{ gap: 8 }}>

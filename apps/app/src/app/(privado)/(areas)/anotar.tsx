@@ -19,7 +19,7 @@ import {
   type Borrador,
 } from '@/features/anotar/borrador';
 import { entregar, recoger, recogerCompartido } from '@/features/anotar/compartido';
-import { Compositor, Ejemplos } from '@/features/anotar/Compositor';
+import { Compositor } from '@/features/anotar/Compositor';
 import {
   descartarCorreos,
   guardarBorrador,
@@ -29,6 +29,14 @@ import {
 import { entender } from '@/features/anotar/entender';
 import type { Factura } from '@/features/anotar/factura';
 import { leerFactura } from '@/features/anotar/foto';
+import { sumarFrase } from '@/features/anotar/frecuentes';
+import {
+  LoQueMasAnotas,
+  Muestra,
+  NotaPrivacidad,
+  TambienEntiende,
+  useFrecuentes,
+} from '@/features/anotar/Inicio';
 import { ListaBorradores, type EnLista } from '@/features/anotar/ListaBorradores';
 import { elegirArchivos, useSoltar, type ArchivoElegido } from '@/features/importar/archivos';
 import type { Avance } from '@/features/importar/lectura/leer';
@@ -42,6 +50,7 @@ import { nuevaSolicitud } from '@/lib/ids';
 import { rpc } from '@/lib/supabase';
 import { Aviso, Barra, Boton, Esqueleto, Tarjeta, Texto } from '@/ui/componentes';
 import { Cabecera, EstadoVacio, Pantalla, useEmergente } from '@/ui/estructura';
+import { Apartado, Apartados, DosColumnas, PieFormulario } from '@/ui/formulario';
 import { hapticos } from '@/ui/hapticos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
@@ -473,61 +482,84 @@ export default function Anotar() {
       </Aviso>
     ) : null;
 
-  const izquierda = (
-    <View style={{ gap: t.esp.lg }}>
-      {banda}
-      <Compositor
-        texto={texto}
-        alCambiar={setTexto}
-        alFoto={elegirFoto}
-        alPegar={() => void pegar()}
-        grande={v.grande}
-        dictar={params.con === 'voz'}
-      />
-      {avisos}
-    </View>
-  );
   const vacio = lista.length === 0 && !leyendo && !texto && !verCorreos;
+  const frecuentes = useFrecuentes(ctx).length > 0;
+  const sumar = (frase: string) => setTexto((x) => sumarFrase(x, frase));
+  const cuadro = (
+    <Compositor
+      texto={texto}
+      alCambiar={setTexto}
+      alFoto={elegirFoto}
+      alPegar={() => void pegar()}
+      grande={v.grande}
+      dictar={params.con === 'voz'}
+      cabeza={v.grande}
+    />
+  );
+  // Lo que se repite sigue a mano mientras se escribe: se van sumando con un toque.
+  const masAnotas =
+    ctx && frecuentes && !verCorreos ? (
+      <Apartado titulo="Lo que más anotas">
+        <LoQueMasAnotas ctx={ctx} alSumar={sumar} />
+      </Apartado>
+    ) : null;
+  const tambien = (
+    <Apartado titulo="También puedes escribir">
+      <TambienEntiende alUsar={setTexto} />
+    </Apartado>
+  );
+  const sinAvisos = verCorreos && lista.length === 0 && sinLeer.length === 0 && !correos.isPending;
+
+  const hayAvisos =
+    encima ||
+    leido.tipo === 'ignorado' ||
+    leido.tipo === 'estado' ||
+    (leido.tipo === 'nada' && textoLento.trim().length > 3) ||
+    fotos.some((f) => f.situacion.tipo !== 'lista');
 
   return (
     <Pantalla
       ancho={v.grande ? 'completo' : 'lectura'}
       pie={
         lista.length > 0 ? (
-          <View
-            style={
-              v.amplia
-                ? { flexDirection: 'row', justifyContent: 'flex-end', gap: t.esp.md }
-                : { gap: t.esp.sm }
+          <PieFormulario
+            titular={
+              marcados.length === 0
+                ? 'Marca lo que quieres guardar'
+                : incompletos > 0
+                  ? 'Falta poco para guardar'
+                  : marcados.length === 1
+                    ? '1 movimiento listo'
+                    : `${marcados.length} movimientos listos`
             }
-          >
-            <Boton
-              tamano="lg"
-              ancho={!v.amplia}
-              icono={incompletos || marcados.length === 0 ? undefined : 'check'}
-              cargando={guardando}
-              deshabilitado={marcados.length === 0 || incompletos > 0 || leyendo}
-              etiqueta={
-                marcados.length === 0
-                  ? 'No hay nada marcado'
-                  : incompletos > 0
-                    ? marcados.length === 1
-                      ? 'Falta un dato'
-                      : incompletos === 1
-                        ? 'A 1 le falta un dato'
-                        : `A ${incompletos} les falta un dato`
-                    : marcados.length === 1
-                      ? 'Guardar'
-                      : `Guardar los ${marcados.length}`
-              }
-              alPresionar={() => void guardar()}
-            />
-          </View>
+            detalle={
+              incompletos > 0
+                ? 'Completa lo que falta tocando cada uno'
+                : 'Revísalos y guárdalos: suman a tus cuentas'
+            }
+            deshabilitado={marcados.length === 0 || incompletos > 0 || leyendo}
+            cargando={guardando}
+            boton={
+              marcados.length === 0
+                ? 'No hay nada marcado'
+                : incompletos > 0
+                  ? marcados.length === 1
+                    ? 'Falta un dato'
+                    : incompletos === 1
+                      ? 'A 1 le falta un dato'
+                      : `A ${incompletos} les falta un dato`
+                  : marcados.length === 1
+                    ? 'Guardar'
+                    : `Guardar los ${marcados.length}`
+            }
+            alGuardar={() => void guardar()}
+          />
         ) : undefined
       }
     >
       <Cabecera
         titulo={v.amplia ? 'Anótalo por mí' : 'Anótalo'}
+        subtitulo={v.amplia ? 'Escribe, dicta o sube una factura, y lo registramos' : undefined}
         volver={volver}
         acciones={
           <Boton
@@ -544,35 +576,67 @@ export default function Anotar() {
           <Esqueleto alto={72} />
         </View>
       ) : v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'stretch' }}>
-          <View style={{ flex: 1, minWidth: 0, gap: t.esp.xl }}>
-            {izquierda}
-            {vacio ? <Ejemplos alUsar={setTexto} /> : null}
-          </View>
-          <View style={{ flex: 1, minWidth: 0, gap: t.esp.lg }}>
-            {resultado ?? (
-              // Del alto de lo de al lado: es el sitio donde va a salir la lista.
-              <Tarjeta tono="suave" estilo={{ flexGrow: 1, justifyContent: 'center' }}>
-                <EstadoVacio
-                  compacto
-                  icono="note-pencil"
-                  titulo={
-                    verCorreos ? 'No queda ningún aviso por revisar' : 'Aquí sale lo que entendemos'
-                  }
-                  texto="Nada se guarda sin tu confirmación."
-                />
+        <>
+          {banda}
+          <DosColumnas
+            izquierda={
+              <Tarjeta relleno={false} estilo={{ flexGrow: 1 }}>
+                {cuadro}
+                <Apartados>
+                  {hayAvisos ? <View style={{ gap: t.esp.md }}>{avisos}</View> : null}
+                  {masAnotas ?? tambien}
+                  <NotaPrivacidad />
+                </Apartados>
               </Tarjeta>
-            )}
-            {correosSinLeer}
-          </View>
-        </View>
+            }
+            derecha={
+              resultado || correosSinLeer || sinAvisos ? (
+                <View style={{ gap: t.esp.lg, flexGrow: 1 }}>
+                  {resultado}
+                  {correosSinLeer}
+                  {sinAvisos ? (
+                    <Tarjeta estilo={{ flexGrow: 1, justifyContent: 'center' }}>
+                      <EstadoVacio
+                        compacto
+                        icono="check-circle"
+                        titulo="No queda ningún aviso por revisar"
+                      />
+                    </Tarjeta>
+                  ) : null}
+                </View>
+              ) : (
+                <Tarjeta relleno={false} estilo={{ flexGrow: 1 }}>
+                  <Apartados>
+                    <Apartado titulo="Varios a la vez, y salen separados">
+                      <Muestra ctx={ctx} alUsar={setTexto} />
+                    </Apartado>
+                    {masAnotas ? tambien : null}
+                  </Apartados>
+                </Tarjeta>
+              )
+            }
+          />
+        </>
       ) : (
         <>
-          {izquierda}
+          {banda}
+          {cuadro}
+          {avisos}
           {resultado}
           {correosSinLeer}
-          {vacio ? <Ejemplos alUsar={setTexto} /> : null}
-          {verCorreos && lista.length === 0 && sinLeer.length === 0 && !correos.isPending ? (
+          {vacio && masAnotas ? <Tarjeta>{masAnotas}</Tarjeta> : null}
+          {vacio ? (
+            <>
+              <Tarjeta>
+                <Apartado titulo="Varios a la vez, y salen separados">
+                  <Muestra ctx={ctx} alUsar={setTexto} />
+                </Apartado>
+              </Tarjeta>
+              <Tarjeta>{tambien}</Tarjeta>
+              <NotaPrivacidad />
+            </>
+          ) : null}
+          {sinAvisos ? (
             <EstadoVacio compacto icono="check-circle" titulo="No queda ningún aviso por revisar" />
           ) : null}
         </>

@@ -8,7 +8,6 @@ import type { TipoCuenta } from '@/lib/tipos';
 import {
   Aviso,
   Campo,
-  Chips,
   FilaInterruptor,
   Segmentado,
   Seccion,
@@ -17,6 +16,7 @@ import {
   Etiqueta,
 } from '@/ui/componentes';
 import { textoMonto } from '@/ui/dinero';
+import { Apartado, FilaElegir } from '@/ui/formulario';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -43,7 +43,7 @@ const NOMBRE_EJEMPLO: Record<TipoCuenta, string> = {
   por_cobrar: 'Mi hermano',
 };
 
-const SALDO: Record<TipoCuenta, { etiqueta: string; ayuda?: string }> = {
+export const SALDO: Record<TipoCuenta, { etiqueta: string; ayuda?: string }> = {
   efectivo: { etiqueta: 'Cuánto tienes ahora' },
   banco: { etiqueta: 'Saldo de hoy' },
   ahorro: { etiqueta: 'Saldo de hoy' },
@@ -72,6 +72,7 @@ export function CamposCuenta({
   monedaBase,
   creando,
   completa,
+  parte,
 }: {
   f: FormCuenta;
   cambiar: (c: Partial<FormCuenta>) => void;
@@ -79,6 +80,8 @@ export function CamposCuenta({
   monedaBase: string;
   creando: boolean;
   completa: boolean;
+  /** Al crear, lo básico y los datos del tipo van en tarjetas distintas, y el saldo en su panel. */
+  parte?: 'basico' | 'detalle';
 }) {
   const t = useTema();
   const v = useVentana();
@@ -95,8 +98,8 @@ export function CamposCuenta({
     </View>
   );
 
-  return (
-    <View style={{ gap: t.esp.lg }}>
+  const basico = (
+    <>
       <Campo
         etiqueta="Nombre"
         tipo="titulo"
@@ -112,14 +115,17 @@ export function CamposCuenta({
       {k.institucion && (inst.data ?? []).length > 0 ? (
         <View style={{ gap: t.esp.sm }}>
           <Etiqueta guia={GUIAS.institucion}>Banco o institución (opcional)</Etiqueta>
-          <Chips
+          <FilaElegir
+            caja
             etiqueta="Banco o institución"
+            vacio="Ninguna"
+            icono="bank"
             opciones={[
-              { valor: '', etiqueta: 'Ninguna' },
-              ...(inst.data ?? []).map((i) => ({ valor: i.id, etiqueta: i.nombre })),
+              { valor: 'ninguna', titulo: 'Ninguna' },
+              ...(inst.data ?? []).map((i) => ({ valor: i.id, titulo: i.nombre })),
             ]}
-            activos={[f.institucionId ?? '']}
-            alCambiar={(id) => cambiar({ institucionId: id === '' ? null : id })}
+            valor={f.institucionId}
+            alElegir={(id) => cambiar({ institucionId: id === 'ninguna' ? null : id })}
           />
         </View>
       ) : null}
@@ -129,6 +135,7 @@ export function CamposCuenta({
           <Etiqueta>Moneda</Etiqueta>
           <Segmentado
             etiqueta="Moneda de la cuenta"
+            ancho={!!parte}
             valor={f.moneda}
             alCambiar={(m) => cambiar({ moneda: m, tasaCambio: '' })}
             opciones={monedas.map((m) => ({
@@ -146,7 +153,7 @@ export function CamposCuenta({
         </View>
       ) : null}
 
-      {creando ? (
+      {creando && !parte ? (
         <Campo
           etiqueta={
             f.tipo === 'bien' ? SALDO.bien.etiqueta : `${SALDO[f.tipo].etiqueta} (opcional)`
@@ -177,9 +184,12 @@ export function CamposCuenta({
           error={errores.tasaCambio}
         />
       ) : null}
-
+    </>
+  );
+  const detalle = (
+    <>
       {k.tarjeta ? (
-        <Seccion titulo="Datos de la tarjeta" sinCaja>
+        <Bloque titulo="Datos de la tarjeta" suelto={!parte}>
           <View style={{ gap: t.esp.lg }}>
             <Campo
               etiqueta="Límite de crédito (opcional)"
@@ -241,13 +251,13 @@ export function CamposCuenta({
               ) : null,
             )}
           </View>
-        </Seccion>
+        </Bloque>
       ) : null}
 
       {k.prestamo ? (
-        <Seccion
+        <Bloque
           titulo="Datos del préstamo"
-          sinCaja
+          suelto={!parte}
           pie={
             creando
               ? 'Con lo que debes hoy y la cuota basta. Lo demás te muestra la tabla de pagos.'
@@ -370,11 +380,11 @@ export function CamposCuenta({
               />
             ) : null}
           </View>
-        </Seccion>
+        </Bloque>
       ) : null}
 
       {k.otraDeuda ? (
-        <Seccion titulo="Datos de la deuda" sinCaja>
+        <Bloque titulo="Datos de la deuda" suelto={!parte}>
           <View style={{ gap: t.esp.lg }}>
             {par(
               <Campo
@@ -417,11 +427,11 @@ export function CamposCuenta({
               />
             ) : null}
           </View>
-        </Seccion>
+        </Bloque>
       ) : null}
 
       {k.certificado ? (
-        <Seccion titulo="Datos del certificado" sinCaja>
+        <Bloque titulo="Datos del certificado" suelto={!parte}>
           <View style={{ gap: t.esp.lg }}>
             {par(
               <Campo
@@ -455,11 +465,11 @@ export function CamposCuenta({
               />
             ) : null}
           </View>
-        </Seccion>
+        </Bloque>
       ) : null}
 
       {creando && k.principal ? (
-        <Seccion>
+        <Renglon suelto={!parte}>
           <FilaInterruptor
             titulo="Cuenta principal"
             subtitulo="Se elige sola al registrar."
@@ -467,11 +477,11 @@ export function CamposCuenta({
             alCambiar={(x) => cambiar({ principal: x })}
             icono="star"
           />
-        </Seccion>
+        </Renglon>
       ) : null}
 
       {completa ? (
-        <Seccion>
+        <Renglon suelto={!parte}>
           <FilaInterruptor
             titulo="Cuenta para gastar"
             subtitulo="Cuenta en lo que puedes gastar."
@@ -480,7 +490,7 @@ export function CamposCuenta({
             alCambiar={(x) => cambiar({ disponible: x })}
             icono="wallet"
           />
-        </Seccion>
+        </Renglon>
       ) : null}
 
       {completa || k.otraDeuda || f.nota !== '' ? (
@@ -493,6 +503,52 @@ export function CamposCuenta({
           error={errores.nota}
         />
       ) : null}
+    </>
+  );
+  return (
+    <View style={{ gap: t.esp.lg }}>
+      {parte === 'detalle' ? null : basico}
+      {parte === 'basico' ? null : detalle}
+    </View>
+  );
+}
+
+/** Los datos de un tipo: con su título encima, o como un apartado más de la tarjeta donde van. */
+function Bloque({
+  titulo,
+  pie,
+  suelto,
+  children,
+}: {
+  titulo: string;
+  pie?: string;
+  suelto: boolean;
+  children: ReactNode;
+}) {
+  if (suelto)
+    return (
+      <Seccion titulo={titulo} sinCaja pie={pie}>
+        {children}
+      </Seccion>
+    );
+  return (
+    <Apartado titulo={titulo}>
+      {children}
+      {pie ? (
+        <Texto rol="nota" tono="tenue">
+          {pie}
+        </Texto>
+      ) : null}
+    </Apartado>
+  );
+}
+
+function Renglon({ suelto, children }: { suelto: boolean; children: ReactNode }) {
+  const t = useTema();
+  if (suelto) return <Seccion>{children}</Seccion>;
+  return (
+    <View style={{ borderRadius: t.radio.md, backgroundColor: t.c.fondo, overflow: 'hidden' }}>
+      {children}
     </View>
   );
 }

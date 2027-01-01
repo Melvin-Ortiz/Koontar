@@ -437,6 +437,8 @@ export function BandaSinConexion({ children }: { children: ReactNode }) {
  * Formulario o detalle sobre la pantalla: hoja desde abajo en teléfono, panel lateral
  * en tablet y escritorio. Se cierra con el velo, con Escape (web) o con la X.
  */
+const hojasAbiertas: object[] = [];
+
 export function Hoja({
   visible,
   alCerrar,
@@ -456,12 +458,25 @@ export function Hoja({
   const t = useTema();
   const v = useVentana();
   const ins = useSafeAreaInsets();
+  const alCerrarAhora = useRef(alCerrar);
+  useEffect(() => {
+    alCerrarAhora.current = alCerrar;
+  });
   useEffect(() => {
     if (!visible || Platform.OS !== 'web' || typeof window === 'undefined') return;
-    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && alCerrar();
+    // Con una hoja encima de otra, Escape cierra solo la de arriba.
+    const yo = {};
+    hojasAbiertas.push(yo);
+    const tecla = (e: KeyboardEvent) =>
+      e.key === 'Escape' &&
+      hojasAbiertas[hojasAbiertas.length - 1] === yo &&
+      alCerrarAhora.current();
     window.addEventListener('keydown', tecla);
-    return () => window.removeEventListener('keydown', tecla);
-  }, [visible, alCerrar]);
+    return () => {
+      hojasAbiertas.splice(hojasAbiertas.indexOf(yo), 1);
+      window.removeEventListener('keydown', tecla);
+    };
+  }, [visible]);
   const lateral = v.amplia;
   const centrada = lateral && !!corta;
   // En el teléfono la hoja se baja con el dedo desde su cabecera.
