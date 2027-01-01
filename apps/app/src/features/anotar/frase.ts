@@ -8,6 +8,7 @@ import type { CuentaConSaldo } from '@/lib/tipos';
 
 import { normal } from '../importar/lectura/valores';
 
+import { cortarAccion, lugarDe, nombrar, plano, sinCharla } from './charla';
 import { buscarMontos, leerCantidad, type MontoLeido } from './numeros';
 
 export type TipoFrase =
@@ -44,11 +45,43 @@ export type FraseLeida = Lectura & {
   pregunta: { texto: string; respuestas: Respuesta[] } | null;
 };
 
-const plano = (t: string) => [...t].map((c) => c.normalize('NFD')[0]!.toLowerCase()).join('');
 // "iPhone" ya viene como se escribe.
 const mayuscula = (t: string) => t.replace(/^\p{Ll}(?!\p{Lu})/u, (c) => c.toUpperCase());
 
 // ------------------------------------------------------------------ partes de la frase
+
+const RE_PREP = /^\s*(?:de|del|en|para|pa|pal|por|con|a|al|que)\s/;
+/** Una acción nueva empieza otro movimiento, aunque no haya ni coma ni "y". */
+const RE_OTRA_ACCION =
+  /\s(?:mis? [a-z]+ )?(?:(?:me|nos|le|les|te|se me|se nos) )?(?:gaste|gastamos|pague|pagamos|compre|compramos|di|dimos|preste|cobre|recibi|mande|pase|saque|eche|puse|transferi|vendi|deposite|retire|abone|debo|deben?|pag(?:o|aron)|deposit(?:o|aron)|prest(?:o|aron)|regal(?:o|aron)|mand(?:o|aron)|envi(?:o|aron)|dieron|dio|desayune|almorce|cene|merende|recargue|llene|fui)\s/g;
+/** Dónde empieza esa acción; "700 que gasté en el dentista" sigue hablando de los 700. */
+function otraAccion(medio: string): number {
+  for (const g of medio.matchAll(RE_OTRA_ACCION)) {
+    const previo = medio.slice(0, g.index);
+    if (/\b(?:que|cuando|donde|porque|si|no|lo|la|yo)$/.test(previo)) continue;
+    // "Juan me debe": quién va delante.
+    const quien = / ([a-z]+)$/.exec(previo);
+    return quien && /^ (?:me|nos) /.test(g[0]) && NOMBRES_DE_PILA.has(quien[1]!)
+      ? quien.index + 1
+      : g.index + 1;
+  }
+  return -1;
+}
+/** Dónde empieza otra cosa con su artículo: "de comida | la luz". "De la niña" no es otra. */
+function otraCosa(medio: string): number {
+  for (const g of medio.matchAll(/\s(?:el|la|los|las|un|una)\s(?=\S)/g)) {
+    const previo = medio.slice(0, g.index).trim();
+    if (
+      previo.includes(' ') &&
+      !/\b(?:de|del|en|para|pa|por|con|a|al|y|entre|que|como)$/.test(previo)
+    )
+      return g.index + 1;
+  }
+  return -1;
+}
+/** Con qué empieza algo nuevo después de una "y": un verbo, un día, un lugar. */
+const RE_EMPIEZA =
+  /^(?:(?:que|me|nos|le|les|te|se|tambien|luego|despues|hoy|ayer|anoche|anteayer|el|la|los|las|un|una|mi|mis|ahi|de|del|en|para|por|con|a|al|como|otros?|otras?|unos|unas)\s|\S+(?:e|i|o|amos|imos|aron|ieron)\s*$|$)/;
 
 /** Corta la frase en un pedazo por monto: en la última "y", coma o punto entre dos montos. */
 function partir(s: string, montos: readonly MontoLeido[]): { desde: number; hasta: number }[] {
@@ -61,11 +94,44 @@ function partir(s: string, montos: readonly MontoLeido[]): { desde: number; hast
       ...medio.matchAll(/\s(?:y|e|mas|luego|despues|tambien|pero|sino)\s|[,;.\n]+\s*/g),
     ];
     const u = uniones.at(-1);
-    cortes.push(u ? a + u.index + u[0].length : b);
+    const trasUnion = u ? u.index + u[0].length : -1;
+    const accion = otraAccion(medio);
+    const luego = s.slice(montos[i]!.hasta, montos[i + 1]?.desde ?? s.length);
+    // "Pan y leche le di 200 a Juan" se corta en "le di"; "15,000 y de una vez pagué", en la "y".
+    const enUnion = u && (/[,;.\n]/.test(u[0]) || RE_EMPIEZA.test(medio.slice(trasUnion, accion)));
+    if (accion > trasUnion && !enUnion) {
+      cortes.push(a + accion);
+    } else if (u) {
+      // "300 en pan y leche 200 en carne": la leche va con el pan, no con la carne.
+      const suelta =
+        /\s(?:y|e)\s/.test(u[0]) &&
+        RE_PREP.test(medio) &&
+        RE_PREP.test(luego) &&
+        !RE_EMPIEZA.test(medio.slice(trasUnion));
+      cortes.push(suelta ? b : a + trasUnion);
+    } else if (!medio.trim() || RE_PREP.test(medio)) {
+      // "500 de comida la luz 1,900": el segundo se queda sin nombre si no se corta en "la luz".
+      const sigue = !luego.trim() || /^\s*(?:y|e)\s|^\s*[,;.]/.test(luego);
+      const otro = sigue ? otraCosa(medio) : -1;
+      cortes.push(otro > 0 ? a + otro : b);
+    } else {
+      // "Arroz 400 habichuela 120": lo de antes de cada monto es lo que costó eso.
+      const suyo = s.slice(cortes[i - 1]!, montos[i - 1]!.desde);
+      cortes.push(conNombre(suyo) ? a + 1 : b);
+    }
   }
   cortes.push(s.length);
   return montos.map((_, i) => ({ desde: cortes[i]!, hasta: cortes[i + 1]! }));
 }
+
+/** ¿Dice qué fue, además del verbo? "Compré arroz" sí; "hoy gasté" no. */
+const conNombre = (t: string) => {
+  const c = cortarAccion(t)?.tras ?? t;
+  return (
+    c.replace(RELLENO, '').replace(COLA, '').trim().length > 2 &&
+    !/^\s*(?:hoy|ayer|anoche)\s*$/.test(c)
+  );
+};
 
 // ------------------------------------------------------------------ cuándo
 
@@ -391,7 +457,7 @@ function nombreDe(
 const RE_CADA =
   /^\s*(?:cada (?:un[oa]|[a-z]+)\b|c\/u\b|cu\b|por (?:unidad|cabeza|persona)\b|la (?:unidad|libra|caja|docena|pieza|noche|hora)\b|el (?:galon|kilo|paquete|saco|litro|par|pie|metro|dia)\b)/;
 const RE_VARIOS =
-  /(?:^|\s)(\d{1,3}|[a-z]+) ((?!(?:de|del|a|en|por|mil|millones|pesos|dolares|euros)\b)[a-z]+)((?: (?!(?:a|por|y)\b)[a-z]+){0,3}?) (a|de|por|en) (?:rd\$|us\$|\$)?$/;
+  /^(\d{1,3}|[a-z]+) ((?!(?:de|del|a|en|por|mil|millones|pesos|dolares|euros)\b)[a-z]+)((?: (?!(?:a|por|y)\b)[a-z]+){0,3}?) (a|de|por|en) (?:rd\$|us\$|\$)?$/;
 
 /** "3 camisas a 800 cada una": cuántas son y si el precio es de cada una o puede ser del total. */
 function repetido(
@@ -400,10 +466,15 @@ function repetido(
 ): { veces: number; seguro: boolean; desde: number; largo: number } | null {
   const despues = s.slice(m.hasta);
   const cada = RE_CADA.exec(despues);
-  const g = RE_VARIOS.exec(s.slice(0, m.desde));
-  const veces = g ? leerCantidad(g[1]!) : null;
-  if (!g || !veces || veces < 2) return null;
-  const desde = g.index + (g[0].startsWith(' ') ? 1 : 0);
+  const antes = s.slice(0, m.desde);
+  // "Hoy vendí dos pares de tenis a": se busca desde cada cantidad dicha.
+  const desde = [...antes.matchAll(/(?:^|\s)(\d{1,3}|[a-z]+)(?=\s)/g)]
+    .filter((x) => (leerCantidad(x[1]!) ?? 0) >= 2)
+    .map((x) => x.index + x[0].length - x[1]!.length)
+    .findLast((i) => RE_VARIOS.test(antes.slice(i)));
+  if (desde === undefined) return null;
+  const g = RE_VARIOS.exec(antes.slice(desde))!;
+  const veces = leerCantidad(g[1]!)!;
   if (cada) return { veces, seguro: true, desde, largo: cada[0].length };
   // "2 cafés por 300" es el total. "2 cervezas a 250" y "2 boletas de 500" pueden ser las dos cosas.
   const plural = /s$/.test(g[2]!) && !/^(?:dias|meses|anos|semanas|horas|personas)$/.test(g[2]!);
@@ -415,11 +486,12 @@ function repetido(
 // ------------------------------------------------------------------ la descripción
 
 const RELLENO =
-  /^(?:(?:hoy|ayer|voy a|vamos a|tengo que|hay que|debo|quiero|necesito|me toca|gaste|gastamos|gastar|pague|pagamos|pago|pagar|pagare|compre|compramos|comprar|comprare|me gaste|anota|registra|agrega|puse|eche|di|son|fueron|fue|un|una|unos|unas|de|del|en|por|para|la|el|los|las|a|al|con|y|e|pero|sino|que|me|se|le|les|como|solo|pa|pal)\s+)+/;
+  /^(?:(?:hoy|ayer|yo|tambien|voy a|vamos a|tengo que|tuve que|tuvimos que|acabo de|acabamos de|me toco|hay que|debo|quiero|necesito|me toca|gaste|gastamos|gastar|pague|pagamos|pago|pagar|pagare|compre|compramos|comprar|comprare|me gaste|se me fueron?|se nos fueron?|anota|registra|agrega|puse|hice|hicimos|deje|dejamos|pedi|pedimos|cogi|tome|tomamos|(?:me )?fui|(?:nos )?fuimos|eche|di|son|fueron|fue|un|una|unos|unas|de|del|en|por|para|la|el|los|las|a|al|con|y|e|pero|sino|que|me|se|le|les|como|solo|pa|pal|entre|ahi|eso|en total|total|todo|yo)\s+)+/;
 /** La hora no dice en qué fue. */
 const RE_HORA =
   /\b(?:a las? )?\d{1,2}(?::\d{2})? ?(?:am|pm|a\.m\.?|p\.m\.?|de la (?:manana|tarde|noche|madrugada))(?!\w)|\b(?:esta|en la|por la) (?:manana|tarde|noche|madrugada)\b/;
-const COLA = /(?:\s+(?:de|del|en|por|para|la|el|los|las|a|al|con|y|e|mi|desde|me|se|pa|pero))+$/;
+const COLA =
+  /(?:\s+(?:luego|despues|tambien|pero|sino|y mas|que son|que fueron|que fue|que costo|(?:me )?costo|(?:me )?salio|llego|vino|vale|de una vez|son|fueron|fue|es|eran|era|en total|total|todo|ahi|como|que|unos|unas|de|del|en|por|para|la|el|los|las|a|al|con|y|e|mi|desde|me|se|pa|pero))+$/;
 
 /** Ese pedazo cuenta algo que no pasó. "Gasté 500 porque no saqué comida" sí pasó. */
 function noPaso(pedazo: string): boolean {
@@ -439,7 +511,7 @@ export function leerFrase(
   hoy: Fecha,
 ): FraseLeida[] {
   // Mismo largo que el original para poder recortar con sus acentos y mayúsculas.
-  const original = texto.normalize('NFC').replace(/\s+/g, ' ').trim();
+  const original = sinCharla(texto.normalize('NFC').replace(/\s+/g, ' ').trim());
   const s = plano(original);
   const o = [...original].join('');
   if (s.length !== o.length) return [];
@@ -466,7 +538,7 @@ export function leerFrase(
   const global = buscarFecha(primera, hoy, RE_POR_HACER.test(primera));
   const vivas = cuentas.filter((c) => !c.archivada_en);
 
-  return montos.flatMap((m, i): FraseLeida[] => {
+  const leidas = montos.flatMap((m, i): FraseLeida[] => {
     const { desde, hasta } = partes[i]!;
     const entero = s.slice(desde, hasta);
     if (noPaso(entero)) return [];
@@ -476,18 +548,37 @@ export function leerFrase(
     const antes = s.slice(desde, m.desde);
     const despues = s.slice(m.hasta, hasta);
     const porHacer = RE_POR_HACER.test(pedazo);
-    const cuando = buscarFecha(`${antes} ${despues}`, hoy, porHacer) ?? global;
+    // "Me prestó 1,000 y le pago el viernes": el viernes es para pagar, no cuándo fue.
+    const alPagar =
+      / (?:y|que|pero) (?:yo )?(?:(?:me|le|se|lo|los|te) ){1,2}(?:pago|paga|pagan|devuelv[eo]n?)\b.*$/;
+    const cuando = buscarFecha(`${antes} ${despues.replace(alPagar, '')}`, hoy, porHacer) ?? global;
     const varios = repetido(s, m);
     const centavos = varios?.seguro ? m.centavos * BigInt(varios.veces) : m.centavos;
 
     // La descripción sale de lo que queda sin el monto, la fecha ni la cuenta.
-    let d = `${o.slice(desde, m.desde)} ${o.slice(m.hasta + (varios?.largo ?? 0), hasta)}`;
+    // De "fui al súper y gasté 500 con Ana" vale lo que sigue a "gasté"; si no sigue nada, el súper.
+    const cola = o
+      .slice(m.hasta + (varios?.largo ?? 0), hasta)
+      .replace(/(\S.*?)\s(?:porque|ya que|es que|resulta que)\s.*$/iu, '$1')
+      .replace(/\s(?:y )?ya (?:lo|la|los|las) pagu[eé]\s*$/iu, '');
+    const dicho = plano(cola);
+    const nego = RE_NO_PASO.exec(dicho);
+    const inicio = o.slice(desde, m.desde).replace(/\s(?:que )?(?:son|fueron|eran)\s*$/iu, ' ');
+    const corte = cortarAccion(inicio);
+    let previo = corte?.previo.trim() ?? '';
+    const hastaNo = nego ? dicho.slice(0, nego.index) : '';
+    let d = `${(corte ? corte.tras : inicio).replace(/^\s*en (?:el |la |los |las )?\S+ (?=(?:un|una|unos|unas)\s)/i, '')} ${
+      nego ? cola.slice(0, (/^.*(?=\s(?:y|pero)\s)/.exec(hastaNo)?.[0] ?? hastaNo).length) : cola
+    }`;
+    const quitados: RegExp[] = [];
     const quitar = (re: RegExp) => {
+      quitados.push(re);
       const g = re.exec(plano(d));
       if (g) d = `${d.slice(0, g.index)} ${d.slice(g.index + g[0].length)}`;
     };
     if (cuando) quitar(cuando.texto);
     quitar(RE_HORA);
+    quitar(/\b(?:los |lo )?que (?:le|les|te) debia\b|\s(?:y|e) hice (?:una |la )?compras?\b/);
     if (m.rebaja) quitar(/\b(?:de |del )?(?:descuento|rebaja)\b/);
     // "800 entre 4", "1,500 de la cena, la mitad es de Luis", "20 % de 3,000".
     const entre =
@@ -525,12 +616,22 @@ export function leerFrase(
       d = d
         .replace(/[,;.\s]+/g, ' ')
         // Al quitar el monto pueden quedar dos preposiciones seguidas: "regalo de para mi mamá".
-        .replace(/\b(?:de|en|por|a|con)\s+(?=(?:al?|para|por|en|con|del?)\s)/gi, '')
+        .replace(/(^|\s)(?:de|en|por|a|con)\s+(?=(?:al?|para|por|en|con|del?)\s)/gi, '$1')
         .trim();
       const ini = RELLENO.exec(`${plano(d)} `);
       if (ini) d = d.slice(ini[0].length).trim();
       const fin = COLA.exec(` ${plano(d)}`);
       if (fin) d = d.slice(0, Math.max(0, fin.index - 1)).trim();
+      // "Necesitaba gomas y pagué 9,500 por las cuatro": cuatro no dice qué fue.
+      if (previo && leerCantidad(plano(d))) d = '';
+      if (!d && previo) {
+        const c = cortarAccion(previo);
+        d = ` ${c && c.tras.trim().length > 2 ? c.tras : lugarDe(c ? c.previo : previo)} `;
+        previo = '';
+        for (const re of [...quitados]) quitar(re);
+        limpiar();
+      }
+      d = nombrar(d);
     };
 
     const base: Lectura = {
@@ -657,7 +758,7 @@ export function leerFrase(
       const g = /\b(?:para|por|de|del)\s+(.+)$/.exec(despues);
       if (!g) return '';
       const t = o.slice(m.hasta + g.index + g[0].length - g[1]!.length, hasta).trim();
-      if (p && normal(t).startsWith(sinPosesivo(p))) return '';
+      if (p && sinPosesivo(t).startsWith(sinPosesivo(p))) return '';
       const c = cuentaDicha();
       return c && cuentaNombrada(plano(t), [c]) ? '' : t.replace(/^(?:la|el|los|las)\s+/i, '');
     };
@@ -714,13 +815,16 @@ export function leerFrase(
     // ---------------------------------------------------------- pagos de deuda y pases
 
     const sinTarjeta = pedazo.replace(RE_CON_TARJETA, ' ');
+    // "Mi cuenta de ahorro" es una sola cosa: el "de" no dice de dónde salió.
+    const pase = despues.replace(
+      /\b(?:cuenta|tarjeta) de (?=(?:ahorros?|nomina|credito|debito|prestamo)\b)/g,
+      '',
+    );
     const de = /\b(?:de|del|desde|con)\s+(?:la |el |mi )?(.+?)(?=\s+(?:a|al|para|hacia)\s|$)/.exec(
-      despues,
+      pase,
     );
     const a =
-      /\b(?:a|al|para|hacia|en)\s+(?:la |el |mi )?(.+?)(?=\s+(?:de|del|desde|con)\s|$)/.exec(
-        despues,
-      );
+      /\b(?:a|al|para|hacia|en)\s+(?:la |el |mi )?(.+?)(?=\s+(?:de|del|desde|con)\s|$)/.exec(pase);
     // "Pagué 5,000 de la visa": sin decir tarjeta. Con "con" o "en" es con qué o dónde pagó.
     const nombrada =
       /\b(?:pague|pagamos|pago|abone|abonamos|abono)\b/.test(pedazo) &&
@@ -993,10 +1097,27 @@ export function leerFrase(
       if (suSujeto && (!d || normal(d) === normal(suSujeto)))
         d = `${regalo ? 'Regalo de' : /\b(?:me|nos) pag/.test(pedazo) ? 'Pago de' : 'De'} ${enMedio(suSujeto)}`;
     }
+    // "Me depositaron en el banco 32,000 del sueldo": el banco se fue con lo que le seguía.
+    if (!d && entra) {
+      d = paraQue(null);
+      limpiar();
+    }
     return listo({
       tipo: entra ? 'ingreso' : 'gasto',
       cuentaId: cuenta?.id ?? null,
       descripcion: d,
     });
   });
+  // "100 de pasaje y luego otros 100": los otros también son de pasaje.
+  leidas.forEach((x, i) => {
+    const a = leidas[i - 1];
+    if (
+      a &&
+      a.tipo === x.tipo &&
+      /^(?:otr[oa]s?|lo mismo|igual)?$/i.test(x.descripcion) &&
+      /\b(?:otr[oa]s?|lo mismo|igual)\b/.test(s)
+    )
+      leidas[i] = { ...x, descripcion: a.descripcion };
+  });
+  return leidas;
 }

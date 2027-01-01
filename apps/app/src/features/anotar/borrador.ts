@@ -190,13 +190,16 @@ function armar(
 const COTIDIANO: [string, RegExp][] = [
   [
     'Colmado y comida',
-    /\bcomida\b|almuerzo|desayuno|\bcena\b|\bpan\b|colmado|platano|\bhielo\b|botellon|empanada|chimi|picadera/,
+    /\bcomida\b|almuerzo|desayuno|\bcena\b|\bpan\b|colmado|platano|\bhielo\b|botellon|empanada|chimi|picadera|refresco|\bjugo|\barroz\b|habichuela|\bhuevos?\b|\bleche\b|\bqueso\b|salami|\bcarne\b|\bpollo\b|plato del dia|comedor|yaniqueque|\bquipes?\b|pastelito|sandwich|merienda|frutas?\b/,
   ],
   ['Supermercado', /\bsuper\b|\bcompra del mes\b|\bviveres\b|\bmercado\b/],
-  ['Combustible', /gasolina|gasoil|\bglp\b|\bgas (?:del|para el) carro\b/],
+  [
+    'Combustible',
+    /gasolina|gasoil|(?:llen[oe]|llenar) el tanque|^tanque$|\bglp\b|\bgas (?:del|para el) carro\b/,
+  ],
   [
     'Transporte',
-    /motoconcho|concho|guagua|pasaje|\btaxi\b|\bmetro\b|teleferico|carro publico|\bmotor\b/,
+    /motoconcho|concho|guagua|pasaje|\btaxi\b|\bmetro\b|teleferico|carro publico|\bmotor\b|parqueo|parqueador|\bpeaje|mecanico|\btaller\b|lavado del? (?:el )?(?:carro|motor)|\bgomas?\b/,
   ],
   [
     'Salidas',
@@ -208,10 +211,18 @@ const COTIDIANO: [string, RegExp][] = [
   ['Agua', /\bagua\b/],
   ['Internet y teléfono', /internet|telefono|celular|wifi|\bplan\b/],
   ['Alquiler o hipoteca', /alquiler|\brenta\b|hipoteca|la casa/],
-  ['Colegio y estudios', /colegio|universidad|matricula|\blibros?\b|cuadernos?|\bcurso\b/],
+  [
+    'Colegio y estudios',
+    /colegio|universidad|matricula|\blibros?\b|cuadernos?|\butiles\b|mochila|\bcurso\b/,
+  ],
   ['Ropa y cuidado personal', /ropa|zapatos?|\btenis\b|pelo|barberia|\bsalon\b|\bunas\b|perfume/],
-  ['Hogar', /detergente|limpieza|bombillo|muebles?|cocina|\bgas\b/],
+  [
+    'Hogar',
+    /detergente|limpieza|bombillo|abanico|nevera|lavadora|ferreteria|muebles?|cocina|\bgas\b/,
+  ],
   ['Mascotas', /perr[oa]|gat[oa]s?\b|veterinari/],
+  ['Seguros', /\bseguro\b/],
+  ['Suscripciones', /suscripcion|gimnasio|\bgym\b|membresia/],
   ['Regalos', /regalo|cumpleanos|ofrenda|diezmo|donacion/],
   ['Ayuda a la familia', /\bmama\b|\bpapa\b|\bhij[oa]s?\b|abuel[oa]|herman[oa]/],
 ];

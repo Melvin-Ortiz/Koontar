@@ -7,6 +7,7 @@ import { fechaAlInicio } from '../importar/lectura/valores';
 
 import { leerAviso, type AvisoBanco, type MotivoIgnorar } from './aviso';
 import { deAviso, deFrase, type Borrador, type ContextoAnotar } from './borrador';
+import { corrigeLoAnterior } from './charla';
 import { diceQueNo, leerFrase } from './frase';
 
 export type Entendido =
@@ -77,7 +78,13 @@ export function entender(
   if (asunto) return { tipo: 'nada' };
   if (pareceEstado(t, ctx.hoy)) return { tipo: 'estado' };
 
-  const leidas = renglones.flatMap((r) => leerFrase(r, ctx.cuentas, ctx.hoy));
+  // Al seguir dictando, "no, perdón, fueron 600" llega en otro renglón.
+  const dichos = renglones.reduce<string[]>((x, r) => {
+    if (x.length > 0 && corrigeLoAnterior(r)) x.push(`${x.pop()!}, ${r}`);
+    else x.push(r);
+    return x;
+  }, []);
+  const leidas = dichos.flatMap((r) => leerFrase(r, ctx.cuentas, ctx.hoy));
   if (leidas.length === 0)
     return /\d|mil|cien/.test(t) && renglones.some(diceQueNo)
       ? { tipo: 'ignorado', motivo: 'no_paso' }
