@@ -291,14 +291,15 @@ export function FichasElegir<T extends string>({
               <Icono nombre={o.icono} tamano={22} color={activa ? t.c.primario : t.c.textoSuave} />
             ) : null}
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Texto rol="etiqueta" lineas={o.detalle ? 1 : 2}>
+              <Texto rol="etiqueta" lineas={2}>
                 {o.titulo}
               </Texto>
               {o.detalle ? (
                 <Texto
                   rol="nota"
                   tono="suave"
-                  lineas={1}
+                  // En una laptop chica la cifra baja al otro renglón: nunca queda cortada.
+                  lineas={2}
                   estilo={{ fontVariant: ['tabular-nums'] }}
                 >
                   {o.detalle}
@@ -417,7 +418,7 @@ export function FilaElegir<T extends string>({
         sinElegir={!elegida}
         detalle={elegida?.detalle}
         icono={elegida?.icono ?? icono}
-        caja={caja}
+        caja={caja ?? false}
         alPresionar={() => setAbierta(true)}
       />
       <Hoja visible={abierta} alCerrar={() => setAbierta(false)} titulo={etiqueta}>
@@ -511,7 +512,8 @@ export function Apartado({
   fin,
   children,
 }: {
-  titulo: string;
+  /** Sin él, lo pone lo que va dentro. */
+  titulo?: string;
   guia?: Guia;
   opcional?: boolean;
   error?: string;
@@ -520,11 +522,11 @@ export function Apartado({
   children: ReactNode;
 }) {
   const v = useVentana();
-  const rotulo = (
+  const rotulo = titulo ? (
     <Etiqueta apartado guia={guia} opcional={opcional}>
       {titulo}
     </Etiqueta>
-  );
+  ) : null;
   return (
     <View style={{ gap: 12 }}>
       {fin && v.amplia ? (

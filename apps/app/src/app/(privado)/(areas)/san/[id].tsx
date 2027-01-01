@@ -43,6 +43,7 @@ import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
 import { Parejas } from '@/ui/Parejas';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -87,7 +88,6 @@ export default function DetalleSan() {
     | { tipo: 'cobrar' }
     | { tipo: 'ronda'; ronda: number }
   >(null);
-  const [todas, setTodas] = useState(false);
 
   const terminar = useAccion(async (terminado: boolean) => {
     const { error } = await supabase
@@ -347,39 +347,39 @@ export default function DetalleSan() {
     </Seccion>
   );
 
-  const visibles =
-    todas || completa
-      ? rondas
-      : rondas.filter((r) => r.estado !== 'pagada' || r.fecha >= hoy).slice(0, 6);
   const turnos = (
     <Seccion titulo="Calendario de turnos" pie="Toca una ronda para marcar quién pagó.">
-      {visibles.map((r, i) => {
-        const est = ESTADO[r.estado];
-        return (
-          <View key={r.ronda}>
-            {i > 0 ? <Divisor sangria={70} /> : null}
-            <Fila
-              icono={
-                r.recibe === san.mi_turno || r.estado === 'mia'
-                  ? 'hand-coins'
-                  : r.fecha <= hoy
-                    ? 'check'
-                    : 'calendar'
-              }
-              titulo={`${r.ronda}. ${fechas.corta(r.fecha, hoy)}`}
-              subtitulo={`${r.recibe === san.mi_turno ? 'Recibes tú' : r.estado === 'mia' ? 'Recibes tú, por organizar' : `Recibe ${nombre(r.recibe)}`}${r.pagadosRonda ? ` · ${r.pagadosRonda} pagos` : ''}`}
-              seleccionada={r.recibe === san.mi_turno}
-              fin={est.texto ? <Insignia etiqueta={est.texto} tono={est.tono} /> : undefined}
-              alPresionar={() => setHoja({ tipo: 'ronda', ronda: r.ronda })}
-            />
-          </View>
-        );
-      })}
-      {!todas && !completa && visibles.length < rondas.length ? (
-        <View style={{ paddingHorizontal: t.esp.lg, paddingVertical: t.esp.sm }}>
-          <Enlace etiqueta={`Ver las ${rondas.length} rondas`} alPresionar={() => setTodas(true)} />
-        </View>
-      ) : null}
+      <ListaPaginas
+        que="rondas"
+        items={rondas}
+        porPagina={6}
+        inicial={Math.max(
+          0,
+          rondas.findIndex((r) => r.estado !== 'pagada' || r.fecha >= hoy),
+        )}
+        pintar={(r, primero) => {
+          const est = ESTADO[r.estado];
+          return (
+            <View key={r.ronda}>
+              {primero ? null : <Divisor sangria={70} />}
+              <Fila
+                icono={
+                  r.recibe === san.mi_turno || r.estado === 'mia'
+                    ? 'hand-coins'
+                    : r.fecha <= hoy
+                      ? 'check'
+                      : 'calendar'
+                }
+                titulo={`${r.ronda}. ${fechas.corta(r.fecha, hoy)}`}
+                subtitulo={`${r.recibe === san.mi_turno ? 'Recibes tú' : r.estado === 'mia' ? 'Recibes tú, por organizar' : `Recibe ${nombre(r.recibe)}`}${r.pagadosRonda ? ` · ${r.pagadosRonda} pagos` : ''}`}
+                seleccionada={r.recibe === san.mi_turno}
+                fin={est.texto ? <Insignia etiqueta={est.texto} tono={est.tono} /> : undefined}
+                alPresionar={() => setHoja({ tipo: 'ronda', ronda: r.ronda })}
+              />
+            </View>
+          );
+        }}
+      />
     </Seccion>
   );
 

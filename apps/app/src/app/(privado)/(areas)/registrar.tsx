@@ -48,7 +48,6 @@ import {
   useViajes,
 } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
-import { primerasCon } from '@/lib/listas';
 import { nuevaSolicitud } from '@/lib/ids';
 import { releerTodo } from '@/lib/consultas';
 import { rpc } from '@/lib/supabase';
@@ -67,6 +66,8 @@ import {
   CampoFecha,
   IconoCategoria,
   Etiqueta,
+  Divisor,
+  Seccion,
 } from '@/ui/componentes';
 import { limpiar } from '@/ui/entrada';
 import { simbolo, textoMonto } from '@/ui/dinero';
@@ -74,7 +75,7 @@ import { Pantalla, useEmergente } from '@/ui/estructura';
 import { TecladoNumerico } from '@/ui/teclado';
 import { hapticos } from '@/ui/hapticos';
 import { Icono, type NombreIcono } from '@/ui/iconos';
-import { usePlegable } from '@/ui/plegable';
+import { RejillaPaginas } from '@/ui/paginas';
 import { usePrimeraVista } from '@/ui/primeraVista';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
@@ -301,7 +302,6 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   const [error, setError] = useState<string | null>(null);
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const [mas, setMas] = useState(false);
-  const { caja: cajaCats, abierta: todasCats, cerrar: cerrarCats, alternar } = usePlegable();
   const [altoPrimero, setAltoPrimero] = useState(ALTO_MONTO);
   const [verFecha, setVerFecha] = useState(false);
   const [eligiendoMoneda, setEligiendoMoneda] = useState(false);
@@ -366,8 +366,8 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     conMoneda && f.divisiones.length === 0 ? cats.length : 0,
     [f.tipo, f.divisiones.length > 0, corrigiendo, !!sugerida, !!cuentas.data].join(),
   );
-  const cortas = v.clase === 'telefono' ? (reparto?.filas ?? 2) * 3 : 8;
-  const catsVisibles = primerasCon(cats, todasCats ? cats.length : cortas, elegidaCat);
+  const columnasCats = v.clase === 'telefono' ? 3 : 4;
+  const cortas = (v.clase === 'telefono' ? (reparto?.filas ?? 2) : 2) * columnasCats;
   const monedaCuenta = cuenta?.moneda ?? moneda;
   const monedaMonto = (conMoneda ? f.moneda : null) ?? monedaCuenta;
   const cobro = cobroEnCuenta(f, cuenta?.moneda, tasaDe);
@@ -702,25 +702,28 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     <>
       {/* Categoría (gasto e ingreso) */}
       {(f.tipo === 'gasto' || f.tipo === 'ingreso') && f.divisiones.length === 0 ? (
-        <View ref={cajaCats} style={{ gap: 8 }}>
+        <View style={{ gap: 8 }}>
           {f.tipo === 'ingreso' && !enPc ? devolucion : null}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              {rotulo(sugerida ? 'Categoría, elegida por el nombre' : 'Categoría')}
-            </View>
-            {cats.length > cortas && !todasCats ? (
-              <Enlace etiqueta={`Ver las ${cats.length}`} alPresionar={alternar} />
-            ) : null}
-            {f.tipo === 'ingreso' && enPc ? devolucion : null}
-          </View>
-          <View
-            ref={refRejilla}
-            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
-            accessibilityRole="radiogroup"
-            accessibilityLabel="Categoría"
-          >
-            {catsVisibles.map((c) => {
+          <RejillaPaginas
+            que="categorías"
+            etiqueta="Categoría"
+            refCaja={refRejilla}
+            items={cats}
+            columnas={columnasCats}
+            filas={cortas / columnasCats}
+            elegido={cats.findIndex((c) => c.id === elegidaCat)}
+            encabezar={(pasador) => (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  {rotulo(sugerida ? 'Categoría, elegida por el nombre' : 'Categoría')}
+                </View>
+                {f.tipo === 'ingreso' && enPc ? devolucion : null}
+                {pasador}
+              </View>
+            )}
+            pintar={(c, lado) => {
               const activa = (f.categoriaId ?? sugerida) === c.id;
+              const nombre = nombreEnFicha(c.nombre, lado - 12, t.texto('nota'));
               return (
                 <Pressable
                   key={c.id}
@@ -729,18 +732,9 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                   onPress={() => {
                     hapticos.toque();
                     cambiar({ categoriaId: f.categoriaId === c.id ? null : c.id });
-                    if (f.categoriaId !== c.id) cerrarCats();
                   }}
                   style={({ hovered }: { pressed: boolean; hovered?: boolean }) => ({
-                    // Tres por fila en teléfono y cuatro en pantallas mayores, llenando el ancho.
-                    width:
-                      v.clase === 'telefono'
-                        ? Platform.OS === 'web'
-                          ? ('calc((100% - 16px) / 3)' as unknown as number)
-                          : '31%'
-                        : Platform.OS === 'web'
-                          ? ('calc((100% - 24px) / 4)' as unknown as number)
-                          : '23%',
+                    width: lado,
                     minHeight: reparto?.ficha ?? 88,
                     paddingVertical: 4,
                     paddingHorizontal: 4,
@@ -764,27 +758,24 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                   <IconoCategoria nombre={c.icono} tamano={26} />
                   <View
                     style={{
-                      height: 2 * Number(t.texto('nota').lineHeight),
+                      minHeight: 2 * Number(t.texto('nota').lineHeight),
                       justifyContent: 'center',
                     }}
                   >
                     <Texto
                       rol="nota"
                       alinear="center"
-                      lineas={2}
+                      lineas={nombre.lineas}
                       tono={activa ? 'primario' : 'normal'}
-                      estilo={cabePalabra(c.nombre, (v.ancho - 48) / 3 - 10, t.texto('nota'))}
+                      estilo={nombre.estilo}
                     >
                       {c.nombre}
                     </Texto>
                   </View>
                 </Pressable>
               );
-            })}
-          </View>
-          {todasCats && cats.length > cortas ? (
-            <Enlace etiqueta="Ver menos" icono="caret-up" alPresionar={alternar} />
-          ) : null}
+            }}
+          />
         </View>
       ) : null}
     </>
@@ -815,15 +806,40 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         alCambiar={alElegir}
       />
     );
+  // En el teléfono, pasar dinero es un recorrido: de dónde sale y a dónde va, uno debajo del otro.
+  const recorrido = v.clase === 'telefono' && !conMoneda && destinos.length > 0;
+  const deDondeADonde = recorrido ? (
+    <Seccion>
+      <ElegirCuenta
+        fila
+        etiqueta="Sale de"
+        cuentas={origenes}
+        elegida={f.cuentaId}
+        alElegir={(id) => cambiar({ cuentaId: id })}
+        monedaBase={moneda}
+      />
+      <Divisor sangria={50} />
+      <ElegirCuenta
+        fila
+        etiqueta={f.tipo === 'pago_deuda' ? 'Qué pagas' : 'Va a'}
+        cuentas={gruposDestino.flatMap((g) => g.cuentas)}
+        elegida={f.destinoId}
+        alElegir={(id) => cambiar({ destinoId: id })}
+        monedaBase={moneda}
+      />
+    </Seccion>
+  ) : null;
   const bloqueOrigen = (
     <View ref={refCuenta} style={{ gap: enPc ? 12 : 8 }}>
-      {rotulo(f.tipo === 'ingreso' ? 'Entra a' : 'Sale de')}
-      {elegirCuenta(
-        f.tipo === 'ingreso' ? 'Cuenta donde entra' : 'Cuenta de donde sale',
-        origenes,
-        f.cuentaId,
-        (id) => cambiar({ cuentaId: id }),
-      )}
+      {deDondeADonde ?? rotulo(f.tipo === 'ingreso' ? 'Entra a' : 'Sale de')}
+      {recorrido
+        ? null
+        : elegirCuenta(
+            f.tipo === 'ingreso' ? 'Cuenta donde entra' : 'Cuenta de donde sale',
+            origenes,
+            f.cuentaId,
+            (id) => cambiar({ cuentaId: id }),
+          )}
       {err.cuenta ? (
         <Texto rol="nota" tono="peligro">
           {err.cuenta}
@@ -841,13 +857,15 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   const bloqueDestino =
     f.tipo === 'transferencia' || f.tipo === 'pago_deuda' ? (
       <View style={{ gap: 8 }}>
-        <Etiqueta
-          apartado={enPc}
-          guia={f.tipo === 'pago_deuda' ? GUIAS.pagarDeuda : GUIAS.transferir}
-        >
-          {f.tipo === 'pago_deuda' ? 'Qué pagas' : 'Va a'}
-        </Etiqueta>
-        {destinos.length === 0 ? (
+        {recorrido ? null : (
+          <Etiqueta
+            apartado={enPc}
+            guia={f.tipo === 'pago_deuda' ? GUIAS.pagarDeuda : GUIAS.transferir}
+          >
+            {f.tipo === 'pago_deuda' ? 'Qué pagas' : 'Va a'}
+          </Etiqueta>
+        )}
+        {recorrido ? null : destinos.length === 0 ? (
           <Enlace
             etiqueta={
               f.tipo === 'pago_deuda' ? 'Agregar una tarjeta o préstamo' : 'Agregar otra cuenta'
@@ -1246,8 +1264,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             <Tarjeta relleno={false} estilo={{ flexGrow: 1 }}>
               <Apartados
                 alMedirPrimero={(alto) => {
-                  // Con todas las categorías abiertas no: el monto quedaría enorme.
-                  if (!todasCats && alto >= 200 && alto <= 360) setAltoPrimero(Math.round(alto));
+                  if (alto >= 200 && alto <= 360) setAltoPrimero(Math.round(alto));
                 }}
               >
                 {[
@@ -1397,11 +1414,32 @@ const OTRA_FECHA = 'otra';
 /** En PC, lo que mide el monto; con dos filas de categorías al lado, ellas miden casi igual. */
 const ALTO_MONTO = 264;
 
-/** Con letra grande, la palabra más larga baja lo justo para no salirse de su ficha. */
-function cabePalabra(nombre: string, ancho: number, base: TextStyle) {
-  const larga = Math.max(...nombre.split(' ').map((x) => x.length));
-  const tam = ancho / (larga * 0.53);
-  return tam < Number(base.fontSize) ? { fontSize: Math.max(13, tam) } : undefined;
+/** El nombre va en dos renglones; si la ficha es estrecha baja a la letra mínima, y a tres. */
+function nombreEnFicha(nombre: string, ancho: number, base: TextStyle) {
+  const palabras = nombre.split(' ');
+  const renglones = (tam: number) => {
+    const caben = ancho / (tam * 0.53);
+    let n = 1;
+    let largo = 0;
+    for (const p of palabras) {
+      if (largo > 0 && largo + 1 + p.length > caben) {
+        n++;
+        largo = p.length;
+      } else largo += (largo > 0 ? 1 : 0) + p.length;
+    }
+    return n;
+  };
+  const normal = Number(base.fontSize);
+  const larga = Math.max(...palabras.map((x) => x.length));
+  const tam = Math.max(
+    13,
+    Math.min(normal, ancho / (larga * 0.53), renglones(normal) > 2 ? 13 : normal),
+  );
+  const lineas = Math.max(2, Math.min(3, renglones(tam)));
+  return {
+    lineas,
+    estilo: tam < normal ? { fontSize: tam, lineHeight: lineas > 2 ? 15 : 18 } : undefined,
+  };
 }
 
 /** "6050" -> "6,050" y "1234.5" -> "1,234.5", mientras se escribe con el teclado propio. */

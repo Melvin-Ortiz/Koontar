@@ -25,6 +25,7 @@ import { textoMonto } from '@/ui/dinero';
 import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
 import { Apartado, Apartados, DosColumnas, PanelMonto, PieFormulario } from '@/ui/formulario';
 import { hapticos } from '@/ui/hapticos';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -65,7 +66,6 @@ export default function NuevoSan() {
   });
   const [otraFecha, setOtraFecha] = useState(false);
   const [conNombres, setConNombres] = useState(false);
-  const [todosNombres, setTodosNombres] = useState(false);
   const [intento, setIntento] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const cambiar = (c: Partial<FormularioSan>) => setF((x) => ({ ...x, ...c }));
@@ -84,7 +84,7 @@ export default function NuevoSan() {
   const recibe = cuota ? montoTurno(cuota, f.participantes) : null;
   const miRonda = f.miTurno ? rondas.find((r) => r.recibe === f.miTurno) : undefined;
   // Los nombres salen de uno en uno: al escribir uno aparece el siguiente.
-  const turnosConNombre = turnosANombrar(f, todosNombres);
+  const turnosConNombre = turnosANombrar(f);
   const crear = useAccion(() => rpc<string>('crear_san', { p: cuerpoSan(f, espacio.id, hoy) }));
 
   async function guardar() {
@@ -163,27 +163,29 @@ export default function NuevoSan() {
             {err.participantes ?? `El SAN dura ${duracion}.`}
           </Texto>
         </View>
-        <Boton
-          variante="secundario"
-          etiqueta="−"
-          etiquetaAccesible="Un participante menos"
-          deshabilitado={f.participantes <= 2}
-          alPresionar={() => cambiarParticipantes(f.participantes - 1)}
-        />
-        <View
-          style={{ minWidth: 44, alignItems: 'center' }}
-          accessibilityLiveRegion="polite"
-          accessibilityLabel={`${f.participantes} participantes`}
-        >
-          <Texto rol="cifraGrande">{f.participantes}</Texto>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: v.amplia ? t.esp.md : 4 }}>
+          <Boton
+            variante="secundario"
+            etiqueta="−"
+            etiquetaAccesible="Un participante menos"
+            deshabilitado={f.participantes <= 2}
+            alPresionar={() => cambiarParticipantes(f.participantes - 1)}
+          />
+          <View
+            style={{ minWidth: 44, alignItems: 'center' }}
+            accessibilityLiveRegion="polite"
+            accessibilityLabel={`${f.participantes} participantes`}
+          >
+            <Texto rol="cifraGrande">{f.participantes}</Texto>
+          </View>
+          <Boton
+            variante="secundario"
+            etiqueta="+"
+            etiquetaAccesible="Un participante más"
+            deshabilitado={f.participantes >= 60}
+            alPresionar={() => cambiarParticipantes(f.participantes + 1)}
+          />
         </View>
-        <Boton
-          variante="secundario"
-          etiqueta="+"
-          etiquetaAccesible="Un participante más"
-          deshabilitado={f.participantes >= 60}
-          alPresionar={() => cambiarParticipantes(f.participantes + 1)}
-        />
       </View>
     </View>
   );
@@ -277,8 +279,13 @@ export default function NuevoSan() {
     </Apartado>
   );
   const turno = (
-    <Apartado titulo="¿Cuál es tu turno?" guia={GUIAS.turno} error={err.miTurno}>
+    <Apartado error={err.miTurno}>
       <TurnosSan
+        titulo={
+          <Etiqueta apartado guia={GUIAS.turno}>
+            {v.amplia ? '¿Cuál es tu turno?' : 'Tu turno'}
+          </Etiqueta>
+        }
         rondas={rondas}
         mio={f.miTurno}
         pasadas={antes.van}
@@ -378,33 +385,29 @@ export default function NuevoSan() {
     ) : null;
   const gente = conNombres ? (
     <Apartado titulo="Nombres de los participantes" opcional>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.md }}>
-        {turnosConNombre.map((n) =>
-          n === f.miTurno ? null : (
-            <View key={n} style={{ width: v.amplia ? '48%' : '100%' }}>
-              <Campo
-                tipo="persona"
-                etiqueta={`Turno ${n}`}
-                value={f.nombres[n - 1] ?? ''}
-                maxLength={40}
-                onChangeText={(x) => {
-                  const nombres = [...f.nombres];
-                  while (nombres.length < n) nombres.push('');
-                  nombres[n - 1] = x;
-                  cambiar({ nombres });
-                }}
-              />
-            </View>
-          ),
+      <ListaPaginas
+        que="turnos"
+        items={turnosConNombre}
+        porPagina={v.amplia ? 6 : 3}
+        enCaja={false}
+        estilo={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.md }}
+        pintar={(n) => (
+          <View key={n} style={{ width: v.amplia ? '48%' : '100%' }}>
+            <Campo
+              tipo="persona"
+              etiqueta={`Turno ${n}`}
+              value={f.nombres[n - 1] ?? ''}
+              maxLength={40}
+              onChangeText={(x) => {
+                const nombres = [...f.nombres];
+                while (nombres.length < n) nombres.push('');
+                nombres[n - 1] = x;
+                cambiar({ nombres });
+              }}
+            />
+          </View>
         )}
-      </View>
-      {!todosNombres && turnosConNombre.length < f.participantes ? (
-        <Enlace
-          etiqueta={`Ver los ${f.participantes} turnos`}
-          icono="caret-down"
-          alPresionar={() => setTodosNombres(true)}
-        />
-      ) : null}
+      />
     </Apartado>
   ) : (
     <Enlace

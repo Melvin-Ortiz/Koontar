@@ -7,10 +7,11 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import versiones from '@/lib/versiones.json';
 import { useEspacio } from '@/lib/espacio';
-import { BotonIcono, Boton, Enlace, Tarjeta, Texto } from '@/ui/componentes';
+import { BotonIcono, Boton, Tarjeta, Texto } from '@/ui/componentes';
 import { hapticos } from '@/ui/hapticos';
 import { Icono, tinteDe } from '@/ui/iconos';
 import { Aparece, Flota } from '@/ui/movimiento';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -29,9 +30,8 @@ export const INSTALADA = LISTA[0]!.id;
 
 export function Novedades() {
   const t = useTema();
-  const [todas, setTodas] = useState(false);
   const actual = LISTA[0]!;
-  const viejas = todas ? LISTA.slice(1) : LISTA.slice(1, 5);
+  const viejas = LISTA.slice(1);
   return (
     <View style={{ gap: t.esp.lg }}>
       <View style={{ gap: 2 }}>
@@ -46,14 +46,13 @@ export function Novedades() {
       <Texto rol="cuerpoFuerte" rolAccesible="header">
         Antes de eso
       </Texto>
-      <View>
-        {viejas.map((x, k) => (
-          <Hito key={x.id} x={x} ultimo={k === viejas.length - 1} />
-        ))}
-      </View>
-      {!todas && LISTA.length > 5 ? (
-        <Enlace etiqueta="Ver toda la historia" alPresionar={() => setTodas(true)} />
-      ) : null}
+      <ListaPaginas
+        que="versiones"
+        items={viejas}
+        porPagina={4}
+        enCaja={false}
+        pintar={(x, _, ultimo) => <Hito key={x.id} x={x} ultimo={ultimo} />}
+      />
     </View>
   );
 }

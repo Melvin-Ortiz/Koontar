@@ -4,15 +4,7 @@ import { Children, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import type { CuentaConSaldo, Meta } from '@/lib/tipos';
-import {
-  Barra,
-  BotonIcono,
-  Etiqueta,
-  FichaIcono,
-  Insignia,
-  Tarjeta,
-  Texto,
-} from '@/ui/componentes';
+import { Barra, BotonIcono, FichaIcono, Insignia, Tarjeta, Texto } from '@/ui/componentes';
 import { CuadriculaIconos } from '@/ui/cuadricula';
 import { Monto, textoMonto } from '@/ui/dinero';
 import type { NombreIcono } from '@/ui/iconos';
@@ -174,15 +166,13 @@ export function SelectorIcono({
   alCambiar: (v: NombreIcono) => void;
 }) {
   return (
-    <View style={{ gap: 8 }}>
-      <Etiqueta>Ícono</Etiqueta>
-      <CuadriculaIconos
-        etiqueta="Ícono de la meta"
-        valor={valor}
-        alCambiar={alCambiar}
-        primero={ICONOS_META}
-      />
-    </View>
+    <CuadriculaIconos
+      titulo="Ícono"
+      etiqueta="Ícono de la meta"
+      valor={valor}
+      alCambiar={alCambiar}
+      primero={ICONOS_META}
+    />
   );
 }
 

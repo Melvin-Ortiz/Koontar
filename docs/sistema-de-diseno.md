@@ -118,8 +118,8 @@ principal, los controles y el botón de registrar. Las tarjetas no llevan borde:
 sombra en claro y por un filo de luz arriba en oscuro.
 
 La tarjeta de tinta lleva un fondo dibujado que se mueve siempre, muy despacio (`FondoPanel`, en
-`ui/cinta.tsx`): en Inicio, las cintas del logo; en Patrimonio, lomas; en las demás, el grabado de un
-billete. Donde van las cifras el dibujo se apaga: el texto pequeño pasa de 4.5:1 en cualquier momento
+`ui/cinta.tsx`): en Inicio, las cintas del logo; en Patrimonio, lomas; en un viaje, nubes; en las demás,
+el grabado de un billete. El monto de un formulario y el panel lateral llevan cintas lisas, más apagadas. Donde van las cifras el dibujo se apaga: el texto pequeño pasa de 4.5:1 en cualquier momento
 de la vuelta. El botón de registrar lleva el degradado de la cinta.
 
 ### Columnas en lo ancho
@@ -131,6 +131,8 @@ de la vuelta. El botón de registrar lleva el degradado de la cinta.
   terminan juntas si estirarlas no pasa del 80 %. Si no se puede, no se estira nada a medias.
 - Lo que se repite se alinea también en vertical: títulos, cajas y botones comparten borde con lo de
   arriba y lo de abajo. En Registrar, la cabecera, las dos tarjetas y el pie van en las mismas columnas.
+- Un formulario va en dos tarjetas en escritorio, en una columna de tarjetas en tableta y en renglones
+  cortos en el teléfono: las mismas funciones, cada una con su diseño.
 - Un hueco no se rellena por rellenar. Si sobra sitio, se reparte; una pantalla corta va centrada.
 
 ### Movimiento
@@ -173,6 +175,9 @@ una ruta `/sistema` (aún no existe).
 | `marca.tsx`         | `Simbolo` y `Marca`: el logo de Branding/; se cambia con `npm run marca`                                                                                                                                                                                                                                                                                                    |
 | `cinta.tsx`         | `RelieveTinta`, `FondoCinta`, `Desvanecido`: el degradado del logo                                                                                                                                                                                                                                                                                                          |
 | `lateral.tsx`       | `FondoLateral`, `FichaElegida`, `CasillaIcono`, `Tecla`: el panel de navegación en lo ancho                                                                                                                                                                                                                                                                                 |
+| `formulario.tsx`    | `PanelMonto`, `FichasElegir`, `BotonLista`, `FilaElegir`, `DosColumnas`, `Apartados`, `Apartado`, `PieFormulario`: las piezas de todo formulario. El monto primero, lo demás en apartados, y el pie dice en una frase qué se va a guardar                                                                                                                                   |
+| `fichas.tsx`        | `FichasIr`, `Puntos`: accesos y explicaciones cortas para lo que sobra en lo ancho                                                                                                                                                                                                                                                                                          |
+| `paginas.tsx`       | `RejillaPaginas` (fichas), `ListaPaginas` (renglones): lo que no cabe, por páginas en el mismo espacio. Las flechas son `Pasador`, en `componentes.tsx`                                                                                                                                                                                                                     |
 | `Parejas.tsx`       | Dos columnas con las secciones a la misma altura                                                                                                                                                                                                                                                                                                                            |
 | `movimiento.tsx`    | `Tocable`, `Aparece`, `Destello`, `Flota`, `useSuave`, `useEntrada`, `useConteo`. Todo se queda quieto si la persona pidió menos movimiento                                                                                                                                                                                                                                 |
 | `cuadricula.tsx`    | `CuadriculaIconos`: elegir un ícono, con las columnas que llenan el ancho                                                                                                                                                                                                                                                                                                   |
@@ -204,8 +209,11 @@ cómo revisarlo están en [jerarquia-visual.md](jerarquia-visual.md).
   abre justo lo que pide. Un paso está hecho cuando los datos lo dicen, no cuando se toca.
 - **Cada campo** dice si es `Obligatorio` u `Opcional`, y al quedar bien pone un visto dentro del
   campo, al final, si cabe. El signo de pregunta (`guia`), en gris y sin fondo, abre qué es y un ejemplo; funciona al tocar, sin depender del ratón.
-- **Una lista larga sale corta** (`usePlegable`): "Ver todo" la abre y al elegir se cierra, con lo
-  elegido a la vista. Nada de un scroll dentro de otro.
+- **Ver más no estira la pantalla** (`ui/paginas.tsx`): lo que no cabe de una vez pasa por páginas en el
+  mismo sitio que ya ocupa lo primero. Las flechas se ven siempre, dicen en cuál vas ("2 de 3") y no se
+  mueven al pasar; la última página va llena. En el teléfono también se desliza con el dedo, y la
+  siguiente asoma cortada en el borde: esa es la señal de que hay más. Abre en la página de lo elegido,
+  o en lo que toca hoy (la cuota que viene, la ronda por pagar). Nada de un scroll dentro de otro.
 - **Un estado se dice una vez.** Si la fila ya pone "Por confirmar", no lleva además un punto.
 - **Sin datos no se afirma nada.** Un "sí", un puntaje o un "bien" con todo en cero es inventado: se dice
   qué dato falta y dónde ponerlo.

@@ -68,7 +68,7 @@ export function Compositor({
   );
 }
 
-type Cuadro = {
+type DatosCuadro = {
   texto: string;
   alCambiar: (t: string) => void;
   alFoto: () => void;
@@ -79,7 +79,7 @@ type Cuadro = {
   campo: RefObject<ComponentRef<typeof TextInput> | null>;
 };
 
-function Cuadro({ texto, alCambiar, alFoto, alPegar, grande, voz, activa, campo }: Cuadro) {
+function Cuadro({ texto, alCambiar, alFoto, alPegar, grande, voz, activa, campo }: DatosCuadro) {
   const t = useTema();
   return (
     <View style={{ padding: grande ? t.esp.xl : t.esp.lg, gap: t.esp.md }}>

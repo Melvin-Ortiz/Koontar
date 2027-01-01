@@ -15,7 +15,6 @@ import {
   Boton,
   BotonIcono,
   Divisor,
-  Enlace,
   Esqueleto,
   Fila,
   Seccion,
@@ -28,6 +27,7 @@ import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from
 import { BarrasHorizontales } from '@/ui/graficos';
 import { Parejas } from '@/ui/Parejas';
 import { Icono } from '@/ui/iconos';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -180,22 +180,26 @@ export default function DetalleViaje() {
       {filas.length === 0 && !movs.isPending ? (
         <Fila icono="receipt" titulo="Todavía no hay gastos" alPresionar={registrar} />
       ) : (
-        filas.map((m, i) => (
-          <View key={m.id}>
-            {i > 0 ? <Divisor sangria={70} /> : null}
-            <FilaMovimiento
-              m={m}
-              cat={cat}
-              alPresionar={() => router.push(`/movimiento/${m.id}` as never)}
-            />
-          </View>
-        ))
+        <ListaPaginas
+          que="gastos"
+          items={filas}
+          porPagina={8}
+          hayMas={movs.hasNextPage}
+          alPedirMas={() => void movs.fetchNextPage()}
+          pintar={(m, primero) => (
+            <View key={m.id}>
+              {primero ? null : <Divisor sangria={70} />}
+              <FilaMovimiento
+                m={m}
+                cat={cat}
+                alPresionar={() => router.push(`/movimiento/${m.id}` as never)}
+              />
+            </View>
+          )}
+        />
       )}
     </Seccion>
   );
-  const verMas = movs.hasNextPage ? (
-    <Enlace etiqueta="Ver más" alPresionar={() => void movs.fetchNextPage()} />
-  ) : null;
 
   return (
     <Pantalla
@@ -236,14 +240,13 @@ export default function DetalleViaje() {
         }
       />
       {v.grande ? (
-        <Parejas izquierda={[queda, juntar, enQue]} derecha={[gastos, verMas]} />
+        <Parejas izquierda={[queda, juntar, enQue]} derecha={[gastos]} />
       ) : (
         <>
           {queda}
           {juntar}
           {enQue}
           {gastos}
-          {verMas}
         </>
       )}
       {x.sin_tasa > 0 ? (

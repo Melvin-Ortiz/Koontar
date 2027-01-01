@@ -396,14 +396,14 @@ export default function Categorias() {
                 />
               </View>
             ) : null}
-            <View style={{ gap: t.esp.sm }}>
-              <Etiqueta>Ícono</Etiqueta>
-              <CuadriculaIconos
-                etiqueta="Ícono de la categoría"
-                valor={borrador.icono}
-                alCambiar={(x) => setBorrador({ ...borrador, icono: x })}
-              />
-            </View>
+            <CuadriculaIconos
+              titulo="Ícono"
+              // El de una categoría nueva sale de primero: abre en la primera página.
+              primero={['tag']}
+              etiqueta="Ícono de la categoría"
+              valor={borrador.icono}
+              alCambiar={(x) => setBorrador({ ...borrador, icono: x })}
+            />
             <MensajeError>{error}</MensajeError>
           </>
         ) : null}

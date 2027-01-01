@@ -52,6 +52,7 @@ import { hapticos } from '@/ui/hapticos';
 import type { NombreIcono } from '@/ui/iconos';
 import { Ilustracion } from '@/ui/ilustraciones';
 import { Parejas } from '@/ui/Parejas';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -71,7 +72,6 @@ export default function DetalleMeta() {
   const q = useMeta(id);
   const cuentas = useCuentas(true);
   const [hoja, setHoja] = useState<null | 'apartar' | 'retirar' | 'mover' | 'editar'>(null);
-  const [todos, setTodos] = useState(false);
 
   const archivar = useAccion(async (x: { archivada: boolean }) => {
     const { error } = await supabase
@@ -129,7 +129,6 @@ export default function DetalleMeta() {
   const info = ESTADO_META[e.estado];
   const p = proporcion(apartado, meta.objetivo);
   const cuenta = cuentas.data?.find((c) => c.id === meta.cuenta_id);
-  const visibles = todos || completa ? aportes : aportes.slice(0, 5);
 
   async function cambiarArchivo(archivada: boolean) {
     try {
@@ -325,28 +324,18 @@ export default function DetalleMeta() {
         </Tarjeta>
       </Seccion>
     ) : (
-      <Seccion
-        titulo="Aportes"
-        pie={
-          !completa && !todos && aportes.length > 5
-            ? undefined
-            : `${aportes.length} ${aportes.length === 1 ? 'movimiento' : 'movimientos'}`
-        }
-      >
-        {visibles.map((a, i) => (
-          <View key={a.id}>
-            {i > 0 ? <Divisor sangria={70} /> : null}
-            <FilaAporte a={a} moneda={moneda} hoy={hoy} />
-          </View>
-        ))}
-        {!completa && !todos && aportes.length > 5 ? (
-          <View style={{ paddingHorizontal: t.esp.lg, paddingVertical: t.esp.sm }}>
-            <Enlace
-              etiqueta={`Ver los ${aportes.length} aportes`}
-              alPresionar={() => setTodos(true)}
-            />
-          </View>
-        ) : null}
+      <Seccion titulo="Aportes" pie={aportes.length === 1 ? '1 movimiento' : undefined}>
+        <ListaPaginas
+          que="aportes"
+          items={aportes}
+          porPagina={completa ? 8 : 5}
+          pintar={(a, primero) => (
+            <View key={a.id}>
+              {primero ? null : <Divisor sangria={70} />}
+              <FilaAporte a={a} moneda={moneda} hoy={hoy} />
+            </View>
+          )}
+        />
       </Seccion>
     );
 

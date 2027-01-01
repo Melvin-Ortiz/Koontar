@@ -84,6 +84,7 @@ import { usePreferencias } from '@/ui/preferencias';
 import { hapticos } from '@/ui/hapticos';
 import { Parejas } from '@/ui/Parejas';
 import { Icono } from '@/ui/iconos';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -523,7 +524,6 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
   const t = useTema();
   const v = useVentana();
   const { hoy, completa } = useEspacio();
-  const [todas, setTodas] = useState(false);
   // Decide el ancho de la tarjeta y no el de la ventana: al lado de otra columna, la tabla cortaba la fecha.
   const [anchoTabla, setAnchoTabla] = useState<number | null>(null);
   const enTabla = anchoTabla === null ? v.amplia && !v.grande : anchoTabla >= 640;
@@ -546,9 +546,9 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
   const { filas, pagadas, estimado } = r;
   const ultima = filas[filas.length - 1];
   const intereses = sumar(filas.map((f) => f.interes));
-  // Es un calendario: abre en la cuota que viene y sigue en orden de fecha. Las pagadas, en «toda».
-  const desde = todas ? 0 : Math.max(0, Math.min(pagadas, filas.length - 1));
-  const visibles = todas ? filas : filas.slice(desde, desde + (completa ? 8 : 5));
+  // Es un calendario: abre en la cuota que viene y sigue en orden de fecha. Las pagadas, hacia atrás.
+  const proxima = Math.max(0, Math.min(pagadas, filas.length - 1));
+  const porPagina = completa ? 8 : 5;
   const cuota = montoONulo(c.cuota) ?? filas[0]?.cuota ?? '0';
   return (
     <View style={{ gap: t.esp.lg }}>
@@ -585,18 +585,7 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
           </Texto>
         </Tarjeta>
       </Seccion>
-      <Seccion
-        titulo="Tabla de amortización"
-        guia={GUIAS.amortizacion}
-        accion={
-          filas.length > visibles.length || todas
-            ? {
-                etiqueta: todas ? 'Ver menos' : 'Ver toda',
-                alPresionar: () => setTodas((x) => !x),
-              }
-            : undefined
-        }
-      >
+      <Seccion titulo="Tabla de amortización" guia={GUIAS.amortizacion}>
         <View onLayout={(e) => setAnchoTabla(e.nativeEvent.layout.width)}>
           {enTabla ? (
             <View>
@@ -611,42 +600,54 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
                 ]}
                 cabecera
               />
-              {visibles.map((f) => (
-                <View key={f.numero}>
-                  <Divisor />
-                  <FilaTabla
-                    pagada={f.numero <= pagadas}
-                    celdas={[
-                      `${f.numero}${f.numero <= pagadas ? ' · pagada' : f.numero === pagadas + 1 ? ' · próxima' : ''}`,
-                      fechas.corta(f.fecha, hoy),
-                      // La moneda va en la cabecera para que las cifras quepan enteras.
-                      ...(oculto
-                        ? ['••••', '••••', '••••', '••••']
-                        : [
-                            formatear(f.cuota),
-                            formatear(f.interes),
-                            formatear(f.capital),
-                            formatear(f.saldo, { decimales: false }),
-                          ]),
-                    ]}
-                  />
-                </View>
-              ))}
+              <ListaPaginas
+                que="cuotas"
+                items={filas}
+                porPagina={porPagina}
+                inicial={proxima}
+                pintar={(f) => (
+                  <View key={f.numero}>
+                    <Divisor />
+                    <FilaTabla
+                      pagada={f.numero <= pagadas}
+                      celdas={[
+                        `${f.numero}${f.numero <= pagadas ? ' · pagada' : f.numero === pagadas + 1 ? ' · próxima' : ''}`,
+                        fechas.corta(f.fecha, hoy),
+                        // La moneda va en la cabecera para que las cifras quepan enteras.
+                        ...(oculto
+                          ? ['••••', '••••', '••••', '••••']
+                          : [
+                              formatear(f.cuota),
+                              formatear(f.interes),
+                              formatear(f.capital),
+                              formatear(f.saldo, { decimales: false }),
+                            ]),
+                      ]}
+                    />
+                  </View>
+                )}
+              />
             </View>
           ) : (
-            visibles.map((f, i) => (
-              <View key={f.numero}>
-                {i > 0 ? <Divisor /> : null}
-                <FilaCuota
-                  f={f}
-                  moneda={c.moneda}
-                  hoy={hoy}
-                  pagada={f.numero <= pagadas}
-                  proxima={f.numero === pagadas + 1}
-                  oculto={oculto}
-                />
-              </View>
-            ))
+            <ListaPaginas
+              que="cuotas"
+              items={filas}
+              porPagina={porPagina}
+              inicial={proxima}
+              pintar={(f, primero) => (
+                <View key={f.numero}>
+                  {primero ? null : <Divisor />}
+                  <FilaCuota
+                    f={f}
+                    moneda={c.moneda}
+                    hoy={hoy}
+                    pagada={f.numero <= pagadas}
+                    proxima={f.numero === pagadas + 1}
+                    oculto={oculto}
+                  />
+                </View>
+              )}
+            />
           )}
         </View>
       </Seccion>

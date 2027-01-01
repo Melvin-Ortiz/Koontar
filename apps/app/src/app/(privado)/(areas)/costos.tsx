@@ -12,13 +12,14 @@ import { consejos, NOMBRE_COSTO, resumir, type TipoCosto } from '@/features/cost
 import { nombreConcepto } from '@/features/historia/nombre';
 import { useCatalogos } from '@/features/movimientos/FilaMovimiento';
 import { useEspacio } from '@/lib/espacio';
-import { Boton, Esqueleto, Fila, Seccion, Segmentado, Tarjeta, Texto } from '@/ui/componentes';
+import { Divisor, Esqueleto, Fila, Seccion, Segmentado, Tarjeta, Texto } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
 import { Puntos, type Punto } from '@/ui/fichas';
 import { Apartado, Apartados, DosColumnas } from '@/ui/formulario';
 import { BarrasHorizontales, GraficoBarras } from '@/ui/graficos';
 import { Parejas } from '@/ui/Parejas';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -50,7 +51,6 @@ export default function Costos() {
   const cat = useCatalogos();
   const q = useCostos();
   const [periodo, setPeriodo] = useState<Periodo>('anio');
-  const [cuantos, setCuantos] = useState(8);
 
   const cabecera = (
     <Cabecera
@@ -222,31 +222,31 @@ export default function Costos() {
   const cargos =
     lista.length > 0 ? (
       <Seccion titulo="Los cargos">
-        {lista.slice(0, cuantos).map((c) => (
-          <Fila
-            key={c.id}
-            icono={ICONO[c.tipo]}
-            titulo={nombreConcepto(c.nombre)}
-            subtitulo={`${fechas.corta(c.fecha, hoy)} · ${cat.cuentas.get(c.cuentaId)?.nombre ?? NOMBRE_COSTO[c.tipo]}`}
-            valor={
-              <Monto
-                valor={c.base}
-                moneda={moneda}
-                tipo={comparar(c.base, '0') < 0 ? 'entrada' : 'neutro'}
+        <ListaPaginas
+          key={periodo}
+          que="cargos"
+          items={lista}
+          porPagina={8}
+          pintar={(c, primero) => (
+            <View key={c.id}>
+              {primero ? null : <Divisor sangria={70} />}
+              <Fila
+                icono={ICONO[c.tipo]}
+                titulo={nombreConcepto(c.nombre)}
+                subtitulo={`${fechas.corta(c.fecha, hoy)} · ${cat.cuentas.get(c.cuentaId)?.nombre ?? NOMBRE_COSTO[c.tipo]}`}
+                valor={
+                  <Monto
+                    valor={c.base}
+                    moneda={moneda}
+                    tipo={comparar(c.base, '0') < 0 ? 'entrada' : 'neutro'}
+                  />
+                }
+                alPresionar={() => router.push(`/movimiento/${c.id}`)}
               />
-            }
-            alPresionar={() => router.push(`/movimiento/${c.id}`)}
-          />
-        ))}
+            </View>
+          )}
+        />
       </Seccion>
-    ) : null;
-  const verMas =
-    lista.length > cuantos ? (
-      <Boton
-        variante="secundario"
-        etiqueta={`Ver ${Math.min(30, lista.length - cuantos)} más`}
-        alPresionar={() => setCuantos((n) => n + 30)}
-      />
     ) : null;
 
   return (
@@ -258,7 +258,6 @@ export default function Costos() {
         ancho={!v.amplia}
         alCambiar={(p) => {
           setPeriodo(p);
-          setCuantos(8);
         }}
         opciones={[
           { valor: 'mes', etiqueta: 'Este mes' },
@@ -269,7 +268,7 @@ export default function Costos() {
       {v.grande ? (
         <Parejas
           partes={[7, 5]}
-          izquierda={[heroe, grafico, cargos, verMas]}
+          izquierda={[heroe, grafico, cargos]}
           derecha={[enQue, pagarMenos, porCuenta]}
         />
       ) : (
@@ -280,7 +279,6 @@ export default function Costos() {
           {grafico}
           {porCuenta}
           {cargos}
-          {verMas}
         </>
       )}
     </Pantalla>

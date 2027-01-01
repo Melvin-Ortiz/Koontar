@@ -360,7 +360,6 @@ function PanelLateral({ area, actual }: { area: string; actual: string }) {
           paddingHorizontal: 14,
           gap: 10,
           backgroundColor: t.c.accion,
-          boxShadow: 'inset 0px 1px 0px rgba(255, 255, 255, 0.16)',
         }}
       >
         {inicio.data && !inicio.data.tiene_movimientos ? (

@@ -43,7 +43,6 @@ import {
 import { hapticos } from './hapticos';
 import { Icono, tinteDe, type NombreIcono } from './iconos';
 import { Aparece, Destello, Tocable, useSuave } from './movimiento';
-import { usePlegable } from './plegable';
 import { simbolo as simboloDe } from './simbolo';
 import { crearEstilos, useTema } from './tema';
 import { useVentana } from './ventana';
@@ -1443,6 +1442,78 @@ function Ficha({ x, w }: { x: number; w: number }) {
   );
 }
 
+/** Las flechas y en qué página vas. */
+export function Pasador({
+  pagina,
+  paginas,
+  que,
+  lectura,
+  hayMas,
+  alIr,
+}: {
+  pagina: number;
+  paginas: number;
+  /** Qué se pasa: "categorías". */
+  que: string;
+  /** Lo que se lee entre las flechas; si no, "1 de 3". */
+  lectura?: string;
+  /** Quedan más que todavía no se han pedido. */
+  hayMas?: boolean;
+  alIr: (p: number) => void;
+}) {
+  const t = useTema();
+  if (paginas < 2 && !hayMas) return null;
+  const flecha = (hacia: -1 | 1) => {
+    const fin = hacia < 0 ? pagina === 0 : pagina >= paginas - 1 && !hayMas;
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${hacia < 0 ? 'Anteriores' : 'Siguientes'} ${que}`}
+        // Sigue alcanzable con el teclado aunque no haya a dónde ir, para que el foco no se pierda:
+        // en la web va a mano, porque Pressable lo quita si no está deshabilitado de verdad.
+        ref={(n) => {
+          if (Platform.OS === 'web')
+            (n as unknown as HTMLElement | null)?.setAttribute('aria-disabled', String(fin));
+        }}
+        accessibilityState={{ disabled: fin }}
+        hitSlop={6}
+        onPress={() => {
+          if (fin) return;
+          hapticos.toque();
+          alIr(pagina + hacia);
+        }}
+        style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) => ({
+          width: 36,
+          height: 36,
+          borderRadius: 18,
+          alignItems: 'center',
+          justifyContent: 'center',
+          opacity: fin ? 0.4 : 1,
+          backgroundColor: !fin && (hovered || pressed) ? t.c.superficieAlt : t.c.control,
+        })}
+      >
+        <Icono
+          nombre={hacia < 0 ? 'caret-left' : 'caret-right'}
+          tamano={16}
+          color={t.c.texto}
+          peso="bold"
+        />
+      </Pressable>
+    );
+  };
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      {flecha(-1)}
+      <View accessibilityLiveRegion="polite">
+        <Texto rol="nota" tono="suave" estilo={{ fontVariant: ['tabular-nums'] }}>
+          {lectura ?? `${pagina + 1} de ${paginas}`}
+        </Texto>
+      </View>
+      {flecha(1)}
+    </View>
+  );
+}
+
 /**
  * Chips de filtro (varios activos a la vez o uno solo). En teléfono se desplazan en una fila;
  * desde tableta se reparten en varias filas para que ninguno quede cortado.
@@ -1466,12 +1537,16 @@ export function Chips<T extends string>({
   const desplazador = useRef<ComponentRef<typeof ScrollView>>(null);
   const yaCentrado = useRef(false);
   const [orilla, setOrilla] = useState({ x: 0, ancho: 0, total: 0 });
-  // Con sitio para varias filas, una lista larga sale corta: lo elegido queda siempre a la vista.
-  const { caja, abierta: todas, cerrar, alternar } = usePlegable();
+  // Con sitio para varias filas, una lista larga va por páginas en el mismo espacio, y abre en la
+  // de lo elegido.
   const larga = v.amplia && opciones.length > 14;
-  const visibles =
-    larga && !todas ? opciones.filter((o, i) => i < 9 || activos.includes(o.valor)) : opciones;
-  const chips = visibles.map((o) => {
+  const paginas = larga ? Math.ceil(opciones.length / 10) : 1;
+  const [pagina, setPagina] = useState(() =>
+    Math.max(0, Math.floor(opciones.findIndex((o) => activos.includes(o.valor)) / 10)),
+  );
+  const [altos, setAltos] = useState<Record<number, number>>({});
+  const aqui = Math.min(pagina, paginas - 1);
+  const chips = opciones.map((o) => {
     const activo = activos.includes(o.valor);
     return (
       <Tocable
@@ -1493,7 +1568,6 @@ export function Chips<T extends string>({
         onPress={() => {
           hapticos.toque();
           alCambiar(o.valor);
-          if (!activo && !varias) cerrar();
         }}
         hundir={0.94}
         estilo={{
@@ -1522,18 +1596,45 @@ export function Chips<T extends string>({
   });
   if (v.amplia) {
     return (
-      <View
-        ref={caja}
-        accessibilityLabel={etiqueta}
-        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 2 }}
-      >
-        {chips}
+      <View accessibilityLabel={etiqueta} style={{ gap: 8 }}>
+        {/* Todas las páginas se miden desde el principio: al pasar, nada de abajo se mueve. */}
+        <View style={{ minHeight: Math.max(0, ...Object.values(altos)) }}>
+          {Array.from({ length: paginas }, (_, k) => (
+            <View
+              key={k}
+              aria-hidden={k !== aqui}
+              onLayout={(e) => {
+                const h = e.nativeEvent.layout.height;
+                if (larga) setAltos((x) => (x[k] === h ? x : { ...x, [k]: h }));
+              }}
+              pointerEvents={k === aqui ? 'auto' : 'none'}
+              style={[
+                { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 2 },
+                k === aqui
+                  ? null
+                  : [
+                      { position: 'absolute', top: 0, left: 0, right: 0, opacity: 0 },
+                      // Ni el teclado entra en las que no se ven.
+                      Platform.OS === 'web'
+                        ? ({ visibility: 'hidden' } as unknown as ViewStyle)
+                        : null,
+                    ],
+              ]}
+            >
+              {larga ? chips.slice(k * 10, k * 10 + 10) : chips}
+            </View>
+          ))}
+        </View>
         {larga ? (
-          <Enlace
-            etiqueta={todas ? 'Ver menos' : `Ver todo (${opciones.length})`}
-            icono={todas ? 'caret-up' : 'caret-down'}
-            alPresionar={alternar}
-          />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Pasador pagina={aqui} paginas={paginas} que="opciones" alIr={setPagina} />
+            {varias && activos.length > 0 ? (
+              // Las marcadas pueden quedar en otra página.
+              <Texto rol="nota" tono="suave">
+                {activos.length === 1 ? '1 marcada' : `${activos.length} marcadas`}
+              </Texto>
+            ) : null}
+          </View>
         ) : null}
       </View>
     );
@@ -1566,7 +1667,7 @@ export function Chips<T extends string>({
 const finDe = (o: { x: number; ancho: number; total: number }) => o.x + o.ancho >= o.total - 4;
 
 /** Donde la fila sigue, el borde se desvanece: dice "hay más" en vez de cortar una palabra. */
-function desvanecer(izquierda: boolean, derecha: boolean): StyleProp<ViewStyle> {
+export function desvanecer(izquierda: boolean, derecha: boolean): StyleProp<ViewStyle> {
   if (Platform.OS !== 'web' || (!izquierda && !derecha)) return undefined;
   const mascara = `linear-gradient(90deg, ${izquierda ? 'transparent, black 28px' : 'black, black'}, ${derecha ? 'black calc(100% - 28px), transparent' : 'black, black'})`;
   return { maskImage: mascara, WebkitMaskImage: mascara } as unknown as ViewStyle;

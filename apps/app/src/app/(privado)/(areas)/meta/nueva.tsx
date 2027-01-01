@@ -307,7 +307,7 @@ export default function NuevaMeta() {
         {
           valor: 'ninguna',
           titulo: 'Lo aparto de lo disponible',
-          detalle: 'Baja lo que puedes gastar',
+          detalle: v.amplia ? 'Baja lo que puedes gastar' : undefined,
           icono: 'wallet' as NombreIcono,
         },
         ...guardables.map((c) => ({

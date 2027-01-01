@@ -39,7 +39,8 @@ y bienvenida son imágenes completas a todo el ancho en `assets/escenas/`.
 
 Cada tarjeta principal lleva su dibujo, para saber dónde estás de un vistazo: en Inicio, cintas de
 vidrio azul como las del logo; en Patrimonio, lomas esmeralda que suben; en un viaje, nubes al
-atardecer con rutas de avión; en las demás, el grabado fino de un billete.
+atardecer con rutas de avión; en las demás, el grabado fino de un billete. El monto de cada formulario y
+el panel lateral llevan cintas lisas del mismo juego, con la luz baja: acompañan y no piden la mirada.
 
 - Se piden a un generador de imágenes en 16:9 sobre **negro puro**, con los bordes izquierdo y
   derecho a la misma altura para que se repitan sin costura, y sin texto, logos, marcos ni gente.
