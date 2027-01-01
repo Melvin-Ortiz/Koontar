@@ -113,7 +113,7 @@ export default function CalculadoraSueldo() {
       error={error}
       efecto={{
         texto: r
-          ? `Te llegan ${formato(r.neto, { decimales: true })} al mes.`
+          ? `Te descuentan ${formato(r.descuentos, { decimales: true })} al mes.`
           : 'Lo que dice tu contrato, antes de descuentos.',
       }}
     />
@@ -141,20 +141,12 @@ export default function CalculadoraSueldo() {
 
   const resultado = r ? (
     <View style={{ gap: t.esp.lg }}>
-      <Tarjeta tono="tinta" estilo={{ gap: t.esp.sm, padding: t.esp.xl }}>
-        <Texto rol="apoyo" tono="sobreTintaSuave">
+      <Tarjeta estilo={{ gap: 4, padding: t.esp.xl }}>
+        <Texto rol="apoyo" tono="suave">
           Te llega al mes
         </Texto>
-        <Monto
-          valor={r.neto}
-          moneda={moneda}
-          rol="cifraHeroe"
-          ajustar
-          estilo={{ color: t.c.sobreTinta }}
-        />
-        <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
-          {`${formato(r.quincena, { decimales: true })} por quincena`}
-        </Texto>
+        <Monto valor={r.neto} moneda={moneda} rol="cifraHeroe" ajustar />
+        <Texto tono="suave">{`${formato(r.quincena, { decimales: true })} por quincena`}</Texto>
       </Tarjeta>
       <Seccion titulo="Descuentos del mes" guia={GUIAS.descuentosSueldo} sinCaja>
         <Tarjeta estilo={{ gap: t.esp.md }}>

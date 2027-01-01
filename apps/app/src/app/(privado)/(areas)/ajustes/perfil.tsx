@@ -24,11 +24,13 @@ import {
   MensajeError,
   Seccion,
   Segmentado,
+  Tarjeta,
   Texto,
   CampoFecha,
 } from '@/ui/componentes';
 import { simbolo } from '@/ui/dinero';
 import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
+import { Apartados, DosColumnas, PanelMonto, PieFormulario } from '@/ui/formulario';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -172,86 +174,117 @@ export default function Perfil() {
   );
 
   const usaDias = frecuencia === 'quincenal' || frecuencia === 'mensual';
+  const cuandoCobras = (
+    <Seccion titulo="Cuándo cobras" sinCaja>
+      <View style={{ gap: t.esp.lg }}>
+        <Segmentado
+          etiqueta="Frecuencia de cobro"
+          ancho
+          opciones={FRECUENCIAS}
+          valor={frecuencia}
+          alCambiar={cambiarFrecuencia}
+        />
+        {usaDias ? (
+          <View style={{ flexDirection: 'row', gap: t.esp.md }}>
+            {dias.map((d, k) => (
+              <View key={k} style={{ flex: 1 }}>
+                <Campo
+                  etiqueta={
+                    frecuencia === 'quincenal'
+                      ? k === 0
+                        ? 'Primer cobro, día'
+                        : 'Segundo cobro, día'
+                      : 'Día de cobro'
+                  }
+                  value={d ? String(d) : ''}
+                  tipo="entero"
+                  maximo={31}
+                  onChangeText={(x) =>
+                    setDias((prev) => prev.map((p, i) => (i === k ? Number(x) : p)))
+                  }
+                />
+              </View>
+            ))}
+          </View>
+        ) : (
+          <View style={{ gap: t.esp.sm }}>
+            <CampoFecha
+              etiqueta={
+                frecuencia === 'semanal' ? 'Tu próximo cobro' : 'Tu próximo cobro (si lo sabes)'
+              }
+              value={proximo}
+              onChangeText={setProximo}
+              ayuda={proximo && fechas.esFecha(proximo) ? fechas.larga(proximo) : undefined}
+            />
+            <Chips
+              etiqueta="Atajos de fecha"
+              opciones={[
+                { valor: fechas.sumarDias(hoy, 1), etiqueta: 'Mañana' },
+                { valor: fechas.sumarDias(hoy, 3), etiqueta: 'En 3 días' },
+                { valor: fechas.sumarDias(hoy, 7), etiqueta: 'En una semana' },
+              ]}
+              activos={[proximo]}
+              alCambiar={setProximo}
+            />
+          </View>
+        )}
+        {errores.cobro ? <MensajeError>{errores.cobro}</MensajeError> : null}
+        <Texto rol="nota" tono="tenue">
+          {frecuencia === 'irregular' ? undefined : 'Para saber cuánto te queda hasta cobrar.'}
+        </Texto>
+      </View>
+    </Seccion>
+  );
+  const sueldo = (suelto: boolean) => (
+    <PanelMonto
+      suelto={suelto}
+      enfocar={ver === 'cobro' && !espacio.salario_mensual}
+      alto={v.grande ? 236 : undefined}
+      giro={3}
+      titulo="Salario mensual"
+      valor={salario}
+      alEscribir={setSalario}
+      moneda={espacio.moneda_base}
+      error={errores.salario}
+      efecto={{ texto: 'Antes de descuentos. Para estimar tu fin de mes, regalía y sueldo neto.' }}
+    />
+  );
   const cobro = (
     <View style={{ gap: t.esp.xl }}>
-      <Seccion titulo={ver === 'cobro' ? undefined : 'Tu sueldo'} sinCaja>
-        <Campo
-          autoFocus={ver === 'cobro' && !espacio.salario_mensual}
-          etiqueta="Salario mensual (opcional)"
-          moneda={espacio.moneda_base}
-          guia={GUIAS.sueldo}
-          value={salario}
-          onChangeText={setSalario}
-          placeholder="0.00"
-          error={errores.salario}
-          ayuda="Para estimar tu fin de mes, regalía y sueldo neto."
-        />
-      </Seccion>
-      <Seccion titulo="Cuándo cobras" sinCaja>
-        <View style={{ gap: t.esp.lg }}>
-          <Segmentado
-            etiqueta="Frecuencia de cobro"
-            ancho
-            opciones={FRECUENCIAS}
-            valor={frecuencia}
-            alCambiar={cambiarFrecuencia}
-          />
-          {usaDias ? (
-            <View style={{ flexDirection: 'row', gap: t.esp.md }}>
-              {dias.map((d, k) => (
-                <View key={k} style={{ flex: 1 }}>
-                  <Campo
-                    etiqueta={
-                      frecuencia === 'quincenal'
-                        ? k === 0
-                          ? 'Primer cobro, día'
-                          : 'Segundo cobro, día'
-                        : 'Día de cobro'
-                    }
-                    value={d ? String(d) : ''}
-                    tipo="entero"
-                    maximo={31}
-                    onChangeText={(x) =>
-                      setDias((prev) => prev.map((p, i) => (i === k ? Number(x) : p)))
-                    }
-                  />
-                </View>
-              ))}
-            </View>
-          ) : (
-            <View style={{ gap: t.esp.sm }}>
-              <CampoFecha
-                etiqueta={
-                  frecuencia === 'semanal' ? 'Tu próximo cobro' : 'Tu próximo cobro (si lo sabes)'
-                }
-                value={proximo}
-                onChangeText={setProximo}
-                ayuda={proximo && fechas.esFecha(proximo) ? fechas.larga(proximo) : undefined}
-              />
-              <Chips
-                etiqueta="Atajos de fecha"
-                opciones={[
-                  { valor: fechas.sumarDias(hoy, 1), etiqueta: 'Mañana' },
-                  { valor: fechas.sumarDias(hoy, 3), etiqueta: 'En 3 días' },
-                  { valor: fechas.sumarDias(hoy, 7), etiqueta: 'En una semana' },
-                ]}
-                activos={[proximo]}
-                alCambiar={setProximo}
-              />
-            </View>
-          )}
-          {errores.cobro ? <MensajeError>{errores.cobro}</MensajeError> : null}
-          <Texto rol="nota" tono="tenue">
-            {frecuencia === 'irregular' ? undefined : 'Para saber cuánto te queda hasta cobrar.'}
-          </Texto>
-        </View>
-      </Seccion>
+      {sueldo(true)}
+      {cuandoCobras}
     </View>
   );
+  const pie = (
+    <PieFormulario
+      titular={nombre.trim() || 'Escribe tu nombre'}
+      detalle={nombreEspacio.trim() || undefined}
+      boton="Guardar cambios"
+      alGuardar={() => void guardar()}
+      cargando={guardando}
+      error={error}
+    />
+  );
+
+  if (v.grande && !ver)
+    return (
+      <Pantalla pie={pie}>
+        <Cabecera titulo="Perfil y espacio" subtitulo="Quién eres y cuándo cobras" volver />
+        <DosColumnas
+          izquierda={<Tarjeta estilo={{ flexGrow: 1, padding: t.esp.xl }}>{datos}</Tarjeta>}
+          derecha={
+            <Tarjeta relleno={false} estilo={{ flexGrow: 1 }}>
+              {sueldo(false)}
+              <Apartados>{cuandoCobras}</Apartados>
+            </Tarjeta>
+          }
+        />
+      </Pantalla>
+    );
 
   return (
     <Pantalla
-      ancho={v.grande && !ver ? 'completo' : 'formulario'}
+      ancho="formulario"
       pie={
         <View style={{ gap: t.esp.sm }}>
           {error ? <MensajeError>{error}</MensajeError> : null}
@@ -275,11 +308,6 @@ export default function Perfil() {
         cobro
       ) : ver === 'datos' ? (
         datos
-      ) : v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, minWidth: 0 }}>{datos}</View>
-          <View style={{ flex: 1, minWidth: 0 }}>{cobro}</View>
-        </View>
       ) : (
         <>
           {datos}

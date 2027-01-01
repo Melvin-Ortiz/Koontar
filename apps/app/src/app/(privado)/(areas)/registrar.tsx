@@ -482,8 +482,10 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   const montoMostrado = conMiles(f.monto);
   const err = mostrarErrores ? errores : {};
 
-  // En PC, dos tarjetas: el dinero a la izquierda y en qué fue a la derecha, todo sin bajar.
-  const enPc = v.grande && !tecladoPropio;
+  // Con sitio, cada paso va en su tarjeta. En PC son dos: el dinero a la izquierda y en qué fue a
+  // la derecha, todo sin bajar. En tableta van en fila, con el monto encima.
+  const enPc = v.amplia && !tecladoPropio;
+  const dosLados = enPc && v.grande;
   const rotulo = (texto: string) => (
     <Texto rol={enPc ? 'cuerpoFuerte' : 'etiqueta'} tono={enPc ? 'normal' : 'suave'}>
       {texto}
@@ -538,8 +540,9 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     ) : null;
   const montoPc = (
     <PanelMonto
+      suelto={!dosLados}
       giro={GIRO[f.tipo]}
-      alto={altoPrimero}
+      alto={dosLados ? altoPrimero : undefined}
       titulo={`Monto ${f.devolucion ? 'de la devolución' : DEL[f.tipo]}`}
       valor={f.monto}
       alEscribir={ponerMonto}
@@ -1165,7 +1168,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
 
   return (
     <Pantalla
-      ancho={enPc ? 'completo' : 'formulario'}
+      ancho={dosLados ? 'completo' : 'formulario'}
       refPie={refPie}
       junta={apretada}
       pie={
@@ -1209,7 +1212,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         </View>
       }
     >
-      {enPc ? (
+      {dosLados ? (
         <DosColumnas
           centradas
           izquierda={titulo}
@@ -1227,9 +1230,9 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         </View>
       )}
 
-      {enPc ? null : tipos}
+      {dosLados ? null : tipos}
 
-      {enPc ? (
+      {dosLados ? (
         <DosColumnas
           izquierda={
             <Tarjeta relleno={false} estilo={{ flexGrow: 1 }}>
@@ -1259,6 +1262,27 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             </Tarjeta>
           }
         />
+      ) : enPc ? (
+        <>
+          {montoPc}
+          {[
+            conMoneda && f.divisiones.length === 0 ? [bloqueCategoria] : null,
+            [campoCobro, bloqueOrigen, bloqueViaje],
+            bloqueDestino ? [bloqueDestino] : null,
+            [
+              <View key="cuando" style={{ gap: 20 }}>
+                {bloqueFecha}
+                {bloqueResto}
+              </View>,
+            ],
+          ].map((grupo, k) =>
+            grupo ? (
+              <Tarjeta key={k} relleno={false}>
+                <Apartados>{grupo}</Apartados>
+              </Tarjeta>
+            ) : null,
+          )}
+        </>
       ) : (
         <>
           {bloqueMonto}

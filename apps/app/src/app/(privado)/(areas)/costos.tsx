@@ -15,6 +15,8 @@ import { useEspacio } from '@/lib/espacio';
 import { Boton, Esqueleto, Fila, Seccion, Segmentado, Tarjeta, Texto } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
+import { Puntos, type Punto } from '@/ui/fichas';
+import { Apartado, Apartados, DosColumnas } from '@/ui/formulario';
 import { BarrasHorizontales, GraficoBarras } from '@/ui/graficos';
 import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
@@ -27,6 +29,16 @@ const ICONO: Record<TipoCosto, NombreIcono> = {
   mora: 'warning',
   seguro: 'shield-check',
 };
+
+const QUE_BUSCAMOS: readonly Punto[] = (
+  [
+    ['interes', 'Lo que pagas por financiar la tarjeta o un préstamo.'],
+    ['comision', 'Manejo de cuenta, renovación, cajeros de otro banco.'],
+    ['impuesto', 'El 0.15 % que se cobra al transferir a otros.'],
+    ['mora', 'Por pagar tarde o pasarte de lo que había.'],
+    ['seguro', 'Los que vienen pegados a tu tarjeta o préstamo.'],
+  ] as const
+).map(([tipo, texto]) => ({ icono: ICONO[tipo], titulo: NOMBRE_COSTO[tipo], texto }));
 
 type Periodo = 'mes' | 'anio' | 'doce';
 
@@ -65,19 +77,42 @@ export default function Costos() {
     );
   }
   if (q.costos.length === 0) {
+    const vacio = (
+      <EstadoVacio
+        icono="bank"
+        titulo="No vemos cobros de tu banco"
+        texto="Salen solos al importar tus estados."
+        accion={{
+          etiqueta: 'Importar del banco',
+          icono: 'upload',
+          alPresionar: () => router.push('/importar'),
+        }}
+      />
+    );
+    if (v.grande)
+      return (
+        <Pantalla>
+          {cabecera}
+          <DosColumnas
+            izquierda={
+              <Tarjeta estilo={{ flexGrow: 1, justifyContent: 'center' }}>{vacio}</Tarjeta>
+            }
+            derecha={
+              <Tarjeta relleno={false} estilo={{ flexGrow: 1 }}>
+                <Apartados>
+                  <Apartado titulo="Qué buscamos por ti">
+                    <Puntos puntos={QUE_BUSCAMOS} />
+                  </Apartado>
+                </Apartados>
+              </Tarjeta>
+            }
+          />
+        </Pantalla>
+      );
     return (
       <Pantalla ancho="lectura">
         {cabecera}
-        <EstadoVacio
-          icono="bank"
-          titulo="No vemos cobros de tu banco"
-          texto="Salen solos al importar tus estados."
-          accion={{
-            etiqueta: 'Importar del banco',
-            icono: 'upload',
-            alPresionar: () => router.push('/importar'),
-          }}
-        />
+        {vacio}
       </Pantalla>
     );
   }
