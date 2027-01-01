@@ -271,6 +271,75 @@ export function Destello({
 }
 
 /**
+ * Va y viene, muy despacio, alrededor de su sitio: para un dibujo de fondo que no se repite. Lo que
+ * lleva dentro tiene que sobrar por los lados, o se vería dónde acaba.
+ */
+export function Deriva({
+  children,
+  estilo,
+  x = 0,
+  y = 0,
+  giro = 0,
+  segundos,
+}: {
+  children: ReactNode;
+  estilo?: StyleProp<ViewStyle>;
+  /** Cuánto se aparta hacia cada lado, en puntos. */
+  x?: number;
+  y?: number;
+  /** Cuánto se inclina hacia cada lado, en grados. */
+  giro?: number;
+  /** Lo que tarda en ir y volver. */
+  segundos: number;
+}) {
+  const t = useTema();
+  const v = useBucle(segundos * 1000, !t.movimientoReducido, true);
+  if (t.movimientoReducido) return <View style={estilo}>{children}</View>;
+  if (!nativo) {
+    const en = (s: number) => `translate3d(${x * s}px, ${y * s}px, 0) rotate(${giro * s}deg)`;
+    return (
+      <View
+        style={[
+          estilo,
+          bucleWeb(
+            {
+              '0%': { transform: en(-1) },
+              '50%': { transform: en(1) },
+              '100%': { transform: en(-1) },
+            },
+            segundos * 1000,
+          ),
+        ]}
+      >
+        {children}
+      </View>
+    );
+  }
+  const tramo = { inputRange: [0, 0.5, 1] };
+  return (
+    <Animated.View
+      style={[
+        estilo,
+        {
+          transform: [
+            { translateX: v.interpolate({ ...tramo, outputRange: [-x, x, -x] }) },
+            { translateY: v.interpolate({ ...tramo, outputRange: [-y, y, -y] }) },
+            {
+              rotate: v.interpolate({
+                ...tramo,
+                outputRange: [`${-giro}deg`, `${giro}deg`, `${-giro}deg`],
+              }),
+            },
+          ],
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+/**
  * Una tira con la misma pieza dos veces que corre de lado sin parar: al terminar la primera ya
  * está la segunda en su sitio, y no se ve el salto. Con `segundos` negativo va hacia la derecha.
  */

@@ -207,21 +207,24 @@ export const oscuro: Paleta = {
  */
 export const lateral: Paleta = {
   ...oscuro,
-  fondo: '#0A1540',
-  superficie: '#0F1F58',
-  superficieAlt: '#1B2E6E',
-  elevada: '#142663',
-  textoSuave: '#D5DFF7',
-  textoTenue: '#BAC8E9',
-  borde: '#2E4288',
-  divisor: '#23367A',
-  primarioSuave: '#22408F',
-  control: '#1C3072',
-  controlActivo: '#2C50B4',
+  fondo: '#0B1534',
+  superficie: '#13204A',
+  superficieAlt: '#202F63',
+  elevada: '#182654',
+  textoSuave: '#D3DCF2',
+  textoTenue: '#B7C4E4',
+  borde: '#33457A',
+  divisor: '#25345F',
+  primarioSuave: '#273B74',
+  control: '#223162',
+  controlActivo: '#3D5296',
+  // El botón de registrar: el azul de la marca, sin degradado, para que mande sin deslumbrar.
+  accion: '#2F5BD3',
+  sobreAccion: '#FFFFFF',
 };
 
 /** El fondo del panel lateral, de arriba abajo. */
-export const fondoLateral = ['#10266F', '#0A1540', '#091338'] as const;
+export const fondoLateral = ['#13214D', '#0D1839', '#0A122D'] as const;
 
 export const espacio = {
   xxs: 2,

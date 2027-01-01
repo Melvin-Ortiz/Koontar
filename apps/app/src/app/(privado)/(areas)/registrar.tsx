@@ -109,6 +109,14 @@ const NOMBRES: Record<TipoRegistro, string> = {
   pago_deuda: 'Pago de deuda',
 };
 
+/** El dibujo del monto cambia de postura con la clase de movimiento. */
+const GIRO: Record<TipoRegistro, number> = {
+  gasto: 0,
+  ingreso: -14,
+  transferencia: 10,
+  pago_deuda: 20,
+};
+
 const DEL: Record<TipoRegistro, string> = {
   gasto: 'del gasto',
   ingreso: 'del ingreso',
@@ -500,6 +508,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     ) : null;
   const montoPc = (
     <MontoEscritorio
+      giro={GIRO[f.tipo]}
       alto={altoPrimero}
       titulo={`Monto ${f.devolucion ? 'de la devolución' : DEL[f.tipo]}`}
       valor={f.monto ? montoMostrado : ''}

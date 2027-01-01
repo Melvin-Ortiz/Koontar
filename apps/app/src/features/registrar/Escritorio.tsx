@@ -6,7 +6,7 @@ import { Platform, Pressable, TextInput, View } from 'react-native';
 
 import { nombreConMoneda } from '@/features/patrimonio/logica';
 import type { CuentaConSaldo } from '@/lib/tipos';
-import { FondoPanel } from '@/ui/cinta';
+import { FondoMonto } from '@/ui/cinta';
 import { Texto } from '@/ui/componentes';
 import { simbolo, textoMonto } from '@/ui/dinero';
 import { hapticos } from '@/ui/hapticos';
@@ -27,6 +27,8 @@ type DatosMonto = {
   cobro?: { texto: string; lectura: string; alCorregir: () => void };
   /** Mide lo mismo que el primer apartado de al lado: las dos líneas quedan a la misma altura. */
   alto: number;
+  /** La postura del dibujo: cada clase de movimiento tiene la suya. */
+  giro?: number;
   /** Qué pasa con la cuenta: cuánto hay y cuánto queda. */
   efecto?: { texto: string; alerta: boolean } | null;
 };
@@ -43,7 +45,7 @@ export function MontoEscritorio(p: DatosMonto) {
         minHeight: p.alto,
       }}
     >
-      <FondoPanel />
+      <FondoMonto giro={p.giro} />
       <TemaOscuro>
         <CuerpoMonto {...p} />
       </TemaOscuro>

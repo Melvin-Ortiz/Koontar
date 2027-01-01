@@ -13,7 +13,7 @@ import { Avatar, Segmentado, Texto } from '@/ui/componentes';
 import { Desvanecido, FondoCinta } from '@/ui/cinta';
 import { hapticos } from '@/ui/hapticos';
 import { Icono, type NombreIcono } from '@/ui/iconos';
-import { CasillaIcono, FichaElegida, FondoLateral, Tecla } from '@/ui/lateral';
+import { FichaElegida, FondoLateral, Tecla } from '@/ui/lateral';
 import { Marca, Simbolo } from '@/ui/marca';
 import { Brinca, Onda, Tocable } from '@/ui/movimiento';
 import { TemaOscuro, useTema } from '@/ui/tema';
@@ -359,14 +359,13 @@ function PanelLateral({ area, actual }: { area: string; actual: string }) {
           alignItems: 'center',
           paddingHorizontal: 14,
           gap: 10,
-          backgroundColor: t.c.cinta[1],
-          boxShadow: t.sombra.cinta,
+          backgroundColor: t.c.accion,
+          boxShadow: 'inset 0px 1px 0px rgba(255, 255, 255, 0.16)',
         }}
       >
         {inicio.data && !inicio.data.tiene_movimientos ? (
           <Onda radio={t.radio.md} color={t.c.cinta[2]} />
         ) : null}
-        <FondoCinta radio={t.radio.md} ancho />
         <View style={{ zIndex: 1 }}>
           <Icono nombre="plus" tamano={20} color={t.c.sobreCinta} peso="bold" />
         </View>
@@ -534,15 +533,11 @@ function Renglon({
         hovered && !activa && { backgroundColor: t.c.superficieAlt },
       ]}
     >
-      <CasillaIcono activa={activa}>
+      <View style={{ width: 32, alignItems: 'center' }}>
         <Brinca activo={activa}>
-          <Icono
-            nombre={icono}
-            tamano={activa ? 20 : 22}
-            color={activa ? t.c.sobreCinta : t.c.textoSuave}
-          />
+          <Icono nombre={icono} tamano={22} color={activa ? t.c.texto : t.c.textoTenue} />
         </Brinca>
-      </CasillaIcono>
+      </View>
       <View style={{ flex: 1 }}>
         <Texto rol={activa ? 'cuerpoFuerte' : 'cuerpo'} lineas={1}>
           {etiqueta}
