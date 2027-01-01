@@ -205,6 +205,18 @@ const useEstilos = crearEstilos((t) => ({
 Cada pantalla tiene un punto focal y un solo botón principal. La lista, pantalla por pantalla, y
 cómo revisarlo están en [jerarquia-visual.md](jerarquia-visual.md).
 
+### Lo último que usaste va primero
+
+Donde se elige algo que la persona ya usó (categoría, cuenta, persona, moneda, etiqueta), la lista la
+ordena `useRecientes().ordenar(lista, papel)`: primero lo último usado, detrás lo demás en su orden.
+
+- El orden sale de sus últimos movimientos, así que es el mismo en todos sus equipos. Lo anotado sin
+  internet cuenta; lo que se repite solo o viene del banco, no.
+- En cuentas se dice el papel: `sale` o `entra`. Recibir una transferencia no adelanta una cuenta donde
+  se elige de cuál pagar. La cuenta principal sigue elegida al abrir.
+- Lo que la app sugiere por el nombre va delante de todo. «Sin categoría» nunca se adelanta.
+- Las listas que se leen, no se eligen (Cuentas, Plan, Ajustes), conservan su orden.
+
 ## Ayudar a quien empieza
 
 - **Primeros pasos** (`features/ayuda/pasos.ts`): en Inicio, uno a la vez, con su porqué y un botón que

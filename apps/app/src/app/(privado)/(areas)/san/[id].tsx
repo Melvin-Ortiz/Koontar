@@ -13,6 +13,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { useRecientes } from '@/features/historia/recientes';
 import { nombreConMoneda } from '@/features/patrimonio/logica';
 import { mandar, siEspera } from '@/lib/cola';
 import { useAccion, useCuentas, useSan } from '@/lib/datos';
@@ -449,16 +450,15 @@ export default function DetalleSan() {
   );
 }
 
-function useCuentaPorDefecto(): [
-  string | null,
-  (id: string) => void,
-  ReturnType<typeof cuentasOperables>,
-] {
+function useCuentaPorDefecto(
+  papel: 'sale' | 'entra',
+): [string | null, (id: string) => void, ReturnType<typeof cuentasOperables>] {
   const cuentas = useCuentas();
+  const { ordenar } = useRecientes();
   const operables = cuentasOperables(cuentas.data);
   const [elegida, setElegida] = useState<string | null>(null);
   const cuentaId = elegida ?? (operables.find((c) => c.principal) ?? operables[0])?.id ?? null;
-  return [cuentaId, setElegida, operables];
+  return [cuentaId, setElegida, ordenar(operables, papel)];
 }
 
 function HojaPagar({
@@ -477,7 +477,7 @@ function HojaPagar({
   const { moneda, hoy } = useEspacio();
   const pendientes = rondas.filter((r) => r.estado === 'vencida' || r.estado === 'pendiente');
   const [ronda, setRonda] = useState<number | null>(inicial ?? pendientes[0]?.ronda ?? null);
-  const [cuentaId, setCuentaId, operables] = useCuentaPorDefecto();
+  const [cuentaId, setCuentaId, operables] = useCuentaPorDefecto('sale');
   const [error, setError] = useState<string | null>(null);
   const solicitud = useRef(nuevaSolicitud());
   const pagar = useAccion((x: { ronda: number; cuenta: string }) =>
@@ -619,7 +619,7 @@ function HojaRecibir({
   const t = useTema();
   const emergente = useEmergente();
   const { moneda, hoy } = useEspacio();
-  const [cuentaId, setCuentaId, operables] = useCuentaPorDefecto();
+  const [cuentaId, setCuentaId, operables] = useCuentaPorDefecto('entra');
   const [error, setError] = useState<string | null>(null);
   const recibir = useAccion((cuenta: string) =>
     rpc<string>(porOrganizar ? 'cobrar_ronda_san' : 'recibir_san', {

@@ -10,6 +10,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
 
+import { useRecientes } from '@/features/historia/recientes';
 import { nombreConMoneda } from '@/features/patrimonio/logica';
 import { Consejo } from '@/features/ayuda/Consejo';
 import { useBorrar, useConfirmar, useRestaurar } from '@/features/movimientos/datos';
@@ -774,13 +775,16 @@ function PanelFiltros({
   const { completa, moneda } = useEspacio();
   const cat = useCatalogos();
   const cambiar = (c: Partial<EstadoFiltros>) => setFiltros({ ...filtros, ...c });
-  const cuentas = [...cat.cuentas.values()].filter(
-    (c) => !c.archivada_en || c.id === filtros.cuenta,
+  const { ordenar } = useRecientes();
+  const cuentas = ordenar(
+    [...cat.cuentas.values()].filter((c) => !c.archivada_en || c.id === filtros.cuenta),
   );
-  const categorias = [...cat.categorias.values()]
-    .filter((c) => (!c.archivada_en && !c.padre_id) || c.id === filtros.categoria)
-    .sort((a, b) => (a.tipo === b.tipo ? a.orden - b.orden : a.tipo === 'gasto' ? -1 : 1));
-  const etiquetas = [...cat.etiquetas.values()];
+  const categorias = ordenar(
+    [...cat.categorias.values()]
+      .filter((c) => (!c.archivada_en && !c.padre_id) || c.id === filtros.categoria)
+      .sort((a, b) => (a.tipo === b.tipo ? a.orden - b.orden : a.tipo === 'gasto' ? -1 : 1)),
+  );
+  const etiquetas = ordenar([...cat.etiquetas.values()]);
   const tipos: { valor: string; etiqueta: string; icono: NombreIcono }[] = [
     { valor: 'gasto', etiqueta: 'Gastos', icono: 'arrow-up' },
     { valor: 'ingreso', etiqueta: 'Ingresos', icono: 'arrow-down' },

@@ -217,41 +217,6 @@ function repartir(total: string, escrito: string, partes: string[]): string[] {
   return [...salida, restar(total, sumar(salida))];
 }
 
-/**
- * El momento en que se anota: la misma hora y tipo de día suelen traer el mismo gasto (el café
- * de la mañana, la salida del sábado en la noche). `dia` es 0 para domingo.
- */
-export function momentoDe(hora: number, dia: number): string {
-  const franja =
-    hora < 5
-      ? 'noche'
-      : hora < 11
-        ? 'manana'
-        : hora < 16
-          ? 'mediodia'
-          : hora < 20
-            ? 'tarde'
-            : 'noche';
-  return `${franja}-${dia === 0 || dia === 6 ? 'finde' : 'semana'}`;
-}
-
-/** Lo usado a esta hora pesa más que lo usado a cualquier hora, sin borrar lo de siempre. */
-const PESO_MOMENTO = 3;
-
-/**
- * Ordena categorías por uso (las más usadas primero) sin perder las nuevas. `usos` cuenta por
- * categoría y por "categoría@momento".
- */
-export function ordenarPorUso<T extends { id: string; orden: number }>(
-  cats: T[],
-  usos: Record<string, number>,
-  momento?: string,
-): T[] {
-  const puntos = (id: string) =>
-    (usos[id] ?? 0) + (momento ? PESO_MOMENTO * (usos[`${id}@${momento}`] ?? 0) : 0);
-  return [...cats].sort((a, b) => puntos(b.id) - puntos(a.id) || a.orden - b.orden);
-}
-
 /** Lo que se edita de un movimiento con partes o con interés, tal como se guardó. */
 export function partesGuardadas(
   m: { tipo: string; partidas: { importe: string; importe_base: string }[] },

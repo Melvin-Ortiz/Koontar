@@ -2,6 +2,7 @@
 import { View } from 'react-native';
 
 import { useMonedasEnUso } from '@/features/ajustes/tasa';
+import { primeroLoUltimo, useRecientes } from '@/features/historia/recientes';
 import { useMonedas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { Divisor, Fila, Seccion, Texto } from '@/ui/componentes';
@@ -30,7 +31,8 @@ export function ElegirMoneda({
   const enUso = useMonedasEnUso();
   const catalogo = useMonedas();
   const nombres = new Map((catalogo.data ?? []).map((m) => [m.codigo, m.nombre]));
-  const tuyas = [...new Set([...primero, moneda, ...enUso])];
+  const { ultimos } = useRecientes();
+  const tuyas = [...new Set([...primero, moneda, ...primeroLoUltimo(enUso, ultimos, (m) => m)])];
   const demas = [...nombres.keys()].filter((m) => !tuyas.includes(m));
 
   const bloque = (lista: string[]) => (

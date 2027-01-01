@@ -19,6 +19,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { useCambio } from '@/features/ajustes/tasa';
+import { useRecientes } from '@/features/historia/recientes';
 import { saldoDe } from '@/features/patrimonio/ElegirCuenta';
 import { nombreConMoneda } from '@/features/patrimonio/logica';
 import { GUIAS } from '@/features/ayuda/guias';
@@ -556,6 +557,7 @@ function Editor({
   );
   const cambiar = (c: Partial<FormRecurrente>) => setF((x) => ({ ...x, ...c }));
 
+  const { ordenar } = useRecientes();
   const cuentas = [...cat.cuentas.values()].filter((c) => !c.archivada_en);
   const origenes = cuentas.filter((c) => !NO_OPERABLES.includes(c.tipo));
   const categorias = [...cat.categorias.values()].filter(
@@ -568,10 +570,12 @@ function Editor({
   // Cuenta por defecto: la principal, hasta que la persona elija otra.
   const porDefecto = origenes.find((c) => c.principal) ?? origenes[0];
   const fe: FormRecurrente = f.cuentaId ? f : { ...f, cuentaId: porDefecto?.id ?? null };
-  const destinos =
+  const destinos = ordenar(
     f.tipo === 'pago_deuda'
       ? cuentas.filter((c) => DEUDAS.includes(c.tipo))
-      : cuentas.filter((c) => c.id !== fe.cuentaId && c.tipo !== 'bien');
+      : cuentas.filter((c) => c.id !== fe.cuentaId && c.tipo !== 'bien'),
+    'entra',
+  );
 
   const cuenta = fe.cuentaId ? cat.cuentas.get(fe.cuentaId) : undefined;
   const errores = validarRecurrente(fe);
@@ -677,7 +681,7 @@ function Editor({
           etiqueta={f.tipo === 'ingreso' ? 'Cuenta donde entra' : 'Cuenta de donde sale'}
           vacio="Elige una cuenta"
           icono="wallet"
-          opciones={origenes.map((c) => ({
+          opciones={ordenar(origenes, f.tipo === 'ingreso' ? 'entra' : 'sale').map((c) => ({
             valor: c.id,
             titulo: nombreConMoneda(c, moneda),
             detalle: saldoDe(c),
@@ -726,7 +730,7 @@ function Editor({
             icono="tag"
             opciones={[
               { valor: 'ninguna', titulo: 'Sin categoría' },
-              ...categorias
+              ...ordenar(categorias)
                 .filter((c) => c.sistema === null)
                 .map((c) => ({ valor: c.id, titulo: c.nombre, icono: c.icono as NombreIcono })),
             ]}

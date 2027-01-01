@@ -15,6 +15,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, TextInput, View, type TextStyle } from 'react-native';
 
+import { useRecientes } from '@/features/historia/recientes';
 import { esPasivo, nombreConMoneda } from '@/features/patrimonio/logica';
 import { comoDictar } from '@/features/anotar/voz';
 import { GUIAS } from '@/features/ayuda/guias';
@@ -23,8 +24,6 @@ import { useContextoAnotar } from '@/features/anotar/datos';
 import {
   aCuerpo,
   cobroEnCuenta,
-  momentoDe,
-  ordenarPorUso,
   partesGuardadas,
   teclear,
   fraseRegistro,
@@ -39,7 +38,6 @@ import { corto } from '@/lib/nombres';
 import { Apartados, DosColumnas, PanelMonto, PieFormulario } from '@/ui/formulario';
 import { useCambio } from '@/features/ajustes/tasa';
 import { ElegirMoneda } from '@/features/monedas/ElegirMoneda';
-import { almacen } from '@/lib/almacen';
 import { registrar, siEspera } from '@/lib/cola';
 import {
   useCategorias,
@@ -81,25 +79,6 @@ import { RejillaPaginas } from '@/ui/paginas';
 import { usePrimeraVista } from '@/ui/primeraVista';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
-
-const USOS = 'koontar.usos.v1';
-const ahora = () => momentoDe(new Date().getHours(), new Date().getDay());
-function leerUsos(): Record<string, number> {
-  try {
-    return JSON.parse(almacen.getItem(USOS) ?? '{}') as Record<string, number>;
-  } catch {
-    return {};
-  }
-}
-function contarUso(id: string) {
-  const u = leerUsos();
-  for (const k of [id, `${id}@${ahora()}`]) u[k] = (u[k] ?? 0) + 1;
-  try {
-    almacen.setItem(USOS, JSON.stringify(u));
-  } catch {
-    // sin almacenamiento: no pasa nada
-  }
-}
 
 const NOMBRES: Record<TipoRegistro, string> = {
   gasto: 'Gasto',
@@ -260,11 +239,14 @@ export default function Registrar() {
   const favoritos = useFavoritos();
   const editando = useMovimiento(params.id ?? '');
   const viajes = useViajes();
+  // Sin esto, las categorías saldrían en un orden y cambiarían de sitio al llegar lo último usado.
+  const recientes = useRecientes();
   const listo =
     cuentas.data &&
     (!params.favorito || favoritos.data) &&
     (!params.id || editando.data !== undefined) &&
-    !viajes.isLoading;
+    !viajes.isLoading &&
+    !recientes.cargando;
   if (!listo) {
     return (
       <Pantalla ancho="formulario">
@@ -309,6 +291,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   const [eligiendoMoneda, setEligiendoMoneda] = useState(false);
   const [corrigiendo, setCorrigiendo] = useState(!!inicial.montoCuenta);
   const viajes = useViajes();
+  const { ordenar } = useRecientes();
   const [f, setF] = useState<Formulario>(inicial);
   const cambiar = (c: Partial<Formulario>) => setF((x) => ({ ...x, ...c }));
   // Sin categoría elegida, la que la persona suele ponerle a ese comercio.
@@ -334,14 +317,14 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     const lista = (categorias.data ?? []).filter(
       (c) => c.tipo === tipoCat && !c.archivada_en && !c.padre_id && c.sistema !== 'intereses',
     );
-    const orden = ordenarPorUso(lista, leerUsos(), ahora());
+    const orden = ordenar(lista);
     // La sugerida va de primera para que se vea sin buscarla.
     return sugerida
       ? [...orden.filter((c) => c.id === sugerida), ...orden.filter((c) => c.id !== sugerida)]
       : orden;
-  }, [categorias.data, tipoCat, sugerida]);
+  }, [categorias.data, tipoCat, sugerida, ordenar]);
 
-  // Dos filas con las que más usa; el resto, con un toque. La elegida siempre queda a la vista.
+  // Dos filas con las últimas que usó; el resto, con un toque. La elegida siempre queda a la vista.
   const elegidaCat = f.categoriaId ?? sugerida;
 
   // Pago de préstamo: el interés del mes con la tasa de la cuenta, como sugerencia.
@@ -430,7 +413,6 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         emergente('Cambios guardados');
       } else {
         const r = await registrar(cuerpo as Parameters<typeof registrar>[0]);
-        if (fEnvio.categoriaId) contarUso(fEnvio.categoriaId);
         const texto = `${f.devolucion ? 'Devolución' : NOMBRES[f.tipo]} de ${textoMonto(leerEntrada(f.monto) ?? '0', monedaMonto)}`;
         if (r.estado === 'en_cola') {
           emergente(`${texto} guardado${siEspera(r)}`);
@@ -461,13 +443,18 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   const viajesDeEseDia = (viajes.data ?? []).filter(
     (x) => x.id === f.viajeId || (x.desde <= f.fecha && f.fecha <= x.hasta),
   );
-  const origenes = (cuentas.data ?? []).filter(
-    (c) => !['prestamo', 'bien', 'san', 'certificado', 'por_cobrar'].includes(c.tipo),
+  const origenes = ordenar(
+    (cuentas.data ?? []).filter(
+      (c) => !['prestamo', 'bien', 'san', 'certificado', 'por_cobrar'].includes(c.tipo),
+    ),
+    f.tipo === 'ingreso' ? 'entra' : 'sale',
   );
-  const destinos =
+  const destinos = ordenar(
     f.tipo === 'pago_deuda'
       ? (cuentas.data ?? []).filter((c) => ['tarjeta', 'prestamo', 'otra_deuda'].includes(c.tipo))
-      : (cuentas.data ?? []).filter((c) => c.id !== f.cuentaId && !['bien'].includes(c.tipo));
+      : (cuentas.data ?? []).filter((c) => c.id !== f.cuentaId && !['bien'].includes(c.tipo)),
+    'entra',
+  );
   // En PC, a dónde puede ir el dinero va separado: no es lo mismo tu ahorro que lo que te deben.
   const gruposDestino =
     f.tipo === 'pago_deuda'
@@ -725,7 +712,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             )}
             pintar={(c, lado) => {
               const activa = (f.categoriaId ?? sugerida) === c.id;
-              const nombre = nombreEnFicha(c.nombre, lado - 12, t.texto('nota'));
+              const nombre = nombreEnFicha(c.nombre, lado - 4, t.texto('nota'));
               return (
                 <Pressable
                   key={c.id}
@@ -739,7 +726,6 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                     width: lado,
                     minHeight: reparto?.ficha ?? 88,
                     paddingVertical: 4,
-                    paddingHorizontal: 4,
                     gap: 2,
                     borderRadius: t.radio.md,
                     borderWidth: 2,
@@ -763,6 +749,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                       minHeight: 2 * Number(t.texto('nota').lineHeight),
                       alignSelf: 'stretch',
                       justifyContent: 'center',
+                      paddingHorizontal: nombre.aire,
                     }}
                   >
                     <Texto
@@ -1056,7 +1043,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
               </Texto>
               <Chips
                 etiqueta="Etiquetas"
-                opciones={(etiquetas.data ?? []).map((e) => ({
+                opciones={ordenar(etiquetas.data ?? []).map((e) => ({
                   valor: e.id,
                   etiqueta: e.nombre,
                   icono: 'hash' as const,
@@ -1341,8 +1328,11 @@ function Division({
   error?: string;
 }) {
   const categorias = useCategorias();
-  const opciones = (categorias.data ?? []).filter(
-    (c) => c.tipo === tipoCategoriaDe(f) && !c.archivada_en && c.sistema !== 'intereses',
+  const { ordenar } = useRecientes();
+  const opciones = ordenar(
+    (categorias.data ?? []).filter(
+      (c) => c.tipo === tipoCategoriaDe(f) && !c.archivada_en && c.sistema !== 'intereses',
+    ),
   );
   if (f.divisiones.length === 0) {
     return (
@@ -1417,11 +1407,21 @@ const OTRA_FECHA = 'otra';
 /** En PC, lo que mide el monto; con dos filas de categorías al lado, ellas miden casi igual. */
 const ALTO_MONTO = 264;
 
-/** El nombre va en dos renglones; si la ficha es estrecha baja a la letra mínima, y a tres. */
-function nombreEnFicha(nombre: string, ancho: number, base: TextStyle) {
+/** Lo que ocupa cada letra, en proporción a su tamaño. */
+const ANCHO_LETRA = 0.56;
+
+/**
+ * El nombre va en dos renglones; si la ficha es estrecha baja a la letra mínima, y a tres. A una
+ * palabra que por un pelo no cabe se le juntan las letras: «Supermercad-o» no se lee.
+ */
+function nombreEnFicha(nombre: string, interior: number, base: TextStyle) {
   const palabras = nombre.split(' ');
+  const larga = Math.max(...palabras.map((x) => x.length));
+  const pide = (tam: number) => larga * tam * ANCHO_LETRA;
+  // Con aire a los lados; solo la palabra que lo necesita llega casi hasta el borde.
+  const ancho = pide(13) > interior - 8 ? interior - 2 : interior - 8;
   const renglones = (tam: number) => {
-    const caben = ancho / (tam * 0.53);
+    const caben = ancho / (tam * ANCHO_LETRA);
     let n = 1;
     let largo = 0;
     for (const p of palabras) {
@@ -1433,15 +1433,23 @@ function nombreEnFicha(nombre: string, ancho: number, base: TextStyle) {
     return n;
   };
   const normal = Number(base.fontSize);
-  const larga = Math.max(...palabras.map((x) => x.length));
   const tam = Math.max(
     13,
-    Math.min(normal, ancho / (larga * 0.53), renglones(normal) > 2 ? 13 : normal),
+    Math.min(normal, ancho / (larga * ANCHO_LETRA), renglones(normal) > 2 ? 13 : normal),
   );
   const lineas = Math.max(2, Math.min(3, renglones(tam)));
+  const falta = (pide(tam) - ancho) / larga;
   return {
     lineas,
-    estilo: tam < normal ? { fontSize: tam, lineHeight: lineas > 2 ? 15 : 18 } : undefined,
+    aire: (interior - ancho) / 2,
+    estilo:
+      tam < normal
+        ? {
+            fontSize: tam,
+            lineHeight: lineas > 2 ? 15 : 18,
+            letterSpacing: falta > 0 && falta <= 0.6 ? -falta : undefined,
+          }
+        : undefined,
   };
 }
 

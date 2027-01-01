@@ -36,6 +36,7 @@ import { Icono, type NombreIcono } from './iconos';
 import { Aparece } from './movimiento';
 import { Ilustracion, type NombreIlustracion } from './ilustraciones';
 import type { RefVista } from './primeraVista';
+import { AltoBanda } from './primeraVista';
 import { useRespiro } from './respiro';
 import { ContextoHolgado } from './crece';
 import { useTema } from './tema';
@@ -446,6 +447,7 @@ export function BandaSinConexion({ children }: { children: ReactNode }) {
   const t = useTema();
   const ins = useSafeAreaInsets();
   const [sinRed, setSinRed] = useState(false);
+  const [alto, setAlto] = useState(0);
   useEffect(() => alCambiarRed((conectado) => setSinRed(!conectado)), []);
   // La banda ya deja libre la barra de estado: la pantalla de debajo no la vuelve a dejar.
   const debajo = useMemo(() => (sinRed ? { ...ins, top: 0 } : ins), [sinRed, ins]);
@@ -455,6 +457,7 @@ export function BandaSinConexion({ children }: { children: ReactNode }) {
         <View
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
+          onLayout={(x) => setAlto(x.nativeEvent.layout.height)}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
@@ -471,7 +474,9 @@ export function BandaSinConexion({ children }: { children: ReactNode }) {
           </Texto>
         </View>
       ) : null}
-      <SafeAreaInsetsContext.Provider value={debajo}>{children}</SafeAreaInsetsContext.Provider>
+      <AltoBanda.Provider value={sinRed ? alto : 0}>
+        <SafeAreaInsetsContext.Provider value={debajo}>{children}</SafeAreaInsetsContext.Provider>
+      </AltoBanda.Provider>
     </>
   );
 }

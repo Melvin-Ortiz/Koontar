@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   aCuerpo,
-  momentoDe,
   partesGuardadas,
-  ordenarPorUso,
   fraseRegistro,
   saldoDespues,
   teclear,
@@ -94,17 +92,6 @@ describe('validar y armar', () => {
     expect(p).toMatchObject({ cuenta_destino_id: 'v', interes: '450.00' });
     expect(p.categoria_id).toBeUndefined();
   });
-  it('ordena por uso', () => {
-    expect(
-      ordenarPorUso(
-        [
-          { id: 'a', orden: 1 },
-          { id: 'b', orden: 2 },
-        ],
-        { b: 5 },
-      ).map((x) => x.id),
-    ).toEqual(['b', 'a']);
-  });
 });
 
 describe('gastar en otra moneda', () => {
@@ -157,27 +144,6 @@ describe('gastar en otra moneda', () => {
       monto: string;
     }[];
     expect(partes.reduce((s, p) => s + Math.round(Number(p.monto) * 100), 0)).toBe(169500);
-  });
-});
-
-describe('categorías según la hora', () => {
-  const cats = [
-    { id: 'super', orden: 1 },
-    { id: 'cafe', orden: 2 },
-    { id: 'bar', orden: 3 },
-  ];
-  const usos = { super: 6, cafe: 4, 'cafe@manana-semana': 4, bar: 3, 'bar@noche-finde': 3 };
-  const orden = (m?: string) => ordenarPorUso(cats, usos, m).map((c) => c.id);
-
-  it('pone primero lo de esa hora y ese tipo de día', () => {
-    expect(orden()).toEqual(['super', 'cafe', 'bar']);
-    expect(orden(momentoDe(8, 2))).toEqual(['cafe', 'super', 'bar']);
-    expect(orden(momentoDe(22, 6))[0]).toBe('bar');
-    expect(orden(momentoDe(13, 3))).toEqual(['super', 'cafe', 'bar']);
-  });
-  it('la madrugada cuenta como noche', () => {
-    expect(momentoDe(2, 1)).toBe('noche-semana');
-    expect(momentoDe(11, 0)).toBe('mediodia-finde');
   });
 });
 

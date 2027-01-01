@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { GUIAS } from '@/features/ayuda/guias';
+import { useRecientes } from '@/features/historia/recientes';
 import { siEspera } from '@/lib/cola';
 import { useAnotarMeDeben, usePersonas } from '@/features/me-deben/datos';
 import {
@@ -78,11 +79,13 @@ export default function NuevoMeDeben() {
   const [cuando, setCuando] = useState<CuandoPaga>('sin');
   const [categoria, setCategoria] = useState<string | null>(params.categoria || null);
   const categorias = useCategorias();
+  const { ordenar } = useRecientes();
   const [verErrores, setVerErrores] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const mias = (cuentas.data ?? []).filter((c) =>
-    ['efectivo', 'banco', 'ahorro', 'tarjeta'].includes(c.tipo),
+  const mias = ordenar(
+    (cuentas.data ?? []).filter((c) => ['efectivo', 'banco', 'ahorro', 'tarjeta'].includes(c.tipo)),
+    'sale',
   );
   const elegida = cuentaId ?? mias.find((c) => c.principal)?.id ?? mias[0]?.id ?? null;
   const cuenta = mias.find((c) => c.id === elegida);
@@ -188,7 +191,7 @@ export default function NuevoMeDeben() {
       setPersonas((l) => l.filter((p) => p.nombre !== n));
     else agregar(n);
   };
-  const conDetalle = conocidas
+  const conDetalle = ordenar(conocidas)
     .filter((c, i, x) => x.findIndex((y) => y.nombre === c.nombre) === i)
     .slice(0, 8)
     .map((c) => ({ nombre: c.nombre, detalle: saldoDe(c) }));
@@ -348,7 +351,7 @@ export default function NuevoMeDeben() {
       vacio="Sin categoría"
       icono="tag"
       columnas={2}
-      opciones={(categorias.data ?? [])
+      opciones={ordenar(categorias.data ?? [])
         .filter((c) => c.tipo === 'gasto' && !c.archivada_en && !c.padre_id && !c.sistema)
         .map((c) => ({ valor: c.id, titulo: c.nombre, icono: c.icono as NombreIcono }))}
       valor={categoria}

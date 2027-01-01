@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useCambio } from '@/features/ajustes/tasa';
+import { useRecientes } from '@/features/historia/recientes';
 import { ICONO_TIPO, nombreConMoneda } from '@/features/patrimonio/logica';
 import { useCuentas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
@@ -25,6 +26,7 @@ export function HojaCobrar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () =>
   const cuentas = useCuentas();
   const { tasaDe } = useCambio();
   const cobrar = useCobrar();
+  const { ordenar } = useRecientes();
   const [solicitud] = useState(nuevaSolicitud);
   const mias = (cuentas.data ?? []).filter((x) => ['efectivo', 'banco', 'ahorro'].includes(x.tipo));
   const sugerida =
@@ -98,7 +100,7 @@ export function HojaCobrar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () =>
         </Texto>
         <Chips
           etiqueta="Cuenta donde entró"
-          opciones={mias.map((z) => ({
+          opciones={ordenar(mias, 'entra').map((z) => ({
             valor: z.id,
             etiqueta: nombreConMoneda(z, c.moneda),
             icono: ICONO_TIPO[z.tipo] as NombreIcono,

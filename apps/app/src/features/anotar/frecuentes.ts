@@ -1,6 +1,7 @@
 // Lo que la persona anota una y otra vez, para que lo repita con un toque.
 import { aCentavos, deCentavos, fechas, type Fecha, type TextoMonto } from '@koontar/core';
 
+import { tipoDeCosto } from '../costos/logica';
 import type { Hecho } from '../historia/datos';
 
 export type Frecuente = {
@@ -19,6 +20,8 @@ export function loQueMasAnotas(historia: readonly Hecho[], hoy: Fecha, cuantos =
   for (const h of historia) {
     // Lo programado llega solo: no hace falta anotarlo.
     if (h.tipo !== 'gasto' || h.recurrenteId || h.devolucion || !h.nombre.trim()) continue;
+    // Lo que trae el banco, sus cargos incluidos, tampoco lo escribe la persona.
+    if (h.delBanco || tipoDeCosto(h.nombre)) continue;
     if (h.fecha < desde || h.fecha > hoy) continue;
     const clave = h.nombre.trim().toLocaleLowerCase('es');
     const c = aCentavos(h.importe);

@@ -3,6 +3,7 @@ import { aCentavos, fechas, leerEntrada } from '@koontar/core';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { useRecientes } from '@/features/historia/recientes';
 import { useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { corto, LARGO_NOMBRE } from '@/lib/nombres';
@@ -326,6 +327,7 @@ function EditarBorrador({
   // Quien abre Corregir decide aquí: la pregunta ya no hace falta.
   const [x, setX] = useState<Borrador>({ ...b, pregunta: null });
   const todosLosViajes = useViajes();
+  const { ordenar } = useRecientes();
   const [monto, setMonto] = useState(b.monto === '0' ? '' : b.monto);
   const poner = (c: Partial<Borrador>) => setX((y) => ({ ...y, ...c }));
 
@@ -348,11 +350,13 @@ function EditarBorrador({
       (!cuenta || c.moneda === cuenta.moneda) &&
       (x.tipo === 'pago_deuda' ? esDeuda(c.tipo) : !esDeuda(c.tipo) && c.tipo !== 'bien'),
   );
-  const lista = categorias
-    .filter(
-      (c) => c.tipo === clase && !c.archivada_en && !c.padre_id && c.sistema !== 'sin_categoria',
-    )
-    .sort((a, c) => a.orden - c.orden);
+  const lista = ordenar(
+    categorias
+      .filter(
+        (c) => c.tipo === clase && !c.archivada_en && !c.padre_id && c.sistema !== 'sin_categoria',
+      )
+      .sort((a, c) => a.orden - c.orden),
+  );
   const leido = leerEntrada(monto);
   const listo: Borrador = {
     ...x,
@@ -442,7 +446,7 @@ function EditarBorrador({
           etiqueta={entra ? 'Cuenta donde entra' : 'Cuenta de donde sale'}
           opciones={[
             ...(personas ? [{ valor: '', etiqueta: 'Ninguna cuenta' }] : []),
-            ...origenes.map((c) => ({
+            ...ordenar(origenes, entra ? 'entra' : 'sale').map((c) => ({
               valor: c.id,
               etiqueta: c.nombre,
               icono: ICONO_CUENTA[c.tipo],
@@ -462,7 +466,7 @@ function EditarBorrador({
             </Texto>
           ) : (
             <View style={{ gap: t.esp.sm }}>
-              {destinos.map((c) => (
+              {ordenar(destinos, 'entra').map((c) => (
                 <Opcion
                   key={c.id}
                   titulo={c.nombre}

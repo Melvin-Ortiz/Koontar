@@ -19,6 +19,7 @@ import { Pressable, View } from 'react-native';
 
 import { Consejo } from '@/features/ayuda/Consejo';
 import { GUIAS } from '@/features/ayuda/guias';
+import { useRecientes } from '@/features/historia/recientes';
 import {
   useAccion,
   useCategorias,
@@ -719,12 +720,15 @@ function HojaAsignar({
   const [error, setError] = useState<string | null>(null);
   const linea = lineas.find((l) => l.categoria_id === f.categoriaId);
   const cat = categorias.find((c) => c.id === f.categoriaId);
-  const opciones = categorias.filter(
-    (c) =>
-      c.tipo === 'gasto' &&
-      !c.archivada_en &&
-      c.sistema === null &&
-      !lineas.some((l) => l.categoria_id === c.id && !esCero(l.planificado)),
+  const { ordenar } = useRecientes();
+  const opciones = ordenar(
+    categorias.filter(
+      (c) =>
+        c.tipo === 'gasto' &&
+        !c.archivada_en &&
+        c.sistema === null &&
+        !lineas.some((l) => l.categoria_id === c.id && !esCero(l.planificado)),
+    ),
   );
 
   const guardar = useAccion(

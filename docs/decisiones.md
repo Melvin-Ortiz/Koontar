@@ -356,3 +356,11 @@ entiende.
   se busca ahí; la ruta `/patrimonio` no cambia.
 - **Nombres:** el límite sube de 40 a 60 letras (`20270124000000_nombres_largos.sql`), porque un nombre
   dominicano completo no cabía. La migración va antes que la app: la versión anterior sigue funcionando.
+
+## 33. Lo último usado, primero
+
+- **Decisión:** las listas para elegir se ordenan por la última vez que se usó cada cosa, no por cuántas
+  veces ni por la hora del día. Reemplaza el conteo que cada equipo guardaba por su cuenta.
+- **Por qué:** se entiende sin explicarlo y es igual en el celular y en la computadora.
+- **Cómo:** una lectura de los últimos 200 movimientos anotados a mano (`features/historia/recientes.ts`),
+  guardada en el equipo para que sin internet salga igual. No hay tabla nueva.

@@ -3,6 +3,7 @@ import { fechas } from '@koontar/core';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { useRecientes } from '@/features/historia/recientes';
 import { useEspacio } from '@/lib/espacio';
 import type { Categoria, CuentaConSaldo, TipoCuenta } from '@/lib/tipos';
 import { Boton, Divisor, Enlace, Insignia, Seccion, Segmentado, Texto } from '@/ui/componentes';
@@ -366,6 +367,7 @@ function EditarLinea({
 }) {
   const t = useTema();
   const { hoy } = useEspacio();
+  const { ordenar } = useRecientes();
   const [e, setE] = useState<Eleccion>(f.eleccion);
   const l = f.linea;
   const sale = l.monto.startsWith('-');
@@ -393,12 +395,16 @@ function EditarLinea({
         : ['banco', 'ahorro', 'efectivo'].includes(c.tipo)),
   );
   const pideCuenta = e.trato === 'transferencia' || e.trato === 'pago_deuda';
-  const lista = [...categorias.values()]
-    .filter(
-      (c) =>
-        c.tipo === tipoCategoriaTrato(e.trato) && !c.archivada_en && c.sistema !== 'sin_categoria',
-    )
-    .sort((a, b) => a.orden - b.orden);
+  const lista = ordenar(
+    [...categorias.values()]
+      .filter(
+        (c) =>
+          c.tipo === tipoCategoriaTrato(e.trato) &&
+          !c.archivada_en &&
+          c.sistema !== 'sin_categoria',
+      )
+      .sort((a, b) => a.orden - b.orden),
+  );
   const elegirTrato = (trato: Trato) =>
     setE({
       trato,
@@ -473,7 +479,7 @@ function EditarLinea({
             <Texto tono="suave">No tienes otra cuenta en esta moneda.</Texto>
           ) : (
             <View style={{ gap: t.esp.sm }}>
-              {sirven.map((c) => (
+              {ordenar(sirven, sale ? 'entra' : 'sale').map((c) => (
                 <Opcion
                   key={c.id}
                   titulo={c.nombre}

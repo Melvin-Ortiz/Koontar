@@ -30,7 +30,7 @@ describe('loQueMasAnotas', () => {
     );
     expect(r).toEqual([{ nombre: 'Colmado', monto: '350.00', veces: 2, categoriaId: 'comida' }]);
   });
-  it('deja fuera lo programado, los ingresos, lo viejo y lo que no tiene nombre', () => {
+  it('deja fuera lo programado, los ingresos, lo viejo, lo del banco y lo que no tiene nombre', () => {
     const dos = (n: string, mas: Partial<Hecho>, f = ['2026-12-01', '2026-12-15']) =>
       f.map((x) => h(n, x, '-10.00', mas));
     expect(
@@ -40,6 +40,9 @@ describe('loQueMasAnotas', () => {
           ...dos('Quincena', { tipo: 'ingreso' }),
           ...dos('Viejo', {}, ['2026-01-01', '2026-02-01']),
           ...dos(' ', {}),
+          ...dos('Supermercado Nacional', { delBanco: true }),
+          ...dos('Comisión por manejo de cuenta', {}),
+          ...dos('Impuesto 0.15% transferencia', {}),
         ],
         hoy,
       ),
