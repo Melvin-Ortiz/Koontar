@@ -107,7 +107,11 @@ export function RejillaPaginas<T>({
             { margin: -4, flexGrow: 0 },
             varias && !v.amplia ? desvanecer(x > 4, !alFinal) : null,
             Platform.OS === 'web' && varias
-              ? ({ scrollSnapType: 'x mandatory', scrollPaddingLeft: 4 } as unknown as ViewStyle)
+              ? ({
+                  scrollSnapType: 'x mandatory',
+                  scrollPaddingLeft: 4,
+                  scrollPaddingRight: 4,
+                } as unknown as ViewStyle)
               : null,
           ]}
           contentContainerStyle={{ padding: 4, gap: HUECO }}
