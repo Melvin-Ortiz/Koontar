@@ -13,7 +13,7 @@ import { useAccion, useMonedas, useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { rpc } from '@/lib/supabase';
 import type { Viaje } from '@/lib/tipos';
-import { Campo, CampoFecha, Esqueleto, Segmentado, Tarjeta } from '@/ui/componentes';
+import { Campo, CampoFecha, Esqueleto, Segmentado, Tarjeta, Etiqueta } from '@/ui/componentes';
 import { simbolo, textoMonto } from '@/ui/dinero';
 import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
 import { Apartado, Apartados, BotonLista, DosColumnas, PieFormulario } from '@/ui/formulario';
@@ -122,21 +122,7 @@ function Formulario({ viaje }: { viaje?: Viaje }) {
     />
   );
   const cuando = (
-    <Apartado titulo="¿Cuándo?">
-      <Segmentado
-        etiqueta="Cuánto dura"
-        ancho
-        valor={duracion}
-        alCambiar={(x) => {
-          if (x !== 'otra') setHasta(fechas.sumarDias(desde, Number(x) - 1));
-        }}
-        opciones={[
-          { valor: '3', etiqueta: '3 días' },
-          { valor: '7', etiqueta: 'Una semana' },
-          { valor: '15', etiqueta: '15 días' },
-          { valor: 'otra', etiqueta: duracion === 'otra' && dias ? `${dias} días` : 'Otra' },
-        ]}
-      />
+    <Apartado titulo="Fechas del viaje">
       <View style={{ flexDirection: v.clase === 'telefono' ? 'column' : 'row', gap: t.esp.lg }}>
         <View style={{ flex: v.clase === 'telefono' ? undefined : 1 }}>
           <CampoFecha
@@ -158,6 +144,26 @@ function Formulario({ viaje }: { viaje?: Viaje }) {
             error={err.hasta}
           />
         </View>
+      </View>
+      <View style={{ gap: 6 }}>
+        <Etiqueta>¿Cuántos días?</Etiqueta>
+        <Segmentado
+          etiqueta="Cuántos días dura el viaje"
+          ancho
+          valor={duracion}
+          alCambiar={(x) => {
+            if (x !== 'otra') setHasta(fechas.sumarDias(desde, Number(x) - 1));
+          }}
+          opciones={[
+            { valor: '3', etiqueta: '3 días' },
+            { valor: '7', etiqueta: 'Una semana' },
+            { valor: '15', etiqueta: '15 días' },
+            // Lo que dura con las fechas elegidas a mano. Sin eso no hay nada que tocar.
+            ...(duracion === 'otra' && dias
+              ? [{ valor: 'otra' as const, etiqueta: dias === 1 ? '1 día' : `${dias} días` }]
+              : []),
+          ]}
+        />
       </View>
     </Apartado>
   );
