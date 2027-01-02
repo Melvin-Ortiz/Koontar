@@ -45,7 +45,8 @@ export function trozosDePalabras(
   return palabras.flatMap((p) => {
     const texto = repararPalabra(p.texto);
     // Rayas de la tabla y manchas: sin letras ni números no dicen nada.
-    if (!/[\p{L}\p{N}$+-]/u.test(texto) || p.confianza < 20) return [];
+    // Los asteriscos de una tarjeta ("**** 1234") sí dicen algo.
+    if (!/[\p{L}\p{N}$+-]|[*•]{2}/u.test(texto) || p.confianza < 20) return [];
     return [
       {
         pagina,

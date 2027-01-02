@@ -7,7 +7,7 @@ Cómo lee Koontar un estado de cuenta o de tarjeta y qué tan comprobado está c
 | Archivo                      | Cómo se lee                                                        |
 | ---------------------------- | ------------------------------------------------------------------ |
 | PDF con texto                | pdf.js, por la posición de cada palabra. Pide la clave si la tiene |
-| PDF escaneado o foto         | tesseract.js en español, con aviso de revisar                      |
+| PDF escaneado o foto         | `lectura/letras.ts` en el equipo, con aviso de revisar             |
 | Excel `.xlsx`                | Lector propio (zip y XML)                                          |
 | Excel `.xls` (97 a 2003)     | Lector propio (`lectura/xls.ts`), sin fórmulas ni macros           |
 | `.xls` que es una página web | Por su tabla                                                       |
@@ -17,8 +17,8 @@ Cómo lee Koontar un estado de cuenta o de tarjeta y qué tan comprobado está c
 
 Un `.xls` de antes de 1997 o con clave no se lee: se pide guardarlo como `.xlsx`.
 
-Nada de esto sale del equipo. `scripts/lector.mjs` copia pdf.js y tesseract.js a `public/lector`
-antes de `web` y `export:web`, y la pantalla los descarga solo cuando hacen falta.
+Nada de esto sale del equipo. `scripts/lector.mjs` copia pdf.js, las redes que leen letras y
+tesseract.js (el respaldo) a `public/lector` antes de `web` y `export:web`, y la pantalla los descarga solo cuando hacen falta.
 
 ### Lo que se pega
 
@@ -88,7 +88,7 @@ sus datos en una prueba), confirmar que cuadra, copiar su forma con datos invent
 
 - `features/importar/lectura`: de bytes a `Estado[]`. Lógica pura, sin interfaz.
 - `features/importar/preparar.ts`: qué es cada línea, su categoría, a qué cuenta va, pases.
-- `features/importar/entorno.ts`: pdf.js y tesseract.js en el navegador.
+- `features/importar/entorno.ts`: pdf.js, las redes y tesseract.js en el navegador.
 - `supabase/migrations/20270110000000_importar_estados.sql`: guardar en lote y deshacer.
 
 Si el servidor todavía no tiene esa migración, la app registra los movimientos uno por uno: no se

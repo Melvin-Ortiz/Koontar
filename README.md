@@ -26,7 +26,7 @@ supabase/
   tests/        Pruebas SQL (aislamiento entre espacios, libro, lecturas)
 scripts/
   guardas.mjs   Guardas de diseño y dinero sobre las pantallas
-  functions/    Correos del banco (correo) y envío de notificaciones (notificar)
+  functions/    Correos del banco (correo), notificaciones (notificar) y facturas en la DGII (dgii)
 docs/           Decisiones, modelo de datos, sistema de diseño, ilustración
 ```
 

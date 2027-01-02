@@ -1,8 +1,9 @@
 // Lo que se entendió, listo para revisar: se toca para corregir y se desmarca para dejar fuera.
 import { aCentavos, fechas, leerEntrada } from '@koontar/core';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { nombreConcepto } from '@/features/historia/nombre';
 import { useRecientes } from '@/features/historia/recientes';
 import { useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
@@ -21,7 +22,7 @@ import {
   Texto,
 } from '@/ui/componentes';
 import { Desplegable, DosCampos } from '@/ui/desplegable';
-import { Monto, simbolo } from '@/ui/dinero';
+import { Monto } from '@/ui/dinero';
 import { Hoja } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
 import { Icono } from '@/ui/iconos';
@@ -33,6 +34,7 @@ import { esDeuda } from '../importar/preparar';
 
 import { listaCuentas, listaCategorias } from '../patrimonio/ElegirCuenta';
 import { entrePersonas, falta, tipoCategoria, type Borrador, type FaltaBorrador } from './borrador';
+import type { Factura } from './factura';
 
 export type EnLista = Borrador & { error?: string | null };
 
@@ -280,17 +282,17 @@ function FilaBorrador({
           <Texto rol="nota" tono="suave">
             {detalle}
           </Texto>
-          {(pendiente && pendiente !== 'respuesta') ||
-          b.repetido ||
-          b.error ||
-          (b.factura && !b.factura.seguro) ? (
+          {(pendiente && pendiente !== 'respuesta') || b.repetido || b.dudoso ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xs }}>
               {pendiente && pendiente !== 'respuesta' ? (
                 <Insignia etiqueta={NOMBRE_FALTA[pendiente]} tono="aviso" />
               ) : null}
               {b.repetido ? <Insignia etiqueta="Parece que ya está" tono="aviso" /> : null}
-              {b.factura && !b.factura.seguro && !pendiente ? (
-                <Insignia etiqueta="Revisa el total" tono="aviso" />
+              {b.dudoso && (!pendiente || pendiente === 'respuesta') ? (
+                <Insignia
+                  etiqueta={b.factura ? 'Revisa el total' : 'Revisa el monto'}
+                  tono="aviso"
+                />
               ) : null}
             </View>
           ) : null}
@@ -306,6 +308,14 @@ function FilaBorrador({
 }
 
 // ------------------------------------------------------------------ corregir uno
+
+/** Al elegir con qué se pagó, la tarjeta de la factura queda conocida para la próxima. */
+function aprendidos(antes: Borrador, ahora: Borrador): Borrador['numeros'] {
+  const ultimos4 = ahora.factura?.pago?.ultimos4;
+  return !ahora.numeros && ultimos4 && ahora.cuentaId !== antes.cuentaId
+    ? { origen: ultimos4, destino: null, banco: null }
+    : ahora.numeros;
+}
 
 function EditarBorrador({
   b,
@@ -378,7 +388,7 @@ function EditarBorrador({
           ancho
           tamano="lg"
           deshabilitado={!!pendiente}
-          alPresionar={() => alGuardar(listo)}
+          alPresionar={() => alGuardar({ ...listo, dudoso: false, numeros: aprendidos(b, listo) })}
         />
       }
     >
@@ -510,24 +520,111 @@ function EditarBorrador({
   );
 }
 
+const PAGO = { efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia' } as const;
+const COMO_SE_LEYO = (
+  f: Factura,
+): { tono: 'exito' | 'info' | 'aviso'; titulo: string; texto: string } =>
+  f.dgii
+    ? f.dgii.aceptada
+      ? {
+          tono: 'exito',
+          titulo: 'Confirmada en la DGII',
+          texto: 'El monto y el comprobante son los que la DGII tiene registrados.',
+        }
+      : {
+          tono: 'aviso',
+          titulo: `En la DGII aparece como ${f.dgii.estado.toLowerCase()}`,
+          texto: 'Pide al comercio que te la corrija si la necesitas para tus impuestos.',
+        }
+    : f.deQr
+      ? { tono: 'exito', titulo: 'Leída de su código QR', texto: 'El monto es el exacto.' }
+      : f.seguro
+        ? {
+            tono: 'info',
+            titulo: 'Leído de la foto',
+            texto: f.ncf?.startsWith('E')
+              ? 'Para confirmarla en la DGII, toma otra más cerca de su código QR.'
+              : 'El total se lee claro.',
+          }
+        : {
+            tono: 'aviso',
+            titulo: 'Compara el total con tu papel',
+            texto: 'No se ve del todo claro en la foto.',
+          };
+
+/** Lo demás que traía el papel: lo comprado y los datos del comprobante. */
 function DatosFactura({ b }: { b: Borrador }) {
+  const t = useTema();
+  const { hoy } = useEspacio();
+  const [todos, setTodos] = useState(false);
   const f = b.factura!;
-  const partes = [
-    f.ncf ? `NCF ${f.ncf}` : null,
-    f.rnc ? `RNC ${f.rnc}` : null,
-    f.itbis ? `ITBIS ${simbolo(f.moneda)} ${f.itbis}` : null,
-  ].filter(Boolean);
+  const como = COMO_SE_LEYO(f);
+  const dinero = (valor: string) => (
+    <Monto valor={valor} moneda={f.moneda} rol="apoyo" tipo="neutro" />
+  );
+  const datos: [string, ReactNode][] = [
+    ...(f.itbis ? [['ITBIS', dinero(f.itbis)] as [string, ReactNode]] : []),
+    ...(f.propina ? [['Propina', dinero(f.propina)] as [string, ReactNode]] : []),
+    ...(f.pago
+      ? [
+          [
+            'Se pagó con',
+            `${PAGO[f.pago.forma]}${f.pago.ultimos4 ? ` ${f.pago.ultimos4}` : ''}`,
+          ] as [string, ReactNode],
+        ]
+      : []),
+    ...(f.fecha ? [['Fecha del papel', fechas.corta(f.fecha, hoy)] as [string, ReactNode]] : []),
+    ...(f.vence ? [['Vence', fechas.corta(f.vence, hoy)] as [string, ReactNode]] : []),
+    ...(f.ncf ? [['Comprobante (NCF)', f.ncf] as [string, ReactNode]] : []),
+    ...(f.rnc ? [['RNC', f.rnc] as [string, ReactNode]] : []),
+  ];
+  // Un botón para ver uno más ocupa lo mismo que ese uno.
+  const largo = f.articulos.length > 6;
+  const visibles = todos || !largo ? f.articulos : f.articulos.slice(0, 5);
+  const renglon = (clave: string, izquierda: string, derecha: ReactNode) => (
+    <View key={clave} style={{ flexDirection: 'row', gap: t.esp.md, alignItems: 'baseline' }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Texto rol="apoyo" tono="suave" lineas={2}>
+          {izquierda}
+        </Texto>
+      </View>
+      {typeof derecha === 'string' ? <Texto rol="apoyo">{derecha}</Texto> : derecha}
+    </View>
+  );
   return (
-    <Aviso
-      tono={f.seguro ? 'exito' : 'info'}
-      titulo={f.deQr ? 'Leída del código de la DGII' : 'Leída de la factura'}
-    >
-      {[
-        partes.length > 0 ? `${partes.join(', ')}.` : null,
-        f.seguro ? null : 'Compara el total con tu factura antes de guardar.',
-      ]
-        .filter(Boolean)
-        .join(' ')}
-    </Aviso>
+    <View style={{ gap: t.esp.md }}>
+      <Aviso tono={como.tono} titulo={como.titulo}>
+        {como.texto}
+      </Aviso>
+      {f.articulos.length > 0 || datos.length > 0 ? (
+        <View
+          style={{
+            gap: t.esp.sm,
+            padding: t.esp.lg,
+            borderRadius: t.radio.md,
+            backgroundColor: t.c.superficieAlt,
+          }}
+        >
+          {f.articulos.length > 0 ? (
+            <>
+              <Texto rol="etiqueta" rolAccesible="header">
+                {f.articulos.length === 1 ? 'Lo que trae' : `Lo que trae (${f.articulos.length})`}
+              </Texto>
+              {visibles.map((a, i) => renglon(`${i}`, nombreConcepto(a.nombre), dinero(a.monto)))}
+              {largo ? (
+                <Boton
+                  variante="fantasma"
+                  tamano="sm"
+                  etiqueta={todos ? 'Ver menos' : `Ver los ${f.articulos.length}`}
+                  alPresionar={() => setTodos(!todos)}
+                />
+              ) : null}
+            </>
+          ) : null}
+          {f.articulos.length > 0 && datos.length > 0 ? <Divisor /> : null}
+          {datos.map(([nombre, valor]) => renglon(nombre, nombre, valor))}
+        </View>
+      ) : null}
+    </View>
   );
 }

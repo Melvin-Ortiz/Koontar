@@ -99,8 +99,8 @@ reemplazada y se enlaza con la que la sustituye.
 
 ## 11. Los estados de cuenta se leen en el equipo de la persona
 
-- **Decisión:** el PDF, el Excel o la foto se abre en el navegador (pdf.js y tesseract.js,
-  servidos por la propia app) y al servidor solo llegan los movimientos elegidos. Un solo lector
+- **Decisión:** el PDF, el Excel o la foto se abre en el navegador (pdf.js y las redes que
+  leen letras, servidos por la propia app) y al servidor solo llegan los movimientos elegidos. Un solo lector
   sirve para todos los bancos: ubica las columnas por sus títulos y se comprueba con la
   aritmética del estado (cada balance sale del anterior, el final sale del inicial).
 - **Por qué:** un estado de cuenta trae dirección, número de cuenta y toda la vida de una persona;
@@ -123,7 +123,7 @@ reemplazada y se enlaza con la que la sustituye.
 - **Decisión:** "Anótalo por mí" (`features/anotar`) convierte una frase, un dictado, un aviso del
   banco, una factura o lo compartido desde otra app en borradores. La persona los ve y toca
   Guardar; hay Deshacer. Entender es lógica pura, sin servicio externo: la foto se lee en el
-  equipo y del código QR de la DGII se toman el RNC, el NCF y el total.
+  equipo. De una factura electrónica se consulta su código QR en la DGII (decisión 37).
 - **Por qué:** casi todo automático no puede costar un gasto inventado. Y así no se manda el
   dinero de nadie a un tercero para que lo lea.
 - **Costo:** al dictar, la voz la convierte en texto el servicio del navegador; se dice en la
@@ -345,9 +345,9 @@ entiende.
   Si el iPhone enciende el micrófono y no entrega nada dos veces, se lleva al teclado.
 - **Fotos:** antes de reconocer las letras, `lectura/foto.ts` empareja la luz, encuentra el papel, lo
   recorta y lo endereza, aunque esté acostado. Si el total se leyó con dudas, se pide compararlo. Una
-  foto movida no se arregla: se dice antes de tomarla.
+  foto movida no se arregla: se dice antes de tomarla. Desde la decisión 37 esto es el respaldo.
 - **Costo:** todo es local y sin inteligencia artificial de pago. Lo que no está en las reglas no se
-  entiende, y un recibo escrito a mano tampoco. La voz la sigue convirtiendo el navegador.
+  entiende. La voz la sigue convirtiendo el navegador.
 
 ## 32. Avanzada por dentro, sencilla de leer
 
@@ -394,3 +394,20 @@ entiende.
 - **Por qué:** con 31 categorías y varias cuentas, las fichas empujaban el resto fuera de la vista.
 - **Cómo:** `ui/desplegable.tsx`. Con teclado: flechas, Enter y escribir para buscar; Escape cierra solo la
   lista (`ui/escape.ts`) y el cursor vuelve al campo. Con el dedo no se abre el teclado hasta tocar Buscar.
+
+## 37. Cualquier papel de dinero, leído en el equipo
+
+- **Decisión:** la foto de una factura, un recibo, una cotización, una cuenta por pagar, un volante de
+  nómina, una nota de crédito, la captura de una transferencia o una lista escrita a mano se convierte en
+  movimientos. Las letras las leen dos redes pequeñas (PP-OCRv6, licencia Apache 2.0) que corren en el
+  equipo; `apps/app/lector/LEEME.md` cuenta de dónde salen y cómo se rehacen.
+- **Por qué:** tesseract solo leía derecho, con buena luz y letra impresa. Con 55 facturas difíciles
+  inventadas acertaba el total en 51; las redes, en las 55. Y la foto sigue sin salir del equipo.
+- **Cómo:** `lectura/letras.ts` encuentra y lee los renglones, aunque estén torcidos, en abanico o al
+  revés. `anotar/papel.ts` no confía en una etiqueta: junta todas las cifras y manda el total que cuadra
+  con las demás. Una cifra poco clara se marca para compararla. Lo que quizás no se ha pagado, se pregunta.
+- **Factura electrónica:** el QR trae el monto y el comprobante. La función `dgii` abre la página pública
+  de la DGII de ese código y devuelve el nombre, las fechas, el ITBIS y si está aceptada. Solo acepta esa
+  página, pide sesión y no guarda ni registra nada. Si no responde, vale lo que trae el código.
+- **Costo:** unos 20 MB que se bajan la primera vez que se lee una foto y quedan en el equipo. Donde las
+  redes no corren (iPhone con iOS 16.3 o anterior) se usa tesseract.

@@ -13,10 +13,12 @@ import { useCambio } from '@/features/ajustes/tasa';
 import {
   aEnvio,
   deFactura,
+  deLista,
   entrePersonas,
   falta,
   viajeDe,
   type Borrador,
+  type ContextoAnotar,
 } from '@/features/anotar/borrador';
 import { entregar, recoger, recogerCompartido } from '@/features/anotar/compartido';
 import { Compositor } from '@/features/anotar/Compositor';
@@ -26,9 +28,8 @@ import {
   useContextoAnotar,
   useCorreos,
 } from '@/features/anotar/datos';
-import { entender } from '@/features/anotar/entender';
-import type { Factura } from '@/features/anotar/factura';
-import { leerFactura } from '@/features/anotar/foto';
+import { borradoresDeAvisos, entender, type LecturaFoto } from '@/features/anotar/entender';
+import { leerFoto } from '@/features/anotar/foto';
 import { sumarFrase } from '@/features/anotar/frecuentes';
 import { GuiaAnotar } from '@/features/anotar/Guia';
 import {
@@ -61,7 +62,7 @@ type Foto = {
   nombre: string;
   situacion:
     | { tipo: 'leyendo'; avance: Avance }
-    | { tipo: 'lista'; factura: Factura }
+    | { tipo: 'lista'; leida: Exclude<LecturaFoto, { tipo: 'otro' }> }
     | { tipo: 'otro'; archivo: ArchivoElegido }
     | { tipo: 'fallo'; motivo: MotivoFallo };
 };
@@ -75,6 +76,16 @@ const IGNORADO = {
   no_paso: ['Eso no pasó, así que no lo anotamos', 'Escribe lo que sí gastaste o recibiste.'],
   rechazada: ['Esa transacción no pasó', 'Tu banco la rechazó.'],
 } as const;
+
+function deFoto(
+  leida: Exclude<LecturaFoto, { tipo: 'otro' }>,
+  ctx: ContextoAnotar,
+  clave: string,
+): Borrador[] {
+  if (leida.tipo === 'factura') return [deFactura(leida.factura, ctx, () => solicitudDe(clave))];
+  if (leida.tipo === 'avisos') return borradoresDeAvisos(leida.avisos, ctx);
+  return deLista(leida.lista, ctx, (n, monto) => solicitudDe(`${clave}|${n}|${monto}`));
+}
 
 const volver = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -123,15 +134,10 @@ export default function Anotar() {
     for (const { id, archivo } of nuevas) {
       turno.current = turno.current.then(async () => {
         try {
-          const r = await leerFactura(archivo.bytes, hoy, (avance) =>
+          const r = await leerFoto(archivo.bytes, hoy, (avance) =>
             poner(id, { tipo: 'leyendo', avance }),
           );
-          poner(
-            id,
-            r.tipo === 'factura'
-              ? { tipo: 'lista', factura: r.factura }
-              : { tipo: 'otro', archivo },
-          );
+          poner(id, r.tipo === 'otro' ? { tipo: 'otro', archivo } : { tipo: 'lista', leida: r });
         } catch (e) {
           const motivo = e instanceof FalloLectura ? e.motivo : 'danado';
           // Un PDF con clave casi siempre es un estado de cuenta: ahí se le pide.
@@ -195,12 +201,12 @@ export default function Anotar() {
         : { tipo: 'nada' as const },
     [ctx, textoLento, sesion],
   );
-  const facturas = useMemo(
+  const deFotos = useMemo(
     () =>
       ctx
         ? fotos.flatMap((f) =>
             f.situacion.tipo === 'lista'
-              ? [deFactura(f.situacion.factura, ctx, () => solicitudDe(`${sesion}|foto|${f.id}`))]
+              ? deFoto(f.situacion.leida, ctx, `${sesion}|foto|${f.id}`)
               : [],
           )
         : [],
@@ -230,7 +236,7 @@ export default function Anotar() {
     });
   };
   const lista = conCambios([
-    ...facturas,
+    ...deFotos,
     ...(leido.tipo === 'borradores' ? leido.borradores : []),
     ...deCorreos.flatMap((x) => x.borradores),
   ]);
@@ -379,9 +385,7 @@ export default function Anotar() {
         f.situacion.tipo === 'leyendo' ? (
           <Tarjeta key={f.id} estilo={{ gap: t.esp.sm }}>
             <Texto rol="etiqueta" lineas={1}>
-              {f.situacion.avance.paso === 'abriendo'
-                ? 'Abriendo la factura'
-                : 'Leyendo la factura'}
+              {f.situacion.avance.paso === 'abriendo' ? 'Abriendo la foto' : 'Leyendo la foto'}
             </Texto>
             <Barra
               valor={Math.max(0.05, f.situacion.avance.hecho / f.situacion.avance.total)}
@@ -393,7 +397,7 @@ export default function Anotar() {
             key={f.id}
             tono="aviso"
             titulo={
-              FALLOS[f.situacion.motivo as keyof typeof FALLOS]?.[0] ?? 'No pudimos leer la factura'
+              FALLOS[f.situacion.motivo as keyof typeof FALLOS]?.[0] ?? 'No pudimos leer la foto'
             }
             accion={{
               etiqueta: 'Probar con otra',
@@ -409,7 +413,7 @@ export default function Anotar() {
           <Aviso
             key={f.id}
             tono="info"
-            titulo="No vemos una factura ahí"
+            titulo="No vemos gastos ahí"
             accion={{ etiqueta: 'Leerlo como estado de cuenta', alPresionar: () => importar(f) }}
           >
             Prueba más cerca y con buena luz.

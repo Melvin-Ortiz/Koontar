@@ -24,6 +24,36 @@ function histograma({ px }: Grises, paso = 7): { cuenta: Uint32Array; total: num
 }
 
 /**
+ * Cada punto, negro o blanco según la media de su vecindad: así el borde de una sombra que cruza
+ * un código QR no le cambia los cuadros.
+ */
+export function blancoYNegro({ px, ancho, alto }: Grises, radio: number): Grises {
+  const w = ancho + 1;
+  const acumulada = new Float64Array(w * (alto + 1));
+  for (let y = 0; y < alto; y++) {
+    let fila = 0;
+    for (let x = 0; x < ancho; x++) {
+      fila += px[y * ancho + x]!;
+      acumulada[(y + 1) * w + x + 1] = acumulada[y * w + x + 1]! + fila;
+    }
+  }
+  const salida = new Uint8ClampedArray(px.length);
+  for (let y = 0; y < alto; y++) {
+    const y0 = Math.max(0, y - radio) * w;
+    const y1 = Math.min(alto, y + radio + 1) * w;
+    for (let x = 0; x < ancho; x++) {
+      const x0 = Math.max(0, x - radio);
+      const x1 = Math.min(ancho, x + radio + 1);
+      const suma =
+        acumulada[y1 + x1]! - acumulada[y0 + x1]! - acumulada[y1 + x0]! + acumulada[y0 + x0]!;
+      const media = suma / ((x1 - x0) * ((y1 - y0) / w));
+      salida[y * ancho + x] = px[y * ancho + x]! < media * 0.88 ? 0 : 255;
+    }
+  }
+  return { px: salida, ancho, alto };
+}
+
+/**
  * Quita sombras y oscuridad: cada punto se compara con lo claro que es el papel a su alrededor.
  * Una captura en modo oscuro se voltea primero, para que la letra quede negra sobre blanco.
  */

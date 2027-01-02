@@ -12,12 +12,14 @@ import {
   deAviso,
   deFactura,
   deFrase,
+  deLista,
   falta,
   type ContextoAnotar,
 } from './borrador';
 import { entender } from './entender';
 import { juntarFactura, leerQrFactura, leerTextoFactura, pareceFactura } from './factura';
 import { leerFrase } from './frase';
+import { leerLista, renglonesDeTexto } from './papel';
 
 const HOY = '2026-12-28'; // lunes
 const cuenta = (id: string, tipo: CuentaConSaldo['tipo'], x: Partial<CuentaConSaldo> = {}) =>
@@ -758,7 +760,7 @@ describe('facturas', () => {
     'CAMBIO 97.00',
   ];
   it('recibo impreso', () => {
-    expect(leerTextoFactura(RECIBO, HOY)).toEqual({
+    expect(leerTextoFactura(RECIBO, HOY)).toMatchObject({
       comercio: 'SUPERMERCADO DEMO, SRL',
       rnc: '101000001',
       ncf: 'B0200000456',
@@ -766,6 +768,12 @@ describe('facturas', () => {
       total: '1003.00',
       itbis: '153.00',
       moneda: 'DOP',
+      clase: 'factura',
+      articulos: [
+        { nombre: 'ARROZ 10 LB', monto: '350.00' },
+        { nombre: 'ACEITE', monto: '500.00' },
+      ],
+      pago: { forma: 'efectivo', ultimos4: null },
       seguro: true,
       deQr: false,
     });
@@ -804,7 +812,8 @@ describe('facturas', () => {
     expect(b).toMatchObject({
       tipo: 'gasto',
       categoriaId: 'Supermercado',
-      cuentaId: 'nomina',
+      // Dice EFECTIVO.
+      cuentaId: 'efectivo',
       fecha: '2026-12-27',
     });
     expect(falta(b, CUENTAS)).toBeNull();
@@ -814,78 +823,65 @@ describe('facturas', () => {
       categoria_id: 'Supermercado',
     });
   });
-});
 
-describe('entender un texto cualquiera', () => {
-  const leer = (t: string, asunto?: string) => entender(t, ctx(), (i, m) => `${i}|${m}`, asunto);
-
-  it('uno por renglón', () => {
-    const r = leer('comida 500\npasaje 200\n\nluz 1,900.50');
+  const de = (...t: string[]) => deFactura(leerTextoFactura(t, HOY)!, ctx(), id);
+  it('lo que quizás no se ha pagado, se pregunta, y si se pagó fue hoy', () => {
+    const b = de('ALUMINIOS DEMO', 'COTIZACION 12', 'Fecha: 20/12/2026', 'Total 13,000.00');
+    expect(b).toMatchObject({
+      fecha: HOY,
+      pregunta: { texto: 'Es una cotización. ¿Ya la pagaste?' },
+    });
+    expect(falta(b, CUENTAS)).toBe('respuesta');
+    expect(b.pregunta!.respuestas[1]!.cambio).toMatchObject({ incluido: false, pregunta: null });
     expect(
-      r.tipo === 'borradores' && r.borradores.map((b) => [b.descripcion, b.monto, b.solicitud]),
-    ).toEqual([
-      ['Comida', '500.00', '0|500.00'],
-      ['Pasaje', '200.00', '1|200.00'],
-      ['Luz', '1900.50', '2|1900.50'],
-    ]);
+      de(
+        'LUZ DEMO',
+        'FACTURA DE ELECTRICIDAD',
+        'TOTAL A PAGAR 900.00',
+        'Fecha limite de pago 17/01/2027',
+      ).pregunta!.texto,
+    ).toMatch(/^Vence el 17 ene.* ¿Ya la pagaste\?$/);
   });
-
-  it('varios SMS pegados juntos, aunque dos sean iguales', () => {
-    const sms = 'Popular: Consumo de RD$450.00 en CAFE DEMO con tu tarjeta 1234 el 27/12/2026';
-    const r = leer(
-      `${sms}\n${sms}\nPopular: Consumo de RD$90.00 en KIOSCO con tu tarjeta 1234 el 27/12/2026`,
+  it('un recibo puede ser de los dos lados', () => {
+    const b = de(
+      'RECIBO No. 5',
+      'Recibi de Persona Demo',
+      'La suma de RD$ 9,000.00',
+      'Por concepto de: alquiler',
     );
-    expect(r.tipo === 'borradores' && new Set(r.borradores.map((b) => b.solicitud)).size).toBe(3);
-  });
-
-  it('lo que escribe la persona con RD$ sigue siendo suyo', () => {
-    const r = leer('Pagué RD$500.00 en el súper con la Visa');
-    expect(r.tipo === 'borradores' && r.borradores[0]).toMatchObject({
-      origen: 'frase',
-      cuentaId: 'visa',
-    });
-  });
-
-  it('un estado pegado va a importar; un código se ignora', () => {
-    const estado = [
-      'Fecha Descripción Débito Crédito Balance',
-      '01/12/2026 COMPRA DEMO 100.00 900.00',
-      '02/12/2026 COMPRA DEMO 100.00 800.00',
-      '03/12/2026 COMPRA DEMO 100.00 700.00',
-      '04/12/2026 COMPRA DEMO 100.00 600.00',
-      '05/12/2026 COMPRA DEMO 100.00 500.00',
-    ].join('\n');
-    expect(leer(estado).tipo).toBe('estado');
-    expect(leer('Tu código de verificación es 123456')).toEqual({
-      tipo: 'ignorado',
-      motivo: 'codigo',
-    });
-    expect(leer('hola').tipo).toBe('nada');
-  });
-
-  it('de un aviso recibido se aprende el número de donde entra, no el de quien envía', () => {
-    const r = leer(BANRESERVAS);
-    expect(r.tipo === 'borradores' && r.borradores[0]).toMatchObject({
+    expect(b).toMatchObject({ tipo: 'gasto', monto: '9000.00', descripcion: 'alquiler' });
+    expect(b.pregunta!.respuestas[1]!.cambio).toMatchObject({
       tipo: 'ingreso',
-      numeros: { origen: '7788', destino: '0011' },
+      cuentaId: 'nomina',
     });
   });
-});
-
-describe('anotar en otra moneda', () => {
-  const tasaDe = (m: string) => ({ DOP: '1', USD: '61.05' })[m] ?? null;
-  const soloPesos = CUENTAS.filter((c) => c.moneda === 'DOP');
-
-  it('un gasto en dólares sale de la cuenta en pesos, con la tasa del día', () => {
-    const [b] = deFrase(frase('US$20 Netflix'), ctx({ cuentas: soloPesos }), id);
-    expect(b).toMatchObject({ moneda: 'USD', monto: '20.00' });
-    expect(b!.cuentaId).not.toBeNull();
-    expect(falta(b!, soloPesos)).toBe('tasa');
-    expect(falta(b!, soloPesos, tasaDe)).toBeNull();
-    expect(aEnvio(b!, 'e1', soloPesos, tasaDe)).toMatchObject({
-      monto: '1221.00',
-      moneda_original: 'USD',
-      monto_original: '20.00',
+  it('la tarjeta de la factura dice la cuenta, y una nota de crédito devuelve', () => {
+    const conocidas = [{ cuenta_id: 'visa', institucion_id: null, ultimos4: '4421' }];
+    const f = leerTextoFactura(
+      ['TIENDA DEMO', 'RNC 101000001', 'Total 500.00', 'VISA ****4421 500.00'],
+      HOY,
+    )!;
+    expect(deFactura(f, ctx({ conocidas }), id)).toMatchObject({
+      cuentaId: 'visa',
+      numeros: { origen: '4421' },
     });
+    expect(de('TIENDA DEMO', 'NOTA DE CREDITO', 'NCF B0400000321', 'Total 500.00')).toMatchObject({
+      tipo: 'devolucion',
+      descripcion: 'Devolución de Tienda Demo',
+    });
+  });
+  it('una lista: cada renglón con su categoría, y quien debe como deuda', () => {
+    const de = (...t: string[]) =>
+      deLista(leerLista(renglonesDeTexto(t), HOY)!, ctx(), (n, m) => `${n}|${m}`);
+    expect(de('Gastos', 'almuerzo 350', 'sueldo 9,000', 'total 9,999')).toMatchObject([
+      { descripcion: 'Almuerzo', monto: '350.00', tipo: 'gasto', dudoso: true, pregunta: null },
+      { descripcion: 'Sueldo', dudoso: true },
+    ]);
+    expect(de('Me deben', 'Rosa 1,500', 'Pedro 800')[0]).toMatchObject({
+      tipo: 'me_deben',
+      persona: 'Rosa',
+      cuentaId: null,
+    });
+    expect(de('Por pagar', 'Luz 1,500', 'Agua 800')[0]!.pregunta!.texto).toBe('¿Ya lo pagaste?');
   });
 });

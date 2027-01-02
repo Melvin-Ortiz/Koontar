@@ -75,8 +75,8 @@ describe('aceptar los términos', () => {
     const huella = createHash('sha256').update(texto).digest('hex').slice(0, 16);
     // Si esto falla porque cambiaste un documento: sube VERSION_LEGAL y pon aquí las dos cosas.
     expect({ version: VERSION_LEGAL, huella }).toEqual({
-      version: '2026-12-31',
-      huella: '0e8327e31b3bb0dc',
+      version: '2027-01-02',
+      huella: 'af530652b378563d',
     });
   });
 });

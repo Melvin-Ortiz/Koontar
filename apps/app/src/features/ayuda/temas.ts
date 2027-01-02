@@ -66,14 +66,15 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
       {
         id: 'factura',
         icono: 'camera',
-        pregunta: '¿Cómo le tomo la foto a una factura?',
+        pregunta: '¿A qué le puedo tomar foto?',
         pasos: [
-          'De cerca y con luz, que se vean el comercio, la fecha y el total.',
-          'Torcida o con sombra la arreglamos; borrosa, no.',
-          'Si trae código QR, el monto sale exacto. La foto no se envía ni se guarda.',
+          'A facturas, recibos, cotizaciones, la luz o el teléfono, y a una lista de gastos escrita a mano.',
+          'De cerca y con luz, que se vea completa. Torcida o con sombra la arreglamos; borrosa, no.',
+          'Si trae código QR, buscamos sus datos exactos en la DGII. La foto no se envía ni se guarda.',
         ],
         ir: { etiqueta: 'Tomar la foto', ruta: '/anotar?con=foto' },
-        palabras: 'foto factura recibo escanear ocr qr camara itbis ncf pdf',
+        palabras:
+          'foto factura recibo cotizacion lista escanear ocr qr camara itbis ncf pdf dgii luz telefono nomina',
       },
       {
         id: 'corregir',

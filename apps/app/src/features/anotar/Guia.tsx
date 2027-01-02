@@ -66,18 +66,18 @@ const PEGAR: Consejo[] = [
 const FACTURA: Consejo[] = [
   {
     icono: 'receipt',
-    titulo: 'Toda la factura, de cerca',
-    texto: 'Que se vean el comercio, la fecha y el total',
+    titulo: 'No solo facturas',
+    texto: 'También recibos, cotizaciones, luz y teléfono, o una lista a mano',
   },
   {
     icono: 'sun',
-    titulo: 'Con luz y sin moverte',
+    titulo: 'Completa, con luz y sin moverte',
     texto: 'Torcida o con sombra la arreglamos; borrosa, no',
   },
   {
     icono: 'file-text',
-    titulo: 'Con código QR o en PDF, mejor',
-    texto: 'La factura electrónica trae el monto exacto',
+    titulo: 'Con código QR, mejor',
+    texto: 'Traemos los datos exactos de la DGII',
   },
 ];
 
@@ -88,7 +88,7 @@ export function GuiaAnotar({ ctx, alUsar }: { ctx: ContextoAnotar; alUsar: (t: s
   const opciones: { valor: Como; etiqueta: string }[] = [
     { valor: 'decir', etiqueta: comoDictar() ? 'Dictar' : 'Escribir' },
     { valor: 'pegar', etiqueta: 'Pegar' },
-    ...(LEE_PDF ? [{ valor: 'factura' as const, etiqueta: 'Factura' }] : []),
+    ...(LEE_PDF ? [{ valor: 'factura' as const, etiqueta: 'Foto' }] : []),
   ];
   const pila =
     v.amplia && Platform.OS === 'web'
@@ -118,7 +118,7 @@ export function GuiaAnotar({ ctx, alUsar }: { ctx: ContextoAnotar; alUsar: (t: s
     factura: (
       <>
         <Dicho
-          titulo="Una foto, y la llenamos por ti"
+          titulo="Una foto, y lo anotamos por ti"
           texto="Se lee en tu equipo: la foto no se envía ni se guarda."
         />
         <DibujoFactura />

@@ -162,8 +162,8 @@ function Cuadro({ texto, alCambiar, alFoto, alPegar, grande, voz, activa, campo 
               variante="secundario"
               ancho={ancho}
               icono="camera"
-              etiqueta="Factura"
-              etiquetaAccesible="Foto o PDF de una factura"
+              etiqueta="Foto"
+              etiquetaAccesible="Foto o PDF de una factura, un recibo o una lista"
               alPresionar={alFoto}
             />
           </View>

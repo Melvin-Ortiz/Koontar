@@ -3,12 +3,15 @@
 import type { Fecha } from '@koontar/core';
 
 import { leerTexto } from '../importar/lectura/leer';
+import type { Trozo } from '../importar/lectura/tipos';
 import { fechaAlInicio } from '../importar/lectura/valores';
 
 import { leerAviso, type AvisoBanco, type MotivoIgnorar } from './aviso';
 import { deAviso, deFrase, type Borrador, type ContextoAnotar } from './borrador';
 import { corrigeLoAnterior } from './charla';
+import { leerFacturaDe, pareceFactura, type Factura } from './factura';
 import { diceQueNo, leerFrase } from './frase';
+import { leerLista, partes, renglonesCon, type Lista } from './papel';
 
 export type Entendido =
   | { tipo: 'nada' }
@@ -94,4 +97,42 @@ export function entender(
     tipo: 'borradores',
     borradores: deFrase(leidas, ctx, () => solicitud(n, leidas[n++]!.monto), t),
   };
+}
+
+// ------------------------------------------------------------------ desde una foto
+
+export type LecturaFoto =
+  | { tipo: 'factura'; factura: Factura }
+  | { tipo: 'apuntes'; lista: Lista }
+  /** La captura de una transferencia o de un mensaje del banco. */
+  | { tipo: 'avisos'; avisos: AvisoBanco[] }
+  /** Un estado de cuenta, un Excel… lo lee Importar. */
+  | { tipo: 'otro' };
+
+/** Lo que dicen las palabras de un papel, sin código QR. */
+export function entenderPapel(trozos: readonly Trozo[], hoy: Fecha): LecturaFoto {
+  const renglones = renglonesCon(trozos);
+  const textos = renglones.map((r) => r.texto);
+  const factura = pareceFactura(textos) ? leerFacturaDe(renglones, hoy) : null;
+  if (factura?.total && (factura.ncf || factura.rnc || factura.itbis))
+    return { tipo: 'factura', factura };
+  if (
+    factura === null &&
+    /estado de cuenta|(?:balance|saldo) (?:anterior|inicial)/i.test(textos.join(' '))
+  )
+    return { tipo: 'otro' };
+  // En la captura de una transferencia cada dato va al lado de su nombre, sin dos puntos. Y el
+  // banco de quien recibe no es el suyo.
+  const aviso = leerAviso(
+    renglones
+      .filter((r) => !/banco (?:de )?(?:destino|receptor|beneficiario)/i.test(r.texto))
+      .map((r) => (partes(r).length === 2 ? partes(r).join(': ') : r.texto))
+      .join('\n'),
+    hoy,
+  );
+  if (aviso && 'avisos' in aviso && aviso.avisos.some((a) => a.banco !== null))
+    return { tipo: 'avisos', avisos: aviso.avisos.filter(esDeBanco) };
+  const lista = leerLista(renglones, hoy);
+  if (lista) return { tipo: 'apuntes', lista };
+  return factura?.total ? { tipo: 'factura', factura } : { tipo: 'otro' };
 }

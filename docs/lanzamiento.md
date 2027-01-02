@@ -45,6 +45,9 @@ No lleva claves: se crean solas. Hasta el paso 3 la app no muestra la opción. P
 `delete from public.envio_notificaciones;`. Al volver a encender cambian las llaves: cada equipo
 se registra otra vez solo, cuando su dueño abre Koontar.
 
+La función `dgii` se publica con «Verify JWT» encendido: `supabase functions deploy dgii`, o en el panel
+con los dos archivos de `supabase/functions/dgii`. Sin ella las facturas se leen igual, sin confirmar.
+
 Si cambia `supabase/functions/notificar`, se publica la web primero y la función después: el
 mensaje nuevo lo entienden las dos versiones de la web.
 
