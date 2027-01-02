@@ -3,8 +3,10 @@
 import { useState, type ReactNode } from 'react';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 
+import { sinTildes } from '@/lib/nombres';
+
 import { FondoMonto } from './cinta';
-import { Avatar, Boton, Etiqueta, MensajeError, Texto, type Guia } from './componentes';
+import { Avatar, Boton, Campo, Etiqueta, MensajeError, Texto, type Guia } from './componentes';
 import { simbolo } from './dinero';
 import { limpiar } from './entrada';
 import { Hoja } from './estructura';
@@ -409,7 +411,19 @@ export function FilaElegir<T extends string>({
 }) {
   const v = useVentana();
   const [abierta, setAbierta] = useState(false);
+  const [busca, setBusca] = useState('');
   const elegida = opciones.find((o) => o.valor === valor);
+  const larga = opciones.length > 12;
+  const visibles =
+    larga && busca.trim()
+      ? opciones.filter((o) =>
+          sinTildes(`${o.titulo} ${o.detalle ?? ''}`).includes(sinTildes(busca.trim())),
+        )
+      : opciones;
+  const cerrar = () => {
+    setAbierta(false);
+    setBusca('');
+  };
   return (
     <>
       <BotonLista
@@ -421,15 +435,29 @@ export function FilaElegir<T extends string>({
         caja={caja ?? false}
         alPresionar={() => setAbierta(true)}
       />
-      <Hoja visible={abierta} alCerrar={() => setAbierta(false)} titulo={etiqueta}>
+      <Hoja visible={abierta} alCerrar={cerrar} titulo={etiqueta}>
+        {larga ? (
+          <Campo
+            etiqueta="Buscar"
+            value={busca}
+            onChangeText={setBusca}
+            placeholder="Escribe parte del nombre"
+            maxLength={60}
+          />
+        ) : null}
+        {visibles.length === 0 ? (
+          <Texto rol="apoyo" tono="suave">
+            Nada con ese nombre.
+          </Texto>
+        ) : null}
         <FichasElegir
           etiqueta={etiqueta}
-          opciones={opciones}
+          opciones={visibles}
           elegidas={valor ? [valor] : []}
           columnas={columnas ?? (v.amplia ? 2 : 1)}
           alElegir={(x) => {
             alElegir(x);
-            setAbierta(false);
+            cerrar();
           }}
         />
       </Hoja>

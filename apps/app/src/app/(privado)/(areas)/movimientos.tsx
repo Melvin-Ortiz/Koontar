@@ -539,20 +539,23 @@ export default function Movimientos() {
       {dosColumnas ? (
         <View style={{ flex: 1, flexDirection: 'row', gap: t.esp.xl, minHeight: 0 }}>
           <View style={{ flex: 7, minWidth: 0 }}>{lista}</View>
-          <Tarjeta relleno={false} estilo={{ flex: 5, minWidth: 0, overflow: 'hidden' }}>
-            <ScrollView contentContainerStyle={{ padding: t.esp.xl }}>
-              {elegido ? (
-                <DetalleMovimiento
-                  key={elegido}
-                  id={elegido}
-                  enPanel
-                  alSalir={() => setSel(null)}
-                />
-              ) : (
-                <EstadoVacio compacto icono="receipt" titulo="Elige un movimiento" />
-              )}
-            </ScrollView>
-          </Tarjeta>
+          {/* Sin nada que elegir, el panel de al lado sería un hueco. */}
+          {filas.length > 0 || q.isPending ? (
+            <Tarjeta relleno={false} estilo={{ flex: 5, minWidth: 0, overflow: 'hidden' }}>
+              <ScrollView contentContainerStyle={{ padding: t.esp.xl }}>
+                {elegido ? (
+                  <DetalleMovimiento
+                    key={elegido}
+                    id={elegido}
+                    enPanel
+                    alSalir={() => setSel(null)}
+                  />
+                ) : (
+                  <EstadoVacio compacto icono="receipt" titulo="Elige un movimiento" />
+                )}
+              </ScrollView>
+            </Tarjeta>
+          ) : null}
         </View>
       ) : (
         <View style={{ flex: 1, minHeight: 0 }}>{lista}</View>

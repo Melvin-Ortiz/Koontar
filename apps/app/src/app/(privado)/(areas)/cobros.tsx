@@ -11,6 +11,7 @@ import { totalAlMes, type CobroFijo } from '@/features/cobros/logica';
 import { useCatalogos } from '@/features/movimientos/FilaMovimiento';
 import { useEspacio } from '@/lib/espacio';
 import { corto } from '@/lib/nombres';
+import { porPaginaDe } from '@/lib/paginas';
 import {
   Aviso,
   Boton,
@@ -25,6 +26,7 @@ import {
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { Parejas } from '@/ui/Parejas';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -113,7 +115,7 @@ export default function Cobros() {
 
   if (q.cobros.length === 0) {
     return (
-      <Pantalla ancho="lectura">
+      <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
         {cabecera}
         <EstadoVacio
           icono="repeat"
@@ -172,9 +174,12 @@ export default function Cobros() {
   const grupo = (titulo: string, lista: CobroFijo[], pie?: string) =>
     lista.length > 0 ? (
       <Seccion titulo={titulo} pie={pie}>
-        {lista.map((c) => (
-          <FilaCobro key={c.clave} c={c} alAbrir={() => setAbierto(c.clave)} />
-        ))}
+        <ListaPaginas
+          items={lista}
+          porPagina={porPaginaDe(lista.length)}
+          que="cobros"
+          pintar={(c) => <FilaCobro key={c.clave} c={c} alAbrir={() => setAbierto(c.clave)} />}
+        />
       </Seccion>
     ) : null;
 

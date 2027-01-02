@@ -134,7 +134,8 @@ export default function Monedas() {
       subtitulo={`Principal: ${nombreDe(moneda).toLowerCase()}`}
       volver
       acciones={
-        v.amplia && disponibles.length ? (
+        // Sin otra moneda, el botón ya está en el centro.
+        v.amplia && disponibles.length && enUso.length > 0 ? (
           <Boton
             tamano="sm"
             icono="plus"
@@ -200,7 +201,7 @@ export default function Monedas() {
                 }
                 subtitulo={
                   ultima
-                    ? `${ORIGEN[ultima.origen ?? ''] ?? 'Desde el'} ${fechas.corta(ultima.fecha, hoy)}${u.cuentas.length ? ` · Cuentas: ${u.cuentas.join(', ')}` : ''}`
+                    ? `${ORIGEN[ultima.origen ?? ''] ?? 'Desde el'} ${fechas.corta(ultima.fecha, hoy)}${u.cuentas.length ? ` · ${u.cuentas.length > 2 ? `${u.cuentas.length} cuentas` : `Cuentas: ${u.cuentas.join(', ')}`}` : ''}`
                     : 'Sin tasa no suma en tus totales.'
                 }
                 fin={!ultima ? <Insignia etiqueta="Falta la tasa" tono="aviso" /> : undefined}
@@ -243,17 +244,18 @@ export default function Monedas() {
       ) : null}
     </>
   );
-  const nota = (
-    <Texto rol="nota" tono="tenue">
-      Vale desde hoy. Lo ya anotado no cambia.
-    </Texto>
-  );
+  const nota =
+    enUso.length > 0 ? (
+      <Texto rol="nota" tono="tenue">
+        Vale desde hoy. Lo ya anotado no cambia.
+      </Texto>
+    ) : null;
 
   return (
     <Pantalla
       ancho={v.grande ? 'completo' : 'lectura'}
       pie={
-        !v.amplia && disponibles.length ? (
+        !v.amplia && disponibles.length && enUso.length > 0 ? (
           <Boton
             icono="plus"
             etiqueta="Agregar moneda"

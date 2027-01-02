@@ -94,3 +94,10 @@ export const juntos = (x: string): string =>
 
 /** Una palabra tan larga que no cabe en un teléfono: se parte con guion donde toca. */
 export const palabraLarga = (x: string): boolean => x.length >= 18 && /\S{18}/.test(x);
+
+/** Para buscar: «Peña» y «pena» son lo mismo. */
+export const sinTildes = (x: string): string =>
+  x
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');

@@ -364,3 +364,11 @@ entiende.
 - **Por qué:** se entiende sin explicarlo y es igual en el celular y en la computadora.
 - **Cómo:** una lectura de los últimos 200 movimientos anotados a mano (`features/historia/recientes.ts`),
   guardada en el equipo para que sin internet salga igual. No hay tabla nueva.
+
+## 34. Igual de clara vacía que llena
+
+- **Decisión:** cada pantalla se prueba en tres estados (recién creada, con un dato de cada cosa y con
+  muchísimos) en teléfono, tableta y escritorio. Nada crece con los datos: se pasa de página o se busca.
+- **Por qué:** el primer día no hay nada que enseñar, y a los años hay demasiado. Son los dos momentos en
+  que una persona deja una app de finanzas.
+- **Medida:** con 131 cuentas, 45 metas y 15,000 movimientos ninguna pantalla falla ni tarda.

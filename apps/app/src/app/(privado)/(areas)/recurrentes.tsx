@@ -40,6 +40,7 @@ import {
 import { useRecurrentes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { corto } from '@/lib/nombres';
+import { porPaginaDe } from '@/lib/paginas';
 import type { CuentaConSaldo, Recurrente } from '@/lib/tipos';
 import {
   Boton,
@@ -69,6 +70,7 @@ import {
 } from '@/ui/formulario';
 import { hapticos } from '@/ui/hapticos';
 import type { NombreIcono } from '@/ui/iconos';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -267,7 +269,7 @@ export default function Recurrentes() {
     );
   }
 
-  const fila = (r: Recurrente, k: number) => {
+  const fila = (r: Recurrente, primera: boolean) => {
     const c = cat.cuentas.get(r.cuenta_id);
     const categoria = r.categoria_id ? cat.categorias.get(r.categoria_id) : undefined;
     const fin = terminado(r)
@@ -289,7 +291,7 @@ export default function Recurrentes() {
     ].filter(Boolean);
     return (
       <View key={r.id}>
-        {k > 0 ? <Divisor sangria={70} /> : null}
+        {primera ? null : <Divisor sangria={70} />}
         <Fila
           icono={
             categoria?.icono ??
@@ -315,6 +317,10 @@ export default function Recurrentes() {
       </View>
     );
   };
+
+  const paginado = (lista: readonly Recurrente[]) => (
+    <ListaPaginas items={lista} porPagina={porPaginaDe(lista.length)} que="pagos" pintar={fila} />
+  );
 
   if (
     grupos.activos.length === 0 &&
@@ -365,12 +371,12 @@ export default function Recurrentes() {
   );
   const listas = (
     <>
-      {activos.length > 0 ? <Seccion titulo="Activos">{activos.map(fila)}</Seccion> : null}
+      {activos.length > 0 ? <Seccion titulo="Activos">{paginado(activos)}</Seccion> : null}
       {grupos.pausados.length > 0 ? (
-        <Seccion titulo="En pausa">{grupos.pausados.map(fila)}</Seccion>
+        <Seccion titulo="En pausa">{paginado(grupos.pausados)}</Seccion>
       ) : null}
       {completa && grupos.terminados.length > 0 ? (
-        <Seccion titulo="Terminados">{grupos.terminados.map(fila)}</Seccion>
+        <Seccion titulo="Terminados">{paginado(grupos.terminados)}</Seccion>
       ) : null}
     </>
   );

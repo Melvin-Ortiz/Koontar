@@ -154,6 +154,7 @@ export function ListaPaginas<T>({
   estilo,
   enCaja = true,
   pintar,
+  juntos,
 }: {
   items: readonly T[];
   porPagina: number;
@@ -168,7 +169,9 @@ export function ListaPaginas<T>({
   /** Va en una sección, de borde a borde: las flechas llevan su margen y su línea. */
   enCaja?: boolean;
   /** `primero` y `ultimo`, de los que se ven: el de arriba no lleva línea encima. */
-  pintar: (x: T, primero: boolean, ultimo: boolean) => ReactNode;
+  pintar?: (x: T, primero: boolean, ultimo: boolean) => ReactNode;
+  /** Si la página se pinta entera (unas fichas en rejilla) en vez de renglón a renglón. */
+  juntos?: (xs: readonly T[]) => ReactNode;
 }) {
   const t = useTema();
   const paginas = cortes(items.length, porPagina, inicial, hayMas);
@@ -178,9 +181,10 @@ export function ListaPaginas<T>({
   const [caja, setCaja] = useState({ ancho: 0, alto: 0 });
   const pagina = Math.min(elegida ?? suya, Math.max(0, paginas.length - 1));
   const [desde, hasta] = paginas[pagina] ?? [0, 0];
+  const pagDe = (xs: readonly T[]) =>
+    juntos ? juntos(xs) : xs.map((x, k) => pintar?.(x, k === 0, k === xs.length - 1));
   // Si cabe entera es una lista corriente: la sección que la lleva reparte su alto como siempre.
-  if (paginas.length < 2 && !hayMas && !estilo)
-    return items.map((x, k) => pintar(x, k === 0, k === items.length - 1));
+  if (paginas.length < 2 && !hayMas && !estilo) return pagDe(items);
   return (
     <View style={{ flexGrow: 1, justifyContent: 'space-between' }}>
       <View style={{ minHeight: paginas.length > 1 ? caja.alto : undefined }}>
@@ -197,7 +201,7 @@ export function ListaPaginas<T>({
             );
           }}
         >
-          {items.slice(desde, hasta).map((x, k) => pintar(x, k === 0, k === hasta - desde - 1))}
+          {pagDe(items.slice(desde, hasta))}
         </View>
       </View>
       {paginas.length > 1 || hayMas ? (

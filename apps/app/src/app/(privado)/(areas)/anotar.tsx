@@ -31,7 +31,12 @@ import type { Factura } from '@/features/anotar/factura';
 import { leerFactura } from '@/features/anotar/foto';
 import { sumarFrase } from '@/features/anotar/frecuentes';
 import { GuiaAnotar } from '@/features/anotar/Guia';
-import { LoQueMasAnotas, NotaPrivacidad, useFrecuentes } from '@/features/anotar/Inicio';
+import {
+  LoQueMasAnotas,
+  NotaPrivacidad,
+  ParaEmpezar,
+  useFrecuentes,
+} from '@/features/anotar/Inicio';
 import { ListaBorradores, type EnLista } from '@/features/anotar/ListaBorradores';
 import { recordarUso } from '@/features/anotar/voz';
 import { elegirArchivos, useSoltar, type ArchivoElegido } from '@/features/importar/archivos';
@@ -498,6 +503,10 @@ export default function Anotar() {
     ctx && frecuentes && !verCorreos ? (
       <Apartado titulo="Lo que más anotas">
         <LoQueMasAnotas ctx={ctx} alSumar={sumar} />
+      </Apartado>
+    ) : ctx && v.grande && !verCorreos && !texto ? (
+      <Apartado titulo="Para empezar">
+        <ParaEmpezar alUsar={setTexto} />
       </Apartado>
     ) : null;
   const guia = ctx ? <GuiaAnotar ctx={ctx} alUsar={setTexto} /> : null;

@@ -9,10 +9,13 @@ import { TarjetaViaje } from '@/features/viajes/TarjetaViaje';
 import { ViajeGrande } from '@/features/viajes/ViajeGrande';
 import { useMonedas, useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { porPaginaDe } from '@/lib/paginas';
+import { type Viaje } from '@/lib/tipos';
 import { Boton, Divisor, Esqueleto, Fila, Seccion, Sello, Texto } from '@/ui/componentes';
 import { Monto, simbolo, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
 import { Parejas } from '@/ui/Parejas';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -28,7 +31,8 @@ export default function Viajes() {
       titulo="Viajes"
       volver
       acciones={
-        v.amplia ? (
+        // Sin viajes, el botón ya está en el centro.
+        v.amplia && q.data?.length ? (
           <Boton etiqueta="Nuevo viaje" icono="plus" tamano="sm" alPresionar={nuevo} />
         ) : undefined
       }
@@ -61,9 +65,20 @@ export default function Viajes() {
       </Pantalla>
     );
   const vivos = q.data.filter((x) => x.hasta >= hoy).reverse();
-  const tarjetas = vivos.map((x) =>
-    v.grande ? <ViajeGrande key={x.id} v={x} /> : <TarjetaViaje key={x.id} v={x} />,
-  );
+  const enFila = (lista: readonly Viaje[]) => {
+    const tarjetas = lista.map((x) =>
+      v.grande ? <ViajeGrande key={x.id} v={x} /> : <TarjetaViaje key={x.id} v={x} />,
+    );
+    return v.grande && lista.length > 1 ? (
+      <Parejas
+        partes={[1, 1]}
+        izquierda={tarjetas.filter((_, i) => i % 2 === 0)}
+        derecha={tarjetas.filter((_, i) => i % 2 === 1)}
+      />
+    ) : (
+      <View style={{ gap: t.esp.lg }}>{tarjetas}</View>
+    );
+  };
   const pasados = q.data.filter((x) => x.hasta < hoy);
   return (
     <Pantalla
@@ -76,30 +91,32 @@ export default function Viajes() {
       }
     >
       {cabecera}
-      {v.grande && vivos.length > 1 ? (
-        <Parejas
-          partes={[1, 1]}
-          izquierda={tarjetas.filter((_, i) => i % 2 === 0)}
-          derecha={tarjetas.filter((_, i) => i % 2 === 1)}
-        />
+      {vivos.length > 4 ? (
+        // Con muchos por delante, los más próximos; el resto, por páginas.
+        <ListaPaginas items={vivos} porPagina={4} que="viajes" enCaja={false} juntos={enFila} />
       ) : (
-        tarjetas
+        enFila(vivos)
       )}
       {v.grande ? <MonedasDeViaje codigos={vivos.map((x) => x.moneda)} /> : null}
       {pasados.length > 0 ? (
         <Seccion titulo="Pasados">
-          {pasados.map((x, i) => (
-            <View key={x.id}>
-              {i > 0 ? <Divisor sangria={70} /> : null}
-              <Fila
-                icono="airplane"
-                titulo={x.nombre}
-                subtitulo={rangoFechas(x.desde, x.hasta, hoy)}
-                valor={<Monto valor={x.gastado} moneda={x.moneda} decimales={false} />}
-                alPresionar={() => router.push(`/viaje/${x.id}` as never)}
-              />
-            </View>
-          ))}
+          <ListaPaginas
+            items={pasados}
+            porPagina={porPaginaDe(pasados.length, 6)}
+            que="viajes"
+            pintar={(x, primero) => (
+              <View key={x.id}>
+                {primero ? null : <Divisor sangria={70} />}
+                <Fila
+                  icono="airplane"
+                  titulo={x.nombre}
+                  subtitulo={rangoFechas(x.desde, x.hasta, hoy)}
+                  valor={<Monto valor={x.gastado} moneda={x.moneda} decimales={false} />}
+                  alPresionar={() => router.push(`/viaje/${x.id}` as never)}
+                />
+              </View>
+            )}
+          />
         </Seccion>
       ) : null}
     </Pantalla>

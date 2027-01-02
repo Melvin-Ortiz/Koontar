@@ -51,6 +51,37 @@ export function LoQueMasAnotas({
   );
 }
 
+const PARA_EMPEZAR: { frase: string; titulo: string; detalle: string; icono: NombreIcono }[] = [
+  { frase: '500 de comida', titulo: 'Un gasto', detalle: '“500 de comida”', icono: 'basket' },
+  { frase: '200 de pasaje', titulo: 'El pasaje', detalle: '“200 de pasaje”', icono: 'bus' },
+  {
+    frase: 'me pagaron 25,000',
+    titulo: 'Lo que cobras',
+    detalle: '“me pagaron 25,000”',
+    icono: 'briefcase',
+  },
+  {
+    frase: 'le presté 1,500 a Rosa',
+    titulo: 'Un préstamo',
+    detalle: '“le presté 1,500 a Rosa”',
+    icono: 'hand-coins',
+  },
+];
+
+/** Quien todavía no ha anotado nada toca uno, ve cómo se entiende y lo cambia por el suyo. */
+export function ParaEmpezar({ alUsar }: { alUsar: (frase: string) => void }) {
+  return (
+    <FichasElegir
+      etiqueta="Para empezar"
+      columnas={2}
+      accion
+      opciones={PARA_EMPEZAR.map((x) => ({ ...x, valor: x.frase }))}
+      elegidas={[]}
+      alElegir={alUsar}
+    />
+  );
+}
+
 export function NotaPrivacidad() {
   return (
     <Texto rol="nota" tono="tenue">

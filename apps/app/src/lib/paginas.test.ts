@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cortes, enPartes, paginaDe } from './paginas';
+import { cortes, enPartes, paginaDe, porPaginaDe } from './paginas';
 
 describe('enPartes', () => {
   it('parte una lista y deja lo que sobra en la última', () => {
@@ -65,5 +65,17 @@ describe('paginaDe', () => {
     expect(paginaDe(cortes(10, 6, 3), 3)).toBe(1);
     expect(paginaDe(cortes(10, 6, 9), 9)).toBe(2);
     expect(paginaDe([], 3)).toBe(0);
+  });
+});
+
+describe('porPaginaDe', () => {
+  it('una lista que se pasa por uno o dos se ve entera', () => {
+    expect(porPaginaDe(0)).toBe(1);
+    expect(porPaginaDe(8)).toBe(8);
+    expect(porPaginaDe(10)).toBe(10);
+  });
+  it('de ahí en adelante va por páginas', () => {
+    expect(porPaginaDe(11)).toBe(8);
+    expect(porPaginaDe(9, 6)).toBe(6);
   });
 });

@@ -31,6 +31,7 @@ import {
 import { clienteConsultas, releerTodo } from '@/lib/consultas';
 import { useEspacio } from '@/lib/espacio';
 import { corto } from '@/lib/nombres';
+import { porPaginaDe } from '@/lib/paginas';
 import { rpc, supabase } from '@/lib/supabase';
 import type { Categoria, LineaPresupuesto, PresupuestoMes, San } from '@/lib/tipos';
 import {
@@ -61,6 +62,7 @@ import { hapticos } from '@/ui/hapticos';
 import { Pila } from '@/ui/crece';
 import { Parejas } from '@/ui/Parejas';
 import { esIcono } from '@/ui/iconos';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -581,17 +583,22 @@ function PresupuestoCompleto({
           guia={GUIAS.porCategoria}
           pie="Toca una categoría para cambiarla."
         >
-          {d.lineas.map((l, i) => (
-            <View key={l.categoria_id}>
-              {i > 0 ? <Divisor /> : null}
-              <LineaFila
-                linea={l}
-                categoria={porId.get(l.categoria_id)}
-                padre={l.padre_id ? porId.get(l.padre_id) : undefined}
-                alPresionar={() => alEditar(l)}
-              />
-            </View>
-          ))}
+          <ListaPaginas
+            items={d.lineas}
+            porPagina={porPaginaDe(d.lineas.length, 14)}
+            que="categorías"
+            pintar={(l, primera) => (
+              <View key={l.categoria_id}>
+                {primera ? null : <Divisor />}
+                <LineaFila
+                  linea={l}
+                  categoria={porId.get(l.categoria_id)}
+                  padre={l.padre_id ? porId.get(l.padre_id) : undefined}
+                  alPresionar={() => alEditar(l)}
+                />
+              </View>
+            )}
+          />
         </Seccion>
       )}
     </>
@@ -1030,16 +1037,25 @@ function BloqueMetas({ columnas }: { columnas: number }) {
     );
   }
   const tieneFondo = metas.some((m) => m.tipo === 'emergencia');
-  const tarjetas = metas.map((m) => (
-    <TarjetaMeta
-      key={m.id}
-      meta={m}
-      moneda={moneda}
-      hoy={hoy}
-      completa={completa}
-      alPresionar={() => router.push(`/meta/${m.id}`)}
-    />
-  ));
+  const enColumnas = (lista: typeof metas | readonly (typeof metas)[number][]) => {
+    const tarjetas = lista.map((m) => (
+      <TarjetaMeta
+        key={m.id}
+        meta={m}
+        moneda={moneda}
+        hoy={hoy}
+        completa={completa}
+        alPresionar={() => router.push(`/meta/${m.id}`)}
+      />
+    ));
+    return columnas === 1 ? (
+      <View style={{ gap: t.esp.md }}>{tarjetas}</View>
+    ) : (
+      <Rejilla maximo={columnas} minimo={300}>
+        {tarjetas}
+      </Rejilla>
+    );
+  };
   return (
     <Seccion titulo="Metas" accion={accion} sinCaja>
       <Pila gap={t.esp.md}>
@@ -1051,12 +1067,16 @@ function BloqueMetas({ columnas }: { columnas: number }) {
             {textoFondo}
           </Aviso>
         ) : null}
-        {columnas === 1 ? (
-          tarjetas
+        {metas.length <= 6 ? (
+          enColumnas(metas)
         ) : (
-          <Rejilla maximo={columnas} minimo={300}>
-            {tarjetas}
-          </Rejilla>
+          <ListaPaginas
+            items={metas}
+            porPagina={4}
+            que="metas"
+            enCaja={false}
+            juntos={enColumnas}
+          />
         )}
       </Pila>
     </Seccion>
@@ -1112,43 +1132,48 @@ function BloqueSanes() {
   }
   return (
     <Seccion titulo="SAN" guia={GUIAS.san} accion={accion}>
-      {visibles.map((s, i) => {
-        const miRonda = s.mi_turno
-          ? calendarioSan(
-              s.fecha_inicio,
-              s.frecuencia,
-              s.participantes,
-              s.ronda_extra ?? null,
-            ).find((r) => r.recibe === s.mi_turno)
-          : undefined;
-        const estado = s.terminado_en
-          ? { texto: 'Terminado', tono: 'neutro' as const }
-          : s.recibido_en
-            ? { texto: 'Ya recibiste', tono: 'exito' as const }
-            : miRonda && miRonda.fecha <= hoy
-              ? { texto: 'Te toca recibir', tono: 'primario' as const }
-              : null;
-        const sub = [
-          `${textoMonto(s.cuota, moneda, { decimales: false })} ${FRECUENCIA[s.frecuencia]}`,
-          !s.mi_turno
-            ? 'organizas'
-            : miRonda && !s.recibido_en && !s.terminado_en && miRonda.fecha > hoy
-              ? `recibes ${fechas.corta(miRonda.fecha, miRonda.fecha)}`
-              : null,
-        ].filter((x) => !!x);
-        return (
-          <View key={s.id}>
-            {i > 0 ? <Divisor sangria={70} /> : null}
-            <Fila
-              icono="users-three"
-              titulo={s.nombre}
-              subtitulo={capital(v.amplia ? sub.join(' · ') : (sub.at(-1) ?? ''))}
-              fin={estado ? <Insignia etiqueta={estado.texto} tono={estado.tono} /> : undefined}
-              alPresionar={() => router.push(`/san/${s.id}`)}
-            />
-          </View>
-        );
-      })}
+      <ListaPaginas
+        items={visibles}
+        porPagina={porPaginaDe(visibles.length, 6)}
+        que="SAN"
+        pintar={(s, primero) => {
+          const miRonda = s.mi_turno
+            ? calendarioSan(
+                s.fecha_inicio,
+                s.frecuencia,
+                s.participantes,
+                s.ronda_extra ?? null,
+              ).find((r) => r.recibe === s.mi_turno)
+            : undefined;
+          const estado = s.terminado_en
+            ? { texto: 'Terminado', tono: 'neutro' as const }
+            : s.recibido_en
+              ? { texto: 'Ya recibiste', tono: 'exito' as const }
+              : miRonda && miRonda.fecha <= hoy
+                ? { texto: 'Te toca recibir', tono: 'primario' as const }
+                : null;
+          const sub = [
+            `${textoMonto(s.cuota, moneda, { decimales: false })} ${FRECUENCIA[s.frecuencia]}`,
+            !s.mi_turno
+              ? 'organizas'
+              : miRonda && !s.recibido_en && !s.terminado_en && miRonda.fecha > hoy
+                ? `recibes ${fechas.corta(miRonda.fecha, miRonda.fecha)}`
+                : null,
+          ].filter((x) => !!x);
+          return (
+            <View key={s.id}>
+              {primero ? null : <Divisor sangria={70} />}
+              <Fila
+                icono="users-three"
+                titulo={s.nombre}
+                subtitulo={capital(v.amplia ? sub.join(' · ') : (sub.at(-1) ?? ''))}
+                fin={estado ? <Insignia etiqueta={estado.texto} tono={estado.tono} /> : undefined}
+                alPresionar={() => router.push(`/san/${s.id}`)}
+              />
+            </View>
+          );
+        }}
+      />
     </Seccion>
   );
 }

@@ -16,6 +16,7 @@ import { View } from 'react-native';
 
 import { useAccion, useCategorias, useMetas, usePresupuesto } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { porPaginaDe } from '@/lib/paginas';
 import { supabase } from '@/lib/supabase';
 import {
   Aviso,
@@ -34,6 +35,7 @@ import {
 import { Monto, textoMonto } from '@/ui/dinero';
 import { useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 
 import type { DatosRuta } from './datos';
@@ -323,18 +325,23 @@ function Ajustes({ a }: { a: ResultadoAlcance }) {
 
   return (
     <Seccion pie={pie.join(' ')}>
-      {filas.map((f, i) => (
-        <View key={f.id}>
-          {i > 0 ? <Divisor sangria={70} /> : null}
-          <Fila
-            icono={f.icono}
-            titulo={f.titulo}
-            subtitulo={f.subtitulo}
-            valor={<Monto valor={f.libera} moneda={moneda} decimales={false} tipo="entrada" />}
-            valorSub="Al mes"
-          />
-        </View>
-      ))}
+      <ListaPaginas
+        items={filas}
+        porPagina={porPaginaDe(filas.length, 6)}
+        que="cambios"
+        pintar={(f, primera) => (
+          <View key={f.id}>
+            {primera ? null : <Divisor sangria={70} />}
+            <Fila
+              icono={f.icono}
+              titulo={f.titulo}
+              subtitulo={f.subtitulo}
+              valor={<Monto valor={f.libera} moneda={moneda} decimales={false} tipo="entrada" />}
+              valorSub="Al mes"
+            />
+          </View>
+        )}
+      />
       <View style={{ padding: t.esp.lg, paddingTop: t.esp.sm }}>
         {presupuesto.isPending ? null : hecho ? (
           <Texto rol="apoyo" tono="exito">

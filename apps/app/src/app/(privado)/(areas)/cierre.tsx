@@ -27,7 +27,7 @@ import {
   useGuia,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
-import { Cabecera, EstadoError, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
+import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { BarrasHorizontales } from '@/ui/graficos';
 import { Parejas } from '@/ui/Parejas';
 import { Icono } from '@/ui/iconos';
@@ -128,7 +128,22 @@ export default function Cierre() {
   const r = resumen.data;
   const c = cierre.data;
 
-  const estado = (
+  // Quien empezó este mes no tiene nada que cerrar del anterior.
+  const sinNada = !c && terminado && r.movimientos === 0 && r.por_confirmar === 0;
+  const estado = sinNada ? (
+    <Tarjeta>
+      <EstadoVacio
+        compacto
+        icono="calendar"
+        titulo={`Nada que cerrar en ${nombre.toLowerCase()}`}
+        texto="No anotaste movimientos ese mes. Cuando termine uno con movimientos, aquí lo repasas y lo cierras."
+        accion={{
+          etiqueta: `Ir a ${nombrePeriodo(actual).toLowerCase()}`,
+          alPresionar: () => setPeriodo(actual),
+        }}
+      />
+    </Tarjeta>
+  ) : (
     <Tarjeta tono={c ? 'suave' : 'superficie'}>
       <View style={{ gap: t.esp.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
@@ -261,7 +276,7 @@ export default function Cierre() {
     >
       <Cabecera titulo="Cierre de mes" volver />
       {navegador}
-      {v.doble ? (
+      {v.doble && !sinNada ? (
         <Parejas
           partes={[7, 5]}
           minimoDerecha={300}
@@ -280,9 +295,11 @@ export default function Cierre() {
       ) : (
         <>
           {estado}
-          {numeros}
-          {pendientes}
-          {completa ? <Categorias periodo={periodo} categoriasResumen={r.categorias} /> : null}
+          {sinNada ? null : numeros}
+          {sinNada ? null : pendientes}
+          {completa && !sinNada ? (
+            <Categorias periodo={periodo} categoriasResumen={r.categorias} />
+          ) : null}
           {completa ? <MesesCerrados alElegir={setPeriodo} /> : null}
         </>
       )}

@@ -217,6 +217,22 @@ ordena `useRecientes().ordenar(lista, papel)`: primero lo último usado, detrás
 - Lo que la app sugiere por el nombre va delante de todo. «Sin categoría» nunca se adelanta.
 - Las listas que se leen, no se eligen (Cuentas, Plan, Ajustes), conservan su orden.
 
+### Con muchísimos datos
+
+Una pantalla mide casi lo mismo con 5 cuentas que con 130.
+
+- **Listas:** `ListaPaginas` con `porPaginaDe(total)`: hasta 10 se ven enteras; más, de 8 en 8.
+- **Elegir una cuenta:** `ElegirCuenta` pasa a páginas con más de 10 y agrega un buscador con más de 16.
+  Con varios grupos en la misma columna (Transferir), 4 por grupo y un solo buscador arriba. En el
+  teléfono, un renglón abre la lista, que también se busca.
+- **Personas:** salen las ocho últimas; al escribir un nombre salen las que se llaman así.
+
+### Sin ningún dato
+
+- Una pantalla vacía dice qué va ahí y tiene un solo botón principal: el del centro, no otro arriba.
+- Un campo que no se puede llenar todavía (pagar una deuda sin deudas) lo dice y lleva a crearlo.
+- Cero no lleva signo, y un bloque que solo tendría ceros no sale.
+
 ## Ayudar a quien empieza
 
 - **Primeros pasos** (`features/ayuda/pasos.ts`): en Inicio, uno a la vez, con su porqué y un botón que

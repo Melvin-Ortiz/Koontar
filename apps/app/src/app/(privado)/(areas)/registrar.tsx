@@ -33,7 +33,14 @@ import {
   type Formulario,
   type TipoRegistro,
 } from '@/features/registrar/logica';
-import { ElegirCuenta } from '@/features/patrimonio/ElegirCuenta';
+import {
+  BuscarCuenta,
+  ElegirCuenta,
+  hallar,
+  MUCHAS,
+  NadaHallado,
+  PARA_BUSCAR,
+} from '@/features/patrimonio/ElegirCuenta';
 import { corto } from '@/lib/nombres';
 import { Apartados, DosColumnas, PanelMonto, PieFormulario } from '@/ui/formulario';
 import { useCambio } from '@/features/ajustes/tasa';
@@ -445,7 +452,10 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   );
   const origenes = ordenar(
     (cuentas.data ?? []).filter(
-      (c) => !['prestamo', 'bien', 'san', 'certificado', 'por_cobrar'].includes(c.tipo),
+      (c) =>
+        !['prestamo', 'bien', 'san', 'certificado', 'por_cobrar'].includes(c.tipo) &&
+        // Se puede comprar fiado en la tienda, pero de esa deuda no sale dinero.
+        (conMoneda || c.tipo !== 'otra_deuda'),
     ),
     f.tipo === 'ingreso' ? 'entra' : 'sale',
   );
@@ -770,19 +780,33 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
       ) : null}
     </>
   );
+  const [buscaDestino, setBuscaDestino] = useState('');
+  const buscaDestinos = enPc && gruposDestino.length > 1 && destinos.length > PARA_BUSCAR;
+  const gruposVisibles = buscaDestinos
+    ? gruposDestino
+        .map((g) => ({ ...g, cuentas: [...hallar(g.cuentas, buscaDestino)] }))
+        .filter((g) => g.cuentas.length > 0)
+    : gruposDestino;
   const elegirCuenta = (
     etiqueta: string,
     lista: CuentaConSaldo[],
     elegida: string | null,
     alElegir: (id: string) => void,
+    // Con varios grupos, el buscador es uno solo, arriba.
+    porGrupos = false,
   ) =>
-    enPc ? (
+    enPc || lista.length > MUCHAS ? (
       <ElegirCuenta
-        etiqueta={etiqueta}
+        // En el teléfono, muchas cuentas no se buscan deslizando: un renglón abre la lista.
+        fila={!enPc}
+        caja="hoja"
+        etiqueta={enPc ? etiqueta : 'Cuenta'}
         cuentas={lista}
         elegida={elegida}
         alElegir={alElegir}
         monedaBase={moneda}
+        porPagina={porGrupos && destinos.length > 12 ? 4 : 8}
+        sinBuscar={porGrupos}
       />
     ) : (
       <Chips
@@ -856,16 +880,27 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
           </Etiqueta>
         )}
         {recorrido ? null : destinos.length === 0 ? (
-          <Enlace
-            etiqueta={
-              f.tipo === 'pago_deuda' ? 'Agregar una tarjeta o préstamo' : 'Agregar otra cuenta'
-            }
-            alPresionar={() => router.push('/cuenta/nueva')}
-          />
+          <View ref={refFin} style={{ gap: t.esp.md, alignItems: 'flex-start' }}>
+            <Texto rol="apoyo" tono="suave">
+              {f.tipo === 'pago_deuda'
+                ? 'Todavía no tienes deudas anotadas.'
+                : 'Para pasar dinero necesitas otra cuenta.'}
+            </Texto>
+            <Boton
+              variante="secundario"
+              icono="plus"
+              etiqueta={f.tipo === 'pago_deuda' ? 'Agregar una deuda' : 'Agregar otra cuenta'}
+              alPresionar={() => router.push('/cuenta/nueva')}
+            />
+          </View>
         ) : (
           <View ref={refFin} style={{ gap: t.esp.lg }}>
-            {(enPc ? gruposDestino : [{ nombre: '', cuentas: destinos }]).map((g) => (
-              <View key={g.nombre} style={{ gap: 8 }}>
+            {buscaDestinos ? (
+              <BuscarCuenta value={buscaDestino} onChangeText={setBuscaDestino} />
+            ) : null}
+            {buscaDestinos && gruposVisibles.length === 0 ? <NadaHallado /> : null}
+            {(enPc ? gruposVisibles : [{ nombre: '', cuentas: destinos }]).map((g) => (
+              <View key={g.nombre + buscaDestino} style={{ gap: 8 }}>
                 {g.nombre ? (
                   <Texto rol="nota" tono="suave">
                     {g.nombre}
@@ -876,6 +911,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                   g.cuentas,
                   f.destinoId,
                   (id) => cambiar({ destinoId: id }),
+                  enPc && gruposDestino.length > 1,
                 )}
               </View>
             ))}
@@ -902,7 +938,7 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             }
           />
         ) : null}
-        {f.tipo === 'pago_deuda' ? (
+        {f.tipo === 'pago_deuda' && destinos.length > 0 ? (
           <View style={{ marginTop: 8 }}>
             <Campo
               etiqueta="De eso, intereses y cargos (opcional)"

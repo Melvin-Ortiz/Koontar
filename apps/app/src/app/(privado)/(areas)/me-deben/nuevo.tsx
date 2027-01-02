@@ -17,7 +17,7 @@ import {
   type CuandoPaga,
   type Persona,
 } from '@/features/me-deben/logica';
-import { corto, LARGO_NOMBRE } from '@/lib/nombres';
+import { corto, LARGO_NOMBRE, sinTildes } from '@/lib/nombres';
 import { AsiQueda } from '@/ui/AsiQueda';
 import { Personas, TiraPersonas } from '@/features/me-deben/Personas';
 import { Repartida } from '@/features/me-deben/Repartida';
@@ -191,15 +191,29 @@ export default function NuevoMeDeben() {
       setPersonas((l) => l.filter((p) => p.nombre !== n));
     else agregar(n);
   };
-  const conDetalle = ordenar(conocidas)
-    .filter((c, i, x) => x.findIndex((y) => y.nombre === c.nombre) === i)
+  // Con muchas personas salen las últimas, y al escribir, las que se llaman así.
+  const todas = ordenar(conocidas).filter(
+    (c, i, x) => x.findIndex((y) => y.nombre === c.nombre) === i,
+  );
+  const exacta = todas.find((c) => c.nombre === nombre);
+  const parecidas =
+    todas.length > 8 && nombre.trim() && !exacta
+      ? todas.filter((c) => sinTildes(c.nombre).includes(sinTildes(nombre.trim())))
+      : [];
+  const aLaVista = parecidas.length > 0 ? parecidas : todas;
+  const conDetalle = (
+    exacta && aLaVista.indexOf(exacta) >= 8 ? [exacta, ...aLaVista.slice(0, 7)] : aLaVista
+  )
     .slice(0, 8)
     .map((c) => ({ nombre: c.nombre, detalle: saldoDe(c) }));
   const gente = [
     ...conDetalle,
     ...personas
       .filter((p) => !conDetalle.some((c) => c.nombre === p.nombre))
-      .map((p) => ({ nombre: p.nombre, detalle: 'Persona nueva' })),
+      .map((p) => {
+        const c = todas.find((y) => y.nombre === p.nombre);
+        return { nombre: p.nombre, detalle: c ? saldoDe(c) : 'Persona nueva' };
+      }),
   ];
   const escrita = (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: t.esp.sm }}>
@@ -342,6 +356,7 @@ export default function NuevoMeDeben() {
       monedaBase={moneda}
       extra={extraCuenta}
       fila={fila}
+      porPagina={4}
     />
   );
   const tuParte = (caja: boolean) => (

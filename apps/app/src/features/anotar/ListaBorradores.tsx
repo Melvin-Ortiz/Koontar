@@ -7,6 +7,7 @@ import { useRecientes } from '@/features/historia/recientes';
 import { useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { corto, LARGO_NOMBRE } from '@/lib/nombres';
+import { porPaginaDe } from '@/lib/paginas';
 import type { Categoria, CuentaConSaldo } from '@/lib/tipos';
 import {
   Aviso,
@@ -24,6 +25,7 @@ import { Monto, simbolo } from '@/ui/dinero';
 import { Hoja } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
 import { Icono, type NombreIcono } from '@/ui/iconos';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -465,8 +467,13 @@ function EditarBorrador({
                 : 'No tienes otra cuenta en esta moneda. Agrégala en Cuentas.'}
             </Texto>
           ) : (
-            <View style={{ gap: t.esp.sm }}>
-              {ordenar(destinos, 'entra').map((c) => (
+            <ListaPaginas
+              items={ordenar(destinos, 'entra')}
+              porPagina={porPaginaDe(destinos.length, 6)}
+              que="cuentas"
+              enCaja={false}
+              estilo={{ gap: t.esp.sm }}
+              pintar={(c) => (
                 <Opcion
                   key={c.id}
                   titulo={c.nombre}
@@ -474,8 +481,8 @@ function EditarBorrador({
                   activa={x.otraCuentaId === c.id}
                   alPresionar={() => poner({ otraCuentaId: c.id })}
                 />
-              ))}
-            </View>
+              )}
+            />
           )}
         </Seccion>
       ) : personas ? null : (

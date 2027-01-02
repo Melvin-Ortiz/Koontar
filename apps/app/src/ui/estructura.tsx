@@ -308,7 +308,18 @@ export function EstadoVacio({
       {ilustracion ? (
         <Ilustracion nombre={ilustracion} tamano={compacto ? 120 : 180} />
       ) : icono ? (
-        <Icono nombre={icono} tamano={40} color={t.c.textoTenue} />
+        <View
+          style={{
+            width: compacto ? 64 : 88,
+            height: compacto ? 64 : 88,
+            borderRadius: compacto ? 20 : 28,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: t.c.primarioSuave,
+          }}
+        >
+          <Icono nombre={icono} tamano={compacto ? 32 : 44} color={t.c.primario} />
+        </View>
       ) : null}
       <Texto rol="subtitulo" alinear="center">
         {titulo}

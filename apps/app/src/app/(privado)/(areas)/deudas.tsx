@@ -40,6 +40,7 @@ import {
 import { useCuentas, useMetas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { corto } from '@/lib/nombres';
+import { porPaginaDe } from '@/lib/paginas';
 import {
   Aviso,
   Boton,
@@ -63,6 +64,7 @@ import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
 import { Parejas } from '@/ui/Parejas';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -419,25 +421,31 @@ export default function Deudas() {
             : 'Lo que va a cada una este mes.'
         } Al saldar una, su pago pasa a la siguiente. Lo que compres nuevo con la tarjeta va aparte.`}
       >
-        {ordenadas.map((x, i) => {
-          const mes = saldadaEn.get(x.id);
-          const pago = pagoDe.get(x.id) ?? '0.00';
-          return (
-            <View key={x.id}>
-              {i > 0 ? <Divisor sangria={70} /> : null}
-              <Fila
-                unaLinea
-                icono={ICONO_TIPO[x.tipo]}
-                titulo={`${i + 1}.\u00A0${x.nombre}`}
-                subtitulo={`Debes ${d(x.saldo)}${x.tasaAnual > 0 ? ` al ${x.tasaAnual}\u00A0%` : ''}`}
-                valor={<Monto valor={pago} moneda={moneda} decimales={false} />}
-                valorSub={mes ? `Hasta ${mesDe(mes)}` : 'No se salda'}
-                etiquetaAccesible={`${i + 1}. ${x.nombre}: debes ${textoMonto(x.saldo, moneda)}, este mes paga ${textoMonto(pago, moneda)}${mes ? `, saldada en ${fechas.nombreMes(fechas.sumarMeses(hoy, mes))}` : ''}`}
-                alPresionar={() => router.push(`/cuenta/${x.id}`)}
-              />
-            </View>
-          );
-        })}
+        <ListaPaginas
+          items={ordenadas}
+          porPagina={porPaginaDe(ordenadas.length)}
+          que="deudas"
+          pintar={(x, primeraFila) => {
+            const i = ordenadas.indexOf(x);
+            const mes = saldadaEn.get(x.id);
+            const pago = pagoDe.get(x.id) ?? '0.00';
+            return (
+              <View key={x.id}>
+                {primeraFila ? null : <Divisor sangria={70} />}
+                <Fila
+                  unaLinea
+                  icono={ICONO_TIPO[x.tipo]}
+                  titulo={`${i + 1}.\u00A0${x.nombre}`}
+                  subtitulo={`Debes ${d(x.saldo)}${x.tasaAnual > 0 ? ` al ${x.tasaAnual}\u00A0%` : ''}`}
+                  valor={<Monto valor={pago} moneda={moneda} decimales={false} />}
+                  valorSub={mes ? `Hasta ${mesDe(mes)}` : 'No se salda'}
+                  etiquetaAccesible={`${i + 1}. ${x.nombre}: debes ${textoMonto(x.saldo, moneda)}, este mes paga ${textoMonto(pago, moneda)}${mes ? `, saldada en ${fechas.nombreMes(fechas.sumarMeses(hoy, mes))}` : ''}`}
+                  alPresionar={() => router.push(`/cuenta/${x.id}`)}
+                />
+              </View>
+            );
+          }}
+        />
       </Seccion>
       <View style={{ gap: t.esp.sm }}>
         {igual && primera ? (
@@ -667,22 +675,27 @@ function CostoMinimo() {
       titulo="Si pagas solo el mínimo"
       pie="Estimado con el mínimo que usan los bancos en RD."
     >
-      {tarjetas.map(({ c, deuda, r }, i) => (
-        <View key={c.id}>
-          {i > 0 ? <Divisor sangria={70} /> : null}
-          <Fila
-            icono={r.nunca ? 'warning' : 'hourglass'}
-            titulo={c.nombre}
-            subtitulo={
-              r.nunca
-                ? 'Con el mínimo no terminas nunca.'
-                : `${textoMeses(r.meses)} y ${textoMonto(r.intereses, c.moneda, { decimales: false })} en intereses.`
-            }
-            valor={<Monto valor={deuda} moneda={c.moneda} decimales={false} />}
-            alPresionar={() => router.push(`/cuenta/${c.id}`)}
-          />
-        </View>
-      ))}
+      <ListaPaginas
+        items={tarjetas}
+        porPagina={porPaginaDe(tarjetas.length, 6)}
+        que="tarjetas"
+        pintar={({ c, deuda, r }, primera) => (
+          <View key={c.id}>
+            {primera ? null : <Divisor sangria={70} />}
+            <Fila
+              icono={r.nunca ? 'warning' : 'hourglass'}
+              titulo={c.nombre}
+              subtitulo={
+                r.nunca
+                  ? 'Con el mínimo no terminas nunca.'
+                  : `${textoMeses(r.meses)} y ${textoMonto(r.intereses, c.moneda, { decimales: false })} en intereses.`
+              }
+              valor={<Monto valor={deuda} moneda={c.moneda} decimales={false} />}
+              alPresionar={() => router.push(`/cuenta/${c.id}`)}
+            />
+          </View>
+        )}
+      />
     </Seccion>
   );
 }

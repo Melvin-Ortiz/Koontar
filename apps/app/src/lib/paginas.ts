@@ -29,6 +29,10 @@ export function cortes(
   return [...new Set(inicios)].map((i) => [i, Math.min(total, i + n)]);
 }
 
+/** Cuántos renglones por página: uno o dos de más se quedan a la vista antes que abrir otra. */
+export const porPaginaDe = (total: number, tope = 8): number =>
+  total <= tope + 2 ? Math.max(1, total) : tope;
+
 /** En qué página se abre: la que empieza en él, o la primera donde sale. */
 export function paginaDe(paginas: readonly [number, number][], i: number): number {
   const suya = paginas.findIndex(([a]) => a === i);

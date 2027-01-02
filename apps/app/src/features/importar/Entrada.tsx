@@ -382,7 +382,7 @@ export function BancosQueLee() {
     <>
       {v.grande ? (
         // En pantalla grande hay lugar para decirlo sin abrir nada.
-        <Tarjeta estilo={{ gap: t.esp.lg }}>
+        <Tarjeta estilo={{ gap: t.esp.lg, justifyContent: 'center' }}>
           <Texto rol="subtitulo" rolAccesible="header">
             Lee cualquier banco dominicano
           </Texto>

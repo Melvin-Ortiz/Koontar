@@ -7,12 +7,14 @@ import { View } from 'react-native';
 import { usePersonas } from '@/features/me-deben/datos';
 import { HojaCobrar } from '@/features/me-deben/HojaCobrar';
 import { useEspacio } from '@/lib/espacio';
+import { porPaginaDe } from '@/lib/paginas';
 import type { CuentaConSaldo } from '@/lib/tipos';
 import { Avatar, Boton, Divisor, Esqueleto, Fila, Seccion, Tarjeta, Texto } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
 import { FichasIr } from '@/ui/fichas';
 import { Parejas } from '@/ui/Parejas';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -30,7 +32,8 @@ export default function MeDeben() {
       titulo="Me deben"
       volver
       acciones={
-        v.amplia ? (
+        // Sin nadie, el botón ya está en el centro.
+        v.amplia && q.personas.length > 0 ? (
           <Boton etiqueta="Anotar" icono="plus" tamano="sm" alPresionar={nuevo} />
         ) : undefined
       }
@@ -82,7 +85,11 @@ export default function MeDeben() {
   const resumen = (
     <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.sm }}>
       <Texto rol="apoyo" tono="sobreTintaSuave">
-        {deben.length === 1 ? 'Te debe 1 persona' : `Te deben ${deben.length} personas`}
+        {deben.length === 0
+          ? 'Nadie te debe ahora'
+          : deben.length === 1
+            ? 'Te debe 1 persona'
+            : `Te deben ${deben.length} personas`}
       </Texto>
       <Monto
         valor={total}
@@ -97,51 +104,61 @@ export default function MeDeben() {
   const porCobrar =
     deben.length > 0 ? (
       <Seccion>
-        {deben.map((c, i) => (
-          <View key={c.id}>
-            {i > 0 ? <Divisor sangria={70} /> : null}
-            <Fila
-              inicio={<Avatar nombre={c.nombre} />}
-              titulo={c.nombre}
-              subtitulo={cuando(c)}
-              valor={<Monto valor={c.saldo} moneda={c.moneda} />}
-              alPresionar={() => router.push(`/cuenta/${c.id}`)}
-              finTocable
-              fin={
-                // En teléfono no cabe junto al nombre: se cobra al abrir a la persona.
-                v.amplia ? (
-                  <Boton
-                    tamano="sm"
-                    variante="secundario"
-                    etiqueta="Me pagó"
-                    etiquetaAccesible={`${c.nombre} me pagó`}
-                    alPresionar={() => setCobrando(c)}
-                  />
-                ) : undefined
-              }
-            />
-          </View>
-        ))}
+        <ListaPaginas
+          items={deben}
+          porPagina={porPaginaDe(deben.length)}
+          que="personas"
+          pintar={(c, primera) => (
+            <View key={c.id}>
+              {primera ? null : <Divisor sangria={70} />}
+              <Fila
+                inicio={<Avatar nombre={c.nombre} />}
+                titulo={c.nombre}
+                subtitulo={cuando(c)}
+                valor={<Monto valor={c.saldo} moneda={c.moneda} />}
+                alPresionar={() => router.push(`/cuenta/${c.id}`)}
+                finTocable
+                fin={
+                  // En teléfono no cabe junto al nombre: se cobra al abrir a la persona.
+                  v.amplia ? (
+                    <Boton
+                      tamano="sm"
+                      variante="secundario"
+                      etiqueta="Me pagó"
+                      etiquetaAccesible={`${c.nombre} me pagó`}
+                      alPresionar={() => setCobrando(c)}
+                    />
+                  ) : undefined
+                }
+              />
+            </View>
+          )}
+        />
       </Seccion>
     ) : null;
   const saldadas =
     alDia.length > 0 ? (
       <Seccion titulo="Al día">
-        {alDia.map((c, i) => (
-          <View key={c.id}>
-            {i > 0 ? <Divisor sangria={70} /> : null}
-            <Fila
-              inicio={<Avatar nombre={c.nombre} />}
-              titulo={c.nombre}
-              subtitulo={
-                esCero(c.saldo)
-                  ? undefined
-                  : `Te pagó ${textoMonto(c.saldo.replace('-', ''), c.moneda)} de más`
-              }
-              alPresionar={() => router.push(`/cuenta/${c.id}`)}
-            />
-          </View>
-        ))}
+        <ListaPaginas
+          items={alDia}
+          porPagina={porPaginaDe(alDia.length)}
+          que="personas"
+          pintar={(c, primera) => (
+            <View key={c.id}>
+              {primera ? null : <Divisor sangria={70} />}
+              <Fila
+                inicio={<Avatar nombre={c.nombre} />}
+                titulo={c.nombre}
+                subtitulo={
+                  esCero(c.saldo)
+                    ? undefined
+                    : `Te pagó ${textoMonto(c.saldo.replace('-', ''), c.moneda)} de más`
+                }
+                alPresionar={() => router.push(`/cuenta/${c.id}`)}
+              />
+            </View>
+          )}
+        />
       </Seccion>
     ) : null;
 

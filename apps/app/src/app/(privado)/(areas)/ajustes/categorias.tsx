@@ -7,6 +7,7 @@ import { View } from 'react-native';
 
 import { GUIAS } from '@/features/ayuda/guias';
 import { corto, LARGO_NOMBRE } from '@/lib/nombres';
+import { porPaginaDe } from '@/lib/paginas';
 import { CuadriculaIconos } from '@/ui/cuadricula';
 import { validarNombre } from '@/features/ajustes/logica';
 import { escribir, useAccion, useCategorias } from '@/lib/datos';
@@ -27,6 +28,7 @@ import {
   Etiqueta,
 } from '@/ui/componentes';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -231,7 +233,7 @@ export default function Categorias() {
     />
   );
 
-  const filas = (lista: Categoria[]) =>
+  const filas = (lista: readonly Categoria[]) =>
     lista.map((c, k) => (
       <View key={c.id}>
         {k > 0 ? <Divisor sangria={70} /> : null}
@@ -278,21 +280,29 @@ export default function Categorias() {
       ) : (
         partes.map(({ titulo, lista }) => (
           <Seccion key={titulo} titulo={titulo}>
-            {v.grande && lista.length > 6 ? (
-              // En PC, una lista larga va en dos columnas y se lee de arriba abajo.
-              <View style={{ flexDirection: 'row', gap: t.esp.lg }}>
-                {[
-                  lista.slice(0, Math.ceil(lista.length / 2)),
-                  lista.slice(Math.ceil(lista.length / 2)),
-                ].map((mitad, c) => (
-                  <View key={c} style={{ flex: 1, minWidth: 0 }}>
-                    {filas(mitad)}
+            <ListaPaginas
+              items={lista}
+              // Las que trae Koontar se ven todas; las páginas llegan cuando agregas muchas.
+              porPagina={porPaginaDe(lista.length, 24)}
+              que="categorías"
+              juntos={(suyas) =>
+                v.grande && suyas.length > 6 ? (
+                  // En PC, una lista larga va en dos columnas y se lee de arriba abajo.
+                  <View style={{ flexDirection: 'row', gap: t.esp.lg }}>
+                    {[
+                      suyas.slice(0, Math.ceil(suyas.length / 2)),
+                      suyas.slice(Math.ceil(suyas.length / 2)),
+                    ].map((mitad, c) => (
+                      <View key={c} style={{ flex: 1, minWidth: 0 }}>
+                        {filas(mitad)}
+                      </View>
+                    ))}
                   </View>
-                ))}
-              </View>
-            ) : (
-              filas(lista)
-            )}
+                ) : (
+                  filas(suyas)
+                )
+              }
+            />
           </Seccion>
         ))
       )}

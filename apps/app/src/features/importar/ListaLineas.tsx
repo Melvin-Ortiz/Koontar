@@ -5,12 +5,14 @@ import { Pressable, View } from 'react-native';
 
 import { useRecientes } from '@/features/historia/recientes';
 import { useEspacio } from '@/lib/espacio';
+import { porPaginaDe } from '@/lib/paginas';
 import type { Categoria, CuentaConSaldo, TipoCuenta } from '@/lib/tipos';
 import { Boton, Divisor, Enlace, Insignia, Seccion, Segmentado, Texto } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Hoja } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
 import { Icono, type NombreIcono } from '@/ui/iconos';
+import { ListaPaginas } from '@/ui/paginas';
 import { usePreferencias } from '@/ui/preferencias';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
@@ -478,8 +480,13 @@ function EditarLinea({
           {sirven.length === 0 ? (
             <Texto tono="suave">No tienes otra cuenta en esta moneda.</Texto>
           ) : (
-            <View style={{ gap: t.esp.sm }}>
-              {ordenar(sirven, sale ? 'entra' : 'sale').map((c) => (
+            <ListaPaginas
+              items={ordenar(sirven, sale ? 'entra' : 'sale')}
+              porPagina={porPaginaDe(sirven.length, 6)}
+              que="cuentas"
+              enCaja={false}
+              estilo={{ gap: t.esp.sm }}
+              pintar={(c) => (
                 <Opcion
                   key={c.id}
                   titulo={c.nombre}
@@ -493,8 +500,8 @@ function EditarLinea({
                     }))
                   }
                 />
-              ))}
-            </View>
+              )}
+            />
           )}
         </Seccion>
       ) : null}
@@ -536,13 +543,15 @@ export function Pildoras<T extends string>({
   etiqueta: string;
 }) {
   const t = useTema();
-  return (
+  // Abre en la página de lo elegido, y no cambia al tocar otra.
+  const [puesta] = useState(() => opciones.findIndex((o) => activos.includes(o.valor)));
+  const pildoras = (suyas: typeof opciones) => (
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={etiqueta}
       style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}
     >
-      {opciones.map((o) => {
+      {suyas.map((o) => {
         const activa = activos.includes(o.valor);
         return (
           <Pressable
@@ -580,5 +589,17 @@ export function Pildoras<T extends string>({
         );
       })}
     </View>
+  );
+  return opciones.length <= 14 ? (
+    pildoras(opciones)
+  ) : (
+    <ListaPaginas
+      items={opciones}
+      porPagina={12}
+      inicial={Math.floor(Math.max(0, puesta) / 12) * 12}
+      que="opciones"
+      enCaja={false}
+      juntos={pildoras}
+    />
   );
 }
