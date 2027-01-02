@@ -386,3 +386,11 @@ entiende.
 - **Los espacios de antes** reciben las que no tienen (`20270125000000_categorias_principales.sql`). «Ropa
   y cuidado personal» se parte en dos solo si nunca se usó, para no cambiar la historia. Si la app llega
   antes que la migración, usa la categoría más parecida.
+
+## 36. En un formulario, un campo por dato
+
+- **Decisión:** los formularios laterales y las hojas del teléfono eligen con listas desplegables con
+  buscador, no con una ficha por opción.
+- **Por qué:** con 31 categorías y varias cuentas, las fichas empujaban el resto fuera de la vista.
+- **Cómo:** `ui/desplegable.tsx`. Con teclado: flechas, Enter y escribir para buscar; Escape cierra solo la
+  lista (`ui/escape.ts`) y el cursor vuelve al campo. Con el dedo no se abre el teclado hasta tocar Buscar.

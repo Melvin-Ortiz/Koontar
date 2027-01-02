@@ -32,6 +32,7 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area
 import { alCambiarRed } from '@/lib/red';
 
 import { Boton, BotonIcono, Texto } from './componentes';
+import { useEscape } from './escape';
 import { Icono, type NombreIcono } from './iconos';
 import { Aparece } from './movimiento';
 import { Ilustracion, type NombreIlustracion } from './ilustraciones';
@@ -498,7 +499,6 @@ export function BandaSinConexion({ children }: { children: ReactNode }) {
  * Formulario o detalle sobre la pantalla: hoja desde abajo en teléfono, panel lateral
  * en tablet y escritorio. Se cierra con el velo, con Escape (web) o con la X.
  */
-const hojasAbiertas: object[] = [];
 
 export function Hoja({
   visible,
@@ -519,25 +519,7 @@ export function Hoja({
   const t = useTema();
   const v = useVentana();
   const ins = useSafeAreaInsets();
-  const alCerrarAhora = useRef(alCerrar);
-  useEffect(() => {
-    alCerrarAhora.current = alCerrar;
-  });
-  useEffect(() => {
-    if (!visible || Platform.OS !== 'web' || typeof window === 'undefined') return;
-    // Con una hoja encima de otra, Escape cierra solo la de arriba.
-    const yo = {};
-    hojasAbiertas.push(yo);
-    const tecla = (e: KeyboardEvent) =>
-      e.key === 'Escape' &&
-      hojasAbiertas[hojasAbiertas.length - 1] === yo &&
-      alCerrarAhora.current();
-    window.addEventListener('keydown', tecla);
-    return () => {
-      hojasAbiertas.splice(hojasAbiertas.indexOf(yo), 1);
-      window.removeEventListener('keydown', tecla);
-    };
-  }, [visible]);
+  useEscape(visible, alCerrar);
   const lateral = v.amplia;
   const centrada = lateral && !!corta;
   // En el teléfono la hoja se baja con el dedo desde su cabecera.

@@ -16,6 +16,7 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { GUIAS } from '@/features/ayuda/guias';
+import { listaCuentas, listaCategorias } from '@/features/patrimonio/ElegirCuenta';
 import { descartarPendiente, mandar, siEspera } from '@/lib/cola';
 import { useAccion, useCuentas, useMetas } from '@/lib/datos';
 import { releerTodo } from '@/lib/consultas';
@@ -30,7 +31,6 @@ import {
   Boton,
   BotonIcono,
   Campo,
-  Chips,
   Divisor,
   Enlace,
   Esqueleto,
@@ -43,14 +43,13 @@ import {
   Tarjeta,
   Texto,
   CampoFecha,
-  Etiqueta,
   Acciones,
   Reparto,
 } from '@/ui/componentes';
+import { Desplegable, DosCampos } from '@/ui/desplegable';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
-import type { NombreIcono } from '@/ui/iconos';
 import { Ilustracion } from '@/ui/ilustraciones';
 import { Parejas } from '@/ui/Parejas';
 import { ListaPaginas } from '@/ui/paginas';
@@ -680,22 +679,17 @@ function HojaEntreMetas({
           Para mover dinero necesitas al menos otra meta activa.
         </Aviso>
       ) : (
-        <View style={{ gap: 8 }}>
-          <Etiqueta>¿A qué meta?</Etiqueta>
-          <Chips
-            etiqueta="Meta de destino"
-            opciones={otras.map((x) => ({
-              valor: x.id,
-              etiqueta: x.nombre,
-              icono: x.icono as NombreIcono,
-            }))}
-            activos={destino ? [destino] : []}
-            alCambiar={(id) => {
-              setDestino(id);
-              solicitud.current = nuevaSolicitud();
-            }}
-          />
-        </View>
+        <Desplegable
+          etiqueta="¿A qué meta?"
+          vacio="Elige una meta"
+          icono="target"
+          opciones={listaCategorias(otras)}
+          valor={destino || null}
+          alElegir={(id) => {
+            setDestino(id);
+            solicitud.current = nuevaSolicitud();
+          }}
+        />
       )}
       <Campo
         etiqueta="Monto"
@@ -721,8 +715,6 @@ function HojaEntreMetas({
   );
 }
 
-type Atajo = 'ninguna' | 'otra';
-
 function HojaEditar({
   meta,
   apartado,
@@ -738,8 +730,8 @@ function HojaEditar({
   const cuentas = useCuentas();
   const [nombre, setNombre] = useState(meta.nombre);
   const [objetivo, setObjetivo] = useState(meta.objetivo);
-  const [atajo, setAtajo] = useState<Atajo>(meta.fecha_objetivo ? 'otra' : 'ninguna');
   const [fechaEscrita, setFechaEscrita] = useState(meta.fecha_objetivo ?? '');
+  const atajo = fechaEscrita ? 'otra' : 'ninguna';
   const [cuentaId, setCuentaId] = useState<string | null>(meta.cuenta_id);
   const [icono, setIcono] = useState(meta.icono);
   const [intento, setIntento] = useState(false);
@@ -812,57 +804,40 @@ function HojaEditar({
         maxLength={LARGO_NOMBRE}
         error={err.nombre}
       />
-      <Campo
-        etiqueta="Cuánto quieres juntar"
-        moneda={moneda}
-        obligatorio
-        guia={GUIAS.objetivo}
-        value={objetivo}
-        onChangeText={setObjetivo}
-        error={err.objetivo}
-      />
-      <View style={{ gap: 8 }}>
-        <Etiqueta guia={GUIAS.paraCuando}>Fecha límite</Etiqueta>
-        <Segmentado
-          etiqueta="Fecha límite"
-          valor={atajo}
-          alCambiar={setAtajo}
-          opciones={[
-            { valor: 'ninguna', etiqueta: 'Sin fecha' },
-            { valor: 'otra', etiqueta: 'Con fecha', icono: 'calendar' },
-          ]}
+      <DosCampos>
+        <Campo
+          etiqueta="Cuánto quieres juntar"
+          moneda={moneda}
+          obligatorio
+          guia={GUIAS.objetivo}
+          value={objetivo}
+          onChangeText={setObjetivo}
+          error={err.objetivo}
         />
-        {atajo === 'otra' ? (
-          <CampoFecha
-            etiqueta="Fecha"
-            value={fechaEscrita}
-            onChangeText={setFechaEscrita}
-            placeholder={fechas.sumarMeses(hoy, 6)}
-            error={err.fecha}
-          />
-        ) : null}
-      </View>
+        <CampoFecha
+          etiqueta="Fecha límite (opcional)"
+          guia={GUIAS.paraCuando}
+          value={fechaEscrita}
+          onChangeText={setFechaEscrita}
+          placeholder="Sin fecha"
+          error={err.fecha}
+        />
+      </DosCampos>
       {aporte ? (
         <Aviso tono="exito" titulo="Cuánto apartar">
           Con estos datos, aparta unos {textoMonto(aporte, moneda, { decimales: false })} cada mes.
         </Aviso>
       ) : null}
-      <View style={{ gap: 8 }}>
-        <Etiqueta guia={GUIAS.dondeGuardas}>Dónde se guarda</Etiqueta>
-        <Chips
-          etiqueta="Cuenta donde se guarda"
-          opciones={[
-            {
-              valor: 'ninguna',
-              etiqueta: 'Se queda en mis cuentas',
-              icono: 'wallet' as NombreIcono,
-            },
-            ...guardables.map((c) => ({ valor: c.id, etiqueta: c.nombre, icono: iconoCuenta(c) })),
-          ]}
-          activos={[cuentaId ?? 'ninguna']}
-          alCambiar={(x) => setCuentaId(x === 'ninguna' ? null : x)}
-        />
-      </View>
+      <Desplegable
+        etiqueta="Dónde se guarda"
+        guia={GUIAS.dondeGuardas}
+        vacio="Se queda en mis cuentas"
+        icono="wallet"
+        opciones={listaCuentas(guardables)}
+        valor={cuentaId}
+        alElegir={setCuentaId}
+        quitar={{ titulo: 'Se queda en mis cuentas', alQuitar: () => setCuentaId(null) }}
+      />
       <SelectorIcono valor={icono} alCambiar={setIcono} />
     </Hoja>
   );

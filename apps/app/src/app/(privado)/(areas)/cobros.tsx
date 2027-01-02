@@ -326,6 +326,7 @@ function DetalleCobro({
 
   return (
     <Hoja
+      corta
       visible
       alCerrar={alCerrar}
       titulo={c.nombre}

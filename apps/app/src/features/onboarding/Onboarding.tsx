@@ -21,6 +21,7 @@ import { Pressable, View } from 'react-native';
 
 import { GUIAS } from '@/features/ayuda/guias';
 import { LARGO_NOMBRE } from '@/lib/nombres';
+import { Desplegable } from '@/ui/desplegable';
 import { Aparece, Tocable } from '@/ui/movimiento';
 import { useInstituciones, usePaises } from '@/lib/datos';
 import { claves, clienteConsultas } from '@/lib/consultas';
@@ -40,7 +41,6 @@ import {
   CampoFecha,
   FichaIcono,
   Fila,
-  Etiqueta,
 } from '@/ui/componentes';
 import { Pantalla } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
@@ -252,14 +252,14 @@ function PasoDonde({ b, cambiar, errores }: PropsPaso) {
         placeholder="Tu nombre"
       />
       <View style={{ gap: 8 }}>
-        <Etiqueta obligatorio listo>
-          País
-        </Etiqueta>
-        <Chips
+        <Desplegable
           etiqueta="País"
-          opciones={opciones.map((p) => ({ valor: p.codigo, etiqueta: p.nombre }))}
-          activos={[b.pais]}
-          alCambiar={(c) => {
+          obligatorio
+          vacio="Elige tu país"
+          icono="globe-hemisphere-west"
+          opciones={opciones.map((p) => ({ valor: p.codigo, titulo: p.nombre, detalle: p.moneda }))}
+          valor={b.pais}
+          alElegir={(c) => {
             const p = lista.find((x) => x.codigo === c);
             if (p)
               cambiar({
@@ -429,23 +429,21 @@ function PasoDinero({ b, cambiar, errores }: PropsPaso) {
               ) : null}
             </View>
             {c.tipo === 'banco' || c.tipo === 'tarjeta' || c.tipo === 'ahorro' ? (
-              <View style={{ gap: 6 }}>
-                <Etiqueta>Banco (opcional)</Etiqueta>
-                <Chips
-                  etiqueta="Banco"
-                  opciones={(inst.data ?? [])
-                    .slice(0, 12)
-                    .map((x) => ({ valor: x.id, etiqueta: x.nombre }))}
-                  activos={c.institucion_id ? [c.institucion_id] : []}
-                  alCambiar={(id) => {
-                    const n = inst.data?.find((x) => x.id === id)?.nombre ?? c.nombre;
-                    actualizar(c.clave, {
-                      institucion_id: id,
-                      nombre: c.tipo === 'tarjeta' ? `Tarjeta ${n}` : n,
-                    });
-                  }}
-                />
-              </View>
+              <Desplegable
+                etiqueta="Banco (opcional)"
+                lista="Banco"
+                vacio="Elige tu banco"
+                icono="bank"
+                opciones={(inst.data ?? []).map((x) => ({ valor: x.id, titulo: x.nombre }))}
+                valor={c.institucion_id ?? null}
+                alElegir={(id) => {
+                  const n = inst.data?.find((x) => x.id === id)?.nombre ?? c.nombre;
+                  actualizar(c.clave, {
+                    institucion_id: id,
+                    nombre: c.tipo === 'tarjeta' ? `Tarjeta ${n}` : n,
+                  });
+                }}
+              />
             ) : null}
             <Campo
               etiqueta={

@@ -16,7 +16,6 @@ import {
   Aviso,
   Boton,
   Campo,
-  Chips,
   Divisor,
   Esqueleto,
   Fila,
@@ -26,6 +25,7 @@ import {
   Seccion,
   Texto,
 } from '@/ui/componentes';
+import { ListaOpciones } from '@/ui/desplegable';
 import { simbolo } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { DosColumnas } from '@/ui/formulario';
@@ -298,16 +298,17 @@ export default function Monedas() {
         </>
       )}
 
-      <Hoja visible={eligiendo} alCerrar={() => setEligiendo(false)} titulo="Agregar moneda">
+      <Hoja corta visible={eligiendo} alCerrar={() => setEligiendo(false)} titulo="Agregar moneda">
         <Texto tono="suave">Elige la moneda que también usas.</Texto>
-        <Chips
+        <ListaOpciones
           etiqueta="Monedas"
           opciones={disponibles.map((m) => ({
             valor: m.codigo,
-            etiqueta: `${m.nombre} (${m.codigo})`,
+            titulo: m.nombre,
+            detalle: m.codigo,
           }))}
-          activos={[]}
-          alCambiar={abrir}
+          elegidas={[]}
+          alElegir={abrir}
         />
       </Hoja>
 

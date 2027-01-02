@@ -20,6 +20,7 @@ import { Pressable, View } from 'react-native';
 import { Consejo } from '@/features/ayuda/Consejo';
 import { GUIAS } from '@/features/ayuda/guias';
 import { useRecientes } from '@/features/historia/recientes';
+import { listaCategorias } from '@/features/patrimonio/ElegirCuenta';
 import {
   useAccion,
   useCategorias,
@@ -39,7 +40,6 @@ import {
   Barra,
   Boton,
   Campo,
-  Chips,
   Divisor,
   Enlace,
   Esqueleto,
@@ -56,12 +56,12 @@ import {
   LineaMontos,
   Reparto,
 } from '@/ui/componentes';
+import { Desplegable } from '@/ui/desplegable';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
 import { Pila } from '@/ui/crece';
 import { Parejas } from '@/ui/Parejas';
-import { esIcono } from '@/ui/iconos';
 import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
@@ -816,6 +816,7 @@ function HojaAsignar({
 
   return (
     <Hoja
+      corta
       visible
       alCerrar={alCerrar}
       titulo={
@@ -847,27 +848,21 @@ function HojaAsignar({
       }
     >
       {f.nueva ? (
-        <View style={{ gap: 8 }}>
-          <Texto rol="etiqueta" tono="suave">
-            Categoría
+        opciones.length === 0 ? (
+          <Texto rol="apoyo" tono="suave">
+            Todas tus categorías ya tienen límite.
           </Texto>
-          {opciones.length === 0 ? (
-            <Texto rol="apoyo" tono="suave">
-              Todas tus categorías ya tienen límite.
-            </Texto>
-          ) : (
-            <Chips
-              etiqueta="Categoría del límite"
-              opciones={opciones.map((c) => ({
-                valor: c.id,
-                etiqueta: c.nombre,
-                icono: esIcono(c.icono) ? c.icono : undefined,
-              }))}
-              activos={f.categoriaId ? [f.categoriaId] : []}
-              alCambiar={(id) => setF((x) => ({ ...x, categoriaId: id }))}
-            />
-          )}
-        </View>
+        ) : (
+          <Desplegable
+            etiqueta="Categoría"
+            vacio="Elige una categoría"
+            icono="tag"
+            obligatorio
+            opciones={listaCategorias(opciones)}
+            valor={f.categoriaId}
+            alElegir={(id) => setF((x) => ({ ...x, categoriaId: id }))}
+          />
+        )
       ) : null}
       <Campo
         etiqueta="Cuánto quieres gastar este mes"

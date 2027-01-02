@@ -7,7 +7,6 @@ import { useRecientes } from '@/features/historia/recientes';
 import { useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { corto, LARGO_NOMBRE } from '@/lib/nombres';
-import { porPaginaDe } from '@/lib/paginas';
 import type { Categoria, CuentaConSaldo } from '@/lib/tipos';
 import {
   Aviso,
@@ -21,20 +20,18 @@ import {
   Segmentado,
   Texto,
 } from '@/ui/componentes';
+import { Desplegable, DosCampos } from '@/ui/desplegable';
 import { Monto, simbolo } from '@/ui/dinero';
 import { Hoja } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
-import { Icono, type NombreIcono } from '@/ui/iconos';
-import { ListaPaginas } from '@/ui/paginas';
+import { Icono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
 import { useCambio } from '../ajustes/tasa';
-import { Opcion } from '../importar/Entrada';
-import { Pildoras } from '../importar/ListaLineas';
 import { esDeuda } from '../importar/preparar';
-import { ICONO_CUENTA } from '../importar/ResumenEstado';
 
+import { listaCuentas, listaCategorias } from '../patrimonio/ElegirCuenta';
 import { entrePersonas, falta, tipoCategoria, type Borrador, type FaltaBorrador } from './borrador';
 
 export type EnLista = Borrador & { error?: string | null };
@@ -323,7 +320,6 @@ function EditarBorrador({
   alCerrar: () => void;
   alGuardar: (c: Partial<Borrador>) => void;
 }) {
-  const t = useTema();
   const { hoy } = useEspacio();
   const { tasaDe } = useCambio();
   // Quien abre Corregir decide aquí: la pregunta ya no hace falta.
@@ -391,12 +387,13 @@ function EditarBorrador({
           {`${corto(b.repetido.nombre || 'Un movimiento igual')}, ${fechas.relativa(b.repetido.fecha, hoy)}, por el mismo monto.`}
         </Aviso>
       ) : null}
-      <Seccion titulo="Qué es" sinCaja>
-        <Pildoras
+      <DosCampos>
+        <Desplegable
           etiqueta="Qué es"
-          opciones={TIPOS.map((valor) => ({ valor, etiqueta: NOMBRE_TIPO[valor] }))}
-          activos={[x.tipo]}
-          alCambiar={(tipo) =>
+          vacio="Elige qué es"
+          opciones={TIPOS.map((valor) => ({ valor, titulo: NOMBRE_TIPO[valor] }))}
+          valor={x.tipo}
+          alElegir={(tipo) =>
             poner({
               tipo,
               categoriaId:
@@ -407,7 +404,20 @@ function EditarBorrador({
             })
           }
         />
-      </Seccion>
+        <CampoFecha
+          etiqueta="Fecha"
+          value={x.fecha}
+          max={fechas.sumarDias(hoy, 365)}
+          onChangeText={(fecha) =>
+            poner({
+              fecha,
+              // El viaje es el de esa fecha.
+              viajeId:
+                todosLosViajes.data?.find((v) => v.desde <= fecha && fecha <= v.hasta)?.id ?? null,
+            })
+          }
+        />
+      </DosCampos>
       {personas ? (
         <Campo
           tipo="titulo"
@@ -443,88 +453,57 @@ function EditarBorrador({
           alCambiar={(moneda) => poner({ moneda })}
         />
       ) : null}
-      <Seccion titulo={entra ? 'Entra a' : 'Sale de'} sinCaja>
-        <Pildoras
-          etiqueta={entra ? 'Cuenta donde entra' : 'Cuenta de donde sale'}
-          opciones={[
-            ...(personas ? [{ valor: '', etiqueta: 'Ninguna cuenta' }] : []),
-            ...ordenar(origenes, entra ? 'entra' : 'sale').map((c) => ({
-              valor: c.id,
-              etiqueta: c.nombre,
-              icono: ICONO_CUENTA[c.tipo],
-            })),
-          ]}
-          activos={x.cuentaId || personas ? [x.cuentaId ?? ''] : []}
-          alCambiar={(cuentaId) => poner({ cuentaId: cuentaId || null })}
-        />
-      </Seccion>
-      {doble ? (
-        <Seccion titulo={x.tipo === 'pago_deuda' ? 'Qué pagas' : 'Va a'} sinCaja>
-          {destinos.length === 0 ? (
-            <Texto tono="suave">
-              {x.tipo === 'pago_deuda'
-                ? 'No tienes una tarjeta o un préstamo en esta moneda. Agrégalo en Cuentas.'
-                : 'No tienes otra cuenta en esta moneda. Agrégala en Cuentas.'}
-            </Texto>
-          ) : (
-            <ListaPaginas
-              items={ordenar(destinos, 'entra')}
-              porPagina={porPaginaDe(destinos.length, 6)}
-              que="cuentas"
-              enCaja={false}
-              estilo={{ gap: t.esp.sm }}
-              pintar={(c) => (
-                <Opcion
-                  key={c.id}
-                  titulo={c.nombre}
-                  icono={ICONO_CUENTA[c.tipo]}
-                  activa={x.otraCuentaId === c.id}
-                  alPresionar={() => poner({ otraCuentaId: c.id })}
-                />
-              )}
-            />
-          )}
-        </Seccion>
-      ) : personas ? null : (
-        <Seccion titulo="Categoría" sinCaja>
-          <Pildoras
-            etiqueta="Categoría"
-            opciones={lista.map((c) => ({
-              valor: c.id,
-              etiqueta: c.nombre,
-              icono: c.icono as NombreIcono,
-            }))}
-            activos={x.categoriaId ? [x.categoriaId] : []}
-            alCambiar={(id) => poner({ categoriaId: x.categoriaId === id ? null : id })}
-          />
-        </Seccion>
-      )}
-      <CampoFecha
-        etiqueta="Fecha"
-        value={x.fecha}
-        max={fechas.sumarDias(hoy, 365)}
-        onChangeText={(fecha) =>
-          poner({
-            fecha,
-            // El viaje es el de esa fecha.
-            viajeId:
-              todosLosViajes.data?.find((v) => v.desde <= fecha && fecha <= v.hasta)?.id ?? null,
-          })
+      <Desplegable
+        etiqueta={entra ? 'Entra a' : 'Sale de'}
+        vacio="Elige una cuenta"
+        icono="wallet"
+        opciones={listaCuentas(ordenar(origenes, entra ? 'entra' : 'sale'))}
+        valor={x.cuentaId}
+        alElegir={(cuentaId) => poner({ cuentaId })}
+        quitar={
+          personas
+            ? { titulo: 'Ninguna cuenta', alQuitar: () => poner({ cuentaId: null }) }
+            : undefined
         }
       />
-      {viajes.length > 0 && clase === 'gasto' ? (
-        <Seccion titulo="Viaje" sinCaja>
-          <Pildoras
-            etiqueta="Viaje"
-            opciones={viajes.map((v) => ({
-              valor: v.id,
-              etiqueta: v.nombre,
-              icono: 'airplane' as NombreIcono,
-            }))}
-            activos={x.viajeId ? [x.viajeId] : []}
-            alCambiar={(id) => poner({ viajeId: x.viajeId === id ? null : id })}
+      {doble ? (
+        destinos.length === 0 ? (
+          <Texto tono="suave">
+            {x.tipo === 'pago_deuda'
+              ? 'No tienes una tarjeta o un préstamo en esta moneda. Agrégalo en Cuentas.'
+              : 'No tienes otra cuenta en esta moneda. Agrégala en Cuentas.'}
+          </Texto>
+        ) : (
+          <Desplegable
+            etiqueta={x.tipo === 'pago_deuda' ? 'Qué pagas' : 'Va a'}
+            vacio={x.tipo === 'pago_deuda' ? 'Elige qué pagas' : 'Elige a dónde va'}
+            icono={x.tipo === 'pago_deuda' ? 'credit-card' : 'wallet'}
+            opciones={listaCuentas(ordenar(destinos, 'entra'))}
+            valor={x.otraCuentaId}
+            alElegir={(otraCuentaId) => poner({ otraCuentaId })}
           />
-        </Seccion>
+        )
+      ) : personas ? null : (
+        <Desplegable
+          etiqueta="Categoría"
+          vacio="Sin categoría"
+          icono="tag"
+          opciones={listaCategorias(lista)}
+          valor={x.categoriaId}
+          alElegir={(categoriaId) => poner({ categoriaId })}
+          quitar={{ titulo: 'Sin categoría', alQuitar: () => poner({ categoriaId: null }) }}
+        />
+      )}
+      {viajes.length > 0 && clase === 'gasto' ? (
+        <Desplegable
+          etiqueta="Viaje"
+          vacio="Ningún viaje"
+          icono="airplane"
+          opciones={viajes.map((v) => ({ valor: v.id, titulo: v.nombre }))}
+          valor={x.viajeId}
+          alElegir={(viajeId) => poner({ viajeId })}
+          quitar={{ titulo: 'Ningún viaje', alQuitar: () => poner({ viajeId: null }) }}
+        />
       ) : null}
       {b.factura ? <DatosFactura b={b} /> : null}
     </Hoja>

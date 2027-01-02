@@ -178,6 +178,7 @@ una ruta `/sistema` (aún no existe).
 | `cinta.tsx`         | `RelieveTinta`, `FondoCinta`, `Desvanecido`: el degradado del logo                                                                                                                                                                                                                                                                                                          |
 | `lateral.tsx`       | `FondoLateral`, `FichaElegida`, `CasillaIcono`, `Tecla`: el panel de navegación en lo ancho                                                                                                                                                                                                                                                                                 |
 | `formulario.tsx`    | `PanelMonto`, `FichasElegir`, `BotonLista`, `FilaElegir`, `DosColumnas`, `Apartados`, `Apartado`, `PieFormulario`: las piezas de todo formulario. El monto primero, lo demás en apartados, y el pie dice en una frase qué se va a guardar                                                                                                                                   |
+| `desplegable.tsx`   | `Desplegable`, `DesplegableVarias`, `AbreLista`, `DosCampos`: un campo que abre su lista; bajo el campo en lo ancho, en una hoja en el teléfono                                                                                                                                                                                                                             |
 | `fichas.tsx`        | `FichasIr`, `Puntos`: accesos y explicaciones cortas para lo que sobra en lo ancho                                                                                                                                                                                                                                                                                          |
 | `paginas.tsx`       | `RejillaPaginas` (fichas), `ListaPaginas` (renglones): lo que no cabe, por páginas en el mismo espacio. Las flechas son `Pasador`, en `componentes.tsx`                                                                                                                                                                                                                     |
 | `Parejas.tsx`       | Dos columnas con las secciones a la misma altura                                                                                                                                                                                                                                                                                                                            |
@@ -216,6 +217,18 @@ ordena `useRecientes().ordenar(lista, papel)`: primero lo último usado, detrás
   se elige de cuál pagar. La cuenta principal sigue elegida al abrir.
 - Lo que la app sugiere por el nombre va delante de todo. «Sin categoría» nunca se adelanta.
 - Las listas que se leen, no se eligen (Cuentas, Plan, Ajustes), conservan su orden.
+
+### Elegir dentro de un formulario
+
+Un formulario lateral es una columna de campos, no una pila de botones. Debe verse entero sin bajar.
+
+- Hasta cuatro opciones cortas y fijas (cada cuánto, tipo de gasto): `Segmentado`.
+- Lo demás (categoría, cuenta, persona, banco, moneda): `Desplegable`. Con más de 8 opciones trae
+  buscador. `listaCuentas` y `listaCategorias` arman las opciones.
+- Dos campos cortos que se leen juntos (fecha y hasta cuándo) van en `DosCampos`.
+- Con pocos campos la `Hoja` es `corta`: al centro, no un panel medio vacío.
+- Una fecha opcional es un solo campo que puede quedar vacío, no un interruptor más un campo.
+- Las fichas grandes quedan para Registrar, donde elegir es la tarea y se hace a diario.
 
 ### Con muchísimos datos
 

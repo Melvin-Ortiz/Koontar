@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { sinTildes } from '@/lib/nombres';
-import type { CuentaConSaldo } from '@/lib/tipos';
+import type { Categoria, CuentaConSaldo } from '@/lib/tipos';
 import { Campo, Texto } from '@/ui/componentes';
 import { textoMonto } from '@/ui/dinero';
 import { FichasElegir, FilaElegir, type OpcionFicha } from '@/ui/formulario';
@@ -62,6 +62,25 @@ export function saldoDe(c: CuentaConSaldo): string {
     : textoMonto(c.saldo, c.moneda);
 }
 
+/** Categorías para una lista, cada una con su dibujo. */
+export const listaCategorias = (
+  categorias: readonly Pick<Categoria, 'id' | 'nombre' | 'icono'>[],
+): OpcionFicha<string>[] =>
+  categorias.map((c) => ({ valor: c.id, titulo: c.nombre, icono: c.icono as NombreIcono }));
+
+/** Cuentas para una lista: cada una con lo que tiene o lo que debe. */
+export const listaCuentas = (
+  cuentas: readonly CuentaConSaldo[],
+  monedaBase?: string,
+): OpcionFicha<string>[] =>
+  cuentas.map((c) => ({
+    valor: c.id,
+    titulo: c.nombre,
+    detalle: saldoDe(c),
+    icono: ICONO_TIPO[c.tipo] as NombreIcono,
+    lectura: monedaBase ? nombreConMoneda(c, monedaBase) : undefined,
+  }));
+
 export function ElegirCuenta({
   etiqueta,
   cuentas,
@@ -101,14 +120,7 @@ export function ElegirCuenta({
     ? [...halladas.filter((c) => c.id === puesta), ...halladas.filter((c) => c.id !== puesta)]
     : halladas;
   const opciones: OpcionFicha<string>[] = [
-    ...lista.map((c) => ({
-      valor: c.id,
-      // Con el saldo al lado, la moneda ya se ve.
-      titulo: c.nombre,
-      detalle: saldoDe(c),
-      icono: ICONO_TIPO[c.tipo] as NombreIcono,
-      lectura: nombreConMoneda(c, monedaBase),
-    })),
+    ...listaCuentas(lista, monedaBase),
     // Por páginas, esa respuesta se queda a la vista en todas.
     ...(muchas ? [] : extra),
   ];

@@ -20,8 +20,7 @@ import { View } from 'react-native';
 
 import { useCambio } from '@/features/ajustes/tasa';
 import { useRecientes } from '@/features/historia/recientes';
-import { saldoDe } from '@/features/patrimonio/ElegirCuenta';
-import { nombreConMoneda } from '@/features/patrimonio/logica';
+import { listaCuentas, listaCategorias } from '@/features/patrimonio/ElegirCuenta';
 import { GUIAS } from '@/features/ayuda/guias';
 import { useGuardarRecurrente } from '@/features/movimientos/datos';
 import { useCatalogos } from '@/features/movimientos/FilaMovimiento';
@@ -41,12 +40,11 @@ import { useRecurrentes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { corto } from '@/lib/nombres';
 import { porPaginaDe } from '@/lib/paginas';
-import type { CuentaConSaldo, Recurrente } from '@/lib/tipos';
+import type { Recurrente } from '@/lib/tipos';
 import {
   Boton,
   BotonIcono,
   Campo,
-  Chips,
   Divisor,
   Esqueleto,
   Fila,
@@ -58,18 +56,11 @@ import {
   CampoFecha,
   Etiqueta,
 } from '@/ui/componentes';
+import { Desplegable, DosCampos } from '@/ui/desplegable';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
-import {
-  Apartado,
-  Apartados,
-  BotonLista,
-  DosColumnas,
-  FilaElegir,
-  PanelMonto,
-} from '@/ui/formulario';
+import { Apartado, Apartados, BotonLista, DosColumnas, PanelMonto } from '@/ui/formulario';
 import { hapticos } from '@/ui/hapticos';
-import type { NombreIcono } from '@/ui/iconos';
 import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
@@ -83,24 +74,6 @@ const NOMBRE_TIPO: Record<Recurrente['tipo'], string> = {
   transferencia: 'Transferencia',
   pago_deuda: 'Pago de deuda',
 };
-
-function iconoCuenta(c: CuentaConSaldo): NombreIcono {
-  return (
-    {
-      efectivo: 'money',
-      banco: 'bank',
-      ahorro: 'piggy-bank',
-      tarjeta: 'credit-card',
-      prestamo: 'bank',
-      certificado: 'vault',
-      inversion: 'chart-line-up',
-      bien: 'house',
-      otra_deuda: 'handshake',
-      san: 'users-three',
-      por_cobrar: 'hand-coins',
-    } as const
-  )[c.tipo];
-}
 
 type ParamsRecurrentes = {
   nuevo?: string;
@@ -681,70 +654,56 @@ function Editor({
         maxLength={80}
         error={err.descripcion}
       />
-      <Bloque error={err.cuenta}>
-        <FilaElegir
-          caja="hoja"
-          etiqueta={f.tipo === 'ingreso' ? 'Cuenta donde entra' : 'Cuenta de donde sale'}
+      <DosCampos>
+        <Desplegable
+          etiqueta={f.tipo === 'ingreso' ? 'Entra a' : 'Sale de'}
           vacio="Elige una cuenta"
           icono="wallet"
-          opciones={ordenar(origenes, f.tipo === 'ingreso' ? 'entra' : 'sale').map((c) => ({
-            valor: c.id,
-            titulo: nombreConMoneda(c, moneda),
-            detalle: saldoDe(c),
-            icono: iconoCuenta(c),
-          }))}
+          opciones={listaCuentas(
+            ordenar(origenes, f.tipo === 'ingreso' ? 'entra' : 'sale'),
+            moneda,
+          )}
           valor={fe.cuentaId}
           alElegir={(id) => cambiar({ cuentaId: id })}
+          error={err.cuenta}
         />
-      </Bloque>
-      {f.tipo === 'transferencia' || f.tipo === 'pago_deuda' ? (
-        <Bloque error={err.destino}>
-          {destinos.length === 0 ? (
-            <Texto rol="nota" tono="suave">
-              {f.tipo === 'pago_deuda'
-                ? 'Aún no tienes tarjetas ni préstamos. Agrégalos en Cuentas.'
-                : 'Necesitas otra cuenta para transferir.'}
-            </Texto>
+        {f.tipo === 'transferencia' || f.tipo === 'pago_deuda' ? (
+          destinos.length === 0 ? (
+            <Bloque error={err.destino}>
+              <Texto rol="nota" tono="suave">
+                {f.tipo === 'pago_deuda'
+                  ? 'Aún no tienes tarjetas ni préstamos. Agrégalos en Cuentas.'
+                  : 'Necesitas otra cuenta para transferir.'}
+              </Texto>
+            </Bloque>
           ) : (
-            <FilaElegir
-              caja="hoja"
-              etiqueta={f.tipo === 'pago_deuda' ? 'Deuda que pagas' : 'Cuenta donde llega'}
+            <Desplegable
+              etiqueta={f.tipo === 'pago_deuda' ? 'Qué pagas' : 'Va a'}
               vacio={f.tipo === 'pago_deuda' ? 'Elige qué pagas' : 'Elige a dónde va'}
               icono={f.tipo === 'pago_deuda' ? 'credit-card' : 'wallet'}
-              opciones={destinos.map((c) => ({
-                valor: c.id,
-                titulo: c.nombre,
-                detalle: saldoDe(c),
-                icono: iconoCuenta(c),
-              }))}
+              opciones={listaCuentas(destinos, moneda)}
               valor={f.destinoId}
               alElegir={(id) => cambiar({ destinoId: id })}
+              error={err.destino}
+              ayuda={
+                cuenta && f.destinoId && cat.cuentas.get(f.destinoId)?.moneda !== cuenta.moneda
+                  ? 'Al confirmar pones cuánto llegó.'
+                  : undefined
+              }
             />
-          )}
-          {cuenta && f.destinoId && cat.cuentas.get(f.destinoId)?.moneda !== cuenta.moneda ? (
-            <Texto rol="nota" tono="aviso">
-              Al confirmar pones cuánto llegó.
-            </Texto>
-          ) : null}
-        </Bloque>
-      ) : (
-        <Bloque>
-          <FilaElegir
-            caja="hoja"
-            etiqueta="En qué va"
+          )
+        ) : (
+          <Desplegable
+            etiqueta="Categoría"
             vacio="Sin categoría"
             icono="tag"
-            opciones={[
-              { valor: 'ninguna', titulo: 'Sin categoría' },
-              ...ordenar(categorias)
-                .filter((c) => c.sistema === null)
-                .map((c) => ({ valor: c.id, titulo: c.nombre, icono: c.icono as NombreIcono })),
-            ]}
+            opciones={listaCategorias(ordenar(categorias).filter((c) => c.sistema === null))}
             valor={f.categoriaId}
-            alElegir={(id) => cambiar({ categoriaId: id === 'ninguna' ? null : id })}
+            alElegir={(id) => cambiar({ categoriaId: id })}
+            quitar={{ titulo: 'Sin categoría', alQuitar: () => cambiar({ categoriaId: null }) }}
           />
-        </Bloque>
-      )}
+        )}
+      </DosCampos>
       <Bloque titulo="Cada cuánto">
         <Segmentado
           etiqueta="Frecuencia"
@@ -758,41 +717,33 @@ function Editor({
             { valor: 'anual', etiqueta: 'Anual' },
           ]}
         />
-        {f.frecuencia === 'quincenal' ? (
-          <Texto rol="nota" tono="suave">
-            El 15 y el 30 de cada mes.
-          </Texto>
-        ) : null}
       </Bloque>
-      <Bloque titulo="Próxima fecha" error={err.proxima}>
-        <Chips
-          etiqueta="Próxima fecha"
-          opciones={opcionesFecha}
-          activos={[f.proxima]}
-          alCambiar={(x) => cambiar({ proxima: x })}
-        />
+      <DosCampos>
         <CampoFecha
-          etiqueta="Otra fecha"
+          etiqueta="Próxima fecha"
           value={f.proxima}
           onChangeText={(x) => cambiar({ proxima: x })}
+          error={err.proxima}
           ayuda={
             fechas.esFecha(f.proxima) && proximaReal(f) !== f.proxima
-              ? `Lo quincenal cae el 15 y el 30: el primero llega el ${fechas.larga(proximaReal(f))}.`
-              : fechas.esFecha(f.proxima) && f.proxima < hoy
-                ? 'Llegarán los que faltan desde esa fecha.'
-                : undefined
+              ? `Cae el 15 y el 30: el primero llega el ${fechas.larga(proximaReal(f))}.`
+              : f.frecuencia === 'quincenal'
+                ? 'El 15 y el 30 de cada mes.'
+                : fechas.esFecha(f.proxima) && f.proxima < hoy
+                  ? 'Llegarán los que faltan desde esa fecha.'
+                  : undefined
           }
         />
-      </Bloque>
-      <CampoFecha
-        etiqueta="Hasta (opcional)"
-        guia={GUIAS.hasta}
-        value={f.hasta}
-        onChangeText={(x) => cambiar({ hasta: x })}
-        placeholder="Sin fecha final"
-        error={err.hasta}
-        ayuda="Para cuotas que terminan."
-      />
+        <CampoFecha
+          etiqueta="Hasta (opcional)"
+          guia={GUIAS.hasta}
+          value={f.hasta}
+          onChangeText={(x) => cambiar({ hasta: x })}
+          placeholder="Sin fecha final"
+          error={err.hasta}
+          ayuda="Para cuotas que terminan."
+        />
+      </DosCampos>
       {recurrente && (alPausar || alBorrar) ? (
         <View style={{ gap: t.esp.sm }}>
           <Divisor />

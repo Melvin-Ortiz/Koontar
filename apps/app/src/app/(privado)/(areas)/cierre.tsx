@@ -306,6 +306,7 @@ export default function Cierre() {
 
       {confirmar ? (
         <Hoja
+          corta
           visible
           alCerrar={() => setConfirmar(null)}
           titulo={

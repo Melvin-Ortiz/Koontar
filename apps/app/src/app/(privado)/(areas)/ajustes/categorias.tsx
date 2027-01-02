@@ -328,6 +328,7 @@ export default function Categorias() {
       ) : null}
 
       <Hoja
+        corta
         visible={!!borrador}
         alCerrar={() => setBorrador(null)}
         titulo={

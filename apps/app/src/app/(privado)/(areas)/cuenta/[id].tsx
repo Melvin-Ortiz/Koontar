@@ -18,6 +18,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { GUIAS } from '@/features/ayuda/guias';
+import { listaCuentas } from '@/features/patrimonio/ElegirCuenta';
 import { HojaCuadrar } from '@/features/patrimonio/HojaCuadrar';
 import { HojaCobrar } from '@/features/me-deben/HojaCobrar';
 import { CamposCuenta } from '@/features/patrimonio/CamposCuenta';
@@ -66,7 +67,6 @@ import {
   Boton,
   BotonIcono,
   Campo,
-  Chips,
   Divisor,
   Enlace,
   Esqueleto,
@@ -79,6 +79,7 @@ import {
   CampoFecha,
   Reparto,
 } from '@/ui/componentes';
+import { Desplegable } from '@/ui/desplegable';
 import { Monto, simbolo, textoMonto, TituloConOjo } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { usePreferencias } from '@/ui/preferencias';
@@ -1134,6 +1135,7 @@ function HojaEditar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () => void }
 
   return (
     <Hoja
+      corta
       visible
       alCerrar={alCerrar}
       titulo={`Editar ${corto(c.nombre)}`}
@@ -1243,21 +1245,20 @@ function HojaArchivar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () => void
               ? 'Elige con qué cuenta la pagas, o déjala en cero.'
               : 'Elige a dónde pasa, o déjala en cero.'}
           </Aviso>
-          <Texto rol="etiqueta" tono="suave">
-            {debe ? 'Pagar desde' : 'Pasar el saldo a'}
-          </Texto>
-          <Chips
-            etiqueta={debe ? 'Cuenta desde la que se paga' : 'Cuenta a la que pasa el saldo'}
+          <Desplegable
+            etiqueta={debe ? 'Pagar desde' : 'Pasar el saldo a'}
+            vacio="Elige una opción"
+            icono="wallet"
             opciones={[
-              ...destinos.map((x) => ({ valor: x.id, etiqueta: x.nombre })),
+              ...listaCuentas(destinos),
               {
                 valor: 'ajustar',
-                etiqueta: 'Dejarla en cero con un ajuste',
+                titulo: 'Dejarla en cero con un ajuste',
                 icono: 'sliders' as const,
               },
             ]}
-            activos={eleccion ? [eleccion] : []}
-            alCambiar={(x) => setEleccion(x)}
+            valor={eleccion}
+            alElegir={(x) => setEleccion(x)}
           />
           {destinos.length === 0 ? (
             <Texto rol="nota" tono="tenue">

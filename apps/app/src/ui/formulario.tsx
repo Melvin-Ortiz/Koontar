@@ -1,15 +1,13 @@
 // Las piezas de las pantallas donde se crea o se anota algo: el monto manda arriba, lo que se elige
 // se ve con su dato al lado y el pie dice, en una frase, qué se va a guardar.
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 
-import { sinTildes } from '@/lib/nombres';
-
 import { FondoMonto } from './cinta';
-import { Avatar, Boton, Campo, Etiqueta, MensajeError, Texto, type Guia } from './componentes';
+import { Avatar, Boton, Etiqueta, MensajeError, Texto, type Guia } from './componentes';
+import { AbreLista, type OpcionLista } from './desplegable';
 import { simbolo } from './dinero';
 import { limpiar } from './entrada';
-import { Hoja } from './estructura';
 import { hapticos } from './hapticos';
 import { Icono, type NombreIcono } from './iconos';
 import { TemaOscuro, useTema } from './tema';
@@ -214,17 +212,7 @@ function conMiles(x: string): string {
 
 // ------------------------------------------------------------------ elegir
 
-export type OpcionFicha<T extends string> = {
-  valor: T;
-  titulo: string;
-  /** El dato que ayuda a elegir: un saldo, cuánto debe, qué es. */
-  detalle?: string;
-  icono?: NombreIcono;
-  /** Es una persona: va con sus iniciales. */
-  persona?: boolean;
-  /** Lo que se oye, si dice más que el título. */
-  lectura?: string;
-};
+export type OpcionFicha<T extends string> = OpcionLista<T>;
 
 /** Lo que se puede elegir, cada cosa con el dato que ayuda a decidir. Todas miden lo mismo. */
 export function FichasElegir<T extends string>({
@@ -395,7 +383,6 @@ export function FilaElegir<T extends string>({
   opciones,
   valor,
   alElegir,
-  columnas,
   caja,
 }: {
   etiqueta: string;
@@ -405,63 +392,29 @@ export function FilaElegir<T extends string>({
   opciones: readonly OpcionFicha<T>[];
   valor: T | null;
   alElegir: (v: T) => void;
-  columnas?: number;
   /** Con su propia caja, dentro de una tarjeta o suelta en una hoja; si no, es un renglón. */
   caja?: boolean | 'hoja';
 }) {
-  const v = useVentana();
-  const [abierta, setAbierta] = useState(false);
-  const [busca, setBusca] = useState('');
   const elegida = opciones.find((o) => o.valor === valor);
-  const larga = opciones.length > 12;
-  const visibles =
-    larga && busca.trim()
-      ? opciones.filter((o) =>
-          sinTildes(`${o.titulo} ${o.detalle ?? ''}`).includes(sinTildes(busca.trim())),
-        )
-      : opciones;
-  const cerrar = () => {
-    setAbierta(false);
-    setBusca('');
-  };
   return (
-    <>
-      <BotonLista
-        etiqueta={etiqueta}
-        valor={elegida?.titulo ?? vacio}
-        sinElegir={!elegida}
-        detalle={elegida?.detalle}
-        icono={elegida?.icono ?? icono}
-        caja={caja ?? false}
-        alPresionar={() => setAbierta(true)}
-      />
-      <Hoja visible={abierta} alCerrar={cerrar} titulo={etiqueta}>
-        {larga ? (
-          <Campo
-            etiqueta="Buscar"
-            value={busca}
-            onChangeText={setBusca}
-            placeholder="Escribe parte del nombre"
-            maxLength={60}
-          />
-        ) : null}
-        {visibles.length === 0 ? (
-          <Texto rol="apoyo" tono="suave">
-            Nada con ese nombre.
-          </Texto>
-        ) : null}
-        <FichasElegir
+    <AbreLista
+      etiqueta={etiqueta}
+      opciones={opciones}
+      elegidas={valor ? [valor] : []}
+      alElegir={alElegir}
+    >
+      {(abrir) => (
+        <BotonLista
           etiqueta={etiqueta}
-          opciones={visibles}
-          elegidas={valor ? [valor] : []}
-          columnas={columnas ?? (v.amplia ? 2 : 1)}
-          alElegir={(x) => {
-            alElegir(x);
-            cerrar();
-          }}
+          valor={elegida?.titulo ?? vacio}
+          sinElegir={!elegida}
+          detalle={elegida?.detalle}
+          icono={elegida?.icono ?? icono}
+          caja={caja ?? false}
+          alPresionar={abrir}
         />
-      </Hoja>
-    </>
+      )}
+    </AbreLista>
   );
 }
 

@@ -14,7 +14,7 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { useRecientes } from '@/features/historia/recientes';
-import { nombreConMoneda } from '@/features/patrimonio/logica';
+import { listaCuentas } from '@/features/patrimonio/ElegirCuenta';
 import { mandar, siEspera } from '@/lib/cola';
 import { useAccion, useCuentas, useSan } from '@/lib/datos';
 import { releerTodo } from '@/lib/consultas';
@@ -26,7 +26,6 @@ import type { San } from '@/lib/tipos';
 import {
   Aviso,
   Boton,
-  Chips,
   Divisor,
   Enlace,
   Esqueleto,
@@ -41,6 +40,7 @@ import {
   Barra,
   Reparto,
 } from '@/ui/componentes';
+import { Desplegable } from '@/ui/desplegable';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
@@ -56,7 +56,7 @@ import {
   rondaPorPagar,
   type EstadoRonda,
 } from '@/features/plan/logica';
-import { cuentasOperables, fechaLarga, iconoCuenta } from '@/features/plan/ui';
+import { cuentasOperables, fechaLarga } from '@/features/plan/ui';
 
 const FRECUENCIA: Record<San['frecuencia'], string> = {
   semanal: 'cada semana',
@@ -502,7 +502,6 @@ function HojaPagar({
       },
     }),
   );
-  const cuenta = operables.find((c) => c.id === cuentaId);
 
   async function enviar() {
     if (!ronda) return setError('Elige qué cuota pagas.');
@@ -546,53 +545,39 @@ function HojaPagar({
         </Aviso>
       ) : (
         <>
-          <View style={{ gap: 8 }}>
-            <Texto rol="etiqueta" tono="suave">
-              ¿Qué cuota pagas?
-            </Texto>
-            <Chips
-              etiqueta="Cuota a pagar"
-              opciones={pendientes.map((r) => ({
-                valor: String(r.ronda),
-                etiqueta: `Ronda ${r.ronda} · ${r.fecha <= hoy ? 'vencida' : fechas.corta(r.fecha, hoy)}`,
-              }))}
-              activos={ronda ? [String(ronda)] : []}
-              alCambiar={(x) => {
-                setRonda(Number(x));
+          <Desplegable
+            etiqueta="¿Qué cuota pagas?"
+            vacio="Elige una ronda"
+            icono="calendar"
+            opciones={pendientes.map((r) => ({
+              valor: String(r.ronda),
+              titulo: `Ronda ${r.ronda}`,
+              detalle: r.fecha <= hoy ? 'Vencida' : fechas.corta(r.fecha, hoy),
+            }))}
+            valor={ronda ? String(ronda) : null}
+            alElegir={(x) => {
+              setRonda(Number(x));
+              solicitud.current = nuevaSolicitud();
+            }}
+          />
+          {operables.length === 0 ? (
+            <Enlace
+              etiqueta="Agregar una cuenta"
+              alPresionar={() => router.push('/cuenta/nueva')}
+            />
+          ) : (
+            <Desplegable
+              etiqueta="Sale de"
+              vacio="Elige una cuenta"
+              icono="wallet"
+              opciones={listaCuentas(operables, moneda)}
+              valor={cuentaId}
+              alElegir={(x) => {
+                setCuentaId(x);
                 solicitud.current = nuevaSolicitud();
               }}
             />
-          </View>
-          <View style={{ gap: 8 }}>
-            <Texto rol="etiqueta" tono="suave">
-              Sale de
-            </Texto>
-            {operables.length === 0 ? (
-              <Enlace
-                etiqueta="Agregar una cuenta"
-                alPresionar={() => router.push('/cuenta/nueva')}
-              />
-            ) : (
-              <Chips
-                etiqueta="Cuenta de donde sale"
-                opciones={operables.map((c) => ({
-                  valor: c.id,
-                  etiqueta: nombreConMoneda(c, moneda),
-                  icono: iconoCuenta(c),
-                }))}
-                activos={cuentaId ? [cuentaId] : []}
-                alCambiar={(x) => {
-                  setCuentaId(x);
-                  solicitud.current = nuevaSolicitud();
-                }}
-              />
-            )}
-            {cuenta ? (
-              <Texto rol="nota" tono="tenue">
-                Saldo en {cuenta.nombre}: {textoMonto(cuenta.saldo, cuenta.moneda)}
-              </Texto>
-            ) : null}
-          </View>
+          )}
           <Texto rol="nota" tono="tenue">
             {rondas.find((r) => r.ronda === ronda)?.recibe === ORGANIZADOR
               ? 'Esta es para quien organiza: cuenta como gasto.'
@@ -690,25 +675,18 @@ function HojaRecibir({
           {porOrganizar ? '' : 'Desde hoy, lo que falte pagar es deuda.'}
         </Aviso>
       ) : null}
-      <View style={{ gap: 8 }}>
-        <Texto rol="etiqueta" tono="suave">
-          Entra a
-        </Texto>
-        {operables.length === 0 ? (
-          <Enlace etiqueta="Agregar una cuenta" alPresionar={() => router.push('/cuenta/nueva')} />
-        ) : (
-          <Chips
-            etiqueta="Cuenta donde entra"
-            opciones={operables.map((c) => ({
-              valor: c.id,
-              etiqueta: c.nombre,
-              icono: iconoCuenta(c),
-            }))}
-            activos={cuentaId ? [cuentaId] : []}
-            alCambiar={setCuentaId}
-          />
-        )}
-      </View>
+      {operables.length === 0 ? (
+        <Enlace etiqueta="Agregar una cuenta" alPresionar={() => router.push('/cuenta/nueva')} />
+      ) : (
+        <Desplegable
+          etiqueta="Entra a"
+          vacio="Elige una cuenta"
+          icono="wallet"
+          opciones={listaCuentas(operables, moneda)}
+          valor={cuentaId}
+          alElegir={setCuentaId}
+        />
+      )}
       {porOrganizar || !antes ? (
         <Texto rol="nota" tono="tenue">
           {porOrganizar ? 'Cuenta como ingreso.' : 'Lo que falte pagar ya es deuda.'}

@@ -365,7 +365,6 @@ export default function NuevoMeDeben() {
       etiqueta="Tu parte cuenta como"
       vacio="Sin categoría"
       icono="tag"
-      columnas={2}
       opciones={ordenar(categorias.data ?? [])
         .filter((c) => c.tipo === 'gasto' && !c.archivada_en && !c.padre_id && !c.sistema)
         .map((c) => ({ valor: c.id, titulo: c.nombre, icono: c.icono as NombreIcono }))}

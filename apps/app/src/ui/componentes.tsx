@@ -796,7 +796,7 @@ export type Guia = {
   puntos?: readonly (readonly [nombre: string, dice: string])[];
 };
 
-type Exigencia = {
+export type Exigencia = {
   /** Sin esto no se guarda: se marca hasta que esté lleno. */
   obligatorio?: boolean;
   /** Se puede dejar vacío. También se reconoce si la etiqueta termina en "(opcional)". */
@@ -1108,7 +1108,7 @@ export function Campo({
   );
 }
 
-function PieCampo({
+export function PieCampo({
   error,
   ayuda,
   aviso,

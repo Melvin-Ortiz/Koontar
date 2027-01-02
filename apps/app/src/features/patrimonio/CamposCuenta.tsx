@@ -16,8 +16,9 @@ import {
   CampoFecha,
   Etiqueta,
 } from '@/ui/componentes';
+import { Desplegable } from '@/ui/desplegable';
 import { textoMonto } from '@/ui/dinero';
-import { Apartado, FilaElegir } from '@/ui/formulario';
+import { Apartado } from '@/ui/formulario';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -114,21 +115,17 @@ export function CamposCuenta({
       />
 
       {k.institucion && (inst.data ?? []).length > 0 ? (
-        <View style={{ gap: t.esp.sm }}>
-          <Etiqueta guia={GUIAS.institucion}>Banco o institución (opcional)</Etiqueta>
-          <FilaElegir
-            caja
-            etiqueta="Banco o institución"
-            vacio="Ninguna"
-            icono="bank"
-            opciones={[
-              { valor: 'ninguna', titulo: 'Ninguna' },
-              ...(inst.data ?? []).map((i) => ({ valor: i.id, titulo: i.nombre })),
-            ]}
-            valor={f.institucionId}
-            alElegir={(id) => cambiar({ institucionId: id === 'ninguna' ? null : id })}
-          />
-        </View>
+        <Desplegable
+          etiqueta="Banco o institución (opcional)"
+          lista="Banco o institución"
+          guia={GUIAS.institucion}
+          vacio="Ninguna"
+          icono="bank"
+          opciones={(inst.data ?? []).map((i) => ({ valor: i.id, titulo: i.nombre }))}
+          valor={f.institucionId}
+          alElegir={(id) => cambiar({ institucionId: id })}
+          quitar={{ titulo: 'Ninguna', alQuitar: () => cambiar({ institucionId: null }) }}
+        />
       ) : null}
 
       {creando ? (

@@ -40,8 +40,10 @@ import {
   MUCHAS,
   NadaHallado,
   PARA_BUSCAR,
+  listaCategorias,
 } from '@/features/patrimonio/ElegirCuenta';
 import { corto } from '@/lib/nombres';
+import { Desplegable, DesplegableVarias } from '@/ui/desplegable';
 import { Apartados, DosColumnas, PanelMonto, PieFormulario } from '@/ui/formulario';
 import { useCambio } from '@/features/ajustes/tasa';
 import { ElegirMoneda } from '@/features/monedas/ElegirMoneda';
@@ -1073,28 +1075,23 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             maxLength={500}
           />
           {(etiquetas.data ?? []).length > 0 ? (
-            <View style={{ gap: 8 }}>
-              <Texto rol="etiqueta" tono="suave">
-                Etiquetas
-              </Texto>
-              <Chips
-                etiqueta="Etiquetas"
-                opciones={ordenar(etiquetas.data ?? []).map((e) => ({
-                  valor: e.id,
-                  etiqueta: e.nombre,
-                  icono: 'hash' as const,
-                }))}
-                varias
-                activos={f.etiquetas}
-                alCambiar={(id) =>
-                  cambiar({
-                    etiquetas: f.etiquetas.includes(id)
-                      ? f.etiquetas.filter((x) => x !== id)
-                      : [...f.etiquetas, id],
-                  })
-                }
-              />
-            </View>
+            <DesplegableVarias
+              etiqueta="Etiquetas"
+              vacio="Ninguna"
+              icono="hash"
+              opciones={ordenar(etiquetas.data ?? []).map((e) => ({
+                valor: e.id,
+                titulo: e.nombre,
+              }))}
+              elegidas={f.etiquetas}
+              alAlternar={(id) =>
+                cambiar({
+                  etiquetas: f.etiquetas.includes(id)
+                    ? f.etiquetas.filter((x) => x !== id)
+                    : [...f.etiquetas, id],
+                })
+              }
+            />
           ) : null}
           {cuenta && cuenta.moneda !== moneda && f.tipo !== 'transferencia' ? (
             <Campo
@@ -1396,11 +1393,13 @@ function Division({
       </Texto>
       {f.divisiones.map((d, k) => (
         <View key={k} style={{ gap: 8 }}>
-          <Chips
+          <Desplegable
             etiqueta={`Categoría de la parte ${k + 1}`}
-            opciones={opciones.map((c) => ({ valor: c.id, etiqueta: c.nombre }))}
-            activos={[d.categoriaId]}
-            alCambiar={(id) =>
+            vacio="Elige una categoría"
+            icono="tag"
+            opciones={listaCategorias(opciones)}
+            valor={d.categoriaId || null}
+            alElegir={(id) =>
               cambiar({
                 divisiones: f.divisiones.map((x, j) => (j === k ? { ...x, categoriaId: id } : x)),
               })
