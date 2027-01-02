@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { Bloqueo } from '@/features/bloqueo/Bloqueo';
+import { PedirAceptacion } from '@/features/legal/PedirAceptacion';
 import { Onboarding } from '@/features/onboarding/Onboarding';
 import { clienteConsultas } from '@/lib/consultas';
 import { ProveedorEspacio, usePerfilYEspacio } from '@/lib/espacio';
@@ -22,7 +23,9 @@ export default function Privado() {
   return (
     <PersistQueryClientProvider key={usuario} client={clienteConsultas} persistOptions={opciones}>
       <Bloqueo>
-        <Dentro />
+        <PedirAceptacion usuario={usuario ?? ''}>
+          <Dentro />
+        </PedirAceptacion>
       </Bloqueo>
     </PersistQueryClientProvider>
   );

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Copia a apps/app/public/lector las piezas que leen PDF y fotos en el navegador: pdf.js y
-// tesseract.js con sus datos en español. Las sirve la propia app (no un CDN ajeno) y se
+// Copia a apps/app/public/lector las piezas que leen PDF y fotos en el navegador: pdf.js, las
+// redes que leen letras (apps/app/lector) con onnxruntime-web, y tesseract.js para los equipos
+// donde esas redes no corren. Las sirve la propia app (no un CDN ajeno) y se
 // descargan solo cuando alguien importa un PDF o una foto. Corre antes de `web` y `export:web`.
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -17,6 +18,8 @@ const nucleo = carpeta('tesseract.js-core', createRequire(join(tesseract, 'packa
 const datos = carpeta('@tesseract.js-data/spa');
 
 const qr = carpeta('jsqr');
+const redes = join(app, 'lector');
+const ort = join(dirname(pedir.resolve('onnxruntime-web')), '..');
 
 const salida = join(app, 'public/lector');
 rmSync(salida, { recursive: true, force: true });
@@ -34,6 +37,12 @@ const copias = [
   ...['-lstm', '-simd-lstm', '-relaxedsimd-lstm'].map((v) => [
     join(nucleo, `tesseract-core${v}.wasm.js`),
     `nucleo/tesseract-core${v}.wasm.js`,
+  ]),
+  ...['renglones.onnx', 'letras.onnx', 'obrero.mjs'].map((f) => [join(redes, f), `letras/${f}`]),
+  [join(redes, 'LICENCIA.txt'), 'LICENCIA-letras.txt'],
+  ...['ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm'].map((f) => [
+    join(ort, 'dist', f),
+    `letras/ort/${f}`,
   ]),
   // El código QR de las facturas, en navegadores que no lo leen solos (iPhone, Firefox).
   [join(qr, 'dist/jsQR.js'), 'qr.js'],

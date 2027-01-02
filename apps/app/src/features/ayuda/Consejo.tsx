@@ -23,12 +23,12 @@ const CONSEJOS = {
   },
   plan: {
     icono: 'target',
-    titulo: 'Aquí decides antes de gastar',
+    titulo: 'Decide antes de gastar',
     texto: 'Pon un límite al mes y metas para lo que quieres. Te avisamos al 80 %.',
   },
   patrimonio: {
     icono: 'scales',
-    titulo: 'Tu dinero menos tus deudas',
+    titulo: 'Tu dinero sin tus deudas',
     texto: 'Toca una cuenta para ver sus movimientos o corregir su saldo.',
   },
   analisis: {

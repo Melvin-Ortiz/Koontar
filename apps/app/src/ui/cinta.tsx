@@ -1,10 +1,11 @@
-// Los fondos dibujados de Koontar: el de las tarjetas de montos (el grabado de un billete, con la
-// cinta del logo en Inicio) y el del botón de registrar.
+// Los fondos de Koontar: el de las tarjetas de montos, que se mueve, y el del botón de registrar.
 import type { TonoPanel } from '@koontar/tokens';
-import { useId, useMemo, useState } from 'react';
-import { View } from 'react-native';
-import Svg, { Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { Image } from 'expo-image';
+import { useId, useState } from 'react';
+import { View, type ViewStyle } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { Corre, Deriva } from './movimiento';
 import { useTema } from './tema';
 
 /** Un id que se puede usar dentro de url(#...). */
@@ -14,188 +15,174 @@ function useIdSvg() {
 
 const TODO = { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 } as const;
 
-type Punto = readonly [number, number];
+// Cada fondo son dos capas transparentes que se repiten a lo ancho sin costura. Las prepara
+// Branding/fondos/monta.py; aquí solo se colocan y se mueven.
+const CAPAS: Record<TonoPanel, readonly [number, number]> = {
+  inicio: [
+    require('../../assets/fondos/inicio-1.webp'),
+    require('../../assets/fondos/inicio-2.webp'),
+  ],
+  patrimonio: [
+    require('../../assets/fondos/patrimonio-1.webp'),
+    require('../../assets/fondos/patrimonio-2.webp'),
+  ],
+  viaje: [require('../../assets/fondos/viaje-1.webp'), require('../../assets/fondos/viaje-2.webp')],
+  base: [require('../../assets/fondos/base-1.webp'), require('../../assets/fondos/base-2.webp')],
+};
 
-/** Una curva suave que pasa por los puntos (Catmull-Rom pasada a Bézier). */
-function curva(pts: readonly Punto[]): string {
-  const n = (x: number) => x.toFixed(1);
-  let d = `M${n(pts[0]![0])} ${n(pts[0]![1])}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = pts[Math.max(0, i - 1)]!;
-    const b = pts[i]!;
-    const c = pts[i + 1]!;
-    const e = pts[Math.min(pts.length - 1, i + 2)]!;
-    d += `C${n(b[0] + (c[0] - a[0]) / 6)} ${n(b[1] + (c[1] - a[1]) / 6)} ${n(c[0] - (e[0] - b[0]) / 6)} ${n(c[1] - (e[1] - b[1]) / 6)} ${n(c[0])} ${n(c[1])}`;
-  }
-  return d;
-}
+/** Los discos del monto: el de atrás, desenfocado, y los de delante con su canto de luz. */
+const MONEDAS = [
+  require('../../assets/fondos/monto-2.webp'),
+  require('../../assets/fondos/monto-1.webp'),
+] as const;
 
-/**
- * El grabado de un billete: líneas finas que viajan juntas, se cruzan y se abren hacia la derecha.
- * `k` va de 0 a 1 y dice cuál de las líneas es.
- */
-function hebra(w: number, h: number, k: number): Punto[] {
-  const pts: Punto[] = [];
-  for (let i = 0; i <= 12; i++) {
-    const x = i / 12;
-    const abre = 0.12 + 0.88 * x ** 1.6;
-    const centro = 0.98 - 0.62 * x ** 1.35;
-    const onda = Math.sin(x * 5.4 + k * 2.6) * 0.17 * abre;
-    pts.push([w * (-0.04 + 1.1 * x), h * (centro + (k - 0.5) * 0.62 * abre + onda)]);
-  }
-  return pts;
-}
+/** Segundos que tarda cada capa en dar la vuelta. Negativo: va al revés, para que se trencen. */
+const VUELTA: Record<TonoPanel, readonly [number, number]> = {
+  inicio: [46, -36],
+  patrimonio: [74, 42],
+  // Las nubes pasan despacio por debajo de las rutas.
+  viaje: [58, 96],
+  base: [50, -38],
+};
 
-/** Lomas que suben hacia la derecha: lo que se junta mes a mes. */
-function loma(w: number, h: number, k: number): Punto[] {
-  const pts: Punto[] = [];
-  for (let i = 0; i <= 10; i++) {
-    const x = i / 10;
-    const sube = 0.34 + 0.5 * (1 - k) * x ** 1.5 + 0.1 * (1 - k);
-    pts.push([
-      w * (-0.05 + 1.12 * x),
-      h * (1.12 - sube - 0.055 * Math.sin(x * 6.2 + k * 4.2) * (0.4 + x)),
-    ]);
-  }
-  return pts;
-}
+/** Un color `#RRGGBB` con transparencia. */
+const conAlfa = (color: string, alfa: number) =>
+  `${color}${Math.round(alfa * 255)
+    .toString(16)
+    .padStart(2, '0')}`;
 
 /**
- * El fondo de una tarjeta de montos. Tres versiones de la misma pieza: Inicio lleva la cinta del
- * logo sobre el grabado; Patrimonio, las lomas que suben; las demás, solo el grabado.
+ * El fondo de una tarjeta de montos, siempre en movimiento: en Inicio, las cintas del logo; en
+ * Patrimonio, lomas que suben; en un viaje, nubes al atardecer con rutas de avión; en las demás, el
+ * grabado de un billete. Con "reducir movimiento"
+ * se queda quieto.
  */
-export function FondoPanel({ tono = 'base' }: { tono?: TonoPanel }) {
+export function FondoPanel({
+  tono = 'base',
+  centrada = false,
+  parejo = false,
+}: {
+  tono?: TonoPanel;
+  /** Lo escrito va al centro de la tarjeta, no a la izquierda. */
+  centrada?: boolean;
+  /** Hay cifras de lado a lado: el dibujo se apaga igual en todo el ancho. */
+  parejo?: boolean;
+}) {
   const t = useTema();
-  const id = useIdSvg();
   const [{ w, h }, setCaja] = useState({ w: 0, h: 0 });
-  const [arriba, abajo, medio, luz, luz2] = t.c.paneles[tono];
-  const u = (x: string) => `url(#${id}${x})`;
-  const dibujo = useMemo(() => {
-    if (w === 0) return null;
-    const lineas = tono === 'patrimonio' ? 0 : tono === 'inicio' ? 15 : 12;
-    const hebras = Array.from({ length: lineas }, (_, i) =>
-      curva(hebra(w, h, i / Math.max(1, lineas - 1))),
-    );
-    const banda = (de: number, a: number) => {
-      const ida = hebra(w, h, de);
-      const vuelta = hebra(w, h, a).reverse();
-      return `${curva(ida)}L${vuelta[0]![0].toFixed(1)} ${vuelta[0]![1].toFixed(1)}${curva(vuelta).replace(/^M[^C]+/, '')}Z`;
-    };
-    const lomas =
-      tono === 'patrimonio'
-        ? [0, 0.34, 0.68, 1].map((k) => {
-            const c = curva(loma(w, h, k));
-            return { linea: c, area: `${c}L${(w * 1.1).toFixed(1)} ${h + 4}L-10 ${h + 4}Z` };
-          })
-        : [];
-    return { hebras, cinta: tono === 'inicio' ? [banda(0.1, 0.44), banda(0.44, 0.72)] : [], lomas };
-  }, [w, h, tono]);
+  const [arriba, abajo, medio] = t.c.paneles[tono];
+  // Más ancha que la tarjeta, para que nunca se vean dos copias enteras a la vez.
+  const pieza = Math.round(Math.max(w * 1.15, h * 2.3));
+  // Hasta aquí llega lo escrito, en puntos: ocupa lo mismo en un teléfono que en una computadora.
+  const texto = Math.round(centrada ? Math.max(268, w / 2 + 130) : 268);
   return (
     <View
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       onLayout={(e) => setCaja({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-      style={[TODO, { backgroundColor: medio }]}
+      style={[
+        TODO,
+        {
+          overflow: 'hidden',
+          backgroundColor: medio,
+          backgroundImage: `linear-gradient(155deg, ${arriba} 0%, ${medio} 52%, ${abajo} 100%)`,
+        } as ViewStyle,
+      ]}
     >
-      {dibujo ? (
-        <Svg width={w} height={h} style={TODO}>
-          <Defs>
-            <LinearGradient id={`${id}f`} x1="0" y1="0" x2="0.55" y2="1">
-              <Stop offset="0" stopColor={arriba} />
-              <Stop offset="0.5" stopColor={medio} />
-              <Stop offset="1" stopColor={abajo} />
-            </LinearGradient>
-            <RadialGradient
-              id={`${id}l`}
-              cx={w * 0.94}
-              cy={h * 0.04}
-              rx={w * 0.5}
-              ry={Math.max(h * 0.8, 120)}
-              gradientUnits="userSpaceOnUse"
+      {w > 0
+        ? CAPAS[tono].map((capa, i) => (
+            <Corre key={i} ancho={pieza} segundos={VUELTA[tono][i]!}>
+              {[0, 1].map((x) => (
+                <Image
+                  key={x}
+                  source={capa}
+                  contentFit="fill"
+                  style={{ width: pieza, height: '100%' }}
+                />
+              ))}
+            </Corre>
+          ))
+        : null}
+      {/* Donde están las cifras, el dibujo se apaga para que se lean. */}
+      <View
+        style={[
+          TODO,
+          {
+            backgroundImage: parejo
+              ? `linear-gradient(0deg, ${conAlfa(medio, 0.78)} 0%, ${conAlfa(medio, 0.62)} 60%, ${conAlfa(medio, 0.3)} 100%)`
+              : `linear-gradient(90deg, ${conAlfa(medio, 0.88)} 0px, ${conAlfa(medio, 0.8)} ${texto}px, ${conAlfa(medio, 0.42)} ${texto + 110}px, ${conAlfa(medio, 0)} ${texto + 290}px)`,
+          } as ViewStyle,
+        ]}
+      />
+    </View>
+  );
+}
+
+/**
+ * El fondo de donde se escribe un monto: cantos de monedas de vidrio que se mecen. `giro` los lleva a
+ * otra postura, para que cada clase de movimiento tenga la suya y se note el cambio.
+ */
+export function FondoMonto({ giro = 0 }: { giro?: number }) {
+  const t = useTema();
+  const [{ w, h }, setCaja] = useState({ w: 0, h: 0 });
+  const [arriba, abajo, medio] = t.c.paneles.base;
+  // Los discos van a la derecha y sobran por los cuatro lados: al mecerse nunca se ve un borde.
+  const ancho = Math.round(Math.max(w * 0.92, h * 2.1, 520));
+  const alto = Math.round((ancho * 9) / 16);
+  const sitio = { position: 'absolute', right: -ancho * 0.12, top: (h - alto) / 2 } as const;
+  const postura = {
+    width: ancho,
+    height: alto,
+    transform: [{ rotate: `${giro}deg` }],
+    transitionProperty: 'transform',
+    transitionDuration: t.movimientoReducido ? '0ms' : '900ms',
+    transitionTimingFunction: 'cubic-bezier(.2,0,0,1)',
+  } as unknown as ViewStyle;
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      onLayout={(e) => setCaja({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      style={[
+        TODO,
+        {
+          overflow: 'hidden',
+          backgroundColor: medio,
+          backgroundImage: `linear-gradient(120deg, ${abajo} 0%, ${medio} 58%, ${arriba} 100%)`,
+        } as ViewStyle,
+      ]}
+    >
+      {w > 0
+        ? MONEDAS.map((capa, i) => (
+            <Deriva
+              key={i}
+              estilo={sitio}
+              x={i ? 12 : -16}
+              y={i ? -5 : 4}
+              giro={i ? 1.2 : -1.6}
+              segundos={i ? 34 : 26}
             >
-              <Stop offset="0" stopColor={luz} stopOpacity={0.5} />
-              <Stop offset="1" stopColor={luz} stopOpacity={0} />
-            </RadialGradient>
-            <RadialGradient
-              id={`${id}m`}
-              cx={w * 0.66}
-              cy={h * 1.12}
-              rx={w * 0.55}
-              ry={h * 0.7}
-              gradientUnits="userSpaceOnUse"
-            >
-              <Stop offset="0" stopColor={luz2} stopOpacity={0.38} />
-              <Stop offset="1" stopColor={luz2} stopOpacity={0} />
-            </RadialGradient>
-            {/* Lo dibujado nace a mitad de la tarjeta: a la izquierda están las cifras. */}
-            <LinearGradient
-              id={`${id}h`}
-              x1="0"
-              y1="0"
-              x2={w}
-              y2="0"
-              gradientUnits="userSpaceOnUse"
-            >
-              <Stop offset="0.3" stopColor={luz} stopOpacity={0} />
-              <Stop offset="0.72" stopColor={luz2} stopOpacity={0.34} />
-              <Stop offset="1" stopColor={luz} stopOpacity={0.62} />
-            </LinearGradient>
-            <LinearGradient
-              id={`${id}a`}
-              x1="0"
-              y1="0"
-              x2={w}
-              y2="0"
-              gradientUnits="userSpaceOnUse"
-            >
-              <Stop offset="0.42" stopColor={t.c.cinta[0]} stopOpacity={0} />
-              <Stop offset="0.78" stopColor={t.c.cinta[1]} stopOpacity={0.72} />
-              <Stop offset="1" stopColor={t.c.cinta[2]} stopOpacity={0.95} />
-            </LinearGradient>
-            <LinearGradient
-              id={`${id}b`}
-              x1="0"
-              y1="0"
-              x2={w}
-              y2="0"
-              gradientUnits="userSpaceOnUse"
-            >
-              <Stop offset="0.5" stopColor={abajo} stopOpacity={0} />
-              <Stop offset="0.84" stopColor={t.c.cinta[0]} stopOpacity={0.75} />
-              <Stop offset="1" stopColor={t.c.cinta[1]} stopOpacity={0.6} />
-            </LinearGradient>
-            <LinearGradient
-              id={`${id}c`}
-              x1="0"
-              y1="0"
-              x2={w}
-              y2="0"
-              gradientUnits="userSpaceOnUse"
-            >
-              <Stop offset="0.28" stopColor={luz2} stopOpacity={0} />
-              <Stop offset="1" stopColor={luz} stopOpacity={0.3} />
-            </LinearGradient>
-          </Defs>
-          <Rect width={w} height={h} fill={u('f')} />
-          <Rect width={w} height={h} fill={u('l')} />
-          <Rect width={w} height={h} fill={u('m')} />
-          {dibujo.cinta.map((d, i) => (
-            <Path key={i} d={d} fill={u(i ? 'b' : 'a')} />
-          ))}
-          {dibujo.lomas.map((x, i) => (
-            <G key={i}>
-              <Path d={x.area} fill={u('c')} />
-              <Path d={x.linea} fill="none" stroke={u('h')} strokeWidth={1.2} />
-            </G>
-          ))}
-          {dibujo.hebras.map((d, i) => (
-            <Path key={i} d={d} fill="none" stroke={u('h')} strokeWidth={0.9} />
-          ))}
-          {/* El filo de arriba, donde pega la luz. */}
-          <Path d={`M28 0.6H${w - 28}`} stroke={luz} strokeOpacity={0.45} strokeWidth={1.2} />
-        </Svg>
-      ) : null}
+              <View style={postura}>
+                <Image
+                  source={capa}
+                  contentFit="fill"
+                  style={{ width: '100%', height: '100%', opacity: i ? 0.95 : 0.7 }}
+                />
+              </View>
+            </Deriva>
+          ))
+        : null}
+      {/* Donde se escribe la cifra, el dibujo se apaga. */}
+      <View
+        style={[
+          TODO,
+          {
+            backgroundImage: `linear-gradient(90deg, ${conAlfa(medio, 0.94)} 0px, ${conAlfa(medio, 0.72)} ${Math.round(w * 0.42)}px, ${conAlfa(medio, 0.12)} ${Math.round(w * 0.72)}px, ${conAlfa(medio, 0)} 100%)`,
+          } as ViewStyle,
+        ]}
+      />
     </View>
   );
 }

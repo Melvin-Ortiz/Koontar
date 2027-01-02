@@ -1,5 +1,81 @@
 [
   {
+    "id": "2.7.0",
+    "titulo": "Cuéntalo o tómale foto",
+    "fecha": "2027-01-02",
+    "cambios": [
+      "Háblale como en una nota de voz: entiende saludos y correcciones.",
+      "Toma foto a facturas, recibos, cotizaciones o una lista a mano.",
+      "La factura con código QR se confirma en la DGII.",
+      "De cada factura ves lo comprado, el ITBIS y cómo se pagó.",
+      "Si algo quizás no se ha pagado, te pregunta antes de anotarlo.",
+      "Una guía enseña qué decir, qué pegar y cómo tomar la foto.",
+      "Diseño nuevo en computadora, con un panel más claro para moverte.",
+      "Al registrar ves cuánto queda en la cuenta.",
+      "Crear una meta, un viaje o un SAN enseña cómo va quedando.",
+      "Las listas largas pasan por páginas, sin estirar la pantalla.",
+      "Lo último que usaste sale primero, en todos tus equipos.",
+      "Elige categorías y cuentas de una lista con buscador.",
+      "Categorías nuevas: comer fuera, vehículo, tecnología, niños y más.",
+      "Patrimonio ahora se llama Cuentas, y hay palabras más sencillas.",
+      "Los nombres aceptan hasta 60 letras.",
+      "Con pocas cosas anotadas, cada pantalla te dice por dónde empezar."
+    ]
+  },
+  {
+    "id": "2.6.0",
+    "titulo": "Como una app más",
+    "fecha": "2026-12-30",
+    "cambios": [
+      "Instálala con un botón, o con los pasos de tu equipo.",
+      "Te ofrece encender las notificaciones, y en iPhone te llevan a donde toca.",
+      "Se actualiza sola al abrirla, y si ya está abierta te avisa.",
+      "Pon tu foto, o elige un avatar.",
+      "Un signo de pregunta explica lo que puede confundir.",
+      "Los montos grandes se acortan si no caben: un toque los muestra enteros.",
+      "Cada campo acepta solo lo que va, y pone las comas por ti.",
+      "Pantallas más cortas en el teléfono, sin perder nada.",
+      "Al entrar en una pantalla nada sale cortado, en ningún teléfono.",
+      "La letra grande ya no aprieta ni corta los textos.",
+      "Fondos nuevos en las tarjetas, con uno propio para tus viajes.",
+      "Di para cuándo quieres salir de deudas y te traza la ruta.",
+      "Tus metas y viajes te dicen si te alcanza, y de dónde sale.",
+      "La tabla de un préstamo abre en tu próxima cuota.",
+      "¿Ya llevas tus cuentas en otro lado? Trae todo como está hoy.",
+      "Préstamos, metas y SAN empezados siguen desde donde van.",
+      "Un SAN puede tener la ronda de quien organiza.",
+      "El convertidor dice de dónde sale la tasa.",
+      "Títulos cortos, en una sola línea.",
+      "Lo que cambias en un equipo se ve igual en los demás.",
+      "Los avisos de tus pagos salen cada mañana.",
+      "Pega movimientos copiados de la web, el PDF o la app de tu banco.",
+      "Lo que anotes sin internet sale solo al volver.",
+      "Dictar solo sale donde funciona, y si falla te dice qué hacer."
+    ]
+  },
+  {
+    "id": "2.5.2",
+    "titulo": "Tarjetas con vida",
+    "fecha": "2026-12-30",
+    "cambios": [
+      "Fondos nuevos que se mueven en Inicio, Patrimonio y tus cuentas.",
+      "Al elegir una categoría, la lista se cierra sola.",
+      "Formularios más limpios.",
+      "Los lectores de pantalla dicen qué está marcado."
+    ]
+  },
+  {
+    "id": "2.5.1",
+    "titulo": "Cifras más exactas",
+    "fecha": "2026-12-30",
+    "cambios": [
+      "Impuesto sobre la renta y retenciones de 2027.",
+      "Anótalo pregunta cuando algo se puede leer de dos formas.",
+      "Las devoluciones ya no cuentan como ingreso.",
+      "Tu saldo de hoy va aparte de lo programado."
+    ]
+  },
+  {
     "id": "2.5.0",
     "titulo": "Se explica sola",
     "fecha": "2026-12-29",

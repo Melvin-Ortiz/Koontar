@@ -10,9 +10,12 @@ import { useTema } from './tema';
 export function TecladoNumerico({
   alTeclear,
   esquina,
+  alto = 52,
 }: {
   alTeclear: (k: string) => void;
   esquina?: ReactNode;
+  /** Alto de cada tecla: la pantalla lo ajusta para que todo quepa. */
+  alto?: number;
 }) {
   const t = useTema();
   const filas = [
@@ -27,7 +30,7 @@ export function TecladoNumerico({
         <View key={fila.join()} style={{ flexDirection: 'row', gap: 8 }}>
           {fila.map((k) =>
             k === '.' && esquina !== undefined ? (
-              <View key={k} style={{ flex: 1, height: 52 }}>
+              <View key={k} style={{ flex: 1, height: alto }}>
                 {esquina}
               </View>
             ) : (
@@ -42,7 +45,7 @@ export function TecladoNumerico({
                 onLongPress={k === 'borrar' ? () => alTeclear('limpiar') : undefined}
                 style={({ pressed }) => ({
                   flex: 1,
-                  height: 52,
+                  height: alto,
                   borderRadius: t.radio.md,
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -52,7 +55,9 @@ export function TecladoNumerico({
                 {k === 'borrar' ? (
                   <Icono nombre="backspace" tamano={24} color={t.c.texto} />
                 ) : (
-                  <Texto rol="cifraGrande">{k}</Texto>
+                  <Texto rol="cifraGrande" estilo={{ fontFamily: t.fuente('media') }}>
+                    {k}
+                  </Texto>
                 )}
               </Pressable>
             ),

@@ -20,6 +20,8 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { GUIAS } from '@/features/ayuda/guias';
+import { LARGO_NOMBRE } from '@/lib/nombres';
+import { Desplegable } from '@/ui/desplegable';
 import { Aparece, Tocable } from '@/ui/movimiento';
 import { useInstituciones, usePaises } from '@/lib/datos';
 import { claves, clienteConsultas } from '@/lib/consultas';
@@ -39,7 +41,6 @@ import {
   CampoFecha,
   FichaIcono,
   Fila,
-  Etiqueta,
 } from '@/ui/componentes';
 import { Pantalla } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
@@ -243,6 +244,7 @@ function PasoDonde({ b, cambiar, errores }: PropsPaso) {
     <View style={{ gap: 20 }}>
       <Campo
         etiqueta="¿Cómo te llamamos? (opcional)"
+        tipo="persona"
         value={b.nombre}
         onChangeText={(x) => cambiar({ nombre: x })}
         maxLength={60}
@@ -250,14 +252,14 @@ function PasoDonde({ b, cambiar, errores }: PropsPaso) {
         placeholder="Tu nombre"
       />
       <View style={{ gap: 8 }}>
-        <Etiqueta obligatorio listo>
-          País
-        </Etiqueta>
-        <Chips
+        <Desplegable
           etiqueta="País"
-          opciones={opciones.map((p) => ({ valor: p.codigo, etiqueta: p.nombre }))}
-          activos={[b.pais]}
-          alCambiar={(c) => {
+          obligatorio
+          vacio="Elige tu país"
+          icono="globe-hemisphere-west"
+          opciones={opciones.map((p) => ({ valor: p.codigo, titulo: p.nombre, detalle: p.moneda }))}
+          valor={b.pais}
+          alElegir={(c) => {
             const p = lista.find((x) => x.codigo === c);
             if (p)
               cambiar({
@@ -285,12 +287,12 @@ function PasoDonde({ b, cambiar, errores }: PropsPaso) {
       {b.usa_dolares && b.moneda !== 'USD' ? (
         <Campo
           etiqueta="¿A cuánto está el dólar?"
+          tipo="tasa"
           moneda={b.moneda}
           obligatorio
           guia={GUIAS.tasaCambio}
           value={b.tasa_usd}
           onChangeText={(x) => cambiar({ tasa_usd: x })}
-          keyboardType="decimal-pad"
           placeholder="60.50"
           error={errores.tasa_usd}
           ayuda="La de tu banco."
@@ -334,13 +336,13 @@ function PasoCobro({ b, cambiar, errores }: PropsPaso) {
                     : 'Día de cobro'
                 }
                 value={String(d || '')}
-                keyboardType="number-pad"
+                tipo="entero"
+                maximo={31}
                 obligatorio
                 guia={k === 0 ? GUIAS.diaCobro : undefined}
                 onChangeText={(x) => {
-                  const n = Number(x.replace(/\D/g, '').slice(0, 2));
                   const dias = [...b.dias_cobro];
-                  dias[k] = n;
+                  dias[k] = Number(x);
                   cambiar({ dias_cobro: dias });
                 }}
                 error={
@@ -427,23 +429,21 @@ function PasoDinero({ b, cambiar, errores }: PropsPaso) {
               ) : null}
             </View>
             {c.tipo === 'banco' || c.tipo === 'tarjeta' || c.tipo === 'ahorro' ? (
-              <View style={{ gap: 6 }}>
-                <Etiqueta>Banco (opcional)</Etiqueta>
-                <Chips
-                  etiqueta="Banco"
-                  opciones={(inst.data ?? [])
-                    .slice(0, 12)
-                    .map((x) => ({ valor: x.id, etiqueta: x.nombre }))}
-                  activos={c.institucion_id ? [c.institucion_id] : []}
-                  alCambiar={(id) => {
-                    const n = inst.data?.find((x) => x.id === id)?.nombre ?? c.nombre;
-                    actualizar(c.clave, {
-                      institucion_id: id,
-                      nombre: c.tipo === 'tarjeta' ? `Tarjeta ${n}` : n,
-                    });
-                  }}
-                />
-              </View>
+              <Desplegable
+                etiqueta="Banco (opcional)"
+                lista="Banco"
+                vacio="Elige tu banco"
+                icono="bank"
+                opciones={(inst.data ?? []).map((x) => ({ valor: x.id, titulo: x.nombre }))}
+                valor={c.institucion_id ?? null}
+                alElegir={(id) => {
+                  const n = inst.data?.find((x) => x.id === id)?.nombre ?? c.nombre;
+                  actualizar(c.clave, {
+                    institucion_id: id,
+                    nombre: c.tipo === 'tarjeta' ? `Tarjeta ${n}` : n,
+                  });
+                }}
+              />
             ) : null}
             <Campo
               etiqueta={
@@ -455,16 +455,16 @@ function PasoDinero({ b, cambiar, errores }: PropsPaso) {
               guia={c.tipo === 'tarjeta' ? GUIAS.debesHoy : GUIAS.saldoHoy}
               value={c.saldo}
               onChangeText={(x) => actualizar(c.clave, { saldo: x })}
-              keyboardType="decimal-pad"
               placeholder="0.00"
               error={errores[`saldo_${c.clave}`]}
             />
             <Campo
               etiqueta="Nombre"
+              tipo="titulo"
               obligatorio
               guia={GUIAS.nombreCuenta}
               value={c.nombre}
-              maxLength={40}
+              maxLength={LARGO_NOMBRE}
               onChangeText={(x) => actualizar(c.clave, { nombre: x })}
               error={errores[`nombre_${c.clave}`]}
             />
@@ -477,28 +477,29 @@ function PasoDinero({ b, cambiar, errores }: PropsPaso) {
                   placeholder="50,000"
                   value={c.limite_credito ?? ''}
                   onChangeText={(x) => actualizar(c.clave, { limite_credito: x })}
-                  keyboardType="decimal-pad"
                 />
                 <Campo
                   etiqueta="Día de corte (opcional)"
+                  tipo="entero"
+                  maximo={31}
                   guia={GUIAS.corte}
                   placeholder="20"
                   value={c.dia_corte ?? ''}
                   onChangeText={(x) =>
                     actualizar(c.clave, { dia_corte: x.replace(/\D/g, '').slice(0, 2) })
                   }
-                  keyboardType="number-pad"
                   error={errores[`corte_${c.clave}`]}
                 />
                 <Campo
                   etiqueta="Día límite de pago (opcional)"
+                  tipo="entero"
+                  maximo={31}
                   guia={GUIAS.pago}
                   placeholder="15"
                   value={c.dia_pago ?? ''}
                   onChangeText={(x) =>
                     actualizar(c.clave, { dia_pago: x.replace(/\D/g, '').slice(0, 2) })
                   }
-                  keyboardType="number-pad"
                 />
               </>
             ) : null}
@@ -559,7 +560,7 @@ function Opcion({
   return (
     <Tocable
       accessibilityRole="radio"
-      accessibilityState={{ checked: activa }}
+      aria-checked={activa}
       accessibilityLabel={titulo}
       hundir={0.985}
       onPress={() => {
@@ -701,7 +702,7 @@ function PasoVista({ b, cambiar, errores }: PropsPaso) {
   const objetivos: { valor: Objetivo; titulo: string; icono: NombreIcono }[] = [
     { valor: 'controlar', titulo: 'Saber en qué se me va', icono: 'chart-pie' },
     { valor: 'ahorrar', titulo: 'Ahorrar para algo', icono: 'piggy-bank' },
-    { valor: 'deudas', titulo: 'Salir de deudas', icono: 'flag' },
+    { valor: 'deudas', titulo: 'Salir de deudas', icono: 'trend-down' },
     { valor: 'todo', titulo: 'Un poco de todo', icono: 'scales' },
   ];
   return (
@@ -760,7 +761,7 @@ function PasoVista({ b, cambiar, errores }: PropsPaso) {
               <Pressable
                 key={op}
                 accessibilityRole="radio"
-                accessibilityState={{ checked: elegida === op }}
+                aria-checked={elegida === op}
                 onPress={() => cambiar({ vista: op })}
                 style={{
                   alignItems: 'center',

@@ -23,6 +23,14 @@ let todos: Todos = leer();
 const VACIO: EstadoGuia = {};
 const oyentes = new Set<() => void>();
 
+// Otra pestaña quitó un consejo o las novedades: aquí tampoco salen.
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function')
+  window.addEventListener('storage', (e) => {
+    if (e.key !== CLAVE) return;
+    todos = leer();
+    oyentes.forEach((o) => o());
+  });
+
 function leer(): Todos {
   try {
     return (JSON.parse(almacen.getItem(CLAVE) ?? '{}') as Todos) ?? {};

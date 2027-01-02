@@ -4,10 +4,13 @@ import {
   aFiltros,
   aFilaRecurrente,
   agruparPorDia,
+  alMes,
   contarFiltros,
   FILTROS_VACIOS,
   fechasDeRango,
+  loQueViene,
   montoEnCuenta,
+  partirCuota,
   proximaDesde,
   resumir,
   terminado,
@@ -159,5 +162,51 @@ describe('pagos programados', () => {
     expect(proximaDesde('2026-11-05', 'mensual', '2027-01-10')).toBe('2027-02-05');
     expect(proximaDesde('2027-01-10', 'mensual', '2027-01-10')).toBe('2027-01-10');
     expect(proximaDesde('2027-01-01', 'semanal', '2027-01-10')).toBe('2027-01-15');
+    // El 31 no se queda en 28 por pasar por febrero.
+    expect(proximaDesde('2027-01-31', 'mensual', '2027-03-15')).toBe('2027-03-31');
+    expect(proximaDesde('2027-02-28', 'mensual', '2027-03-15', 31)).toBe('2027-03-31');
+  });
+});
+
+describe('partirCuota', () => {
+  it('pone el nombre del SAN arriba y la cuota debajo', () => {
+    expect(partirCuota('Cuota 1 · SAN de la oficina')).toEqual({
+      titulo: 'SAN de la oficina',
+      cuota: 'Cuota 1',
+    });
+    expect(partirCuota('Colmado Don Pedro')).toEqual({ titulo: 'Colmado Don Pedro' });
+  });
+});
+
+describe('los pagos programados en un mes', () => {
+  it('lleva cada frecuencia a lo que pesa al mes', () => {
+    expect(alMes('120.00', 'semanal')).toBe('520.00');
+    expect(alMes('42500.00', 'quincenal')).toBe('85000.00');
+    expect(alMes('695.00', 'mensual')).toBe('695.00');
+    expect(alMes('1200.00', 'anual')).toBe('100.00');
+  });
+  it('pone en orden lo que viene, y respeta la pausa y el final', () => {
+    const r = (
+      id: string,
+      proxima_fecha: string,
+      frecuencia: 'semanal' | 'mensual',
+      mas: { activo?: boolean; hasta?: string } = {},
+    ) => ({ id, proxima_fecha, frecuencia, activo: true, hasta: null, dia: null, ...mas });
+    const viene = loQueViene(
+      [
+        r('luz', '2027-01-20', 'mensual'),
+        r('pausa', '2027-01-02', 'mensual', { activo: false }),
+        r('clase', '2027-01-04', 'semanal', { hasta: '2027-01-12' }),
+        r('atrasado', '2026-12-29', 'mensual'),
+      ],
+      '2026-12-31',
+    );
+    expect(viene.map((x) => [x.r.id, x.fecha])).toEqual([
+      ['atrasado', '2026-12-31'],
+      ['clase', '2027-01-04'],
+      ['clase', '2027-01-11'],
+      ['luz', '2027-01-20'],
+      ['atrasado', '2027-01-29'],
+    ]);
   });
 });

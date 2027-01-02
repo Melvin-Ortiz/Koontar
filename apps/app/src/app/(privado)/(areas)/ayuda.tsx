@@ -1,16 +1,18 @@
 // Ayuda: cómo se hace cada cosa, con un buscador y un botón que lleva al sitio.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { ComoFunciona } from '@/features/ayuda/ComoFunciona';
 import { cambiarGuia, useGuia } from '@/features/ayuda/estado';
 import { buscarTemas, GLOSARIO, TEMAS, type Tema } from '@/features/ayuda/temas';
 import { CORREO_CONTACTO } from '@/features/legal/documentos';
+import { escribirA } from '@/lib/enlaces';
 import { useEspacio } from '@/lib/espacio';
 import { Boton, Campo, Divisor, FichaIcono, Fila, Seccion, Tarjeta, Texto } from '@/ui/componentes';
 import { Cabecera, EstadoVacio, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
+import { Parejas } from '@/ui/Parejas';
 import { Icono } from '@/ui/iconos';
 import { Aparece } from '@/ui/movimiento';
 import { useTema } from '@/ui/tema';
@@ -27,6 +29,8 @@ export default function Ayuda() {
   const buscando = texto.trim() !== '';
   const hallados = buscarTemas(texto);
 
+  const mitad = Math.ceil(GLOSARIO.length / 2);
+
   const grupos = TEMAS.map((g) => (
     <Seccion key={g.titulo} titulo={g.titulo}>
       {g.temas.map((x, k) => (
@@ -39,17 +43,25 @@ export default function Ayuda() {
   ));
   const glosario = (
     <Seccion titulo="Palabras que usamos">
-      {GLOSARIO.map((x, k) => (
-        <View key={x.palabra}>
-          {k > 0 ? <Divisor /> : null}
-          <View style={{ paddingHorizontal: t.esp.lg, paddingVertical: 12, gap: 2 }}>
-            <Texto rol="cuerpoFuerte">{x.palabra}</Texto>
-            <Texto rol="etiqueta" tono="suave" equilibrado>
-              {x.dice}
-            </Texto>
-          </View>
-        </View>
-      ))}
+      <View style={{ flexDirection: v.grande ? 'row' : 'column' }}>
+        {(v.grande ? [GLOSARIO.slice(0, mitad), GLOSARIO.slice(mitad)] : [GLOSARIO]).map(
+          (palabras, c) => (
+            <View key={c} style={{ flex: v.grande ? 1 : undefined, minWidth: 0 }}>
+              {palabras.map((x, k) => (
+                <View key={x.palabra}>
+                  {k > 0 ? <Divisor /> : null}
+                  <View style={{ paddingHorizontal: t.esp.lg, paddingVertical: 12, gap: 2 }}>
+                    <Texto rol="cuerpoFuerte">{x.palabra}</Texto>
+                    <Texto rol="apoyo" tono="suave" equilibrado>
+                      {x.dice}
+                    </Texto>
+                  </View>
+                </View>
+              ))}
+            </View>
+          ),
+        )}
+      </View>
     </Seccion>
   );
   const mas = (
@@ -67,7 +79,7 @@ export default function Ayuda() {
         icono="envelope"
         titulo="Escríbenos"
         subtitulo={CORREO_CONTACTO}
-        alPresionar={() => void Linking.openURL(`mailto:${CORREO_CONTACTO}?subject=Koontar`)}
+        alPresionar={() => escribirA(`mailto:${CORREO_CONTACTO}?subject=Koontar`)}
       />
     </Seccion>
   );
@@ -103,7 +115,7 @@ export default function Ayuda() {
             accion={{
               etiqueta: 'Escribirnos',
               icono: 'envelope',
-              alPresionar: () => void Linking.openURL(`mailto:${CORREO_CONTACTO}?subject=Koontar`),
+              alPresionar: () => escribirA(`mailto:${CORREO_CONTACTO}?subject=Koontar`),
             }}
           />
         )
@@ -114,7 +126,7 @@ export default function Ayuda() {
               <Texto rol="subtitulo" tono="sobreTinta">
                 Koontar en cuatro láminas
               </Texto>
-              <Texto rol="etiqueta" tono="sobreTintaSuave">
+              <Texto rol="apoyo" tono="sobreTintaSuave">
                 Lo esencial, en menos de un minuto.
               </Texto>
             </View>
@@ -126,16 +138,15 @@ export default function Ayuda() {
             />
           </Tarjeta>
           {v.grande ? (
-            <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-              <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
-                {grupos.filter((_, k) => k % 2 === 0)}
-                {mas}
-              </View>
-              <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
-                {grupos.filter((_, k) => k % 2 === 1)}
-                {glosario}
-              </View>
-            </View>
+            <>
+              <Parejas
+                partes={[1, 1]}
+                quieta
+                izquierda={[grupos[0], grupos[2]]}
+                derecha={[grupos[1], mas, grupos[3]]}
+              />
+              {glosario}
+            </>
           ) : (
             <>
               {grupos}
@@ -165,7 +176,7 @@ function Pregunta({ x, abiertaAlInicio }: { x: Tema; abiertaAlInicio?: boolean }
     <View>
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ expanded: abierta }}
+        aria-expanded={abierta}
         accessibilityLabel={x.pregunta}
         onPress={() => {
           hapticos.toque();
@@ -196,11 +207,15 @@ function Pregunta({ x, abiertaAlInicio }: { x: Tema; abiertaAlInicio?: boolean }
         >
           {x.pasos.map((p, k) => (
             <View key={p} style={{ flexDirection: 'row', gap: 10 }}>
-              <Texto rol="etiqueta" tono="primario" estilo={{ fontFamily: t.fuente('negrita') }}>
+              <Texto
+                rol="etiqueta"
+                tono="primario"
+                estilo={{ fontFamily: t.fuente('seminegrita') }}
+              >
                 {String(k + 1)}
               </Texto>
               <View style={{ flex: 1 }}>
-                <Texto rol="etiqueta" tono="suave">
+                <Texto rol="apoyo" tono="suave">
                   {p}
                 </Texto>
               </View>

@@ -86,7 +86,7 @@ export function PrimerosPasos() {
             {completo ? 'Ya tienes lo básico' : 'Empieza por aquí'}
           </Texto>
         </View>
-        <Texto rol="etiqueta" tono="suave">
+        <Texto rol="apoyo" tono="suave">
           {`${hechos} de ${pasos.length}`}
         </Texto>
       </View>
@@ -123,6 +123,11 @@ export function PrimerosPasos() {
                 />
               ))}
           </View>
+          <Enlace
+            etiqueta="Ya llevo mis cuentas en otro lado"
+            icono="download"
+            alPresionar={() => router.push('/traer')}
+          />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Enlace etiqueta="Cómo funciona" alPresionar={() => setViendo(true)} />
             <Enlace
@@ -192,7 +197,7 @@ function FilaPaso({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={p.titulo}
-        accessibilityState={{ expanded: false }}
+        aria-expanded={false}
         onPress={() => {
           hapticos.toque();
           alAbrir();

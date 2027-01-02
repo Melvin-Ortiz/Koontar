@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { useCategorias, useCuentas, useEtiquetas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { corto as acortar } from '@/lib/nombres';
 import type { Categoria, CuentaConSaldo, Etiqueta, MovimientoFila } from '@/lib/tipos';
 import { Boton, BotonIcono, Fila } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
@@ -12,7 +13,7 @@ import type { NombreIcono } from '@/ui/iconos';
 import { usePreferencias } from '@/ui/preferencias';
 import { useVentana } from '@/ui/ventana';
 
-import { NOMBRE_TIPO, resumir } from './logica';
+import { esDevolucion, NOMBRE_TIPO, partirCuota, resumir } from './logica';
 
 export type Catalogos = {
   cuentas: Map<string, CuentaConSaldo>;
@@ -51,7 +52,7 @@ export function tituloMovimiento(m: MovimientoFila, cat: Catalogos): string {
   return (
     m.descripcion ??
     m.comercio ??
-    (m.categorias.length === 1 ? primera?.nombre : undefined) ??
+    (esDevolucion(m) ? 'Devolución' : m.categorias.length === 1 ? primera?.nombre : undefined) ??
     NOMBRE_TIPO[m.tipo]
   );
 }
@@ -72,6 +73,7 @@ export function subtituloMovimiento(m: MovimientoFila, cat: Catalogos, corto = f
     if (corto) return 'Por confirmar';
     partes.push('Por confirmar');
   }
+  if (esDevolucion(m) && (m.descripcion || m.comercio)) partes.push('Devolución');
   if (m.tipo === 'gasto' || m.tipo === 'ingreso') {
     if (m.categorias.length > 1) partes.push(`Dividido en ${m.categorias.length} categorías`);
     else if (m.descripcion || m.comercio) {
@@ -82,7 +84,8 @@ export function subtituloMovimiento(m: MovimientoFila, cat: Catalogos, corto = f
   const origen = r.origen ? cat.cuentas.get(r.origen)?.nombre : undefined;
   const destino = r.destino ? cat.cuentas.get(r.destino)?.nombre : undefined;
   if (m.tipo === 'ajuste' || m.tipo === 'apertura') partes.push(origen ?? NOMBRE_TIPO[m.tipo]);
-  else if (origen && destino) partes.push(`${origen} a ${destino}`);
+  else if (origen && destino)
+    partes.push(`${acortar(origen, corto ? 18 : 32)} a ${acortar(destino, corto ? 18 : 32)}`);
   else if (m.tipo !== 'gasto' && m.tipo !== 'ingreso' && (m.descripcion || m.comercio))
     partes.push(NOMBRE_TIPO[m.tipo]);
   // En el teléfono basta con la categoría: la cuenta se ve al abrirlo.
@@ -110,8 +113,8 @@ export function FilaMovimiento({
   // Corregir un saldo no es ganar dinero: sin el verde de lo que entra.
   const ajuste = m.tipo === 'ajuste' || m.tipo === 'apertura';
   const moneda = (r.origen ? cat.cuentas.get(r.origen)?.moneda : undefined) ?? base;
-  const titulo = tituloMovimiento(m, cat);
-  const subtitulo = subtituloMovimiento(m, cat, !v.amplia);
+  const { titulo, cuota } = partirCuota(tituloMovimiento(m, cat));
+  const subtitulo = [cuota, subtituloMovimiento(m, cat, !v.amplia)].filter(Boolean).join(' · ');
   const signo =
     r.sentido === 'entrada' ? 'entrada de ' : r.sentido === 'salida' ? 'salida de ' : '';
   const etiqueta = [
@@ -124,10 +127,10 @@ export function FilaMovimiento({
   return (
     <Fila
       titulo={titulo}
+      unaLinea
       flecha={false}
       subtitulo={subtitulo || undefined}
       icono={iconoMovimiento(m, cat)}
-      pendiente={m.estado === 'por_confirmar'}
       valor={
         <Monto
           valor={r.monto}

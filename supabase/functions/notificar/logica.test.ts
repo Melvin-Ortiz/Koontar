@@ -5,6 +5,7 @@ import {
   atender,
   autorizacion,
   cifrar,
+  contenido,
   crearLlaves,
   deB64,
   mensajesDe,
@@ -152,6 +153,34 @@ describe('notificar', () => {
     ]);
   });
 
+  it('va armado para iPhone y con lo que leen los demás', () => {
+    const c = JSON.parse(
+      contenido({ titulo: 'Tu tarjeta corta', cuerpo: 'Es mañana.', ruta: '/cuenta/1?ver=corte' }),
+    );
+    // Con estas tres cosas mal, Safari lo toma por un mensaje común.
+    expect(c.web_push).toBe(8030);
+    expect(c.notification.title).toBe('Tu tarjeta corta');
+    expect(c.notification.navigate).toBe('https://koontar.vercel.app/cuenta/1?ver=corte');
+    expect(c).toMatchObject({ titulo: 'Tu tarjeta corta', ruta: '/cuenta/1?ver=corte' });
+    for (const ruta of [null, '//malo.test', 'https://malo.test', '/\\malo.test'])
+      expect(JSON.parse(contenido({ titulo: 'x', cuerpo: 'y', ruta })).notification.navigate).toBe(
+        'https://koontar.vercel.app/avisos',
+      );
+  });
+
+  it('cabe aunque todo venga largo', async () => {
+    const [m] = mensajesDe([
+      {
+        id: '1',
+        titulo: 'ñ'.repeat(300),
+        cuerpo: 'ñ'.repeat(900),
+        ruta: `/cuenta/${'a'.repeat(36)}`,
+      },
+    ]);
+    const n = await navegador();
+    expect((await cifrar(contenido(m!), n.llaves)).length).toBeLessThan(4096);
+  });
+
   it('manda, reintenta una vez y olvida las direcciones muertas', async () => {
     const n = await navegador();
     const d = (token: string): Destino => ({
@@ -168,7 +197,7 @@ describe('notificar', () => {
       quitados: 0,
     });
     const cuerpo = s.pedidos[1]!.init.body as Uint8Array<ArrayBuffer>;
-    expect(JSON.parse(await n.abrir(cuerpo))).toEqual({
+    expect(JSON.parse(await n.abrir(cuerpo))).toMatchObject({
       titulo: 'Aviso 1',
       cuerpo: 'Es mañana.',
       ruta: '/plan',

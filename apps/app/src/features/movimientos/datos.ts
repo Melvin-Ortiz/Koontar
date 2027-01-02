@@ -1,9 +1,8 @@
 // Lecturas y escrituras propias del área Movimientos. Las claves empiezan por 'movimiento'
-// o 'movimientos' para que invalidarDinero las vuelva a leer tras cualquier escritura.
+// o 'movimientos' para que releerTodo las vuelva a leer tras cualquier escritura.
 
 import { useAccion } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
-import { claves, clienteConsultas } from '@/lib/consultas';
 import { rpc, supabase } from '@/lib/supabase';
 import type { Recurrente } from '@/lib/tipos';
 import { useQuery } from '@/lib/lectura';
@@ -97,25 +96,18 @@ type FilaRecurrente = Omit<Recurrente, 'id' | 'activo'> & { activo?: boolean };
 /** Crea o cambia un pago programado (tabla recurrentes: insert y update directos). */
 export function useGuardarRecurrente() {
   const { espacio } = useEspacio();
-  return useAccion(
-    async ({ id, fila }: { id?: string; fila: Partial<FilaRecurrente> }) => {
-      if (id) {
-        const { error } = await supabase.from('recurrentes').update(fila).eq('id', id);
-        if (error) throw error;
-        return id;
-      }
-      const { data, error } = await supabase
-        .from('recurrentes')
-        .insert({ ...fila, espacio_id: espacio.id })
-        .select('id')
-        .single();
+  return useAccion(async ({ id, fila }: { id?: string; fila: Partial<FilaRecurrente> }) => {
+    if (id) {
+      const { error } = await supabase.from('recurrentes').update(fila).eq('id', id);
       if (error) throw error;
-      return (data as { id: string }).id;
-    },
-    { soloConfig: [claves.recurrentes(espacio.id)] },
-  );
-}
-
-export function invalidarRecurrentes(espacioId: string) {
-  void clienteConsultas.invalidateQueries({ queryKey: claves.recurrentes(espacioId) });
+      return id;
+    }
+    const { data, error } = await supabase
+      .from('recurrentes')
+      .insert({ ...fila, espacio_id: espacio.id })
+      .select('id')
+      .single();
+    if (error) throw error;
+    return (data as { id: string }).id;
+  });
 }

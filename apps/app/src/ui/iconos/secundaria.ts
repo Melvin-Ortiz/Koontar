@@ -10,6 +10,11 @@ export type Trazo = {
 };
 
 export const SECUNDARIA = {
+  /** El signo de pregunta de los campos: sin disco de fondo, para no competir con lo que se escribe. */
+  ayuda: {
+    linea: 'M20.6 15.4a9.2 9.2 0 1 1 .5-1.6M9.4 9.7a2.65 2.65 0 1 1 3.9 2.3c-.8.45-1.3 1-1.3 1.9',
+    punto: disco(12, 16.7, 1.2),
+  },
   search: {
     linea: 'M17.4 7.6a7.6 7.6 0 1 0 .4 5.6M16.4 16.4 21 21',
     punto: disco(18.2, 10.3, 0.01),
@@ -69,6 +74,7 @@ export const SECUNDARIA = {
       'M3.6 3.6l16.8 16.8M9.4 5.6A9 9 0 0 1 12 5.2c6.2 0 9.8 6.8 9.8 6.8a17 17 0 0 1-2.5 3.4M14.9 18.3a9 9 0 0 1-2.9.5C5.8 18.8 2.2 12 2.2 12a17.4 17.4 0 0 1 3.6-4.5M9.7 10.3a2.9 2.9 0 0 0 4 4',
   },
   plus: { linea: 'M12 4.2v15.6M4.2 12h15.6' },
+  minus: { linea: 'M4.2 12h15.6' },
   x: { linea: 'M5.8 5.8l12.4 12.4M18.2 5.8 5.8 18.2' },
   check: { linea: 'M4.4 12.8l5 5L19.6 6.8' },
   'arrow-right': { linea: 'M3.8 12h15.8M13.6 5.8l6.2 6.2-6.2 6.2' },

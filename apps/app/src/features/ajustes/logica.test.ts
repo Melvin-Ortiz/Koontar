@@ -6,6 +6,7 @@ import {
   confirmaBorrado,
   leerTasa,
   rutaAviso,
+  horaDeSalida,
   textoHora,
   validarCobro,
   validarContrasena,
@@ -68,11 +69,31 @@ describe('tasas, borrado y acceso', () => {
   });
 });
 
+describe('la hora de los avisos con horas de silencio', () => {
+  it('espera a que termine el silencio', () => {
+    expect(horaDeSalida(8, 21, 9)).toBe(9);
+    expect(horaDeSalida(8, 22, 7)).toBe(8);
+    expect(horaDeSalida(20, 18, 22)).toBe(22);
+    expect(horaDeSalida(7, 22, 7)).toBe(7);
+    expect(horaDeSalida(8, null, null)).toBe(8);
+  });
+});
+
 describe('avisos cortos', () => {
   it('no repite en el cuerpo lo que ya dice el título', () => {
     expect(
       textoAviso({ tipo: 'presupuesto_80', titulo: 'Salidas: vas por el 84 %', cuerpo: 'x' }),
     ).toEqual({ titulo: 'Salidas', cuerpo: 'Ya usaste el 84 % de lo planificado.' });
+    expect(
+      textoAviso({
+        tipo: 'presupuesto_80',
+        titulo: 'Alquiler o hipoteca: llegaste al 100 %',
+        cuerpo: 'Ya usaste todo lo planificado para este mes.',
+      }),
+    ).toEqual({ titulo: 'Alquiler o hipoteca', cuerpo: 'Ya usaste todo lo planificado.' });
+    expect(
+      textoAviso({ tipo: 'meta_riesgo', titulo: 'Viaje a Madrid va atrasada', cuerpo: 'x' }).titulo,
+    ).toBe('Viaje a Madrid');
     expect(
       textoAviso({ tipo: 'cuota_san', titulo: 'Cuota · SAN del trabajo', cuerpo: 'Es mañana.' }),
     ).toEqual({ titulo: 'SAN del trabajo', cuerpo: 'La cuota es mañana.' });

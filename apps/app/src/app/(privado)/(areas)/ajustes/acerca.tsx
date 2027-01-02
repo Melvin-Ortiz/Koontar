@@ -1,12 +1,14 @@
 // Acerca de Koontar: la versión INSTALADA, las notas de cada versión, los documentos legales
 // y cómo escribirnos.
 import { router } from 'expo-router';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { CORREO_CONTACTO, RESPONSABLE } from '@/features/legal/documentos';
 import { INSTALADA, Novedades } from '@/features/ayuda/Novedades';
+import { escribirA } from '@/lib/enlaces';
 import { Fila, Seccion, Tarjeta, Texto } from '@/ui/componentes';
 import { Cabecera, Pantalla } from '@/ui/estructura';
+import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -15,7 +17,7 @@ export default function Acerca() {
   const v = useVentana();
 
   const info = (
-    <View style={{ gap: t.esp.xl }}>
+    <>
       <Tarjeta tono="tinta" estilo={{ gap: t.esp.xs, padding: t.esp.xl }}>
         <Texto rol="titulo" tono="sobreTinta">
           Koontar
@@ -50,30 +52,25 @@ export default function Acerca() {
           titulo="Escríbenos"
           subtitulo={CORREO_CONTACTO}
           alPresionar={() =>
-            void Linking.openURL(
+            escribirA(
               `mailto:${CORREO_CONTACTO}?subject=${encodeURIComponent(`Koontar ${INSTALADA}`)}`,
             )
           }
           etiquetaAccesible={`Escribir un correo a ${CORREO_CONTACTO}`}
         />
       </Seccion>
-    </View>
+    </>
   );
 
   return (
     <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
       <Cabecera titulo="Acerca de Koontar" volver />
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 7, minWidth: 0 }}>
-            <Novedades />
-          </View>
-          <View style={{ flex: 4, minWidth: 0 }}>{info}</View>
-        </View>
+        <Parejas partes={[7, 5]} izquierda={[<Novedades key="novedades" />]} derecha={[info]} />
       ) : (
         <>
           <Novedades />
-          {info}
+          <View style={{ gap: t.esp.xl }}>{info}</View>
         </>
       )}
     </Pantalla>

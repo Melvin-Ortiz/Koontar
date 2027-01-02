@@ -36,7 +36,7 @@ más contraste. Lo que se puede tocar son los **puntos calientes**, y uno solo e
 | Meta nueva                  | ¿Cuánto quiero juntar?      | El monto                          | Crear meta fijo al pie, plazos                                  |
 | SAN                         | ¿Cuándo y cuánto recibo?    | Lo que se recibe                  | Pagar la cuota; al llegar el turno, recibir                     |
 | SAN nuevo                   | ¿Cómo es mi SAN?            | Cuota y participantes             | Guardar SAN fijo al pie                                         |
-| Patrimonio                  | ¿Cuánto tengo de verdad?    | El patrimonio neto                | Cuentas, deudas, nueva cuenta, ojo                              |
+| Cuentas                     | ¿Cuánto tengo de verdad?    | El patrimonio                     | Cuentas, deudas, nueva cuenta, ojo                              |
 | Cuenta                      | ¿Cuánto hay aquí?           | El saldo                          | Registrar, cuadrar, los últimos 30 días, movimientos            |
 | Tarjeta                     | ¿Cuánto debo y cuándo pago? | La deuda                          | Pagar, corte y fecha límite                                     |
 | Cuenta nueva                | ¿Qué cuenta es?             | El tipo de cuenta                 | Los tipos, en dos grupos                                        |

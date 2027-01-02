@@ -7,10 +7,11 @@
 // Parámetros de la ruta: buscar=1 (enfoca la búsqueda), texto, por_confirmar=1, cuenta, categoria.
 import { aMensaje, esCero, fechas, type Fecha, type TextoMonto } from '@koontar/core';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
 
-import { nombreConMoneda } from '@/features/patrimonio/logica';
+import { useRecientes } from '@/features/historia/recientes';
+import { listaCuentas, listaCategorias } from '@/features/patrimonio/ElegirCuenta';
 import { Consejo } from '@/features/ayuda/Consejo';
 import { useBorrar, useConfirmar, useRestaurar } from '@/features/movimientos/datos';
 import { DetalleMovimiento, esEditable, paramsDuplicar } from '@/features/movimientos/Detalle';
@@ -33,6 +34,7 @@ import {
   type Rango,
 } from '@/features/movimientos/logica';
 import { descartarPendiente, usePendientes, vaciarCola, type Pendiente } from '@/lib/cola';
+import { segundoPlano } from '@/lib/segundoPlano';
 import { useMovimientos, useRecurrentes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import type { MovimientoFila, TipoMovimiento } from '@/lib/tipos';
@@ -53,6 +55,7 @@ import {
   CampoFecha,
 } from '@/ui/componentes';
 import { Deslizar } from '@/ui/deslizar';
+import { Desplegable, DosCampos, DesplegableVarias } from '@/ui/desplegable';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import type { NombreIcono } from '@/ui/iconos';
@@ -304,7 +307,7 @@ export default function Movimientos() {
           <>
             <Boton
               variante="secundario"
-              etiqueta="Importar"
+              etiqueta="Traer del banco"
               icono="upload"
               alPresionar={() => router.push('/importar' as never)}
             />
@@ -331,7 +334,7 @@ export default function Movimientos() {
             />
             <BotonIcono
               icono="upload"
-              etiqueta="Importar movimientos del banco"
+              etiqueta="Traer movimientos del banco"
               alPresionar={() => router.push('/importar' as never)}
             />
           </>
@@ -376,12 +379,18 @@ export default function Movimientos() {
         cat={cat}
       />
       {vista === 'todos' ? <Pendientes /> : null}
-      {vista === 'por_confirmar' && filas.length > 1 ? (
+      {vista === 'por_confirmar' && filas.length > 0 ? (
         <Aviso
           tono="info"
-          titulo={`${filas.length}${q.hasNextPage ? ' o más' : ''} movimientos por confirmar`}
+          titulo={
+            filas.length === 1
+              ? '1 movimiento por confirmar'
+              : `${filas.length}${q.hasNextPage ? ' o más' : ''} movimientos por confirmar`
+          }
         >
-          No cuentan hasta que los confirmes.
+          {filas.length === 1
+            ? 'No cuenta hasta que lo confirmes.'
+            : 'No cuentan hasta que los confirmes.'}
         </Aviso>
       ) : null}
       {vista === 'por_confirmar' && filas.length > 1 ? (
@@ -453,7 +462,7 @@ export default function Movimientos() {
         alPresionar: () => router.push('/registrar' as never),
       }}
       secundaria={{
-        etiqueta: 'Importar desde el banco',
+        etiqueta: 'Traer los del banco',
         alPresionar: () => router.push('/importar' as never),
       }}
     />
@@ -484,6 +493,7 @@ export default function Movimientos() {
   const lista = (
     <View style={{ flex: 1, marginHorizontal: v.amplia ? -4 : -t.esp.lg }}>
       <FlatList
+        testID="lista"
         style={{ flex: 1 }}
         data={q.isPending ? [] : grupos}
         keyExtractor={(d) => d.fecha}
@@ -519,27 +529,34 @@ export default function Movimientos() {
   );
 
   return (
-    <Pantalla desplazar={false} estilo={v.amplia ? undefined : { paddingBottom: 0 }}>
+    <Pantalla
+      desplazar={false}
+      respira={!v.amplia}
+      estilo={v.amplia ? undefined : { paddingBottom: 0 }}
+    >
       {cabecera}
       <Consejo de={v.grande ? 'movimientosPc' : 'movimientos'} />
       {pestanas}
       {dosColumnas ? (
         <View style={{ flex: 1, flexDirection: 'row', gap: t.esp.xl, minHeight: 0 }}>
-          <View style={{ flex: 5, minWidth: 0 }}>{lista}</View>
-          <Tarjeta relleno={false} estilo={{ flex: 4, minWidth: 0, overflow: 'hidden' }}>
-            <ScrollView contentContainerStyle={{ padding: t.esp.xl }}>
-              {elegido ? (
-                <DetalleMovimiento
-                  key={elegido}
-                  id={elegido}
-                  enPanel
-                  alSalir={() => setSel(null)}
-                />
-              ) : (
-                <EstadoVacio compacto icono="receipt" titulo="Elige un movimiento" />
-              )}
-            </ScrollView>
-          </Tarjeta>
+          <View style={{ flex: 7, minWidth: 0 }}>{lista}</View>
+          {/* Sin nada que elegir, el panel de al lado sería un hueco. */}
+          {filas.length > 0 || q.isPending ? (
+            <Tarjeta relleno={false} estilo={{ flex: 5, minWidth: 0, overflow: 'hidden' }}>
+              <ScrollView contentContainerStyle={{ padding: t.esp.xl }}>
+                {elegido ? (
+                  <DetalleMovimiento
+                    key={elegido}
+                    id={elegido}
+                    enPanel
+                    alSalir={() => setSel(null)}
+                  />
+                ) : (
+                  <EstadoVacio compacto icono="receipt" titulo="Elige un movimiento" />
+                )}
+              </ScrollView>
+            </Tarjeta>
+          ) : null}
         </View>
       ) : (
         <View style={{ flex: 1, minHeight: 0 }}>{lista}</View>
@@ -762,21 +779,22 @@ function PanelFiltros({
   const { completa, moneda } = useEspacio();
   const cat = useCatalogos();
   const cambiar = (c: Partial<EstadoFiltros>) => setFiltros({ ...filtros, ...c });
-  const cuentas = [...cat.cuentas.values()].filter(
-    (c) => !c.archivada_en || c.id === filtros.cuenta,
+  const { ordenar } = useRecientes();
+  const cuentas = ordenar(
+    [...cat.cuentas.values()].filter((c) => !c.archivada_en || c.id === filtros.cuenta),
   );
-  const categorias = [...cat.categorias.values()]
-    .filter((c) => (!c.archivada_en && !c.padre_id) || c.id === filtros.categoria)
-    .sort((a, b) => (a.tipo === b.tipo ? a.orden - b.orden : a.tipo === 'gasto' ? -1 : 1));
-  const etiquetas = [...cat.etiquetas.values()];
-  const tipos: { valor: string; etiqueta: string; icono: NombreIcono }[] = [
-    { valor: 'gasto', etiqueta: 'Gastos', icono: 'arrow-up' },
-    { valor: 'ingreso', etiqueta: 'Ingresos', icono: 'arrow-down' },
-    { valor: 'transferencia', etiqueta: 'Transferencias', icono: 'transfer' },
-    { valor: 'pago_deuda', etiqueta: 'Pagos de deuda', icono: 'credit-card' },
-    ...(completa
-      ? [{ valor: 'ajuste', etiqueta: 'Ajustes', icono: 'sliders' as NombreIcono }]
-      : []),
+  const categorias = ordenar(
+    [...cat.categorias.values()]
+      .filter((c) => (!c.archivada_en && !c.padre_id) || c.id === filtros.categoria)
+      .sort((a, b) => (a.tipo === b.tipo ? a.orden - b.orden : a.tipo === 'gasto' ? -1 : 1)),
+  );
+  const etiquetas = ordenar([...cat.etiquetas.values()]);
+  const tipos: { valor: string; titulo: string; icono: NombreIcono }[] = [
+    { valor: 'gasto', titulo: 'Gastos', icono: 'arrow-up' },
+    { valor: 'ingreso', titulo: 'Ingresos', icono: 'arrow-down' },
+    { valor: 'transferencia', titulo: 'Transferencias', icono: 'transfer' },
+    { valor: 'pago_deuda', titulo: 'Pagos de deuda', icono: 'hand-coins' },
+    ...(completa ? [{ valor: 'ajuste', titulo: 'Ajustes', icono: 'sliders' as NombreIcono }] : []),
   ];
   const errDesde =
     filtros.desde && !fechas.esFecha(filtros.desde) ? 'Elige una fecha válida.' : undefined;
@@ -788,7 +806,14 @@ function PanelFiltros({
       alCerrar={alCerrar}
       titulo="Filtros"
       pie={
-        <View style={{ flexDirection: 'row', gap: t.esp.sm, justifyContent: 'space-between' }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap-reverse',
+            gap: t.esp.sm,
+            justifyContent: 'space-between',
+          }}
+        >
           <Boton
             variante="fantasma"
             etiqueta="Quitar filtros"
@@ -799,105 +824,76 @@ function PanelFiltros({
         </View>
       }
     >
-      <Grupo titulo="Tipo">
-        <Chips
-          etiqueta="Tipo de movimiento"
-          opciones={tipos}
-          activos={filtros.tipos}
-          alCambiar={(x) =>
-            cambiar({
-              tipos: filtros.tipos.includes(x)
-                ? filtros.tipos.filter((y) => y !== x)
-                : [...filtros.tipos, x],
-            })
-          }
-        />
-      </Grupo>
-      <Grupo titulo="Cuenta">
-        <Chips
-          etiqueta="Cuenta"
-          opciones={[
-            { valor: '', etiqueta: 'Todas' },
-            ...cuentas.map((c) => ({
-              valor: c.id,
-              etiqueta: nombreConMoneda(c, moneda),
-            })),
-          ]}
-          activos={[filtros.cuenta ?? '']}
-          alCambiar={(x) => cambiar({ cuenta: x || null })}
-        />
-      </Grupo>
-      <Grupo titulo="Categoría">
-        <Chips
-          etiqueta="Categoría"
-          opciones={[
-            { valor: '', etiqueta: 'Todas' },
-            ...categorias.map((c) => ({ valor: c.id, etiqueta: c.nombre })),
-          ]}
-          activos={[filtros.categoria ?? '']}
-          alCambiar={(x) => cambiar({ categoria: x || null })}
-        />
-      </Grupo>
-      <Grupo titulo="Fechas">
-        <Chips
-          etiqueta="Rango de fechas"
-          opciones={RANGOS}
-          activos={[filtros.rango]}
-          alCambiar={(x: Rango) => cambiar({ rango: x })}
-        />
-        {filtros.rango === 'otro' ? (
-          <View style={{ flexDirection: 'row', gap: t.esp.sm }}>
-            <View style={{ flex: 1 }}>
-              <CampoFecha
-                etiqueta="Desde"
-                value={filtros.desde}
-                onChangeText={(x) => cambiar({ desde: x })}
-                placeholder="2027-01-01"
-                error={errDesde}
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <CampoFecha
-                etiqueta="Hasta"
-                value={filtros.hasta}
-                onChangeText={(x) => cambiar({ hasta: x })}
-                placeholder="2027-01-31"
-                error={errHasta}
-              />
-            </View>
-          </View>
-        ) : null}
-      </Grupo>
-      {etiquetas.length > 0 ? (
-        <Grupo titulo="Etiqueta">
-          <Chips
-            etiqueta="Etiqueta"
-            opciones={[
-              { valor: '', etiqueta: 'Todas' },
-              ...etiquetas.map((e) => ({
-                valor: e.id,
-                etiqueta: e.nombre,
-                icono: 'hash' as const,
-              })),
-            ]}
-            activos={[filtros.etiqueta ?? '']}
-            alCambiar={(x) => cambiar({ etiqueta: x || null })}
+      <DesplegableVarias
+        etiqueta="Tipo"
+        vacio="Todos"
+        icono="transfer"
+        opciones={tipos}
+        elegidas={filtros.tipos}
+        alAlternar={(x) =>
+          cambiar({
+            tipos: filtros.tipos.includes(x)
+              ? filtros.tipos.filter((y) => y !== x)
+              : [...filtros.tipos, x],
+          })
+        }
+      />
+      <Desplegable
+        etiqueta="Cuenta"
+        vacio="Todas"
+        icono="wallet"
+        opciones={listaCuentas(cuentas, moneda)}
+        valor={filtros.cuenta}
+        alElegir={(cuenta) => cambiar({ cuenta })}
+        quitar={{ titulo: 'Todas', alQuitar: () => cambiar({ cuenta: null }) }}
+      />
+      <Desplegable
+        etiqueta="Categoría"
+        vacio="Todas"
+        icono="tag"
+        opciones={listaCategorias(categorias)}
+        valor={filtros.categoria}
+        alElegir={(categoria) => cambiar({ categoria })}
+        quitar={{ titulo: 'Todas', alQuitar: () => cambiar({ categoria: null }) }}
+      />
+      <Desplegable
+        etiqueta="Fechas"
+        vacio="Todas"
+        icono="calendar"
+        opciones={RANGOS.map((r) => ({ valor: r.valor, titulo: r.etiqueta }))}
+        valor={filtros.rango}
+        alElegir={(rango: Rango) => cambiar({ rango })}
+      />
+      {filtros.rango === 'otro' ? (
+        <DosCampos>
+          <CampoFecha
+            etiqueta="Desde"
+            value={filtros.desde}
+            onChangeText={(x) => cambiar({ desde: x })}
+            placeholder="2027-01-01"
+            error={errDesde}
           />
-        </Grupo>
+          <CampoFecha
+            etiqueta="Hasta"
+            value={filtros.hasta}
+            onChangeText={(x) => cambiar({ hasta: x })}
+            placeholder="2027-01-31"
+            error={errHasta}
+          />
+        </DosCampos>
+      ) : null}
+      {etiquetas.length > 0 ? (
+        <Desplegable
+          etiqueta="Etiqueta"
+          vacio="Todas"
+          icono="hash"
+          opciones={etiquetas.map((e) => ({ valor: e.id, titulo: e.nombre }))}
+          valor={filtros.etiqueta}
+          alElegir={(etiqueta) => cambiar({ etiqueta })}
+          quitar={{ titulo: 'Todas', alQuitar: () => cambiar({ etiqueta: null }) }}
+        />
       ) : null}
     </Hoja>
-  );
-}
-
-function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
-  const t = useTema();
-  return (
-    <View style={{ gap: t.esp.sm }}>
-      <Texto rol="etiqueta" tono="suave" rolAccesible="header">
-        {titulo}
-      </Texto>
-      {children}
-    </View>
   );
 }
 
@@ -921,8 +917,10 @@ function Pendientes() {
       }
       pie={
         conError > 0
-          ? 'Los rechazados no se reintentan solos.'
-          : 'Se envían solos al volver la conexión.'
+          ? 'Los que dieron error no se envían solos.'
+          : segundoPlano.enviaCerrada()
+            ? 'Se envían solos al volver el internet, aunque cierres Koontar.'
+            : 'Se envían al abrir Koontar con internet.'
       }
       accion={{
         etiqueta: enviando ? 'Enviando' : 'Enviar ahora',
@@ -941,7 +939,11 @@ function Pendientes() {
           {k > 0 ? <Divisor sangria={70} /> : null}
           <FilaPendiente
             p={p}
-            moneda={cat.cuentas.get(String(p.cuerpo.cuenta_id ?? ''))?.moneda ?? moneda}
+            moneda={
+              (p.cuerpo.moneda as string | undefined) ??
+              cat.cuentas.get(String(p.cuerpo.cuenta_id ?? ''))?.moneda ??
+              moneda
+            }
             cuenta={cat.cuentas.get(String(p.cuerpo.cuenta_id ?? ''))?.nombre}
             hoy={hoy}
             confirmando={descartando === p.solicitud_id}
@@ -1027,7 +1029,7 @@ function FilaPendiente({
           }}
         >
           <View style={{ flex: 1, minWidth: 180 }}>
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               No se podrá recuperar.
             </Texto>
           </View>

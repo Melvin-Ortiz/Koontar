@@ -2,6 +2,7 @@
 // cada uno lee el tema activo, tiene sus estados (presionado, deshabilitado, cargando, error)
 // y su accesibilidad. Se ven todos juntos en /sistema.
 import { claro, type RolTexto, tactilMinimo, type TonoPanel } from '@koontar/tokens';
+import { Image } from 'expo-image';
 import {
   useEffect,
   useLayoutEffect,
@@ -9,6 +10,7 @@ import {
   useState,
   type ComponentRef,
   type ReactNode,
+  useContext,
 } from 'react';
 import {
   ActivityIndicator,
@@ -26,13 +28,29 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { iniciales, juntos, palabraLarga } from '@/lib/nombres';
+
 import { FondoPanel } from './cinta';
+import { ContextoCrece, ContextoHolgado, MARCA_COLA, MARCA_CRECE, useCrece } from './crece';
+import {
+  AVISO_ENTRADA,
+  esNumero,
+  limpiar,
+  llevaMiles,
+  ponerCursor,
+  TECLADO,
+  trasCursor,
+  type Reglas,
+  type TipoEntrada,
+} from './entrada';
 import { hapticos } from './hapticos';
 import { Icono, tinteDe, type NombreIcono } from './iconos';
 import { Aparece, Destello, Tocable, useSuave } from './movimiento';
 import { simbolo as simboloDe } from './simbolo';
 import { crearEstilos, useTema } from './tema';
 import { useVentana } from './ventana';
+
+export { CifraTexto, LineaMontos, Reparto } from './reparto';
 
 // ------------------------------------------------------------------ texto
 
@@ -58,6 +76,18 @@ const REPARTO =
         sinViudas: { textWrapStyle: 'pretty' },
       } as unknown as Record<'parejo' | 'sinViudas', TextStyle>)
     : { parejo: undefined, sinViudas: undefined };
+
+/** Una palabra que no cabe se parte donde manda el idioma ("otorrinolarin-gólogo"). */
+const CON_GUION = Platform.OS === 'web' ? ({ hyphens: 'auto' } as unknown as TextStyle) : undefined;
+
+/** El texto ya armado, con cada número pegado a su signo. Con algo que no sea texto, nada. */
+function enTexto(hijos: ReactNode): string | undefined {
+  if (typeof hijos === 'string') return juntos(hijos);
+  const partes = Array.isArray(hijos) ? (hijos as ReactNode[]) : [];
+  return partes.length > 0 && partes.every((x) => typeof x === 'string' || typeof x === 'number')
+    ? juntos(partes.join(''))
+    : undefined;
+}
 
 export function Texto({
   children,
@@ -98,6 +128,7 @@ export function Texto({
     sobreTintaSuave: t.c.sobreTintaSuave,
     acento: t.c.acento,
   };
+  const entero = enTexto(children);
   return (
     <RNText
       numberOfLines={lineas}
@@ -108,10 +139,11 @@ export function Texto({
         t.texto(rol),
         { color: color ?? colores[tono], textAlign: alinear },
         REPARTO[equilibrado ? 'parejo' : 'sinViudas'],
+        entero && palabraLarga(entero) ? CON_GUION : null,
         estilo,
       ]}
     >
-      {children}
+      {entero ?? children}
     </RNText>
   );
 }
@@ -134,6 +166,7 @@ export function Tarjeta({
   relleno = true,
   tono = 'superficie',
   panel = 'base',
+  centrada,
 }: {
   children: ReactNode;
   alPresionar?: () => void;
@@ -143,9 +176,13 @@ export function Tarjeta({
   tono?: 'superficie' | 'tinta' | 'suave';
   /** Con `tinta`: qué versión del fondo dibujado lleva. */
   panel?: TonoPanel;
+  /** Con `tinta`: lo escrito va al centro, y el dibujo se apaga ahí. */
+  centrada?: boolean;
 }) {
   const t = useTema();
   const s = useEstilosBase();
+  const crece = useCrece();
+  const holgado = useContext(ContextoHolgado);
   const fondo =
     tono === 'tinta'
       ? t.c.paneles[panel][2]
@@ -161,17 +198,32 @@ export function Tarjeta({
     },
     tono === 'tinta' && { borderRadius: t.radio.xl, overflow: 'hidden' as const },
     relleno && s.tarjetaRelleno,
+    relleno && holgado && { paddingHorizontal: t.esp.xl },
+    crece && s.tarjetaCrece,
     estilo,
   ];
-  const dentro = (
+  const marca = crece ? MARCA_CRECE : null;
+  const dibujo = (
     <>
-      {tono === 'tinta' ? <FondoPanel tono={panel} /> : null}
+      {tono === 'tinta' ? <FondoPanel tono={panel} centrada={centrada} /> : null}
       {children}
     </>
   );
-  if (!alPresionar) return <View style={base}>{dentro}</View>;
+  // Lo que se estira es la tarjeta, no otra tarjeta que lleve dentro.
+  const dentro = crece ? (
+    <ContextoCrece.Provider value={null}>{dibujo}</ContextoCrece.Provider>
+  ) : (
+    dibujo
+  );
+  if (!alPresionar)
+    return (
+      <View {...marca} style={base}>
+        {dentro}
+      </View>
+    );
   return (
     <Tocable
+      {...marca}
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
       hundir={0.98}
@@ -196,40 +248,57 @@ export function Seccion({
   pie,
   children,
   sinCaja,
+  guia,
 }: {
   titulo?: string;
+  /** Un signo de pregunta junto al título: qué es esto y cómo se lee. */
+  guia?: Guia;
   accion?: { etiqueta: string; alPresionar: () => void };
   pie?: string;
   children: ReactNode;
   sinCaja?: boolean;
 }) {
   const s = useEstilosBase();
+  const ayuda = useGuia(guia, titulo ?? '');
+  const crece = useCrece();
   return (
-    <View style={s.seccion}>
+    <View {...(crece ? MARCA_CRECE : null)} style={[s.seccion, crece && s.crece]}>
       {titulo || accion ? (
         <View style={s.seccionCabecera}>
           {titulo ? (
-            <Texto rol="subtitulo" rolAccesible="header">
-              {titulo}
-            </Texto>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1 }}>
+              <View style={{ flexShrink: 1 }}>
+                <Texto rol="subtitulo" rolAccesible="header">
+                  {titulo}
+                </Texto>
+              </View>
+              {ayuda.boton}
+            </View>
           ) : (
             <View />
           )}
           {accion ? <Enlace etiqueta={accion.etiqueta} alPresionar={accion.alPresionar} /> : null}
         </View>
       ) : null}
+      {ayuda.panel}
       {sinCaja ? (
         children
       ) : (
         // La sombra va afuera: con las esquinas recortadas no se vería.
-        <View style={s.seccionSombra}>
-          <View style={s.seccionCaja}>{children}</View>
+        <View style={[s.seccionSombra, crece && s.crece]}>
+          <View style={[s.seccionCaja, crece && s.seccionCajaCrece]}>
+            <ContextoCrece.Provider value={crece ? 'fila' : null}>
+              {children}
+            </ContextoCrece.Provider>
+          </View>
         </View>
       )}
       {pie ? (
-        <Texto rol="nota" tono="tenue" estilo={s.seccionPie}>
-          {pie}
-        </Texto>
+        <View {...(crece ? MARCA_COLA : null)}>
+          <Texto rol="nota" tono="tenue" estilo={s.seccionPie}>
+            {pie}
+          </Texto>
+        </View>
       ) : null}
     </View>
   );
@@ -241,6 +310,16 @@ export function Divisor({ sangria = 0 }: { sangria?: number }) {
 }
 
 // ------------------------------------------------------------------ acciones
+
+/** La acción principal pesa más que las demás: en una pantalla se ve cuál es de un vistazo. */
+const PESO_BOTON = {
+  primario: 'seminegrita',
+  tinta: 'seminegrita',
+  peligro: 'seminegrita',
+  secundario: 'media',
+  borrar: 'media',
+  fantasma: 'media',
+} as const;
 
 export function Boton({
   etiqueta,
@@ -284,7 +363,8 @@ export function Boton({
     <Tocable
       accessibilityRole="button"
       accessibilityLabel={etiquetaAccesible ?? etiqueta}
-      accessibilityState={{ disabled: !!off, busy: !!cargando }}
+      aria-disabled={!!off}
+      aria-busy={!!cargando}
       disabled={off}
       hitSlop={tamano === 'sm' ? 4 : undefined}
       onPress={() => {
@@ -298,6 +378,8 @@ export function Boton({
           backgroundColor: fondo,
           borderRadius: tamano === 'lg' ? 18 : t.radio.md,
           paddingHorizontal: tamano === 'sm' ? 14 : 20,
+          // Un nombre largo baja a dos líneas: que no toque los bordes.
+          paddingVertical: 8,
         },
         ancho ? s.botonAncho : s.botonAjustado,
         (pressed || hovered) && { backgroundColor: presionado },
@@ -323,7 +405,7 @@ export function Boton({
             color={texto}
             alinear="center"
             equilibrado
-            estilo={[s.botonTexto, tamano === 'sm' && { fontFamily: t.fuente('seminegrita') }]}
+            estilo={[s.botonTexto, { fontFamily: t.fuente(PESO_BOTON[variante]) }]}
           >
             {etiqueta}
           </Texto>
@@ -365,7 +447,7 @@ export function BotonIcono({
     <Tocable
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
-      accessibilityState={{ selected: activo }}
+      aria-selected={activo}
       hitSlop={6}
       hundir={0.9}
       onPress={() => {
@@ -510,8 +592,8 @@ export function Fila({
   seleccionada,
   fin,
   finTocable,
-  pendiente,
   lineas,
+  unaLinea,
 }: {
   titulo: string;
   subtitulo?: string;
@@ -527,10 +609,10 @@ export function Fila({
   fin?: ReactNode;
   /** El final es un botón o un interruptor: va al lado de la fila, no dentro. */
   finTocable?: boolean;
-  /** Algo pide atención en esta fila: un punto sobre el icono. El texto de abajo dice qué. */
-  pendiente?: boolean;
-  /** Cuántas líneas puede usar cada texto. Con un monto al lado es una: así todas miden igual. */
+  /** Cuántas líneas puede usar cada texto. Dos, o tres si comparte la fila con un monto. */
   lineas?: number;
+  /** Un nombre que se reconoce aunque se corte (un comercio): la lista queda pareja. */
+  unaLinea?: boolean;
 }) {
   const t = useTema();
   const s = useEstilosBase();
@@ -540,50 +622,54 @@ export function Fila({
   const v = useVentana();
   const sinIcono = !v.amplia && t.escalaLetra > 1.15 && valor !== undefined;
   const finFuera = !!alPresionar && !!fin && !!finTocable;
-  const maxLineas = lineas ?? (valor !== undefined && t.escalaLetra <= 1.15 ? 1 : 2);
+  const crece = useCrece('fila') && s.crece;
+  // En el teléfono, un poco más juntas: caben más en pantalla y siguen siendo fáciles de tocar.
+  const junta = v.amplia ? undefined : { minHeight: 56, paddingVertical: 7 };
+  // Si no cabe, el nombre baja a otra línea; a la tercera, puntos: una fila no crece con lo que
+  // escriba la persona. Con letra grande hacen falta más líneas para decir lo mismo.
+  const deMas = t.escalaLetra > 1 ? 2 : 0;
+  const maxLineas = (lineas ?? (valor === undefined ? 2 : 3)) + deMas;
+  // Con un monto de millones en un teléfono estrecho, el monto baja antes que partir una palabra.
+  // Una palabra larguísima (la referencia de un banco) sí se parte: no cabría ni sola.
+  const cabeEntera = `${titulo} ${subtitulo ?? ''}`.split(/\s+/).every((x) => x.length < 16);
+  const corta = !!unaLinea && t.escalaLetra <= 1;
+  const palabraEntera = corta
+    ? { minWidth: 120 }
+    : Platform.OS === 'web' && valor !== undefined && cabeEntera
+      ? { minWidth: 'min-content' as never }
+      : undefined;
   const contenido = (
     <>
       {inicio ??
         (icono && !sinIcono ? (
-          <View>
-            <FichaIcono nombre={icono} tono={destructiva ? 'peligro' : undefined} />
-            {pendiente ? (
-              <View
-                style={{
-                  position: 'absolute',
-                  top: -3,
-                  right: -3,
-                  width: 12,
-                  height: 12,
-                  borderRadius: 6,
-                  borderWidth: 2,
-                  borderColor: t.c.superficie,
-                  backgroundColor: t.c.aviso,
-                }}
-              />
-            ) : null}
-          </View>
+          <FichaIcono nombre={icono} tono={destructiva ? 'peligro' : undefined} />
         ) : null)}
-      <View style={s.filaTexto}>
-        <Texto rol="cuerpo" tono={destructiva ? 'peligro' : 'normal'} lineas={maxLineas}>
-          {titulo}
-        </Texto>
-        {subtitulo ? (
-          <Texto rol="nota" tono="tenue" lineas={maxLineas}>
-            {subtitulo}
+      <View style={s.filaCuerpo}>
+        <View style={[s.filaTexto, palabraEntera]}>
+          <Texto
+            rol="cuerpo"
+            tono={destructiva ? 'peligro' : 'normal'}
+            lineas={corta ? 1 : (lineas ?? 2) + deMas}
+          >
+            {titulo}
           </Texto>
-        ) : null}
-      </View>
-      {valor !== undefined ? (
-        <View style={s.filaValor}>
-          {typeof valor === 'string' ? <Texto rol="cifra">{valor}</Texto> : valor}
-          {valorSub ? (
-            <Texto rol="nota" tono="tenue">
-              {valorSub}
+          {subtitulo ? (
+            <Texto rol="nota" tono="tenue" lineas={corta ? 2 : maxLineas}>
+              {subtitulo}
             </Texto>
           ) : null}
         </View>
-      ) : null}
+        {valor !== undefined ? (
+          <View style={s.filaValor}>
+            {typeof valor === 'string' ? <Texto rol="cifra">{valor}</Texto> : valor}
+            {valorSub ? (
+              <Texto rol="nota" tono="tenue">
+                {valorSub}
+              </Texto>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
       {finFuera || !fin ? null : <View style={{ justifyContent: 'center' }}>{fin}</View>}
       {/* En el teléfono, con un monto al lado, ese ancho le hace más falta al nombre. */}
       {flecha || (alPresionar && flecha !== false && (v.amplia || valor === undefined)) ? (
@@ -593,7 +679,9 @@ export function Fila({
   );
   if (!alPresionar) {
     return (
-      <View style={[s.filaBase, seleccionada && { backgroundColor: t.c.primarioSuave }]}>
+      <View
+        style={[s.filaBase, junta, crece, seleccionada && { backgroundColor: t.c.primarioSuave }]}
+      >
         {contenido}
       </View>
     );
@@ -602,13 +690,15 @@ export function Fila({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={etiquetaAccesible ?? [titulo, subtitulo].filter(Boolean).join(', ')}
-      accessibilityState={{ selected: seleccionada }}
+      aria-selected={seleccionada}
       onPress={() => {
         hapticos.toque();
         alPresionar();
       }}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         s.filaBase,
+        junta,
+        crece,
         finFuera && { flex: 1, paddingRight: 0 },
         !finFuera && seleccionada && { backgroundColor: t.c.primarioSuave },
         hovered && !seleccionada && { backgroundColor: t.c.superficieAlt },
@@ -623,6 +713,7 @@ export function Fila({
     <View
       style={[
         { flexDirection: 'row', alignItems: 'center', paddingRight: t.esp.lg, gap: t.esp.sm },
+        crece,
         seleccionada && { backgroundColor: t.c.primarioSuave },
       ]}
     >
@@ -639,16 +730,19 @@ export function FilaInterruptor({
   alCambiar,
   icono,
   deshabilitado,
+  guia,
 }: {
   titulo: string;
   subtitulo?: string;
+  guia?: Guia;
   valor: boolean;
   alCambiar: (v: boolean) => void;
   icono?: NombreIcono;
   deshabilitado?: boolean;
 }) {
   const t = useTema();
-  return (
+  const ayuda = useGuia(guia, titulo);
+  const fila = (
     <Fila
       titulo={titulo}
       subtitulo={subtitulo}
@@ -664,30 +758,45 @@ export function FilaInterruptor({
             }
       }
       fin={
-        <Switch
-          value={valor}
-          disabled={deshabilitado}
-          onValueChange={(v) => {
-            hapticos.toque();
-            alCambiar(v);
-          }}
-          accessibilityLabel={titulo}
-          trackColor={{ true: t.c.primario, false: t.c.bordeFuerte }}
-          // Blanco en los dos temas, como en el teléfono. La web lo pinta de verde si no se dice.
-          thumbColor={Platform.OS === 'ios' ? undefined : claro.superficie}
-          {...(Platform.OS === 'web' ? { activeThumbColor: claro.superficie } : null)}
-        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.xs }}>
+          {ayuda.boton}
+          <Switch
+            value={valor}
+            disabled={deshabilitado}
+            onValueChange={(v) => {
+              hapticos.toque();
+              alCambiar(v);
+            }}
+            accessibilityLabel={titulo}
+            trackColor={{ true: t.c.primario, false: t.c.bordeFuerte }}
+            // Blanco en los dos temas, como en el teléfono. La web lo pinta de verde si no se dice.
+            thumbColor={Platform.OS === 'ios' ? undefined : claro.superficie}
+            {...(Platform.OS === 'web' ? { activeThumbColor: claro.superficie } : null)}
+          />
+        </View>
       }
     />
+  );
+  if (!ayuda.panel) return fila;
+  return (
+    <View>
+      {fila}
+      <View style={{ paddingHorizontal: t.esp.lg, paddingBottom: t.esp.md }}>{ayuda.panel}</View>
+    </View>
   );
 }
 
 // ------------------------------------------------------------------ campos
 
 /** Lo que hay que saber para llenar un campo: una frase y un ejemplo que se entiende solo. */
-export type Guia = { texto: string; ejemplo?: string };
+export type Guia = {
+  texto?: string;
+  ejemplo?: string;
+  /** Cuando se elige entre varias cosas: qué es cada una. */
+  puntos?: readonly (readonly [nombre: string, dice: string])[];
+};
 
-type Exigencia = {
+export type Exigencia = {
   /** Sin esto no se guarda: se marca hasta que esté lleno. */
   obligatorio?: boolean;
   /** Se puede dejar vacío. También se reconoce si la etiqueta termina en "(opcional)". */
@@ -704,9 +813,45 @@ function sinOpcional(etiqueta: string): [string, boolean] {
   return [x.includes('(') && !x.includes(')') ? `${x})` : x, true];
 }
 
+/** El signo de pregunta de algo y lo que abre. Cada quien los pone donde le quedan bien. */
+export function useGuia(guia: Guia | undefined, nombre: string, color?: string) {
+  const t = useTema();
+  const [abierta, setAbierta] = useState(false);
+  if (!guia) return { boton: null, panel: null };
+  return {
+    boton: (
+      <Tocable
+        accessibilityRole="button"
+        accessibilityLabel={`Ayuda sobre ${nombre}`}
+        aria-expanded={abierta}
+        hitSlop={8}
+        hundir={0.86}
+        onPress={() => {
+          hapticos.toque();
+          setAbierta(!abierta);
+        }}
+        estilo={{
+          width: 32,
+          height: 32,
+          marginVertical: -6,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icono
+          nombre={abierta ? 'x' : 'ayuda'}
+          tamano={abierta ? 15 : 17}
+          color={color ?? t.c.textoTenue}
+        />
+      </Tocable>
+    ),
+    panel: abierta ? <PanelGuia guia={guia} /> : null,
+  };
+}
+
 /**
  * El nombre de un campo o de un grupo de opciones, con lo que ayuda a llenarlo: si hace falta o
- * no, si ya está listo y, detrás del signo de pregunta, qué es y un ejemplo.
+ * no y, detrás del signo de pregunta, qué es y un ejemplo.
  */
 export function Etiqueta({
   children,
@@ -714,66 +859,54 @@ export function Etiqueta({
   opcional,
   listo,
   guia,
-}: Exigencia & { children: string; listo?: boolean }) {
-  const t = useTema();
-  const [abierta, setAbierta] = useState(false);
+  apartado,
+}: Exigencia & {
+  children: string;
+  listo?: boolean;
+  /** Encabeza un apartado dentro de una tarjeta, no un campo. */
+  apartado?: boolean;
+}) {
   const [nombre, dice] = sinOpcional(children);
+  const ayuda = useGuia(guia, nombre);
   const puede = opcional || dice;
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 24 }}>
         <View style={{ flexShrink: 1 }}>
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol={apartado ? 'cuerpoFuerte' : 'etiqueta'} tono={apartado ? 'normal' : 'suave'}>
             {nombre}
           </Texto>
         </View>
-        {guia ? (
-          <Tocable
-            accessibilityRole="button"
-            accessibilityLabel={`Ayuda sobre ${nombre}`}
-            accessibilityState={{ expanded: abierta }}
-            hitSlop={8}
-            hundir={0.86}
-            onPress={() => {
-              hapticos.toque();
-              setAbierta(!abierta);
-            }}
-            estilo={{
-              width: 32,
-              height: 32,
-              marginVertical: -6,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Icono
-              nombre={abierta ? 'x' : 'question'}
-              tamano={abierta ? 16 : 19}
-              color={t.c.primario}
-            />
-          </Tocable>
-        ) : null}
+        {ayuda.boton}
         <View style={{ flex: 1 }} />
         {puede ? (
           <Texto rol="nota" tono="tenue">
             Opcional
           </Texto>
-        ) : obligatorio ? (
-          listo ? (
-            <Aparece sube={4}>
-              <Icono nombre="check" tamano={18} color={t.c.exito} />
-            </Aparece>
-          ) : (
-            <Texto rol="nota" tono="aviso">
-              Obligatorio
-            </Texto>
-          )
+        ) : obligatorio && !listo ? (
+          <Texto rol="nota" tono="aviso">
+            Obligatorio
+          </Texto>
         ) : null}
       </View>
-      {guia && abierta ? <PanelGuia guia={guia} /> : null}
+      {ayuda.panel}
     </View>
   );
 }
+
+/** Lo obligatorio ya está puesto. Va dentro del campo, al final, y no quita sitio a lo escrito. */
+function Hecho() {
+  const t = useTema();
+  return (
+    <Aparece sube={4}>
+      <Icono nombre="check" tamano={18} color={t.c.exito} />
+    </Aparece>
+  );
+}
+/** Con menos ancho que este, lo escrito necesita todo el campo y el visto no sale. */
+const CABE_VISTO = 132;
+/** Con menos que esto, la cuenta de letras ("48/60") taparía lo que se escribe. */
+const CABE_CUENTA = 190;
 
 function PanelGuia({ guia }: { guia: Guia }) {
   const t = useTema();
@@ -791,7 +924,13 @@ function PanelGuia({ guia }: { guia: Guia }) {
       >
         <Icono nombre="lightbulb" tamano={24} color={t.c.primario} />
         <View style={{ flex: 1, gap: 6 }}>
-          <Texto rol="etiqueta">{guia.texto}</Texto>
+          {guia.texto ? <Texto rol="apoyo">{guia.texto}</Texto> : null}
+          {guia.puntos?.map(([nombre, dice]) => (
+            <Texto key={nombre} rol="apoyo">
+              <RNText style={{ fontFamily: t.fuente('seminegrita') }}>{`${nombre}: `}</RNText>
+              {dice}
+            </Texto>
+          ))}
           {guia.ejemplo ? (
             <View style={{ flexDirection: 'row', gap: 6 }}>
               <Texto rol="nota" tono="suave">
@@ -817,13 +956,6 @@ function conMiles(texto: string, reposo: boolean): string {
   const fin = reposo && m[3] && /^\.0*$/.test(m[3]) ? '' : (m[3] ?? '');
   return `${m[1]}${m[2]!.replace(/\B(?=(\d{3})+$)/g, ',')}${fin}`;
 }
-/** De lo escrito a cifra: fuera las comas de miles; una coma al final es el punto del teclado. */
-function aCifra(texto: string): string {
-  const s = texto.replace(/[^\d.,-]/g, '');
-  const punto = /,$/.test(s) && !s.includes('.') ? `${s.slice(0, -1)}.` : s;
-  return punto.replace(/,/g, '').replace(/(\.\d{2})\d+$/, '$1');
-}
-
 export function Campo({
   etiqueta,
   ayuda,
@@ -835,6 +967,9 @@ export function Campo({
   opcional,
   guia,
   moneda,
+  tipo: tipoDicho,
+  maximo,
+  conSigno,
   ...props
 }: TextInputProps &
   Exigencia & {
@@ -847,36 +982,51 @@ export function Campo({
     sufijo?: ReactNode;
     /** Es dinero: pone el símbolo delante y separa los miles mientras se escribe. */
     moneda?: string;
-  }) {
+    /** Qué se puede escribir. Con `moneda` es dinero; sin nada, cualquier cosa. */
+    tipo?: TipoEntrada;
+  } & Reglas) {
   const t = useTema();
   const s = useEstilosBase();
   const [foco, setFoco] = useState(false);
+  const [ancho, setAncho] = useState(0);
+  const tipo = tipoDicho ?? (moneda ? 'dinero' : undefined);
+  // Lo último que se intentó escribir no iba: se dice por qué, y al seguir escribiendo se quita.
+  const [rechazo, setRechazo] = useState(false);
+  // Un acento a medio escribir (´ y luego a) no se toca hasta que esté completo.
+  const componiendo = useRef(false);
   const [nombre] = sinOpcional(etiqueta);
   const caja = useRef<ComponentRef<typeof TextInput>>(null);
   const cola = useRef<number | null>(null);
   const valor = props.value ?? '';
-  const visto = moneda ? conMiles(valor, !foco) : props.value;
-  // Al poner las comas, el cursor se queda donde iba contando desde el final.
+  const visto = tipo && llevaMiles(tipo) ? conMiles(valor, !foco) : props.value;
+  const listo = !error && valor.trim() !== '';
+  // Cuánto falta para el límite solo se dice al acercarse: antes estorba, y de golpe asusta.
+  const tope = (tipo && esNumero(tipo)) || sinEtiqueta ? 0 : (props.maxLength ?? 0);
+  const quedan =
+    foco && tope >= 20 && tope - valor.length <= Math.min(50, tope / 4)
+      ? Math.max(0, tope - valor.length)
+      : null;
+  const poner = (x: string) => {
+    if (!tipo || (!esNumero(tipo) && componiendo.current)) return props.onChangeText?.(x);
+    const { valor: limpio, quitado } = limpiar(tipo, x, { maximo, conSigno }, valor);
+    if (quitado !== rechazo) setRechazo(quitado);
+    props.onChangeText?.(limpio);
+  };
+  // Al poner las comas o quitar lo que no va, el cursor se queda donde iba contando desde el final.
   useLayoutEffect(() => {
     if (Platform.OS !== 'web' || cola.current === null || !visto) return;
-    const el = caja.current as unknown as HTMLInputElement | null;
-    const p = Math.max(0, visto.length - cola.current);
+    ponerCursor(caja.current as unknown as HTMLInputElement | null, visto.length - cola.current);
     cola.current = null;
-    el?.setSelectionRange?.(p, p);
   }, [visto]);
   return (
     <View style={s.campo}>
       {sinEtiqueta ? null : (
-        <Etiqueta
-          obligatorio={obligatorio}
-          opcional={opcional}
-          guia={guia}
-          listo={!error && valor.trim() !== ''}
-        >
+        <Etiqueta obligatorio={obligatorio} opcional={opcional} guia={guia} listo={listo}>
           {etiqueta}
         </Etiqueta>
       )}
       <View
+        onLayout={(e) => setAncho(e.nativeEvent.layout.width)}
         style={[
           s.campoCaja,
           {
@@ -901,14 +1051,19 @@ export function Campo({
           }
           accessibilityHint={ayuda}
           placeholderTextColor={t.c.textoTenue}
+          {...(tipo ? TECLADO[tipo] : null)}
+          {...(conSigno ? { keyboardType: 'numbers-and-punctuation' as const } : null)}
           {...props}
           value={visto}
+          onChange={(e) => {
+            componiendo.current = !!(e.nativeEvent as { isComposing?: boolean }).isComposing;
+            props.onChange?.(e);
+          }}
           onChangeText={(x) => {
-            if (moneda && Platform.OS === 'web') {
-              const el = caja.current as unknown as HTMLInputElement | null;
-              cola.current = x.length - (el?.selectionStart ?? x.length);
+            if (tipo && Platform.OS === 'web') {
+              cola.current = trasCursor(caja.current as unknown as HTMLInputElement | null, x);
             }
-            props.onChangeText?.(moneda ? aCifra(x) : x);
+            poner(x);
           }}
           onFocus={(e) => {
             setFoco(true);
@@ -916,6 +1071,12 @@ export function Campo({
           }}
           onBlur={(e) => {
             setFoco(false);
+            setRechazo(false);
+            // Lo que quedó de un acento sin terminar.
+            if (componiendo.current) {
+              componiendo.current = false;
+              poner(valor);
+            }
             props.onBlur?.(e);
           }}
           style={[
@@ -927,13 +1088,36 @@ export function Campo({
           ]}
         />
         {sufijo}
+        {quedan !== null && (props.multiline || ancho >= CABE_CUENTA) ? (
+          <View accessibilityLiveRegion="polite" accessibilityLabel={`Quedan ${quedan} letras`}>
+            <Texto rol="nota" tono={quedan === 0 ? 'aviso' : 'tenue'}>
+              {`${valor.length}/${props.maxLength}`}
+            </Texto>
+          </View>
+        ) : null}
+        {obligatorio && (quedan === null || ancho < CABE_CUENTA) && listo && ancho >= CABE_VISTO ? (
+          <Hecho />
+        ) : null}
       </View>
-      <PieCampo error={error} ayuda={ayuda} />
+      <PieCampo
+        error={error}
+        ayuda={rechazo && tipo ? AVISO_ENTRADA[tipo] : ayuda}
+        aviso={rechazo && !!tipo}
+      />
     </View>
   );
 }
 
-function PieCampo({ error, ayuda }: { error?: string; ayuda?: string }) {
+export function PieCampo({
+  error,
+  ayuda,
+  aviso,
+}: {
+  error?: string;
+  ayuda?: string;
+  /** Lo que se acaba de escribir no iba: se lee en voz alta y se ve más. */
+  aviso?: boolean;
+}) {
   const t = useTema();
   const s = useEstilosBase();
   if (error)
@@ -948,9 +1132,11 @@ function PieCampo({ error, ayuda }: { error?: string; ayuda?: string }) {
       </View>
     );
   return ayuda ? (
-    <Texto rol="nota" tono="tenue">
-      {ayuda}
-    </Texto>
+    <View accessibilityLiveRegion={aviso ? 'polite' : 'none'}>
+      <Texto rol="nota" tono={aviso ? 'aviso' : 'tenue'}>
+        {ayuda}
+      </Texto>
+    </View>
   ) : null;
 }
 
@@ -996,6 +1182,7 @@ export function CampoFecha({
   const t = useTema();
   const s = useEstilosBase();
   const [foco, setFoco] = useState(false);
+  const [ancho, setAncho] = useState(0);
   const refFecha = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
     estiloFechaWeb();
@@ -1061,6 +1248,7 @@ export function CampoFecha({
       </Etiqueta>
       <Pressable
         accessible={false}
+        onLayout={(e) => setAncho(e.nativeEvent.layout.width)}
         onPress={() => {
           try {
             refFecha.current?.showPicker?.();
@@ -1085,6 +1273,7 @@ export function CampoFecha({
           </View>
         ) : null}
         {input}
+        {obligatorio && !error && value !== '' && ancho >= CABE_VISTO + 40 ? <Hecho /> : null}
       </Pressable>
       <PieCampo error={error} ayuda={ayuda} />
     </View>
@@ -1110,7 +1299,7 @@ export function MensajeError({ children }: { children?: ReactNode }) {
     >
       <Icono nombre="warning-circle" tamano={20} color={t.c.peligro} />
       <View style={{ flex: 1 }}>
-        <Texto rol="etiqueta" tono="peligro">
+        <Texto rol="apoyo" tono="peligro">
           {children}
         </Texto>
       </View>
@@ -1155,7 +1344,7 @@ export function Aviso({
           </Texto>
         ) : null}
         {children ? (
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol="apoyo" tono="suave">
             {children}
           </Texto>
         ) : null}
@@ -1184,6 +1373,13 @@ export function Segmentado<T extends string>({
   const t = useTema();
   const [cajas, setCajas] = useState<Record<string, { x: number; w: number }>>({});
   const elegida = cajas[valor];
+  const [sitio, setSitio] = useState(0);
+  // Con letra grande baja un poco antes que dejar una opción fuera de la vista.
+  const letra = Number(t.texto('etiqueta').fontSize);
+  const llena = opciones.reduce((n, o) => n + 14 + (o.icono ? 24 : 0), 8);
+  const letras = opciones.reduce((n, o) => n + o.etiqueta.length, 0);
+  const cabe = sitio > 0 ? (sitio - llena) / (letras * 0.53) : letra;
+  const tam = ancho && t.escalaLetra > 1 ? Math.max(15, Math.min(letra, cabe)) : letra;
   const contenido = (
     <View
       accessibilityRole="radiogroup"
@@ -1211,7 +1407,7 @@ export function Segmentado<T extends string>({
               );
             }}
             accessibilityRole="radio"
-            accessibilityState={{ checked: activo }}
+            aria-checked={activo}
             accessibilityLabel={o.etiqueta}
             onPress={() => {
               hapticos.toque();
@@ -1237,7 +1433,7 @@ export function Segmentado<T extends string>({
               rol="etiqueta"
               tono={activo ? 'normal' : 'suave'}
               lineas={1}
-              estilo={activo ? { fontFamily: t.fuente('seminegrita') } : undefined}
+              estilo={{ fontFamily: t.fuente(activo ? 'seminegrita' : 'normal'), fontSize: tam }}
             >
               {o.etiqueta}
             </Texto>
@@ -1252,6 +1448,7 @@ export function Segmentado<T extends string>({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
+      onLayout={(e) => setSitio(e.nativeEvent.layout.width)}
       style={{ flexGrow: 0, flexShrink: 0 }}
       contentContainerStyle={{ flexGrow: ancho ? 1 : 0, alignItems: 'flex-start' }}
     >
@@ -1282,6 +1479,78 @@ function Ficha({ x, w }: { x: number; w: number }) {
   );
 }
 
+/** Las flechas y en qué página vas. */
+export function Pasador({
+  pagina,
+  paginas,
+  que,
+  lectura,
+  hayMas,
+  alIr,
+}: {
+  pagina: number;
+  paginas: number;
+  /** Qué se pasa: "categorías". */
+  que: string;
+  /** Lo que se lee entre las flechas; si no, "1 de 3". */
+  lectura?: string;
+  /** Quedan más que todavía no se han pedido. */
+  hayMas?: boolean;
+  alIr: (p: number) => void;
+}) {
+  const t = useTema();
+  if (paginas < 2 && !hayMas) return null;
+  const flecha = (hacia: -1 | 1) => {
+    const fin = hacia < 0 ? pagina === 0 : pagina >= paginas - 1 && !hayMas;
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${hacia < 0 ? 'Anteriores' : 'Siguientes'} ${que}`}
+        // Sigue alcanzable con el teclado aunque no haya a dónde ir, para que el foco no se pierda:
+        // en la web va a mano, porque Pressable lo quita si no está deshabilitado de verdad.
+        ref={(n) => {
+          if (Platform.OS === 'web')
+            (n as unknown as HTMLElement | null)?.setAttribute('aria-disabled', String(fin));
+        }}
+        accessibilityState={{ disabled: fin }}
+        hitSlop={6}
+        onPress={() => {
+          if (fin) return;
+          hapticos.toque();
+          alIr(pagina + hacia);
+        }}
+        style={({ hovered, pressed }: { pressed: boolean; hovered?: boolean }) => ({
+          width: 36,
+          height: 36,
+          borderRadius: 18,
+          alignItems: 'center',
+          justifyContent: 'center',
+          opacity: fin ? 0.4 : 1,
+          backgroundColor: !fin && (hovered || pressed) ? t.c.superficieAlt : t.c.control,
+        })}
+      >
+        <Icono
+          nombre={hacia < 0 ? 'caret-left' : 'caret-right'}
+          tamano={16}
+          color={t.c.texto}
+          peso="bold"
+        />
+      </Pressable>
+    );
+  };
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      {flecha(-1)}
+      <View accessibilityLiveRegion="polite">
+        <Texto rol="nota" tono="suave" estilo={{ fontVariant: ['tabular-nums'] }}>
+          {lectura ?? `${pagina + 1} de ${paginas}`}
+        </Texto>
+      </View>
+      {flecha(1)}
+    </View>
+  );
+}
+
 /**
  * Chips de filtro (varios activos a la vez o uno solo). En teléfono se desplazan en una fila;
  * desde tableta se reparten en varias filas para que ninguno quede cortado.
@@ -1291,17 +1560,29 @@ export function Chips<T extends string>({
   activos,
   alCambiar,
   etiqueta,
+  varias,
 }: {
   opciones: readonly { valor: T; etiqueta: string; icono?: NombreIcono }[];
   activos: readonly T[];
   alCambiar: (v: T) => void;
   etiqueta: string;
+  /** Se pueden marcar varias: una lista larga no se cierra al marcar la primera. */
+  varias?: boolean;
 }) {
   const t = useTema();
   const v = useVentana();
   const desplazador = useRef<ComponentRef<typeof ScrollView>>(null);
   const yaCentrado = useRef(false);
   const [orilla, setOrilla] = useState({ x: 0, ancho: 0, total: 0 });
+  // Con sitio para varias filas, una lista larga va por páginas en el mismo espacio, y abre en la
+  // de lo elegido.
+  const larga = v.amplia && opciones.length > 14;
+  const paginas = larga ? Math.ceil(opciones.length / 10) : 1;
+  const [pagina, setPagina] = useState(() =>
+    Math.max(0, Math.floor(opciones.findIndex((o) => activos.includes(o.valor)) / 10)),
+  );
+  const [altos, setAltos] = useState<Record<number, number>>({});
+  const aqui = Math.min(pagina, paginas - 1);
   const chips = opciones.map((o) => {
     const activo = activos.includes(o.valor);
     return (
@@ -1320,7 +1601,7 @@ export function Chips<T extends string>({
             : undefined
         }
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: activo }}
+        aria-checked={activo}
         onPress={() => {
           hapticos.toque();
           alCambiar(o.valor);
@@ -1340,7 +1621,11 @@ export function Chips<T extends string>({
         {o.icono ? (
           <Icono nombre={o.icono} tamano={18} color={activo ? t.c.sobreAccion : t.c.textoSuave} />
         ) : null}
-        <Texto rol="etiqueta" color={activo ? t.c.sobreAccion : t.c.texto}>
+        <Texto
+          rol="etiqueta"
+          color={activo ? t.c.sobreAccion : t.c.texto}
+          estilo={{ fontFamily: t.fuente(activo ? 'seminegrita' : 'normal') }}
+        >
           {o.etiqueta}
         </Texto>
       </Tocable>
@@ -1348,11 +1633,46 @@ export function Chips<T extends string>({
   });
   if (v.amplia) {
     return (
-      <View
-        accessibilityLabel={etiqueta}
-        style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 2 }}
-      >
-        {chips}
+      <View accessibilityLabel={etiqueta} style={{ gap: 8 }}>
+        {/* Todas las páginas se miden desde el principio: al pasar, nada de abajo se mueve. */}
+        <View style={{ minHeight: Math.max(0, ...Object.values(altos)) }}>
+          {Array.from({ length: paginas }, (_, k) => (
+            <View
+              key={k}
+              aria-hidden={k !== aqui}
+              onLayout={(e) => {
+                const h = e.nativeEvent.layout.height;
+                if (larga) setAltos((x) => (x[k] === h ? x : { ...x, [k]: h }));
+              }}
+              pointerEvents={k === aqui ? 'auto' : 'none'}
+              style={[
+                { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 2 },
+                k === aqui
+                  ? null
+                  : [
+                      { position: 'absolute', top: 0, left: 0, right: 0, opacity: 0 },
+                      // Ni el teclado entra en las que no se ven.
+                      Platform.OS === 'web'
+                        ? ({ visibility: 'hidden' } as unknown as ViewStyle)
+                        : null,
+                    ],
+              ]}
+            >
+              {larga ? chips.slice(k * 10, k * 10 + 10) : chips}
+            </View>
+          ))}
+        </View>
+        {larga ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Pasador pagina={aqui} paginas={paginas} que="opciones" alIr={setPagina} />
+            {varias && activos.length > 0 ? (
+              // Las marcadas pueden quedar en otra página.
+              <Texto rol="nota" tono="suave">
+                {activos.length === 1 ? '1 marcada' : `${activos.length} marcadas`}
+              </Texto>
+            ) : null}
+          </View>
+        ) : null}
       </View>
     );
   }
@@ -1384,7 +1704,7 @@ export function Chips<T extends string>({
 const finDe = (o: { x: number; ancho: number; total: number }) => o.x + o.ancho >= o.total - 4;
 
 /** Donde la fila sigue, el borde se desvanece: dice "hay más" en vez de cortar una palabra. */
-function desvanecer(izquierda: boolean, derecha: boolean): StyleProp<ViewStyle> {
+export function desvanecer(izquierda: boolean, derecha: boolean): StyleProp<ViewStyle> {
   if (Platform.OS !== 'web' || (!izquierda && !derecha)) return undefined;
   const mascara = `linear-gradient(90deg, ${izquierda ? 'transparent, black 28px' : 'black, black'}, ${derecha ? 'black calc(100% - 28px), transparent' : 'black, black'})`;
   return { maskImage: mascara, WebkitMaskImage: mascara } as unknown as ViewStyle;
@@ -1486,10 +1806,7 @@ export function Kpi({
   nota,
   tonoNota,
   grande,
-  estrecho,
 }: {
-  /** Va con otros dos en una sola fila del teléfono. */
-  estrecho?: boolean;
   etiqueta: string;
   valor: ReactNode;
   nota?: string;
@@ -1497,9 +1814,8 @@ export function Kpi({
   grande?: boolean;
 }) {
   return (
-    // Ancho según su cifra: si dos no caben en la fila, la segunda baja en vez de partir el monto.
-    <View style={{ gap: 4, minWidth: estrecho ? 0 : 140, flexGrow: 1, flexBasis: 'auto' }}>
-      <Texto rol="etiqueta" tono="suave">
+    <View style={{ gap: 4 }}>
+      <Texto rol="apoyo" tono="suave">
         {etiqueta}
       </Texto>
       {typeof valor === 'string' ? (
@@ -1663,15 +1979,17 @@ export function Sello({ texto }: { texto: string }) {
   );
 }
 
-export function Avatar({ nombre, tamano = 40 }: { nombre: string; tamano?: number }) {
+export function Avatar({
+  nombre,
+  imagen,
+  tamano = 40,
+}: {
+  nombre: string;
+  /** Su foto o su dibujo. Sin imagen, van las iniciales. */
+  imagen?: string | null;
+  tamano?: number;
+}) {
   const t = useTema();
-  const iniciales =
-    nombre
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((p) => p[0]?.toUpperCase() ?? '')
-      .join('') || 'K';
   return (
     <View
       accessibilityElementsHidden
@@ -1684,13 +2002,25 @@ export function Avatar({ nombre, tamano = 40 }: { nombre: string; tamano?: numbe
         boxShadow: t.sombra.ficha,
         alignItems: 'center',
         justifyContent: 'center',
+        overflow: 'hidden',
       }}
     >
-      <RNText
-        style={[t.texto('etiqueta'), { color: t.c.primario, fontFamily: t.fuente('seminegrita') }]}
-      >
-        {iniciales}
-      </RNText>
+      {imagen ? (
+        <Image
+          source={{ uri: imagen }}
+          style={{ width: tamano, height: tamano }}
+          contentFit="cover"
+        />
+      ) : (
+        <RNText
+          style={[
+            t.texto(tamano >= 72 ? 'titulo' : 'etiqueta'),
+            { color: t.c.primario, fontFamily: t.fuente('seminegrita') },
+          ]}
+        >
+          {iniciales(nombre)}
+        </RNText>
+      )}
     </View>
   );
 }
@@ -1703,6 +2033,9 @@ const useEstilosBase = crearEstilos((t) => ({
   deshabilitado: { opacity: 0.45 },
   tarjeta: { borderRadius: t.radio.lg },
   tarjetaRelleno: { padding: 18 },
+  crece: { flexGrow: 1 },
+  tarjetaCrece: { flexGrow: 1, justifyContent: 'space-around' },
+  seccionCajaCrece: { flexGrow: 1, justifyContent: 'space-around' },
   filaIcono: {
     width: 42,
     height: 42,
@@ -1741,8 +2074,17 @@ const useEstilosBase = crearEstilos((t) => ({
     paddingHorizontal: t.esp.lg,
     paddingVertical: 10,
   },
+  filaCuerpo: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    flexWrap: Platform.OS === 'web' ? 'wrap' : 'nowrap',
+    alignItems: 'center',
+    columnGap: t.esp.md,
+    rowGap: 2,
+  },
   filaTexto: { flex: 1, minWidth: 0, gap: 2 },
-  filaValor: { alignItems: 'flex-end', gap: 2 },
+  filaValor: { alignItems: 'flex-end', marginLeft: 'auto', gap: 2 },
   campo: { gap: 6 },
   campoCaja: {
     flexDirection: 'row',
@@ -1843,7 +2185,8 @@ export function Acciones({
             key={o.etiqueta}
             accessibilityRole="button"
             accessibilityLabel={o.etiqueta}
-            accessibilityState={{ busy: !!o.cargando, disabled: !!(o.cargando || o.deshabilitado) }}
+            aria-busy={!!o.cargando}
+            aria-disabled={!!(o.cargando || o.deshabilitado)}
             disabled={o.cargando || o.deshabilitado}
             hundir={0.93}
             onPress={() => {

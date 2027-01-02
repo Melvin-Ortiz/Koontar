@@ -4,15 +4,7 @@ import { Children, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import type { CuentaConSaldo, Meta } from '@/lib/tipos';
-import {
-  Barra,
-  BotonIcono,
-  Etiqueta,
-  FichaIcono,
-  Insignia,
-  Tarjeta,
-  Texto,
-} from '@/ui/componentes';
+import { Barra, BotonIcono, FichaIcono, Insignia, Tarjeta, Texto } from '@/ui/componentes';
 import { CuadriculaIconos } from '@/ui/cuadricula';
 import { Monto, textoMonto } from '@/ui/dinero';
 import type { NombreIcono } from '@/ui/iconos';
@@ -116,12 +108,12 @@ export function TarjetaMeta({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
           <FichaIcono nombre={meta.icono} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Texto rol="cuerpoFuerte" lineas={1}>
+            <Texto rol="cuerpoFuerte" lineas={2}>
               {meta.nombre}
             </Texto>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
               <View style={{ flex: 1 }}>
-                <Texto rol="nota" tono="tenue" lineas={1}>
+                <Texto rol="nota" tono="tenue" lineas={t.escalaLetra > 1 ? 3 : 2}>
                   {meta.fecha_objetivo
                     ? `Para ${fechas.nombreMes(meta.fecha_objetivo)}`
                     : 'Sin fecha límite'}
@@ -133,7 +125,7 @@ export function TarjetaMeta({
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
           <Monto valor={meta.apartado} moneda={moneda} rol="cifraGrande" decimales={false} />
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol="apoyo" tono="suave">
             de {textoMonto(meta.objetivo, moneda, { decimales: false })} · {pct} %
           </Texto>
         </View>
@@ -154,6 +146,18 @@ export function TarjetaMeta({
 }
 
 /** Elegir un icono de la lista cerrada. */
+const ICONOS_META = [
+  'target',
+  'piggy-bank',
+  'airplane',
+  'house',
+  'car',
+  'graduation-cap',
+  'gift',
+  'laptop',
+  'confetti',
+] as const satisfies readonly NombreIcono[];
+
 export function SelectorIcono({
   valor,
   alCambiar,
@@ -162,10 +166,13 @@ export function SelectorIcono({
   alCambiar: (v: NombreIcono) => void;
 }) {
   return (
-    <View style={{ gap: 8 }}>
-      <Etiqueta>Ícono</Etiqueta>
-      <CuadriculaIconos etiqueta="Ícono de la meta" valor={valor} alCambiar={alCambiar} />
-    </View>
+    <CuadriculaIconos
+      titulo="Ícono"
+      etiqueta="Ícono de la meta"
+      valor={valor}
+      alCambiar={alCambiar}
+      primero={ICONOS_META}
+    />
   );
 }
 

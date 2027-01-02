@@ -1,20 +1,26 @@
 // Lo que "Anótalo por mí" lee y escribe: el contexto para adivinar bien, guardar cada
 // movimiento con su factura, y los avisos del banco que llegaron por correo.
-import { tipoError } from '@koontar/core';
 import { useMemo } from 'react';
 
-import { registrar } from '@/lib/cola';
-import { clienteConsultas, invalidarDinero } from '@/lib/consultas';
-import { useCategorias, useCuentas } from '@/lib/datos';
+import { mandar, registrar } from '@/lib/cola';
+import { releerTodo } from '@/lib/consultas';
+import { useCategorias, useCuentas, useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
-import { rpc, supabase } from '@/lib/supabase';
+import { supabase } from '@/lib/supabase';
 import type { CuentaConSaldo } from '@/lib/tipos';
 
 import { useHistoria } from '../historia/datos';
 import { faltaEnServidor, useImportaciones } from '../importar/datos';
 import { hacerHistorial, type CuentaConocida } from '../importar/preparar';
 
-import { aEnvio, type Borrador, type ContextoAnotar, type TasaDe } from './borrador';
+import {
+  aEnvio,
+  aEnvioPersona,
+  entrePersonas,
+  type Borrador,
+  type ContextoAnotar,
+  type TasaDe,
+} from './borrador';
 import { useQuery } from '@/lib/lectura';
 
 /** Los números de cuenta que la app ya aprendió de quién son. */
@@ -48,6 +54,7 @@ export function useContextoAnotar(): ContextoAnotar | null {
   const historia = useHistoria();
   const importaciones = useImportaciones();
   const numeros = useNumeros();
+  const viajes = useViajes();
   return useMemo(() => {
     if (!cuentas.data || !categorias.data) return null;
     const sinCategoria = categorias.data.find((c) => c.sistema === 'sin_categoria')?.id ?? null;
@@ -67,8 +74,18 @@ export function useContextoAnotar(): ContextoAnotar | null {
       conocidas: [...(numeros.data ?? []), ...(importaciones.data ?? [])],
       moneda,
       hoy,
+      viajes: viajes.data ?? [],
     };
-  }, [cuentas.data, categorias.data, historia.data, numeros.data, importaciones.data, moneda, hoy]);
+  }, [
+    cuentas.data,
+    categorias.data,
+    historia.data,
+    numeros.data,
+    importaciones.data,
+    viajes.data,
+    moneda,
+    hoy,
+  ]);
 }
 
 export type Guardado = { id: string } | { enCola: true };
@@ -81,12 +98,31 @@ export async function guardarBorrador(
   cuentas: readonly CuentaConSaldo[],
   tasaDe: TasaDe,
 ): Promise<Guardado> {
+  if (entrePersonas(b.tipo)) {
+    const { rpc: cual, p } = aEnvioPersona(b, espacioId);
+    const x = await mandar<string | string[]>({
+      solicitud_id: b.solicitud,
+      espacio_id: espacioId,
+      fn: cual,
+      args: { p },
+      cuerpo: {
+        tipo: 'transferencia',
+        descripcion: `${b.tipo === 'me_deben' ? 'Me debe' : 'Le debo a'} ${b.persona?.trim() ?? ''}`,
+        monto: b.monto,
+        moneda: b.moneda,
+        fecha: b.fecha,
+      },
+    });
+    if (x.estado === 'en_cola') return { enCola: true };
+    return { id: Array.isArray(x.r) ? x.r[0]! : x.r };
+  }
   const cuerpo = aEnvio(b, espacioId, cuentas, tasaDe);
   const f = b.factura;
   // De un aviso, el número es el de la cuenta de donde sale, y en un ingreso el de donde entra.
   // El banco que escribe solo se sabe que es el de la cuenta de donde sale.
   const n = b.numeros;
-  const ultimos4 = b.tipo === 'ingreso' ? n?.destino : n?.origen;
+  const entra = b.tipo === 'ingreso' || b.tipo === 'devolucion';
+  const ultimos4 = entra ? (n?.destino ?? (b.tipo === 'devolucion' ? n?.origen : null)) : n?.origen;
   const numero =
     ultimos4 && b.cuentaId
       ? {
@@ -97,36 +133,37 @@ export async function guardarBorrador(
       : null;
   if (f || numero) {
     try {
-      const id = await rpc<string>('anotar_movimiento', {
-        p: {
-          ...cuerpo,
-          repetir,
-          factura: f
-            ? {
-                comercio: f.comercio,
-                rnc: f.rnc,
-                ncf: f.ncf,
-                itbis: f.itbis,
-                total: f.total,
-                electronica: f.deQr,
-              }
-            : null,
-          numero,
+      const x = await mandar<string>({
+        solicitud_id: b.solicitud,
+        espacio_id: espacioId,
+        fn: 'anotar_movimiento',
+        cuerpo,
+        args: {
+          p: {
+            ...cuerpo,
+            repetir,
+            factura: f
+              ? {
+                  comercio: f.comercio,
+                  rnc: f.rnc,
+                  ncf: f.ncf,
+                  itbis: f.itbis,
+                  total: f.total,
+                  electronica: f.deQr,
+                }
+              : null,
+            numero,
+          },
         },
       });
-      return { id };
+      return x.estado === 'enviado' ? { id: x.r } : { enCola: true };
     } catch (e) {
-      // Sin red va a la cola, y si el servidor aún no lo sabe hacer, se registra sin esos datos.
-      if (tipoError(e) !== 'sin_conexion' && !faltaEnServidor(e)) throw e;
+      // Si el servidor aún no lo sabe hacer, se registra sin esos datos.
+      if (!faltaEnServidor(e)) throw e;
     }
   }
   const r = await registrar(cuerpo);
   return r.estado === 'enviado' ? { id: r.id } : { enCola: true };
-}
-
-export function alGuardar(espacioId: string) {
-  invalidarDinero(espacioId);
-  void clienteConsultas.invalidateQueries({ queryKey: ['numeros', espacioId] });
 }
 
 // ------------------------------------------------------------------ correos del banco
@@ -163,5 +200,5 @@ export async function descartarCorreos(ids: readonly string[], espacioId: string
   if (ids.length === 0) return;
   const { error } = await supabase.from('correos_banco').delete().in('id', ids);
   if (error) throw error;
-  void clienteConsultas.invalidateQueries({ queryKey: ['correos', espacioId] });
+  releerTodo();
 }

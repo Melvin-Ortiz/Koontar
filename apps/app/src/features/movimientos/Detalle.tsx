@@ -187,7 +187,7 @@ export function DetalleMovimiento({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
           <FichaIcono nombre={iconoMovimiento(m, cat)} tamano={56} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Texto rol="encabezado" rolAccesible="header" lineas={2}>
+            <Texto rol="encabezado" rolAccesible="header">
               {titulo}
             </Texto>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: t.esp.md }}>
@@ -208,12 +208,12 @@ export function DetalleMovimiento({
           tipo={r.sentido === 'neutro' ? 'neutro' : r.sentido}
         />
         {m.moneda_original ? (
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol="apoyo" tono="suave">
             {`${r.sentido === 'entrada' ? 'Entraron' : 'Te cobraron'} ${textoMonto(r.monto, moneda)}`}
           </Texto>
         ) : null}
         {moneda !== base && partidaOrigen ? (
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol="apoyo" tono="suave">
             {`Equivale a ${textoMonto(partidaOrigen.importe_base.replace('-', ''), base)}`}
           </Texto>
         ) : null}
@@ -364,7 +364,7 @@ export function DetalleMovimiento({
       {m.categorias.length > 0 ? (
         <Seccion
           titulo={m.categorias.length > 1 ? 'Reparto por categoría' : 'Categoría'}
-          pie={moneda !== base ? `Montos en ${base}, la moneda de tu espacio.` : undefined}
+          pie={moneda !== base ? `Montos en ${base}, tu moneda principal.` : undefined}
         >
           {m.categorias.map((c) => {
             const k = cat.categorias.get(c.categoria_id);

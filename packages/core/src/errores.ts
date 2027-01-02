@@ -43,6 +43,8 @@ const FRASES: Record<string, string> = {
   ronda_invalida: 'Esa ronda no existe.',
   cuota_ya_pagada: 'Esa cuota ya está pagada.',
   cuota_no_pagada: 'Esa cuota no está pagada.',
+  cuota_de_antes:
+    'Esa cuota la pagaste antes de usar Koontar. Si no fue así, borra el SAN y anótalo de nuevo.',
   san_ya_recibido: 'Ya recibiste este SAN.',
   usa_pagar_cuota: 'Tu cuota se paga desde "Pagar cuota".',
   pais_invalido: 'Elige tu país.',

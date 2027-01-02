@@ -3,7 +3,9 @@
 // decimal o centavos enteros (@koontar/core).
 import {
   aCentavos,
+  CAPITAL_MINIMO_PCT,
   comparar,
+  costoDelMinimo,
   cuotaFija,
   deCentavos,
   esCero,
@@ -11,10 +13,13 @@ import {
   leerEntrada,
   multiplicar,
   normalizar,
+  minimoTarjeta,
+  pisoDelMinimo,
   planDeSalida,
   redito,
   restar,
   sumar,
+  TASA_TARJETA_USUAL,
   tablaAmortizacion,
   type Cuota,
   type DeudaPlan,
@@ -109,7 +114,7 @@ export const TIPOS: readonly InfoTipo[] = [
   {
     tipo: 'prestamo',
     nombre: 'Préstamo',
-    icono: 'bank',
+    icono: 'percent',
     explicacion: 'Personal, carro o casa',
   },
   {
@@ -132,7 +137,7 @@ export const TIPOS: readonly InfoTipo[] = [
   },
   {
     tipo: 'bien',
-    nombre: 'Bien',
+    nombre: 'Propiedad',
     icono: 'house',
     explicacion: 'Casa, carro, solar',
   },
@@ -184,7 +189,12 @@ export const GRUPOS: readonly {
     tipos: ['por_cobrar'],
     nota: 'Lo que prestaste o pagaste por otros.',
   },
-  { clave: 'bienes', titulo: 'Bienes', tipos: ['bien'], nota: 'Casa, vehículo y otros bienes.' },
+  {
+    clave: 'bienes',
+    titulo: 'Propiedades',
+    tipos: ['bien'],
+    nota: 'Casa, carro, solar y otras cosas de valor.',
+  },
 ];
 
 export type Grupo<T> = {
@@ -260,28 +270,37 @@ export type CuentaDeuda = {
   tasa_anual: unknown;
   pago_minimo_pct: unknown;
   cuota: unknown;
+  redito_pct?: unknown;
   monto_original?: unknown;
   plazo_meses?: unknown;
 };
 
 /**
- * Pago mínimo estimado de una deuda en su moneda. Tarjeta: el porcentaje de la cuenta (5 %
- * si no hay) con un piso de RD$ 500 o lo que se deba. Préstamo y otras: la cuota.
+ * Pago mensual estimado de una deuda en su moneda. Tarjeta: los intereses del mes más la parte 36
+ * de lo que se debe, o el porcentaje de la cuenta (5 % si no hay) si es mayor, con el piso de su
+ * moneda. Préstamo y otras: la cuota.
  */
 export function minimoEstimado(
   tipo: TipoCuenta,
   deuda: TextoMonto,
   pct: unknown,
   cuota: unknown,
-  prestamo?: { monto_original?: unknown; tasa_anual?: unknown; plazo_meses?: unknown },
+  prestamo?: {
+    monto_original?: unknown;
+    tasa_anual?: unknown;
+    plazo_meses?: unknown;
+    redito_pct?: unknown;
+  },
+  moneda = 'DOP',
 ): TextoMonto {
   const d = abs(monto(deuda));
-  if (tipo === 'tarjeta') {
-    const p = numero(pct) ?? 5;
-    const c = Math.round((Number(aCentavos(d)) * p) / 100);
-    const piso = Math.min(50_000, Number(aCentavos(d)));
-    return deCentavos(BigInt(Math.max(c, piso)));
-  }
+  if (tipo === 'tarjeta')
+    return minimoTarjeta(
+      d,
+      numero(prestamo?.tasa_anual) ?? 0,
+      numero(pct) ?? 5,
+      pisoDelMinimo(moneda),
+    );
   let q = montoONulo(cuota);
   // Un préstamo sin cuota escrita paga la cuota fija que sale de su monto, tasa y plazo.
   if (!q && prestamo) {
@@ -291,6 +310,9 @@ export function minimoEstimado(
     if (capital && !esCero(capital) && tasa !== null && plazo && plazo > 0)
       q = cuotaFija(capital, tasa, plazo);
   }
+  // Sin cuota acordada, lo que se paga de un préstamo informal es el rédito.
+  const pctRedito = numero(prestamo?.redito_pct);
+  if (!q && pctRedito) q = redito(d, pctRedito, '0').redito;
   if (!q) return '0.00';
   return comparar(q, d) > 0 ? d : q;
 }
@@ -298,9 +320,22 @@ export function minimoEstimado(
 export type DeudaConPlan = DeudaPlan & {
   tipo: TipoCuenta;
   moneda: string;
+  /** La puso la persona. Si no, una tarjeta usa la que suelen cobrar y lo demás va en cero. */
   tieneTasa: boolean;
   tieneMinimo: boolean;
 };
+
+/** La tasa anual de una deuda: la suya, su rédito de doce meses, o la usual si es una tarjeta. */
+export function tasaDeDeuda(c: Pick<CuentaDeuda, 'tipo' | 'tasa_anual' | 'redito_pct'>): {
+  tasa: number;
+  propia: boolean;
+} {
+  const anual = numero(c.tasa_anual);
+  if (anual !== null) return { tasa: anual, propia: true };
+  const mensual = numero(c.redito_pct);
+  if (mensual !== null) return { tasa: mensual * 12, propia: true };
+  return { tasa: c.tipo === 'tarjeta' ? TASA_TARJETA_USUAL : 0, propia: false };
+}
 
 /**
  * Deudas listas para planDeSalida, en moneda base. `cambio` da la tasa de cada cuenta
@@ -322,21 +357,38 @@ export function deudasDelPlan(
       sinCambio.push(c.id);
       continue;
     }
-    const minimoMoneda = minimoEstimado(c.tipo, saldo, c.pago_minimo_pct, c.cuota, c);
-    const tasaAnual = numero(c.tasa_anual);
+    const { tasa: tasaAnual, propia } = tasaDeDeuda(c);
+    const minimoMoneda = minimoEstimado(
+      c.tipo,
+      saldo,
+      c.pago_minimo_pct,
+      c.cuota,
+      { ...c, tasa_anual: propia || c.tipo === 'tarjeta' ? tasaAnual : null },
+      c.moneda,
+    );
     deudas.push({
       id: c.id,
       nombre: c.nombre,
       tipo: c.tipo,
       moneda: c.moneda,
       saldo: abs(monto(base)),
-      tasaAnual: tasaAnual ?? 0,
+      tasaAnual,
       minimo: multiplicar(minimoMoneda, tasa),
-      tieneTasa: tasaAnual !== null,
+      tieneTasa: propia,
       tieneMinimo: !esCero(minimoMoneda),
     });
   }
   return { deudas, sinCambio };
+}
+
+/** Lo que cuesta pagar solo el mínimo de una tarjeta, con el mismo mínimo del plan de deudas. */
+export function costoDePagarMinimo(
+  c: Pick<CuentaDeuda, 'tipo' | 'moneda' | 'saldo' | 'tasa_anual' | 'pago_minimo_pct'>,
+) {
+  const { tasa } = tasaDeDeuda(c);
+  // El porcentaje de la cuenta ya trae los intereses dentro: aquí va solo lo que baja la deuda.
+  const capital = Math.max(CAPITAL_MINIMO_PCT, (numero(c.pago_minimo_pct) ?? 5) - tasa / 12);
+  return costoDelMinimo(abs(monto(c.saldo)), tasa, capital, pisoDelMinimo(c.moneda));
 }
 
 export type Comparacion = {
@@ -473,6 +525,9 @@ export type FormCuenta = {
   plazo: string;
   cuota: string;
   fechaInicio: string;
+  /** Solo al crear un préstamo que ya se está pagando: de aquí sale la fecha de inicio. */
+  cuotasPagadas: string;
+  proximaCuota: string;
   informal: boolean;
   reditoPct: string;
   vencimiento: string;
@@ -499,6 +554,8 @@ export function formVacio(tipo: TipoCuenta, moneda: string): FormCuenta {
     plazo: '',
     cuota: '',
     fechaInicio: '',
+    cuotasPagadas: '',
+    proximaCuota: '',
     informal: false,
     reditoPct: '',
     vencimiento: '',
@@ -529,6 +586,8 @@ export function formDeCuenta(c: Cuenta): FormCuenta {
     plazo: txt(c.plazo_meses),
     cuota: txt(c.cuota),
     fechaInicio: c.fecha_inicio ?? '',
+    cuotasPagadas: '',
+    proximaCuota: '',
     informal: c.informal,
     reditoPct: txt(c.redito_pct),
     vencimiento: c.fecha_vencimiento ?? '',
@@ -580,6 +639,42 @@ export function cuotaSugerida(
   return cuotaFija(capital, Number(tasa), plazo);
 }
 
+/** Cuándo fue la primera cuota: la próxima, menos un mes por cada una ya pagada. */
+export function inicioPrestamo(
+  f: Pick<FormCuenta, 'fechaInicio' | 'cuotasPagadas' | 'proximaCuota'>,
+): Fecha | null {
+  const proxima = f.proximaCuota.trim();
+  if (fechas.esFecha(proxima))
+    return fechas.sumarMeses(proxima, -(leerEntero(f.cuotasPagadas, 0, 600) ?? 0));
+  const escrita = f.fechaInicio.trim();
+  return fechas.esFecha(escrita) ? escrita : null;
+}
+
+/** Lo que se debe hoy según el plan del préstamo, para quien no tiene el balance a mano. */
+export function deudaSegunPlan(
+  f: Pick<FormCuenta, 'montoOriginal' | 'tasa' | 'plazo' | 'cuota' | 'cuotasPagadas'>,
+): TextoMonto | null {
+  const capital = leerEntrada(f.montoOriginal);
+  const tasa = leerPorcentaje(f.tasa);
+  const plazo = leerEntero(f.plazo, 1, 600);
+  const pagadas = leerEntero(f.cuotasPagadas, 0, 600);
+  if (!capital || capital.startsWith('-') || esCero(capital)) return null;
+  if (tasa === null || plazo === null || pagadas === null || pagadas >= plazo) return null;
+  if (pagadas === 0) return capital;
+  try {
+    const filas = tablaAmortizacion(
+      capital,
+      Number(tasa),
+      plazo,
+      '2000-01-01',
+      leerEntrada(f.cuota) ?? undefined,
+    );
+    return filas[pagadas - 1]?.saldo ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export type ErroresCuenta = Partial<Record<keyof FormCuenta, string>>;
 
 export function validarCuenta(
@@ -590,7 +685,7 @@ export function validarCuenta(
   const k = camposDe(f.tipo);
   const nombre = f.nombre.trim();
   if (!nombre) e.nombre = 'Ponle un nombre a la cuenta.';
-  else if (nombre.length > 40) e.nombre = 'Usa 40 letras o menos.';
+  else if (nombre.length > 60) e.nombre = 'Usa 60 letras o menos.';
   const montoOpcional = (campo: keyof FormCuenta, valor: string, texto: string, cero = false) => {
     if (valor.trim() === '') return;
     const m = leerEntrada(valor);
@@ -606,8 +701,7 @@ export function validarCuenta(
       e[campo] = 'Escribe un día del 1 al 31.';
   };
   const fechaOpcional = (campo: keyof FormCuenta, valor: string) => {
-    if (valor.trim() !== '' && !fechas.esFecha(valor.trim()))
-      e[campo] = 'Escribe la fecha como AAAA-MM-DD.';
+    if (valor.trim() !== '' && !fechas.esFecha(valor.trim())) e[campo] = 'Elige una fecha válida.';
   };
   if (opciones.creando) {
     if (f.tipo === 'bien') {
@@ -640,6 +734,15 @@ export function validarCuenta(
     if (f.plazo.trim() !== '' && leerEntero(f.plazo, 1, 600) === null)
       e.plazo = 'Escribe el plazo en meses, por ejemplo 36.';
     fechaOpcional('fechaInicio', f.fechaInicio);
+    fechaOpcional('proximaCuota', f.proximaCuota);
+    const plazo = leerEntero(f.plazo, 1, 600);
+    const pagadas = leerEntero(f.cuotasPagadas, 0, 600);
+    if (f.cuotasPagadas.trim() !== '' && pagadas === null)
+      e.cuotasPagadas = 'Escribe cuántas cuotas pagaste.';
+    else if (plazo !== null && pagadas !== null && pagadas >= plazo)
+      e.cuotasPagadas = `El préstamo tiene ${plazo} cuotas: ya estaría saldado.`;
+    if (!e.proximaCuota && opciones.hoy && f.proximaCuota && f.proximaCuota.trim() < opciones.hoy)
+      e.proximaCuota = 'La próxima no puede ser antes de hoy.';
   }
   if ((k.prestamo || k.otraDeuda) && f.informal) pctOpcional('reditoPct', f.reditoPct);
   if (k.prestamo || k.otraDeuda) montoOpcional('cuota', f.cuota, 'Escribe la cuota sin signo.');
@@ -688,7 +791,7 @@ export function aCambiosCuenta(f: FormCuenta): Record<string, unknown> {
       : k.otraDeuda
         ? montoONada(f.cuota)
         : null,
-    fecha_inicio: k.prestamo ? fechaONada(f.fechaInicio) : null,
+    fecha_inicio: k.prestamo ? inicioPrestamo(f) : null,
     informal: k.prestamo || k.otraDeuda ? f.informal : false,
     redito_pct: (k.prestamo || k.otraDeuda) && f.informal ? pctONada(f.reditoPct) : null,
     fecha_vencimiento: k.certificado ? fechaONada(f.vencimiento) : null,
@@ -714,7 +817,8 @@ export function aCuerpoCuenta(
     if (valor === null || valor === undefined) continue;
     cuerpo[clave] = typeof valor === 'number' ? String(valor) : valor;
   }
-  const saldo = f.saldo.trim() === '' ? null : leerEntrada(f.saldo);
+  const saldo =
+    f.saldo.trim() !== '' ? leerEntrada(f.saldo) : f.tipo === 'prestamo' ? deudaSegunPlan(f) : null;
   if (saldo && !esCero(saldo)) cuerpo.saldo = esPasivo(f.tipo) ? abs(saldo) : saldo;
   if (f.moneda !== monedaBase && f.tasaCambio.trim() !== '') {
     const t = leerEntrada(f.tasaCambio.replace(',', '.'), 6);
@@ -734,7 +838,7 @@ export function validarValoracion(
   const m = leerEntrada(valor);
   if (valor.trim() === '' || m === null || m.startsWith('-'))
     e.valor = 'Escribe cuánto vale, sin signo.';
-  if (!fechas.esFecha(fecha.trim())) e.fecha = 'Escribe la fecha como AAAA-MM-DD.';
+  if (!fechas.esFecha(fecha.trim())) e.fecha = 'Elige una fecha válida.';
   else if (fecha.trim() > hoy) e.fecha = 'La fecha no puede ser futura.';
   return e;
 }
@@ -748,7 +852,7 @@ export function nombreConMoneda(c: { nombre: string; moneda: string }, base: str
 
 /**
  * El saldo de una cuenta al cierre de cada día, contado hacia atrás desde el de hoy. Lo que falta
- * por confirmar no cuenta, igual que en el saldo; lo fechado después de hoy se descuenta primero.
+ * por confirmar y lo fechado después de hoy no cuentan, igual que en el saldo.
  */
 export function saldoPorDia(
   saldo: TextoMonto,
@@ -759,10 +863,8 @@ export function saldoPorDia(
   const delDia = new Map<string, bigint>();
   let actual = aCentavos(saldo);
   for (const m of movimientos) {
-    if (m.estado !== 'confirmado') continue;
-    const x = aCentavos(m.importe);
-    if (m.fecha > hoy) actual -= x;
-    else delDia.set(m.fecha, (delDia.get(m.fecha) ?? 0n) + x);
+    if (m.estado !== 'confirmado' || m.fecha > hoy) continue;
+    delDia.set(m.fecha, (delDia.get(m.fecha) ?? 0n) + aCentavos(m.importe));
   }
   const salida: { fecha: string; saldo: TextoMonto }[] = [];
   for (let i = 0; i < dias; i++) {

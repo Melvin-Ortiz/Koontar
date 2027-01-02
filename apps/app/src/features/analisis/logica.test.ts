@@ -236,6 +236,16 @@ describe('sueldo neto RD', () => {
     expect(r.quincena).toBe('22595.50');
     expect(r.descuentos).toBe('4809.00');
   });
+  it('aplica los topes de la TSS que trae la base', () => {
+    const p = leerParametros([
+      ...filas,
+      { clave: 'afp_tope_mensual', valor: '464460.00' },
+      { clave: 'sfs_tope_mensual', valor: '232230.00' },
+    ])!;
+    expect(p.topes).toEqual({ afp: '464460.00', sfs: '232230.00' });
+    expect(calcularSueldo('500000', p)).toMatchObject({ afp: '13330.00', sfs: '7059.79' });
+    expect(leerParametros(filas)?.topes).toEqual({ afp: null, sfs: null });
+  });
   it('sin ISR por debajo del mínimo exento', () => {
     const r = calcularSueldo('25000', leerParametros(filas)!);
     expect(r.isr).toBe('0.00');

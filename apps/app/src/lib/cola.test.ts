@@ -20,12 +20,12 @@ vi.mock('./almacen', () => ({
     },
   },
 }));
-vi.mock('./consultas', () => ({ invalidarDinero: vi.fn() }));
+vi.mock('./consultas', () => ({ releerTodo: vi.fn() }));
 vi.mock('./red', () => ({ alCambiarRed: () => () => {} }));
 vi.mock('./supabase', () => ({ rpc: servidor.rpc }));
 
 // eslint-disable-next-line import/first
-import { CLAVE_COLA, registrar, vaciarCola, type Pendiente } from './cola';
+import { CLAVE_COLA, mandar, registrar, vaciarCola, type Pendiente } from './cola';
 // eslint-disable-next-line import/first
 import { ponerUsuario } from './usuario';
 
@@ -97,5 +97,22 @@ describe('la cola sin conexión', () => {
     servidor.rpc.mockRejectedValueOnce(new Error('monto_invalido'));
     await vaciarCola();
     expect(guardada()[0]?.error).toBe('monto_invalido');
+  });
+
+  it('un aporte o una cuota van a su propia función, y si ya estaban no son un error', async () => {
+    servidor.enLinea = false;
+    const args = { p_san: 'x', p_ronda: 3 };
+    await mandar({
+      solicitud_id: 's1',
+      espacio_id: 'e1',
+      fn: 'pagar_cuota_san',
+      args,
+      cuerpo: { descripcion: 'Cuota 3' },
+      hechoSi: 'cuota_ya_pagada',
+    });
+    servidor.rpc.mockRejectedValueOnce(new Error('cuota_ya_pagada'));
+    await vaciarCola();
+    expect(servidor.rpc).toHaveBeenCalledWith('pagar_cuota_san', args);
+    expect(guardada()).toEqual([]);
   });
 });

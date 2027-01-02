@@ -8,6 +8,7 @@ import { useMonedasEnUso } from '@/features/ajustes/tasa';
 import { useCuentas, useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { Tarjeta, Texto } from '@/ui/componentes';
+import { MARCA_CRECE, useCrece } from '@/ui/crece';
 import { Monto, simbolo } from '@/ui/dinero';
 import { Icono, type NombreIcono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
@@ -18,15 +19,18 @@ export function Accesos() {
   const cuentas = useCuentas();
   const viajes = useViajes();
   const enUso = useMonedasEnUso();
+  const crece = useCrece();
   const deben = (cuentas.data ?? []).filter(
     (c) => c.tipo === 'por_cobrar' && comparar(c.saldo, '0') > 0 && c.valor_base !== null,
   );
   const viaje = [...(viajes.data ?? [])].reverse().find((x) => x.hasta >= hoy);
   return (
     <View
+      {...(crece ? MARCA_CRECE : null)}
       style={{
         flexDirection: 'row',
-        flexWrap: t.escalaLetra > 1.15 ? 'wrap' : 'nowrap',
+        flexGrow: crece ? 1 : 0,
+        flexWrap: t.escalaLetra > 1 ? 'wrap' : 'nowrap',
         gap: t.esp.md,
       }}
     >
@@ -77,17 +81,24 @@ function Acceso({
   ruta: string;
 }) {
   const t = useTema();
+  // Con letra grande, uno por fila y acostado: no se corta ninguno ni ocupa de más.
+  const fila = t.escalaLetra > 1;
   return (
-    // Con letra grande, uno por fila: así no se corta ninguno.
-    <View style={{ flexGrow: 1, flexBasis: t.escalaLetra > 1.15 ? '100%' : 0, minWidth: 0 }}>
+    <View style={{ flexGrow: 1, flexBasis: fila ? '100%' : 0, minWidth: 0 }}>
       <Tarjeta
         alPresionar={() => router.push(ruta as never)}
         etiqueta={typeof valor === 'string' ? `${titulo}: ${valor}` : titulo}
-        estilo={{ gap: t.esp.sm, padding: t.esp.md, minHeight: 104 }}
+        estilo={{
+          gap: fila ? t.esp.md : t.esp.sm,
+          padding: t.esp.md,
+          minHeight: fila ? 60 : 104,
+          flexDirection: fila ? 'row' : 'column',
+          alignItems: fila ? 'center' : undefined,
+        }}
       >
         <Icono nombre={icono} tamano={24} color={t.c.primario} />
-        <View style={{ gap: 2 }}>
-          <Texto rol="etiqueta" tono="suave" lineas={1}>
+        <View style={fila ? { flex: 1, minWidth: 0 } : { gap: 2 }}>
+          <Texto rol="apoyo" tono="suave" lineas={1}>
             {titulo}
           </Texto>
           {typeof valor === 'string' ? (

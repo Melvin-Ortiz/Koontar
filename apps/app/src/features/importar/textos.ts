@@ -42,6 +42,7 @@ export const FALLOS: Record<
 export const NOMBRE_TRATO: Record<Trato, string> = {
   gasto: 'Gasto',
   ingreso: 'Ingreso',
+  devolucion: 'Devolución',
   transferencia: 'Entre mis cuentas',
   pago_deuda: 'Pago de tarjeta o deuda',
   ajuste: 'Solo cambia el saldo',
@@ -106,7 +107,7 @@ export const COMO_BAJAR: Partial<Record<string, string[]>> = {
   'do-apap': [
     'En APAP En Línea Empresas, entra a Transacciones y luego a Histórico transaccional.',
     'Toca el ícono de exportar y elige Excel.',
-    'Lo que diga Fallido o En proceso no se importa.',
+    'Lo que diga Fallido o En proceso no se trae.',
   ],
   'do-promerica': [
     'En Promerica Móvil RD, abre el producto y toca Más información.',

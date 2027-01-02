@@ -78,6 +78,7 @@ describe('qué es cada línea', () => {
     ['-2.25', 'Imp. transferencia o cheque', 'gasto', 'Intereses y cargos'],
     ['-1.50', 'Reten.ley 288-04 .15% DGII RD$', 'gasto', 'Intereses y cargos'],
     ['28350.50', 'Credito Nomina Empresarial', 'ingreso', 'Sueldo'],
+    ['450.00', 'REVERSO CONSUMO TIENDA X', 'devolucion', null],
     ['-77.00', 'ALGO QUE NADIE CONOCE', 'gasto', null],
   ])('%s %s', (monto, texto, trato, cat) => {
     expect(sugerir(linea(1, monto, texto), ctx(banco))).toMatchObject({ trato, categoriaId: cat });

@@ -16,6 +16,18 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
     titulo: 'Anotar',
     temas: [
       {
+        id: 'traer',
+        icono: 'download',
+        pregunta: 'Ya llevo mis cuentas en otro lado',
+        pasos: [
+          'Anota solo cómo está todo hoy: lo que tienes, lo que debes y lo que llevas juntado.',
+          'Un préstamo, una meta o un SAN empezados siguen desde donde van.',
+          'El pasado es opcional: puedes traerlo de tu banco.',
+        ],
+        ir: { etiqueta: 'Traer lo mío', ruta: '/traer' },
+        palabras: 'empezar excel otra app cuaderno migrar pasar deuda empezada meta empezada mitad',
+      },
+      {
         id: 'gasto',
         icono: 'note-pencil',
         pregunta: '¿Cómo anoto un gasto?',
@@ -28,16 +40,41 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
         palabras: 'registrar compra pagar agregar movimiento',
       },
       {
-        id: 'escribir',
+        id: 'dictar',
         icono: 'microphone',
-        pregunta: '¿Y si no quiero llenar nada?',
+        pregunta: '¿Cómo anoto hablando?',
         pasos: [
-          'En Inicio, escribe o dicta algo como "500 de comida y 200 de pasaje".',
-          'También puedes tomarle una foto a la factura o pegar el SMS del banco.',
-          'Revisa lo que entendimos y guarda.',
+          'Toca el micrófono y cuéntalo como en una nota de voz: “gasté 500 en el colmado y 200 de pasaje”.',
+          'Di cuánto fue y en qué. Si te equivocas, sigue: “no, perdón, 600”.',
+          'Revisa lo que entendimos y guarda. Nada se guarda solo.',
         ],
-        ir: { etiqueta: 'Probarlo', ruta: '/anotar' },
-        palabras: 'voz dictar foto factura sms rapido',
+        ir: { etiqueta: 'Probarlo', ruta: '/anotar?con=voz' },
+        palabras: 'voz dictar microfono audio nota hablar rapido siri whatsapp',
+      },
+      {
+        id: 'pegar',
+        icono: 'clipboard',
+        pregunta: '¿Qué puedo copiar y pegar?',
+        pasos: [
+          'El mensaje, la notificación o el correo de tu banco. También varios juntos.',
+          'Una lista tuya, una cosa por línea: “pan 100”, “leche 90”.',
+          'En Anótalo, toca Pegar. Los códigos de seguridad no se guardan.',
+        ],
+        ir: { etiqueta: 'Pegar algo', ruta: '/anotar' },
+        palabras: 'copiar sms mensaje notificacion correo banco lista notas whatsapp',
+      },
+      {
+        id: 'factura',
+        icono: 'camera',
+        pregunta: '¿A qué le puedo tomar foto?',
+        pasos: [
+          'A facturas, recibos, cotizaciones, la luz o el teléfono, y a una lista de gastos escrita a mano.',
+          'De cerca y con luz, que se vea completa. Torcida o con sombra la arreglamos; borrosa, no.',
+          'Si trae código QR, buscamos sus datos exactos en la DGII. La foto no se envía ni se guarda.',
+        ],
+        ir: { etiqueta: 'Tomar la foto', ruta: '/anotar?con=foto' },
+        palabras:
+          'foto factura recibo cotizacion lista escanear ocr qr camara itbis ncf pdf dgii luz telefono nomina',
       },
       {
         id: 'corregir',
@@ -66,14 +103,14 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
       {
         id: 'banco',
         icono: 'bank',
-        pregunta: '¿Cómo importo mi banco?',
+        pregunta: '¿Cómo traigo lo de mi banco?',
         pasos: [
           'Descarga tu estado de cuenta desde la página del banco.',
-          'Súbelo en Importar. Se lee en tu equipo, no se envía.',
+          'En Movimientos, toca la flecha o «Traer del banco», y súbelo. Se lee en tu equipo, no se envía.',
           'Marca lo que quieres guardar.',
         ],
-        ir: { etiqueta: 'Importar un estado', ruta: '/importar' },
-        palabras: 'pdf excel csv estado de cuenta importar bhd popular banreservas',
+        ir: { etiqueta: 'Traer un estado de cuenta', ruta: '/importar' },
+        palabras: 'importar pdf excel csv estado de cuenta importar bhd popular banreservas',
       },
     ],
   },
@@ -85,12 +122,12 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
         icono: 'scales',
         pregunta: 'Mi saldo no coincide',
         pasos: [
-          'Abre la cuenta en Patrimonio y toca Cuadrar.',
+          'Abre la cuenta en Cuentas y toca Corregir saldo.',
           'Escribe lo que hay de verdad.',
           'Koontar anota la diferencia como un ajuste, no como un gasto.',
         ],
         ir: { etiqueta: 'Ver mis cuentas', ruta: '/patrimonio' },
-        palabras: 'saldo mal ajuste diferencia no cuadra',
+        palabras: 'cuadrar saldo mal ajuste diferencia no cuadra',
       },
       {
         id: 'tarjeta',
@@ -163,7 +200,8 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
         pasos: [
           'En Plan, toca Nuevo SAN.',
           'Pon la cuota, cuántos son y en qué ronda te toca.',
-          'Te avisamos cada cuota y el día que recibes.',
+          'Si ya empezó, elige Ya empezó y di cuántas rondas van.',
+          'Si el organizador se queda una ronda, dilo: todos pagan una cuota más.',
         ],
         ir: { etiqueta: 'Crear un SAN', ruta: '/san/nuevo' },
         palabras: 'ahorro grupo tanda sociedad cuota turno',
@@ -201,9 +239,10 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
         icono: 'device-mobile',
         pregunta: '¿Cómo la instalo?',
         pasos: [
-          'En iPhone: abre Koontar en Safari, toca Compartir y luego Agregar a inicio.',
-          'En Android: abre Koontar en Chrome, toca los tres puntos y luego Instalar app.',
+          'En iPhone: abre Koontar en Safari, toca Compartir y luego Agregar a Inicio.',
+          'En Android o en tu computadora: ábrela en Chrome y toca Instalar.',
         ],
+        ir: { etiqueta: 'Instalarla aquí', ruta: '/instalar' },
         palabras: 'instalar pantalla inicio icono descargar app',
       },
       {
@@ -211,8 +250,9 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
         icono: 'wifi-slash',
         pregunta: '¿Funciona sin internet?',
         pasos: [
-          'Sí: ves lo último que cargó y puedes anotar.',
-          'Lo anotado se envía solo cuando vuelve la conexión.',
+          'Sí, si ya entraste antes en ese equipo: ves lo último que cargó y puedes anotar.',
+          'Lo anotado se guarda aunque cierres la app, y se envía solo al volver el internet.',
+          'En iPhone se envía al abrir Koontar o al llegarte una notificación.',
         ],
         palabras: 'conexion offline datos',
       },
@@ -234,9 +274,14 @@ export const TEMAS: { titulo: string; temas: Tema[] }[] = [
 export const GLOSARIO: { palabra: string; dice: string }[] = [
   { palabra: 'Corte', dice: 'El día en que el banco cierra tu estado de la tarjeta.' },
   { palabra: 'Patrimonio', dice: 'Todo lo que tienes menos todo lo que debes.' },
-  { palabra: 'Comprometido', dice: 'Dinero que tienes, pero ya le toca a un pago que viene.' },
+  { palabra: 'Para tus pagos', dice: 'Dinero que tienes, pero ya le toca a un pago que viene.' },
   { palabra: 'Apartado', dice: 'Dinero que reservaste para una meta. Sigue en tu cuenta.' },
   { palabra: 'Ajuste', dice: 'La diferencia entre lo anotado y lo que hay de verdad.' },
+  { palabra: 'Capital', dice: 'Lo que te prestaron, sin contar los intereses.' },
+  { palabra: 'Amortización', dice: 'Ir bajando una deuda cuota a cuota.' },
+  { palabra: 'Mora', dice: 'Lo que cobran de más por pagar tarde.' },
+  { palabra: 'Regalía', dice: 'El sueldo doble: lo pagan a más tardar el 20 de diciembre.' },
+  { palabra: 'SAN', dice: 'Un ahorro en grupo donde cada ronda le toca a uno.' },
   { palabra: 'Rédito', dice: 'El interés de un préstamo informal, casi siempre al mes.' },
 ];
 

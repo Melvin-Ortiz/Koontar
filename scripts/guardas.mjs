@@ -52,9 +52,20 @@ const ADVERTENCIAS = [
   },
 ];
 
+/**
+ * Lo que no abre en un iPhone viejo. Un `(?<=` en cualquier archivo hace que Safari de antes de
+ * iOS 16.4 no pueda ni leer la app: se ve una pantalla vacía.
+ */
+const EN_TODO_EL_CODIGO = [
+  { nombre: 'mirada hacia atrás en una expresión (rompe la app en iOS 16.3)', patron: /\(\?<[=!]/ },
+];
+const FUENTES = process.argv.slice(2).length
+  ? []
+  : ['apps/app/src', 'apps/app/public', 'packages'].map((c) => join(RAIZ, c));
+
 const PERMITIR = /guardas-permitir:\s*\S/;
 
-function archivos(dir) {
+function archivos(dir, son = /\.tsx$/) {
   let lista = [];
   let entradas;
   try {
@@ -63,11 +74,11 @@ function archivos(dir) {
     return lista;
   }
   for (const nombre of entradas) {
-    if (nombre === 'node_modules' || nombre.startsWith('.')) continue;
+    if (nombre === 'node_modules' || nombre === 'lector' || nombre.startsWith('.')) continue;
     const ruta = join(dir, nombre);
     const info = statSync(ruta);
-    if (info.isDirectory()) lista = lista.concat(archivos(ruta));
-    else if (nombre.endsWith('.tsx')) lista.push(ruta);
+    if (info.isDirectory()) lista = lista.concat(archivos(ruta, son));
+    else if (son.test(nombre)) lista.push(ruta);
   }
   return lista;
 }
@@ -168,6 +179,18 @@ for (const carpeta of CARPETAS) {
       for (const regla of ADVERTENCIAS) {
         if (regla.patron.test(linea)) advertencias.push(`${nombre}:${k + 1}: ${regla.nombre}`);
       }
+    });
+  }
+}
+
+for (const carpeta of FUENTES) {
+  for (const ruta of archivos(carpeta, /(?<!\.test)\.(?:tsx?|m?js)$/)) {
+    const original = readFileSync(ruta, 'utf8').split('\n');
+    original.forEach((linea, k) => {
+      if (PERMITIR.test(linea) || /^\s*(?:\/\/|\*|\/\*)/.test(linea)) return;
+      for (const regla of EN_TODO_EL_CODIGO)
+        if (regla.patron.test(linea))
+          errores.push(`${relative(RAIZ, ruta)}:${k + 1}: ${regla.nombre}`);
     });
   }
 }

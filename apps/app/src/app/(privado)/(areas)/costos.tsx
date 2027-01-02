@@ -1,5 +1,6 @@
 // Lo que te cobra el banco: comisiones, intereses, mora, seguros e impuestos a las
 // transferencias, sacados de los movimientos. Cuánto suman, en qué, en qué cuenta y qué hacer.
+import { corto } from '@/lib/nombres';
 import type { NombreIcono } from '@/ui/iconos';
 import { comparar, esCero, fechas } from '@koontar/core';
 import { router } from 'expo-router';
@@ -12,10 +13,14 @@ import { consejos, NOMBRE_COSTO, resumir, type TipoCosto } from '@/features/cost
 import { nombreConcepto } from '@/features/historia/nombre';
 import { useCatalogos } from '@/features/movimientos/FilaMovimiento';
 import { useEspacio } from '@/lib/espacio';
-import { Boton, Esqueleto, Fila, Seccion, Segmentado, Tarjeta, Texto } from '@/ui/componentes';
+import { Divisor, Esqueleto, Fila, Seccion, Segmentado, Tarjeta, Texto } from '@/ui/componentes';
 import { Monto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
+import { Puntos, type Punto } from '@/ui/fichas';
+import { Apartado, Apartados, DosColumnas } from '@/ui/formulario';
 import { BarrasHorizontales, GraficoBarras } from '@/ui/graficos';
+import { Parejas } from '@/ui/Parejas';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -27,6 +32,16 @@ const ICONO: Record<TipoCosto, NombreIcono> = {
   seguro: 'shield-check',
 };
 
+const QUE_BUSCAMOS: readonly Punto[] = (
+  [
+    ['interes', 'Lo que pagas por financiar la tarjeta o un préstamo.'],
+    ['comision', 'Manejo de cuenta, renovación, cajeros de otro banco.'],
+    ['impuesto', 'El 0.15 % que se cobra al transferir a otros.'],
+    ['mora', 'Por pagar tarde o pasarte de lo que había.'],
+    ['seguro', 'Los que vienen pegados a tu tarjeta o préstamo.'],
+  ] as const
+).map(([tipo, texto]) => ({ icono: ICONO[tipo], titulo: NOMBRE_COSTO[tipo], texto }));
+
 type Periodo = 'mes' | 'anio' | 'doce';
 
 export default function Costos() {
@@ -37,7 +52,6 @@ export default function Costos() {
   const cat = useCatalogos();
   const q = useCostos();
   const [periodo, setPeriodo] = useState<Periodo>('anio');
-  const [cuantos, setCuantos] = useState(8);
 
   const cabecera = (
     <Cabecera
@@ -64,19 +78,42 @@ export default function Costos() {
     );
   }
   if (q.costos.length === 0) {
+    const vacio = (
+      <EstadoVacio
+        icono="bank"
+        titulo="No vemos cobros de tu banco"
+        texto="Salen solos cuando traes tus estados de cuenta."
+        accion={{
+          etiqueta: 'Traer del banco',
+          icono: 'upload',
+          alPresionar: () => router.push('/importar'),
+        }}
+      />
+    );
+    if (v.grande)
+      return (
+        <Pantalla>
+          {cabecera}
+          <DosColumnas
+            izquierda={
+              <Tarjeta estilo={{ flexGrow: 1, justifyContent: 'center' }}>{vacio}</Tarjeta>
+            }
+            derecha={
+              <Tarjeta relleno={false} estilo={{ flexGrow: 1 }}>
+                <Apartados>
+                  <Apartado titulo="Qué buscamos por ti">
+                    <Puntos puntos={QUE_BUSCAMOS} />
+                  </Apartado>
+                </Apartados>
+              </Tarjeta>
+            }
+          />
+        </Pantalla>
+      );
     return (
       <Pantalla ancho="lectura">
         {cabecera}
-        <EstadoVacio
-          icono="bank"
-          titulo="No vemos cobros de tu banco"
-          texto="Salen solos al importar tus estados."
-          accion={{
-            etiqueta: 'Importar del banco',
-            icono: 'upload',
-            alPresionar: () => router.push('/importar'),
-          }}
-        />
+        {vacio}
       </Pantalla>
     );
   }
@@ -96,7 +133,7 @@ export default function Costos() {
 
   const heroe = (
     <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}>
-      <Texto rol="etiqueta" tono="sobreTintaSuave">
+      <Texto rol="apoyo" tono="sobreTintaSuave">
         {periodo === 'mes'
           ? `En ${fechas.nombreMes(hoy)}`
           : periodo === 'anio'
@@ -186,31 +223,31 @@ export default function Costos() {
   const cargos =
     lista.length > 0 ? (
       <Seccion titulo="Los cargos">
-        {lista.slice(0, cuantos).map((c) => (
-          <Fila
-            key={c.id}
-            icono={ICONO[c.tipo]}
-            titulo={nombreConcepto(c.nombre)}
-            subtitulo={`${fechas.corta(c.fecha, hoy)} · ${cat.cuentas.get(c.cuentaId)?.nombre ?? NOMBRE_COSTO[c.tipo]}`}
-            valor={
-              <Monto
-                valor={c.base}
-                moneda={moneda}
-                tipo={comparar(c.base, '0') < 0 ? 'entrada' : 'neutro'}
+        <ListaPaginas
+          key={periodo}
+          que="cargos"
+          items={lista}
+          porPagina={8}
+          pintar={(c, primero) => (
+            <View key={c.id}>
+              {primero ? null : <Divisor sangria={70} />}
+              <Fila
+                icono={ICONO[c.tipo]}
+                titulo={nombreConcepto(c.nombre)}
+                subtitulo={`${fechas.corta(c.fecha, hoy)} · ${corto(cat.cuentas.get(c.cuentaId)?.nombre ?? NOMBRE_COSTO[c.tipo])}`}
+                valor={
+                  <Monto
+                    valor={c.base}
+                    moneda={moneda}
+                    tipo={comparar(c.base, '0') < 0 ? 'entrada' : 'neutro'}
+                  />
+                }
+                alPresionar={() => router.push(`/movimiento/${c.id}`)}
               />
-            }
-            alPresionar={() => router.push(`/movimiento/${c.id}`)}
-          />
-        ))}
+            </View>
+          )}
+        />
       </Seccion>
-    ) : null;
-  const verMas =
-    lista.length > cuantos ? (
-      <Boton
-        variante="secundario"
-        etiqueta={`Ver ${Math.min(30, lista.length - cuantos)} más`}
-        alPresionar={() => setCuantos((n) => n + 30)}
-      />
     ) : null;
 
   return (
@@ -222,7 +259,6 @@ export default function Costos() {
         ancho={!v.amplia}
         alCambiar={(p) => {
           setPeriodo(p);
-          setCuantos(8);
         }}
         opciones={[
           { valor: 'mes', etiqueta: 'Este mes' },
@@ -231,19 +267,11 @@ export default function Costos() {
         ]}
       />
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 6, minWidth: 0, gap: t.esp.xl }}>
-            {heroe}
-            {grafico}
-            {cargos}
-            {verMas}
-          </View>
-          <View style={{ flex: 5, minWidth: 0, gap: t.esp.xl }}>
-            {enQue}
-            {pagarMenos}
-            {porCuenta}
-          </View>
-        </View>
+        <Parejas
+          partes={[7, 5]}
+          izquierda={[heroe, grafico, cargos]}
+          derecha={[enQue, pagarMenos, porCuenta]}
+        />
       ) : (
         <>
           {heroe}
@@ -252,7 +280,6 @@ export default function Costos() {
           {grafico}
           {porCuenta}
           {cargos}
-          {verMas}
         </>
       )}
     </Pantalla>

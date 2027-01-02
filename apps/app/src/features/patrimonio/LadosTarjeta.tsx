@@ -10,6 +10,7 @@ import { GUIAS } from '@/features/ayuda/guias';
 import { useCambio } from '@/features/ajustes/tasa';
 import { useAccion, useCuentas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { corto } from '@/lib/nombres';
 import { rpc } from '@/lib/supabase';
 import type { CuentaConSaldo } from '@/lib/tipos';
 import {
@@ -94,7 +95,7 @@ function HojaLado({
   );
   const listo = () => {
     hapticos.exito();
-    emergente(`${c.nombre} ya tiene sus dos balances`);
+    emergente(`${corto(c.nombre)} ya tiene sus dos balances`);
     alCerrar();
   };
   const fallo = (e: unknown) => {
@@ -154,7 +155,6 @@ function HojaLado({
         guia={GUIAS.debesHoy}
         value={saldo}
         onChangeText={setSaldo}
-        keyboardType="decimal-pad"
         placeholder="0.00"
       />
       <Campo
@@ -163,7 +163,6 @@ function HojaLado({
         guia={GUIAS.limite}
         value={limite}
         onChangeText={setLimite}
-        keyboardType="decimal-pad"
         placeholder="0.00"
       />
       <MensajeError>{error}</MensajeError>

@@ -3,8 +3,10 @@
 import { useMemo, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { leerCsv, partirCsv, type Columnas, type FormatoFecha } from '@/features/movimientos/csv';
-import { Chips, Segmentado, Texto } from '@/ui/componentes';
+import { Segmentado, Etiqueta, type Guia } from '@/ui/componentes';
+import { Desplegable } from '@/ui/desplegable';
 import { useTema } from '@/ui/tema';
 
 import type { Estado } from './lectura/tipos';
@@ -87,19 +89,17 @@ export function ElegirColumnas({
     naturaleza: null,
   };
   const separadas = c.monto === null;
-  const opciones = nombres.map((n, k) => ({ valor: String(k), etiqueta: n }));
-  const ninguna = [{ valor: '', etiqueta: 'Ninguna' }, ...opciones];
-  const num = (x: string) => (x === '' ? null : Number(x));
+  const opciones = nombres.map((n, k) => ({ valor: String(k), titulo: n }));
   return (
     <View style={{ gap: t.esp.md }}>
-      <Grupo titulo="Fecha">
-        <Chips
-          etiqueta="Columna de la fecha"
-          opciones={opciones}
-          activos={[String(c.fecha)]}
-          alCambiar={(x) => alCambiar({ ...c, fecha: Number(x) })}
-        />
-      </Grupo>
+      <Desplegable
+        etiqueta="Fecha"
+        lista="Columna de la fecha"
+        vacio="Ninguna"
+        opciones={opciones}
+        valor={String(c.fecha)}
+        alElegir={(x) => alCambiar({ ...c, fecha: Number(x) })}
+      />
       {formato !== 'amd' ? (
         <Grupo titulo="Las fechas vienen como">
           <Segmentado
@@ -113,15 +113,16 @@ export function ElegirColumnas({
           />
         </Grupo>
       ) : null}
-      <Grupo titulo="Descripción">
-        <Chips
-          etiqueta="Columna de la descripción"
-          opciones={ninguna}
-          activos={[c.descripcion === null ? '' : String(c.descripcion)]}
-          alCambiar={(x) => alCambiar({ ...c, descripcion: num(x) })}
-        />
-      </Grupo>
-      <Grupo titulo="Cómo viene el monto">
+      <Desplegable
+        etiqueta="Descripción"
+        lista="Columna de la descripción"
+        vacio="Ninguna"
+        opciones={opciones}
+        valor={c.descripcion === null ? null : String(c.descripcion)}
+        alElegir={(x) => alCambiar({ ...c, descripcion: Number(x) })}
+        quitar={{ titulo: 'Ninguna', alQuitar: () => alCambiar({ ...c, descripcion: null }) }}
+      />
+      <Grupo titulo="Cómo viene el monto" guia={GUIAS.montoEnColumnas}>
         <Segmentado
           etiqueta="Cómo viene el monto"
           valor={separadas ? 'separadas' : 'una'}
@@ -145,44 +146,44 @@ export function ElegirColumnas({
       </Grupo>
       {separadas ? (
         <>
-          <Grupo titulo="Débito (lo que sale)">
-            <Chips
-              etiqueta="Columna del débito"
-              opciones={ninguna}
-              activos={[c.debito === null ? '' : String(c.debito)]}
-              alCambiar={(x) => alCambiar({ ...c, debito: num(x) })}
-            />
-          </Grupo>
-          <Grupo titulo="Crédito (lo que entra)">
-            <Chips
-              etiqueta="Columna del crédito"
-              opciones={ninguna}
-              activos={[c.credito === null ? '' : String(c.credito)]}
-              alCambiar={(x) => alCambiar({ ...c, credito: num(x) })}
-            />
-          </Grupo>
+          <Desplegable
+            etiqueta="Débito (lo que sale)"
+            lista="Columna del débito"
+            vacio="Ninguna"
+            opciones={opciones}
+            valor={c.debito === null ? null : String(c.debito)}
+            alElegir={(x) => alCambiar({ ...c, debito: Number(x) })}
+            quitar={{ titulo: 'Ninguna', alQuitar: () => alCambiar({ ...c, debito: null }) }}
+          />
+          <Desplegable
+            etiqueta="Crédito (lo que entra)"
+            lista="Columna del crédito"
+            vacio="Ninguna"
+            opciones={opciones}
+            valor={c.credito === null ? null : String(c.credito)}
+            alElegir={(x) => alCambiar({ ...c, credito: Number(x) })}
+            quitar={{ titulo: 'Ninguna', alQuitar: () => alCambiar({ ...c, credito: null }) }}
+          />
         </>
       ) : (
-        <Grupo titulo="Monto (negativo es lo que sale)">
-          <Chips
-            etiqueta="Columna del monto"
-            opciones={opciones}
-            activos={c.monto === null ? [] : [String(c.monto)]}
-            alCambiar={(x) => alCambiar({ ...c, monto: Number(x) })}
-          />
-        </Grupo>
+        <Desplegable
+          etiqueta="Monto (negativo es lo que sale)"
+          lista="Columna del monto"
+          vacio="Ninguna"
+          opciones={opciones}
+          valor={c.monto === null ? null : String(c.monto)}
+          alElegir={(x) => alCambiar({ ...c, monto: Number(x) })}
+        />
       )}
     </View>
   );
 }
 
-function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
+function Grupo({ titulo, guia, children }: { titulo: string; guia?: Guia; children: ReactNode }) {
   const t = useTema();
   return (
     <View style={{ gap: t.esp.xs }}>
-      <Texto rol="etiqueta" tono="suave">
-        {titulo}
-      </Texto>
+      <Etiqueta guia={guia}>{titulo}</Etiqueta>
       {children}
     </View>
   );

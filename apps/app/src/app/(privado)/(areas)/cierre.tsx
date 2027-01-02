@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { GUIAS } from '@/features/ayuda/guias';
 import { Balance } from '@/features/analisis/Balance';
 import { useAccion, useCategorias, usePresupuesto, useResumen } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
@@ -22,15 +23,18 @@ import {
   Seccion,
   Tarjeta,
   Texto,
+  Reparto,
+  useGuia,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
-import { Cabecera, EstadoError, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
+import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { BarrasHorizontales } from '@/ui/graficos';
+import { Parejas } from '@/ui/Parejas';
 import { Icono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
-import { invalidarCierres, useCierre, useCierres } from '@/features/plan/datos';
+import { useCierre, useCierres } from '@/features/plan/datos';
 import {
   finPeriodo,
   inicioPeriodo,
@@ -42,6 +46,7 @@ import { fechaLarga, NavegadorMes } from '@/features/plan/ui';
 
 export default function Cierre() {
   const t = useTema();
+  const ayuda = useGuia(GUIAS.cierreMes, 'cerrar el mes');
   const v = useVentana();
   const emergente = useEmergente();
   const { espacio, completa, hoy, moneda } = useEspacio();
@@ -75,7 +80,6 @@ export default function Cierre() {
     try {
       if (accion === 'cerrar') await cerrar.mutateAsync(undefined);
       else await reabrir.mutateAsync(undefined);
-      invalidarCierres();
       setConfirmar(null);
       setNota('');
       emergente(
@@ -124,7 +128,22 @@ export default function Cierre() {
   const r = resumen.data;
   const c = cierre.data;
 
-  const estado = (
+  // Quien empezó este mes no tiene nada que cerrar del anterior.
+  const sinNada = !c && terminado && r.movimientos === 0 && r.por_confirmar === 0;
+  const estado = sinNada ? (
+    <Tarjeta>
+      <EstadoVacio
+        compacto
+        icono="calendar"
+        titulo={`Nada que cerrar en ${nombre.toLowerCase()}`}
+        texto="No anotaste movimientos ese mes. Cuando termine uno con movimientos, aquí lo repasas y lo cierras."
+        accion={{
+          etiqueta: `Ir a ${nombrePeriodo(actual).toLowerCase()}`,
+          alPresionar: () => setPeriodo(actual),
+        }}
+      />
+    </Tarjeta>
+  ) : (
     <Tarjeta tono={c ? 'suave' : 'superficie'}>
       <View style={{ gap: t.esp.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
@@ -133,23 +152,26 @@ export default function Cierre() {
             tamano={24}
             color={c ? t.c.exito : t.c.textoSuave}
           />
-          <View style={{ flex: 1 }}>
+          <View style={{ flexShrink: 1 }}>
             <Texto rol="cuerpoFuerte">
               {c ? 'Mes cerrado' : terminado ? 'Listo para cerrar' : 'Todavía no termina'}
             </Texto>
           </View>
+          {ayuda.boton}
+          <View style={{ flex: 1 }} />
           <Insignia etiqueta={c ? 'Cerrado' : 'Abierto'} tono={c ? 'exito' : 'neutro'} />
         </View>
+        {ayuda.panel}
         {c ? (
           <>
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               Lo cerraste el{' '}
               {fechaLarga(fechas.hoyEn(espacio.zona_horaria, new Date(c.cerrado_en)))}. Sus
               movimientos ya no se pueden registrar, editar ni borrar.
             </Texto>
             {c.reflexion?.nota ? (
               <View style={{ gap: 4 }}>
-                <Texto rol="etiqueta" tono="suave">
+                <Texto rol="apoyo" tono="suave">
                   Lo que anotaste
                 </Texto>
                 <Texto rol="cuerpo">{c.reflexion.nota}</Texto>
@@ -164,7 +186,7 @@ export default function Cierre() {
           </>
         ) : terminado ? (
           <>
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               Al cerrarlo, sus movimientos quedan fijos.
             </Texto>
             <Campo
@@ -182,7 +204,7 @@ export default function Cierre() {
             />
           </>
         ) : (
-          <Texto rol="etiqueta" tono="suave">
+          <Texto rol="apoyo" tono="suave">
             Se puede cerrar desde el {fechaLarga(fechas.sumarDias(hasta, 1))}.
           </Texto>
         )}
@@ -196,20 +218,20 @@ export default function Cierre() {
         <View style={{ gap: t.esp.lg }}>
           <Balance entro={r.ingresos} salio={r.gastos} moneda={moneda} />
           {completa ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
+            <Reparto>
               <Kpi
                 etiqueta="Gastos fijos"
                 valor={<Monto valor={r.fijos} moneda={moneda} decimales={false} />}
               />
               <Kpi
-                etiqueta="Gastos variables"
+                etiqueta="Gastos del día a día"
                 valor={<Monto valor={r.flexibles} moneda={moneda} decimales={false} />}
               />
               <Kpi etiqueta="Movimientos" valor={String(r.movimientos)} />
-            </View>
+            </Reparto>
           ) : null}
           {r.movimientos === 0 ? (
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               No registraste movimientos en este mes.
             </Texto>
           ) : null}
@@ -223,7 +245,6 @@ export default function Cierre() {
       {r.por_confirmar > 0 ? (
         <Fila
           icono="check-circle"
-          pendiente
           titulo={`${r.por_confirmar} por confirmar`}
           subtitulo="No cuentan hasta que los confirmes."
           alPresionar={() =>
@@ -255,30 +276,37 @@ export default function Cierre() {
     >
       <Cabecera titulo="Cierre de mes" volver />
       {navegador}
-      {v.amplia ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 3, gap: t.esp.xl, minWidth: 0 }}>
-            {estado}
-            {numeros}
-            {completa ? <Categorias periodo={periodo} categoriasResumen={r.categorias} /> : null}
-          </View>
-          <View style={{ flex: 2, gap: t.esp.xl, minWidth: 300 }}>
-            {pendientes}
-            {completa ? <MesesCerrados alElegir={setPeriodo} /> : null}
-          </View>
-        </View>
+      {v.doble && !sinNada ? (
+        <Parejas
+          partes={[7, 5]}
+          minimoDerecha={300}
+          izquierda={[
+            estado,
+            numeros,
+            completa ? (
+              <Categorias key="categorias" periodo={periodo} categoriasResumen={r.categorias} />
+            ) : null,
+          ]}
+          derecha={[
+            pendientes,
+            completa ? <MesesCerrados key="cerrados" alElegir={setPeriodo} /> : null,
+          ]}
+        />
       ) : (
         <>
           {estado}
-          {numeros}
-          {pendientes}
-          {completa ? <Categorias periodo={periodo} categoriasResumen={r.categorias} /> : null}
+          {sinNada ? null : numeros}
+          {sinNada ? null : pendientes}
+          {completa && !sinNada ? (
+            <Categorias periodo={periodo} categoriasResumen={r.categorias} />
+          ) : null}
           {completa ? <MesesCerrados alElegir={setPeriodo} /> : null}
         </>
       )}
 
       {confirmar ? (
         <Hoja
+          corta
           visible
           alCerrar={() => setConfirmar(null)}
           titulo={
@@ -312,7 +340,7 @@ export default function Cierre() {
                 Un mes cerrado no admite cambios: no podrás registrar, editar ni borrar movimientos
                 con fecha de {nombre.toLowerCase()}.
               </Texto>
-              <Texto rol="etiqueta" tono="suave">
+              <Texto rol="apoyo" tono="suave">
                 Puedes reabrirlo después.
               </Texto>
               {r.por_confirmar > 0 ? (
@@ -376,7 +404,7 @@ function Categorias({
               <Fila
                 icono={porId.get(l.categoria_id)?.icono ?? 'tag'}
                 titulo={porId.get(l.categoria_id)?.nombre ?? 'Categoría'}
-                subtitulo={`Asignaste ${textoMonto(l.planificado, moneda, { decimales: false })} y gastaste ${textoMonto(l.gastado, moneda, { decimales: false })}`}
+                subtitulo={`Pusiste ${textoMonto(l.planificado, moneda, { decimales: false })} y gastaste ${textoMonto(l.gastado, moneda, { decimales: false })}`}
                 valor={
                   <Monto valor={l.disponible} moneda={moneda} decimales={false} tipo="peligro" />
                 }

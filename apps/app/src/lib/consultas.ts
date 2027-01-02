@@ -15,10 +15,19 @@ conectarRed();
 export const clienteConsultas = new QueryClient({
   // Un error que la app no sabe explicar es un fallo suyo: se cuenta para arreglarlo.
   queryCache: new QueryCache({ onError: (e) => anotarInesperado(e) }),
-  mutationCache: new MutationCache({ onError: (e) => anotarInesperado(e) }),
+  mutationCache: new MutationCache({
+    onError: (e) => anotarInesperado(e),
+    // Con otra escritura en camino se espera a la última: leer antes borraría de la pantalla lo
+    // que esa ya mostró.
+    onSettled: () => {
+      if (clienteConsultas.isMutating() <= 1) releerTodo();
+    },
+  }),
   defaultOptions: {
     queries: { retry: debeReintentar, retryDelay: esperaReintento, staleTime: 30_000 },
-    mutations: { retry: false },
+    // Sin red se intenta igual y falla en el acto: en pausa, el botón se quedaba cargando y al
+    // cerrar la app no quedaba nada. Lo que se anota pasa por la cola (cola.ts).
+    mutations: { retry: false, networkMode: 'always' },
   },
 });
 
@@ -54,26 +63,20 @@ export const claves = {
   paises: ['paises'] as const,
 };
 
-/** Tras escribir dinero, todo lo que lo muestra se vuelve a leer. */
-export function invalidarDinero(espacio: string) {
-  for (const k of [
-    'inicio',
-    'saldos',
-    'movimientos',
-    'resumen',
-    'serie',
-    'presupuesto',
-    'metas',
-    'eventos',
-    'patrimonio',
-    'indicadores',
-    'tarjeta',
-    'sanes',
-    'san',
-    'viajes',
-    'movimiento',
-  ]) {
-    void clienteConsultas.invalidateQueries({ queryKey: [k] });
-  }
-  void espacio;
+/** Catálogos que nadie cambia desde la app, y la tasa que se busca fuera una vez al día. */
+const FIJAS = new Set(['monedas', 'paises', 'instituciones', 'fiscales', 'tasa-del-dia']);
+const releer = () =>
+  void clienteConsultas.invalidateQueries({ predicate: (q) => !FIJAS.has(String(q.queryKey[0])) });
+
+const canal = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('koontar');
+if (canal) canal.onmessage = releer;
+
+/**
+ * Después de escribir cualquier cosa se vuelve a leer todo lo que está a la vista, aquí y en las
+ * otras pestañas. Antes cada escritura decía qué pantallas tocaba, y la que se olvidaba seguía
+ * enseñando la cifra vieja.
+ */
+export function releerTodo() {
+  releer();
+  canal?.postMessage('cambio');
 }

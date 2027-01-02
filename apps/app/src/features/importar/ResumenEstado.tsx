@@ -3,6 +3,7 @@ import { esCero, esNegativo, fechas, sumar } from '@koontar/core';
 import { View } from 'react-native';
 
 import { useEspacio } from '@/lib/espacio';
+import { LARGO_NOMBRE } from '@/lib/nombres';
 import type { CuentaConSaldo, TipoCuenta } from '@/lib/tipos';
 import {
   Aviso,
@@ -89,10 +90,10 @@ export function ResumenEstado({ estado: e, moneda }: { estado: Estado; moneda: s
           <Insignia
             etiqueta={
               c.cuadra === true
-                ? 'Cuadra con el banco'
+                ? 'Coincide con el banco'
                 : c.cuadra === false
-                  ? 'No cuadra con el banco'
-                  : 'Sin saldos para comprobar'
+                  ? 'No coincide con el banco'
+                  : 'No trae saldos para comprobar'
             }
             tono={c.cuadra === true ? 'exito' : c.cuadra === false ? 'aviso' : 'neutro'}
           />
@@ -120,7 +121,7 @@ export function ResumenEstado({ estado: e, moneda }: { estado: Estado; moneda: s
       </View>
 
       {e.tarjeta && (e.tarjeta.pagoMinimo || e.tarjeta.fechaLimite) ? (
-        <Texto rol="etiqueta" tono="suave">
+        <Texto rol="apoyo" tono="suave">
           {[
             e.tarjeta.fechaLimite ? `Paga antes del ${fechas.larga(e.tarjeta.fechaLimite)}` : null,
             e.tarjeta.pagoMinimo ? `pago mínimo ${textoMonto(e.tarjeta.pagoMinimo, moneda)}` : null,
@@ -228,9 +229,10 @@ export function ElegirCuenta({
         <Tarjeta estilo={{ gap: t.esp.md }}>
           <Campo
             etiqueta="Nombre de la cuenta"
+            tipo="titulo"
             obligatorio
             value={nueva.nombre}
-            maxLength={40}
+            maxLength={LARGO_NOMBRE}
             onChangeText={(nombre) => alCambiarNueva({ nombre })}
           />
           <Segmentado
@@ -249,7 +251,7 @@ export function ElegirCuenta({
       {e.comprobacion.cuadra !== true ? (
         <Seccion>
           <FilaInterruptor
-            titulo="Los signos están al revés"
+            titulo="Los gastos y los ingresos están al revés"
             subtitulo="Úsalo si los gastos salen como ingresos"
             valor={alReves}
             alCambiar={alCambiarReves}

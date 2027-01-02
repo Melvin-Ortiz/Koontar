@@ -10,13 +10,15 @@ import type {
   TipoMovimiento,
 } from '@/lib/tipos';
 
+import { RE_IMPUESTO_TRANSFERENCIA } from '../costos/impuesto';
+
 import type { Estado, LineaEstado } from './lectura/tipos';
 import { normal } from './lectura/valores';
 
-export type Trato = Extract<
-  TipoMovimiento,
-  'gasto' | 'ingreso' | 'transferencia' | 'pago_deuda' | 'ajuste'
->;
+export type Trato =
+  | Extract<TipoMovimiento, 'gasto' | 'ingreso' | 'transferencia' | 'pago_deuda' | 'ajuste'>
+  /** Una compra devuelta: entra, pero baja lo gastado. */
+  | 'devolucion';
 
 export type Eleccion = {
   trato: Trato;
@@ -99,9 +101,10 @@ export function comercioDe(descripcion: string): string {
 
 /** Nombre de categoría por defecto → comercios y textos que se ven en estados dominicanos. */
 const COMERCIOS: [string, RegExp][] = [
+  ['Intereses y cargos', RE_IMPUESTO_TRANSFERENCIA],
   [
     'Intereses y cargos',
-    /impuesto art|imp\.? art|reten\.? ?ley|\.15 ?%|comision|cargo (?:mes|mensual|por|servicio|serv)|com\.? servicio|\bmora\b|sobregiro|interes(?:es)? (?:corriente|mora|financ)|imp\.? (?:transf|0\.15)|0\.15|impuesto.*(?:cheque|transf)|cobro art|avance de efectivo/,
+    /impuesto art|imp\.? art|reten\.? ?ley|ley 30-26|comision|cargo (?:mes|mensual|por|servicio|serv)|com\.? servicio|\bmora\b|sobregiro|interes(?:es)? (?:corriente|mora|financ)|imp\.? transf|impuesto.*(?:cheque|transf)|cobro art|avance de efectivo/,
   ],
   [
     'Marbete e impuestos',
@@ -113,7 +116,15 @@ const COMERCIOS: [string, RegExp][] = [
   ],
   [
     'Salidas',
-    /uber ?eats|pedidos ?ya|restaurant|pizz|burger|mcdonald|\bkfc\b|wendy|domino|taco bell|chili|sushi|sazon|comedor|\bcafe\b|cafeteria|starbucks|heladeria|helados bon|\bbar\b|lounge|\bcine|caribbean cinemas|palacio del cine|drink|parrilla|pollo|krispy/,
+    /\bbar\b|lounge|\bcine|caribbean cinemas|palacio del cine|drink|discoteca|uepa ?ticket/,
+  ],
+  [
+    'Comer fuera',
+    /uber ?eats|pedidos ?ya|restaurant|pizz|burger|mcdonald|\bkfc\b|wendy|domino|taco bell|chili|sushi|sazon|comedor|\bcafe\b|cafeteria|starbucks|heladeria|helados bon|parrilla|pollo|krispy|subway|little caesars/,
+  ],
+  [
+    'Viajes',
+    /\bhotel|resort|airbnb|booking|expedia|despegar|jet ?blue|arajet|copa air|american air|avianca|iberia lin|aerolinea|spirit air/,
   ],
   [
     'Transporte',
@@ -144,9 +155,21 @@ const COMERCIOS: [string, RegExp][] = [
   ['Seguros', /seguros?\b|\bars\b|humano|mapfre|\buniversal\b|sura|palic|senasa/],
   ['Alquiler o hipoteca', /alquiler|hipoteca|condominio|mantenimiento (?:apto|residenc)/],
   [
-    'Ropa y cuidado personal',
-    /\bzara\b|bershka|pull ?& ?bear|\bshein\b|forever|h ?& ?m|\baldo\b|payless|salon|barber|\bspa\b|peluquer|\bnike\b|adidas/,
+    'Gimnasio y deporte',
+    /smart ?fit|planet fitness|body ?shop athletic|\bgym\b|gimnasio|decathlon|crossfit/,
   ],
+  ['Cuidado personal', /salon|barber|\bspa\b|peluquer|sephora|bath ?& ?body|estetica/],
+  [
+    'Ropa y zapatos',
+    /\bzara\b|bershka|pull ?& ?bear|\bshein\b|forever|h ?& ?m|\baldo\b|payless|\bnike\b|adidas|stradivarius|mango|tommy|levis|calzado|zapater|boutique/,
+  ],
+  [
+    'Vehículo',
+    /\btaller|auto ?partes|auto ?repuesto|repuestos|gomera|gomas\b|car ?wash|lubricant|magna motors|viamar/,
+  ],
+  ['Tecnología', /best ?buy|apple store|cecomsa|omega tech|electronic|computo|computer|celulares/],
+  ['Niños y bebé', /juguet|toys|baby|carters|guarderia/],
+  ['Iglesia y donaciones', /iglesia|parroquia|ministerio|fundacion/],
   [
     'Hogar',
     /ferreteria|americana|\bikea\b|ilumel|casa cuesta|\bcuesta\b|bellon|ochoa|muebl|corripio/,
@@ -190,21 +213,73 @@ export type Contexto = {
   historial: Historial;
 };
 
+/** Si no está esa categoría (un espacio de antes, o la quitó), la que mejor le queda. */
+const PARECIDAS: Record<string, readonly string[]> = {
+  'Comer fuera': ['Restaurantes', 'Salidas', 'Colmado y comida'],
+  Salidas: ['Comer fuera'],
+  'Ropa y zapatos': ['Ropa', 'Ropa y cuidado personal'],
+  'Cuidado personal': ['Belleza', 'Ropa y cuidado personal'],
+  Vehículo: ['Carro', 'Transporte'],
+  Tecnología: ['Electrónica', 'Otros gastos'],
+  'Niños y bebé': ['Hijos', 'Otros gastos'],
+  'Gimnasio y deporte': ['Deporte', 'Suscripciones'],
+  Viajes: ['Salidas'],
+  'Iglesia y donaciones': ['Donaciones', 'Regalos'],
+  'Trabajos extra': ['Negocio y ventas'],
+  'Alquiler que cobras': ['Otros ingresos'],
+  'Regalos y ayuda': ['Otros ingresos'],
+};
+
+/** La categoría viva con ese nombre, o la más parecida. */
+export function categoriaLlamada(nombre: string, vivas: readonly Categoria[]): string | null {
+  const nombres = [nombre, ...(PARECIDAS[nombre] ?? [])].map(normal);
+  const primera = (x: string) => x.split(' ')[0];
+  const mias = vivas.filter((c) => !c.sistema || normal(c.nombre) === nombres[0]);
+  const igual = (n: string) => mias.find((c) => normal(c.nombre) === n);
+  return (
+    (
+      igual(nombres[0]!) ??
+      // «Mascota» o «Regalos de Navidad»: la persona le cambió un poco el nombre.
+      mias.find((c) => primera(normal(c.nombre)) === primera(nombres[0]!)) ??
+      nombres.slice(1).map(igual).find(Boolean)
+    )?.id ?? null
+  );
+}
+
+type Conocido = Pick<Contexto, 'categorias' | 'historial'>;
+
+/** La que la persona ya le puso a ese comercio. */
+export function aprendida(
+  descripcion: string,
+  tipo: 'gasto' | 'ingreso',
+  ctx: Conocido,
+): string | null {
+  const previa = ctx.historial.get(comercioDe(descripcion));
+  return ctx.categorias.some((c) => c.id === previa && c.tipo === tipo && !c.archivada_en)
+    ? previa!
+    : null;
+}
+
+export function porComercio(
+  descripcion: string,
+  tipo: 'gasto' | 'ingreso',
+  vivas: readonly Categoria[],
+): string | null {
+  const t = normal(descripcion);
+  for (const [nombre, re] of tipo === 'gasto' ? COMERCIOS : INGRESOS) {
+    const id = re.test(t) ? categoriaLlamada(nombre, vivas) : null;
+    if (id) return id;
+  }
+  return null;
+}
+
 export function sugerirCategoria(
   descripcion: string,
   tipo: 'gasto' | 'ingreso',
-  ctx: Pick<Contexto, 'categorias' | 'historial'>,
+  ctx: Conocido,
 ): string | null {
   const vivas = ctx.categorias.filter((c) => c.tipo === tipo && !c.archivada_en);
-  const previa = ctx.historial.get(comercioDe(descripcion));
-  if (previa && vivas.some((c) => c.id === previa)) return previa;
-  const t = normal(descripcion);
-  for (const [nombre, re] of tipo === 'gasto' ? COMERCIOS : INGRESOS) {
-    if (!re.test(t)) continue;
-    const c = vivas.find((x) => normal(x.nombre) === normal(nombre));
-    if (c) return c.id;
-  }
-  return null;
+  return aprendida(descripcion, tipo, ctx) ?? porComercio(descripcion, tipo, vivas);
 }
 
 // ------------------------------------------------------------------ qué es cada línea
@@ -214,6 +289,7 @@ const RE_CAJERO =
 const RE_PAGO_TC =
   /pago.*(?:tarjeta|\btc\b|t\/c|tcr|visa|mastercard|\bmc\b)|(?:tarjeta|\btc\b).*pago/;
 const RE_PAGO_RECIBIDO = /\b(?:pago|abono|gracias)\b/;
+const RE_DEVUELVE = /\brevers|\bdevol|\bdevuelt|\breembols|\breintegr|\banulaci|nota de credito/;
 const RE_NO_ES_PAGO = /mora|tardio|cargo|comision|seguro|interes/;
 
 export function sugerir(l: Pick<LineaEstado, 'descripcion' | 'monto'>, ctx: Contexto): Eleccion {
@@ -223,8 +299,13 @@ export function sugerir(l: Pick<LineaEstado, 'descripcion' | 'monto'>, ctx: Cont
     (c) => c.id !== ctx.cuenta.id && !c.archivada_en && c.moneda === ctx.cuenta.moneda,
   );
   const simple = (tipo: 'gasto' | 'ingreso'): Eleccion => ({
-    trato: tipo,
-    categoriaId: sugerirCategoria(l.descripcion, tipo, ctx),
+    // "Reverso de compra" entra, pero no es un ingreso: baja lo gastado.
+    trato: tipo === 'ingreso' && RE_DEVUELVE.test(t) ? 'devolucion' : tipo,
+    categoriaId: sugerirCategoria(
+      l.descripcion,
+      tipo === 'ingreso' && RE_DEVUELVE.test(t) ? 'gasto' : tipo,
+      ctx,
+    ),
     otraCuentaId: null,
   });
 
@@ -258,14 +339,18 @@ export function sugerir(l: Pick<LineaEstado, 'descripcion' | 'monto'>, ctx: Cont
   return simple(sale ? 'gasto' : 'ingreso');
 }
 
+/** De qué tipo es la categoría de ese trato; null si no lleva. */
+export const tipoCategoriaTrato = (trato: Trato): 'gasto' | 'ingreso' | null =>
+  trato === 'ingreso' ? 'ingreso' : trato === 'gasto' || trato === 'devolucion' ? 'gasto' : null;
+
 /** Los tratos que se pueden elegir para una línea, según la cuenta y si entra o sale. */
 export function tratosPosibles(cuentaTipo: TipoCuenta, monto: TextoMonto): Trato[] {
   const sale = monto.startsWith('-');
   if (cuentaTipo === 'tarjeta')
-    return sale ? ['gasto', 'ajuste'] : ['pago_deuda', 'ingreso', 'ajuste'];
+    return sale ? ['gasto', 'ajuste'] : ['pago_deuda', 'devolucion', 'ingreso', 'ajuste'];
   return sale
     ? ['gasto', 'transferencia', 'pago_deuda', 'ajuste']
-    : ['ingreso', 'transferencia', 'ajuste'];
+    : ['ingreso', 'devolucion', 'transferencia', 'ajuste'];
 }
 
 /** La fila que recibe el servidor (importar_movimientos o registrar_movimiento). */
@@ -279,7 +364,8 @@ export function filaParaEnviar(
   const doble = e.trato === 'transferencia' || e.trato === 'pago_deuda';
   return {
     solicitud_id: solicitud,
-    tipo: e.trato,
+    tipo: e.trato === 'devolucion' ? 'ingreso' : e.trato,
+    ...(e.trato === 'devolucion' ? { devolucion: true } : {}),
     fecha: l.fecha,
     monto: e.trato === 'ajuste' ? l.monto : abs(l.monto),
     cuenta_id: doble && !sale ? e.otraCuentaId : cuentaId,
@@ -287,7 +373,7 @@ export function filaParaEnviar(
     ...(doble && e.unirA ? { unir_a: e.unirA } : {}),
     descripcion: l.descripcion.slice(0, 80) || null,
     ...(l.referencia ? { nota: `Referencia ${l.referencia}`.slice(0, 500) } : {}),
-    ...(e.trato === 'gasto' || e.trato === 'ingreso' ? { categoria_id: e.categoriaId } : {}),
+    ...(tipoCategoriaTrato(e.trato) ? { categoria_id: e.categoriaId } : {}),
   };
 }
 
@@ -385,7 +471,7 @@ export function cuentasPosibles(
   /** Los cuatro que se le conocen a una cuenta, por su nombre o por lo que se le importó. */
   const cuatroDe = (c: CuentaConSaldo) =>
     new Set([
-      ...(c.nombre.match(/(?<!\d)\d{4}(?!\d)/g) ?? []),
+      ...(c.nombre.match(/\d+/g) ?? []).filter((x) => x.length === 4),
       ...conocidas.filter((x) => x.cuenta_id === c.id).flatMap((x) => x.ultimos4 ?? []),
     ]);
   const puntos = (c: CuentaConSaldo): number => {

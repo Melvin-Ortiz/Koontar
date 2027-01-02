@@ -64,8 +64,8 @@ export const GRUPOS_AVISO: readonly {
     tipos: [
       {
         tipo: 'presupuesto_80',
-        nombre: 'Presupuesto casi agotado',
-        descripcion: 'Al llegar al 80 % de una categoría',
+        nombre: 'Presupuesto',
+        descripcion: 'Al llegar al 80 % de una categoría y al pasarte',
       },
       {
         tipo: 'meta_riesgo',
@@ -75,7 +75,7 @@ export const GRUPOS_AVISO: readonly {
       {
         tipo: 'regalia',
         nombre: 'Regalía',
-        descripcion: 'En noviembre',
+        descripcion: 'Te avisa en noviembre, para planificarla',
       },
     ],
   },
@@ -84,7 +84,7 @@ export const GRUPOS_AVISO: readonly {
     tipos: [
       {
         tipo: 'por_confirmar',
-        nombre: 'Movimientos por confirmar',
+        nombre: 'Por confirmar',
         descripcion: 'Pagos que esperan por ti',
       },
       {
@@ -146,11 +146,19 @@ export function textoAviso(a: { tipo: string; titulo: string; cuerpo: string }):
   if (a.tipo === 'presupuesto_80') {
     const m = /^(.*): vas por el (\d+) ?%$/.exec(a.titulo);
     if (m) return { titulo: m[1]!, cuerpo: `Ya usaste el ${m[2]} % de lo planificado.` };
+    const c = /^(.*): llegaste al 100 ?%$/.exec(a.titulo);
+    if (c) return { titulo: c[1]!, cuerpo: 'Ya usaste todo lo planificado.' };
+    const p = /^(.*): te pasaste del presupuesto$/.exec(a.titulo);
+    if (p) return { titulo: p[1]!, cuerpo: a.cuerpo };
   }
   if (a.tipo === 'cuota_san' || a.tipo === 'cuota_prestamo') {
     const titulo = a.titulo.replace(/^Cuota (· |de )/, '');
     if (titulo !== a.titulo)
       return { titulo, cuerpo: a.cuerpo.replace(/^Es (hoy|mañana)\.?$/, 'La cuota es $1.') };
+  }
+  if (a.tipo === 'meta_riesgo') {
+    const m = /^(.*) va atrasada$/.exec(a.titulo);
+    if (m) return { titulo: m[1]!, cuerpo: 'Va atrasada. Aparta algo más o mueve la fecha.' };
   }
   if (a.tipo === 'por_confirmar') return { titulo: a.titulo, cuerpo: 'Toca para revisarlos.' };
   return { titulo: a.titulo, cuerpo: a.cuerpo };
@@ -161,6 +169,13 @@ export function textoHora(h: number): string {
   const sufijo = h < 12 ? 'a. m.' : 'p. m.';
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}:00 ${sufijo}`;
+}
+
+/** A qué hora sale de verdad: lo que cae en las horas de silencio espera a que terminen. */
+export function horaDeSalida(hora: number, desde: number | null, hasta: number | null): number {
+  if (desde === null || hasta === null) return hora;
+  const dentro = desde <= hasta ? hora >= desde && hora < hasta : hora >= desde || hora < hasta;
+  return dentro ? hasta : hora;
 }
 
 // ------------------------------------------------------------------ perfil
@@ -186,7 +201,7 @@ export function validarCobro(
       return 'Los dos días de cobro deben ser distintos.';
   }
   if (f === 'semanal' && !proximo.trim()) return 'Escribe la fecha de tu próximo cobro.';
-  if (proximo.trim() && !FECHA.test(proximo.trim())) return 'Escribe la fecha así: 2027-01-30.';
+  if (proximo.trim() && !FECHA.test(proximo.trim())) return 'Elige una fecha válida.';
   return null;
 }
 

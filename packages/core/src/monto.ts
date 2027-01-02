@@ -198,12 +198,26 @@ export function formatearCompacto(monto: TextoMonto, simbolo?: string): string {
   const abs = neg ? -c : c;
   const unidades = abs / 100n;
   let texto: string;
-  if (unidades >= 1_000_000n) {
-    texto = `${(unidades / 100_000n).toString().replace(/(\d)$/, '.$1').replace(/\.0$/, '')} M`;
+  if (unidades >= 999_500n) {
+    // Redondeado a la décima. Mil millones se dicen "1,000 M": "MM" aquí se lee como millones.
+    const d = (unidades + 50_000n) / 100_000n;
+    const m = (d / 10n).toString().replace(/\B(?=(\d{3})+$)/g, ',');
+    texto = `${m}${d % 10n ? `.${d % 10n}` : ''} M`;
   } else if (unidades >= 10_000n) {
-    texto = `${unidades / 1000n} K`;
+    texto = `${(unidades + 500n) / 1000n} K`;
   } else {
     texto = formatear(deCentavos(abs, 2), { decimales: false });
   }
   return `${neg ? '-' : ''}${simbolo ? simbolo + ' ' : ''}${texto}`;
+}
+
+/**
+ * Un monto ya escrito (o una frase con varios), más corto para donde no cabe: "RD$ 1,234,567.00" es "RD$ 1.2 M". De
+ * 100,000 para abajo no gana sitio y se queda como está; con los montos ocultos, también.
+ */
+export function acortarMonto(texto: string): string {
+  return texto.replace(/(\d[\d,]*)(\.\d+)?/g, (todo, entero: string) => {
+    const n = entero.replace(/,/g, '');
+    return n.length < 6 ? todo : formatearCompacto(n).replace(' ', '\u00A0');
+  });
 }

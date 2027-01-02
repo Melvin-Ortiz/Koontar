@@ -39,7 +39,7 @@ export function primerosPasos(d: DatosPasos): Paso[] {
     gasto: {
       icono: 'note-pencil',
       titulo: 'Anota tu primer gasto',
-      porque: 'Escribe "500 de comida" y listo.',
+      porque: 'Di o escribe "500 de comida" y listo.',
       accion: 'Anotar un gasto',
       ruta: '/anotar',
       hecho: d.conGasto,
@@ -70,14 +70,14 @@ export function primerosPasos(d: DatosPasos): Paso[] {
     },
     meta: {
       icono: 'target',
-      titulo: 'Crea tu primera meta',
-      porque: 'Te decimos cuánto apartar cada mes.',
+      titulo: 'Anota una meta',
+      porque: 'Nueva o ya empezada: te decimos cuánto apartar.',
       accion: 'Crear una meta',
       ruta: d.objetivo === 'ahorrar' ? '/meta/nueva' : '/meta/nueva?tipo=emergencia',
       hecho: d.conMeta,
     },
     deuda: {
-      icono: 'flag',
+      icono: 'receipt',
       titulo: 'Anota lo que debes',
       porque: 'Te armamos el plan para salir antes.',
       accion: 'Agregar una deuda',

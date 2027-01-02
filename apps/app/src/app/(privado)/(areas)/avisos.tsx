@@ -7,9 +7,11 @@ import { View } from 'react-native';
 
 import { useMarcarAvisos } from '@/features/ajustes/datos';
 import { ICONO_AVISO, rutaAviso, textoAviso } from '@/features/ajustes/logica';
+import { LoQueViene } from '@/features/ajustes/LoQueViene';
 import { useNotificaciones } from '@/features/ajustes/notificaciones';
 import { useAvisos } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { porPaginaDe } from '@/lib/paginas';
 import type { Aviso } from '@/lib/tipos';
 import {
   Aviso as Recuadro,
@@ -23,6 +25,8 @@ import {
   Segmentado,
 } from '@/ui/componentes';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla, useEmergente } from '@/ui/estructura';
+import { BotonLista, DosColumnas } from '@/ui/formulario';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -113,7 +117,7 @@ export default function Avisos() {
 
   if (q.isPending) {
     return (
-      <Pantalla ancho={v.grande ? 'lectura' : 'completo'}>
+      <Pantalla ancho="completo">
         {cabecera}
         <Esqueleto alto={44} />
         <Esqueleto alto={280} radio={t.radio.lg} />
@@ -122,38 +126,21 @@ export default function Avisos() {
   }
   if (q.isError) {
     return (
-      <Pantalla ancho={v.grande ? 'lectura' : 'completo'}>
+      <Pantalla ancho="completo">
         {cabecera}
         <EstadoError error={q.error} alReintentar={() => void q.refetch()} />
       </Pantalla>
     );
   }
 
-  return (
-    <Pantalla
-      ancho={v.grande ? 'lectura' : 'completo'}
-      alRefrescar={() => void q.refetch()}
-      refrescando={q.isRefetching}
-    >
-      {cabecera}
-      {notificaciones.estado === 'apagadas' ? (
-        <Recuadro
-          tono="info"
-          titulo="Recíbelos aunque Koontar esté cerrado"
-          accion={{
-            etiqueta: 'Encender notificaciones',
-            alPresionar: () =>
-              notificaciones.cambiar.mutate(true, {
-                onError: (e) => emergente(aMensaje(e), { error: true }),
-              }),
-          }}
-        />
-      ) : null}
+  const cuerpo = (
+    <>
       {lista.length > 0 ? (
         <View
           style={{
             flexDirection: 'row',
             alignItems: 'center',
+            flexWrap: 'wrap',
             gap: t.esp.md,
             justifyContent: 'space-between',
           }}
@@ -198,60 +185,111 @@ export default function Avisos() {
       ) : (
         grupos.map(([grupo, avisos]) => (
           <Seccion key={grupo} titulo={grupo}>
-            {avisos.map((a, k) => (
-              <View key={a.id}>
-                {k > 0 ? <Divisor sangria={70} /> : null}
-                <Fila
-                  inicio={
-                    <View>
-                      <FichaIcono nombre={ICONO_AVISO[a.tipo] ?? 'bell'} />
-                      {a.leido_en ? null : (
-                        <View
-                          style={{
-                            position: 'absolute',
-                            top: -3,
-                            right: -3,
-                            width: 13,
-                            height: 13,
-                            borderRadius: 7,
-                            borderWidth: 2,
-                            borderColor: t.c.superficie,
-                            backgroundColor: t.c.peligro,
-                          }}
+            <ListaPaginas
+              items={avisos}
+              porPagina={porPaginaDe(avisos.length)}
+              que="avisos"
+              pintar={(a, primero) => (
+                <View key={a.id}>
+                  {primero ? null : <Divisor sangria={70} />}
+                  <Fila
+                    inicio={
+                      <View>
+                        <FichaIcono nombre={ICONO_AVISO[a.tipo] ?? 'bell'} />
+                        {a.leido_en ? null : (
+                          <View
+                            style={{
+                              position: 'absolute',
+                              top: -3,
+                              right: -3,
+                              width: 13,
+                              height: 13,
+                              borderRadius: 7,
+                              borderWidth: 2,
+                              borderColor: t.c.superficie,
+                              backgroundColor: t.c.peligro,
+                            }}
+                          />
+                        )}
+                      </View>
+                    }
+                    titulo={textoAviso(a).titulo}
+                    lineas={4}
+                    // El día ya está en el título del grupo si es hoy o ayer.
+                    subtitulo={
+                      grupo === 'Hoy' || grupo === 'Ayer'
+                        ? textoAviso(a).cuerpo
+                        : `${fechas.corta(a.fecha, hoy)} · ${textoAviso(a).cuerpo}`
+                    }
+                    etiquetaAccesible={`${a.leido_en ? '' : 'Sin leer. '}${a.titulo}. ${a.cuerpo}. ${fechas.relativa(a.fecha, hoy)}`}
+                    alPresionar={() => abrir(a)}
+                    flecha={false}
+                    finTocable
+                    fin={
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                        <BotonIcono
+                          icono={a.leido_en ? 'envelope' : 'check'}
+                          tono="suave"
+                          etiqueta={
+                            a.leido_en
+                              ? `Marcar como no leído: ${a.titulo}`
+                              : `Marcar como leído: ${a.titulo}`
+                          }
+                          alPresionar={() => alternar(a)}
                         />
-                      )}
-                    </View>
-                  }
-                  titulo={textoAviso(a).titulo}
-                  // El día ya está en el título del grupo si es hoy o ayer.
-                  subtitulo={
-                    grupo === 'Hoy' || grupo === 'Ayer'
-                      ? textoAviso(a).cuerpo
-                      : `${fechas.corta(a.fecha, hoy)} · ${textoAviso(a).cuerpo}`
-                  }
-                  etiquetaAccesible={`${a.leido_en ? '' : 'Sin leer. '}${a.titulo}. ${a.cuerpo}. ${fechas.relativa(a.fecha, hoy)}`}
-                  alPresionar={() => abrir(a)}
-                  flecha={false}
-                  finTocable
-                  fin={
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                      <BotonIcono
-                        icono={a.leido_en ? 'envelope' : 'check'}
-                        tono="suave"
-                        etiqueta={
-                          a.leido_en
-                            ? `Marcar como no leído: ${a.titulo}`
-                            : `Marcar como leído: ${a.titulo}`
-                        }
-                        alPresionar={() => alternar(a)}
-                      />
-                    </View>
-                  }
-                />
-              </View>
-            ))}
+                      </View>
+                    }
+                  />
+                </View>
+              )}
+            />
           </Seccion>
         ))
+      )}
+    </>
+  );
+
+  return (
+    <Pantalla ancho="completo" alRefrescar={() => void q.refetch()} refrescando={q.isRefetching}>
+      {cabecera}
+      {notificaciones.estado === 'apagadas' ? (
+        <Recuadro
+          tono="info"
+          titulo="Recíbelos aunque Koontar esté cerrado"
+          accion={{
+            etiqueta: 'Encender notificaciones',
+            alPresionar: () =>
+              notificaciones.cambiar.mutate(true, {
+                onError: (e) => emergente(aMensaje(e), { error: true }),
+              }),
+          }}
+        />
+      ) : null}
+      {v.grande && lista.length > 0 ? (
+        <DosColumnas
+          partes={[7, 5]}
+          izquierda={<View style={{ gap: t.esp.lg }}>{cuerpo}</View>}
+          derecha={
+            <View style={{ gap: t.esp.xl }}>
+              <LoQueViene />
+              <Seccion titulo="Cómo te avisamos">
+                <BotonLista
+                  caja={false}
+                  icono="bell"
+                  etiqueta={
+                    notificaciones.estado === 'encendidas'
+                      ? 'También con Koontar cerrado'
+                      : 'Solo dentro de Koontar'
+                  }
+                  valor="Elegir qué avisos recibir"
+                  alPresionar={() => router.push('/ajustes/avisos')}
+                />
+              </Seccion>
+            </View>
+          }
+        />
+      ) : (
+        cuerpo
       )}
     </Pantalla>
   );

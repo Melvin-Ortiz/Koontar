@@ -7,10 +7,14 @@ import { View } from 'react-native';
 import { usePersonas } from '@/features/me-deben/datos';
 import { HojaCobrar } from '@/features/me-deben/HojaCobrar';
 import { useEspacio } from '@/lib/espacio';
+import { porPaginaDe } from '@/lib/paginas';
 import type { CuentaConSaldo } from '@/lib/tipos';
 import { Avatar, Boton, Divisor, Esqueleto, Fila, Seccion, Tarjeta, Texto } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
+import { FichasIr } from '@/ui/fichas';
+import { Parejas } from '@/ui/Parejas';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -28,7 +32,8 @@ export default function MeDeben() {
       titulo="Me deben"
       volver
       acciones={
-        v.amplia ? (
+        // Sin nadie, el botón ya está en el centro.
+        v.amplia && q.personas.length > 0 ? (
           <Boton etiqueta="Anotar" icono="plus" tamano="sm" alPresionar={nuevo} />
         ) : undefined
       }
@@ -36,7 +41,7 @@ export default function MeDeben() {
   );
   if (q.isPending)
     return (
-      <Pantalla ancho="lectura">
+      <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
         {cabecera}
         <Esqueleto alto={130} radio={t.radio.xl} />
         <Esqueleto alto={200} radio={t.radio.lg} />
@@ -44,7 +49,7 @@ export default function MeDeben() {
     );
   if (q.isError)
     return (
-      <Pantalla ancho="lectura">
+      <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
         {cabecera}
         <EstadoError error={q.error} alReintentar={() => void q.refetch()} />
       </Pantalla>
@@ -59,7 +64,7 @@ export default function MeDeben() {
 
   if (deben.length === 0 && alDia.length === 0)
     return (
-      <Pantalla ancho="lectura">
+      <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
         {cabecera}
         <EstadoVacio
           icono="hand-coins"
@@ -77,36 +82,35 @@ export default function MeDeben() {
       : `Te paga ${fechas.plazo(c.fecha_vencimiento, hoy)}`;
   };
 
-  return (
-    <Pantalla
-      ancho="lectura"
-      alRefrescar={() => void q.refetch()}
-      pie={
-        v.amplia ? undefined : (
-          <Boton etiqueta="Anotar" icono="plus" ancho tamano="lg" alPresionar={nuevo} />
-        )
-      }
-    >
-      {cabecera}
-      <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.sm }}>
-        <Texto rol="etiqueta" tono="sobreTintaSuave">
-          {deben.length === 1 ? 'Te debe 1 persona' : `Te deben ${deben.length} personas`}
-        </Texto>
-        <Monto
-          valor={total}
-          moneda={moneda}
-          rol="cifraHeroe"
-          ajustar
-          decimales={false}
-          estilo={{ color: t.c.sobreTinta }}
-        />
-      </Tarjeta>
-
-      {deben.length > 0 ? (
-        <Seccion>
-          {deben.map((c, i) => (
+  const resumen = (
+    <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.sm }}>
+      <Texto rol="apoyo" tono="sobreTintaSuave">
+        {deben.length === 0
+          ? 'Nadie te debe ahora'
+          : deben.length === 1
+            ? 'Te debe 1 persona'
+            : `Te deben ${deben.length} personas`}
+      </Texto>
+      <Monto
+        valor={total}
+        moneda={moneda}
+        rol="cifraHeroe"
+        ajustar
+        decimales={false}
+        estilo={{ color: t.c.sobreTinta }}
+      />
+    </Tarjeta>
+  );
+  const porCobrar =
+    deben.length > 0 ? (
+      <Seccion>
+        <ListaPaginas
+          items={deben}
+          porPagina={porPaginaDe(deben.length)}
+          que="personas"
+          pintar={(c, primera) => (
             <View key={c.id}>
-              {i > 0 ? <Divisor sangria={70} /> : null}
+              {primera ? null : <Divisor sangria={70} />}
               <Fila
                 inicio={<Avatar nombre={c.nombre} />}
                 titulo={c.nombre}
@@ -128,15 +132,20 @@ export default function MeDeben() {
                 }
               />
             </View>
-          ))}
-        </Seccion>
-      ) : null}
-
-      {alDia.length > 0 ? (
-        <Seccion titulo="Al día">
-          {alDia.map((c, i) => (
+          )}
+        />
+      </Seccion>
+    ) : null;
+  const saldadas =
+    alDia.length > 0 ? (
+      <Seccion titulo="Al día">
+        <ListaPaginas
+          items={alDia}
+          porPagina={porPaginaDe(alDia.length)}
+          que="personas"
+          pintar={(c, primera) => (
             <View key={c.id}>
-              {i > 0 ? <Divisor sangria={70} /> : null}
+              {primera ? null : <Divisor sangria={70} />}
               <Fila
                 inicio={<Avatar nombre={c.nombre} />}
                 titulo={c.nombre}
@@ -148,9 +157,55 @@ export default function MeDeben() {
                 alPresionar={() => router.push(`/cuenta/${c.id}`)}
               />
             </View>
-          ))}
-        </Seccion>
-      ) : null}
+          )}
+        />
+      </Seccion>
+    ) : null;
+
+  // En escritorio, las dos maneras de que alguien te deba quedan a la vista.
+  const anotar = (
+    <Seccion titulo="Anotar algo nuevo">
+      <View style={{ padding: t.esp.lg }}>
+        <FichasIr
+          fichas={[
+            {
+              icono: 'hand-coins',
+              titulo: 'Presté dinero',
+              detalle: 'Sale de tu cuenta y queda anotado quién te lo debe.',
+              alPresionar: nuevo,
+            },
+            {
+              icono: 'users-three',
+              titulo: 'Pagué por varios',
+              detalle: 'Divides la cuenta y cada quien te debe lo suyo.',
+              alPresionar: () => router.push('/me-deben/nuevo?modo=dividir' as never),
+            },
+          ]}
+        />
+      </View>
+    </Seccion>
+  );
+
+  return (
+    <Pantalla
+      ancho={v.grande ? 'completo' : 'lectura'}
+      alRefrescar={() => void q.refetch()}
+      pie={
+        v.amplia ? undefined : (
+          <Boton etiqueta="Anotar" icono="plus" ancho tamano="lg" alPresionar={nuevo} />
+        )
+      }
+    >
+      {cabecera}
+      {v.grande ? (
+        <Parejas partes={[1, 1]} izquierda={[resumen, anotar]} derecha={[porCobrar, saldadas]} />
+      ) : (
+        <>
+          {resumen}
+          {porCobrar}
+          {saldadas}
+        </>
+      )}
 
       {cobrando ? <HojaCobrar c={cobrando} alCerrar={() => setCobrando(null)} /> : null}
     </Pantalla>

@@ -8,6 +8,7 @@ import {
   multiplicar,
   proyectar,
   sueldoNeto,
+  type TopesTss,
   type Fecha,
   type PuntoFlujo,
   type TextoMonto,
@@ -322,9 +323,14 @@ export function tasasVigentes(
 
 // ------------------------------------------------------------------ sueldo neto
 
-export type ParametrosSueldo = { escala: TramoIsr[]; afp: number; sfs: number };
+export type ParametrosSueldo = {
+  escala: TramoIsr[];
+  afp: number;
+  sfs: number;
+  topes: TopesTss;
+};
 
-/** Lee isr_escala, afp_empleado_pct y sfs_empleado_pct de parametros_fiscales. */
+/** Lee la escala del ISR, los porcentajes de AFP y SFS y sus topes de parametros_fiscales. */
 export function leerParametros(
   filas: readonly { clave: string; valor: unknown }[],
 ): ParametrosSueldo | null {
@@ -342,12 +348,21 @@ export function leerParametros(
       tasa: String(x.tasa ?? '0'),
     }));
   if (tramos.length === 0) return null;
-  return { escala: tramos, afp, sfs };
+  const tope = (clave: string) => {
+    const v = por.get(clave);
+    return typeof v === 'string' && /^\d+(\.\d{1,2})?$/.test(v) ? v : null;
+  };
+  return {
+    escala: tramos,
+    afp,
+    sfs,
+    topes: { afp: tope('afp_tope_mensual'), sfs: tope('sfs_tope_mensual') },
+  };
 }
 
 /** Sueldo neto mensual y por quincena (la quincena se redondea a centavos). */
 export function calcularSueldo(bruto: TextoMonto, p: ParametrosSueldo) {
-  const r = sueldoNeto(bruto, p.escala, p.afp, p.sfs);
+  const r = sueldoNeto(bruto, p.escala, p.afp, p.sfs, p.topes);
   const neto = aCentavos(r.neto);
   const quincena = (neto + 1n) / 2n;
   const descuentos = deCentavos(aCentavos(r.afp) + aCentavos(r.sfs) + aCentavos(r.isr));

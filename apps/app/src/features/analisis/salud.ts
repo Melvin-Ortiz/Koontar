@@ -19,7 +19,7 @@ export const GUIA_SALUD: Record<Dimension['clave'], Guia> = {
     accion: { etiqueta: 'Revisar mi presupuesto', ruta: '/plan' },
   },
   deuda: {
-    icono: 'bank',
+    icono: 'percent',
     explicacion: 'Cuotas bajo el 35 % de tu ingreso.',
     mejorar: 'Paga primero la de tasa más alta.',
     bien: 'Mantén tus cuotas así.',
@@ -28,7 +28,7 @@ export const GUIA_SALUD: Record<Dimension['clave'], Guia> = {
   emergencia: {
     icono: 'shield-check',
     explicacion: 'Cuántos meses de gastos cubres.',
-    mejorar: 'Aporta a tu fondo en cada cobro. La meta: tres meses.',
+    mejorar: 'Aparta algo para tu fondo en cada cobro. La meta: tres meses.',
     bien: 'Úsalo solo para imprevistos.',
     accion: {
       etiqueta: 'Crear mi fondo de emergencia',
@@ -68,7 +68,15 @@ export const TEXTO_CONFIANZA: Record<Salud['confianza'], string> = {
   alta: 'Basado en tus últimos tres meses.',
 };
 
+/** Qué anotar para tener un puntaje. */
+export const TEXTO_FALTA: Record<NonNullable<Salud['falta']>, string> = {
+  mes: 'Anota este mes y te damos tu puntaje.',
+  ingresos: 'Anota también lo que ganas y te damos tu puntaje.',
+  gastos: 'Anota también lo que gastas y te damos tu puntaje.',
+};
+
 /** ¿La dimensión ya tiene todos sus puntos (o casi)? */
 export function estaBien(d: Dimension): boolean {
-  return d.puntos >= d.maximo * 0.8;
+  // El uso de tarjetas tiene un límite claro, el 30 %: pasarlo no está bien aunque quite poco.
+  return d.puntos >= d.maximo * (d.clave === 'credito' ? 1 : 0.8);
 }

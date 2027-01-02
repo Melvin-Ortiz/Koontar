@@ -11,6 +11,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentRef,
   type ReactNode,
 } from 'react';
 import {
@@ -26,18 +27,29 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { alCambiarRed } from '@/lib/red';
 
 import { Boton, BotonIcono, Texto } from './componentes';
+import { useEscape } from './escape';
 import { Icono, type NombreIcono } from './iconos';
 import { Aparece } from './movimiento';
 import { Ilustracion, type NombreIlustracion } from './ilustraciones';
+import type { RefVista } from './primeraVista';
+import { AltoBanda } from './primeraVista';
+import { useRespiro } from './respiro';
+import { ContextoHolgado } from './crece';
 import { useTema } from './tema';
 import { useVentana } from './ventana';
 
 // ------------------------------------------------------------------ pantalla
+
+/** Un botón de abajo: su aire de siempre, o justo encima de la raya de inicio si la hay. */
+const sobreLaRaya = (aire: number, raya: number) => Math.max(aire, raya > 0 ? raya + 4 : 0);
+
+/** Sobre el pie flotante, lo que se desplaza se va apagando en esta franja. */
+const DESVANECE = 24;
 
 /**
  * Contenedor de una pantalla. Usa todo el ancho (las pantallas de datos no se encajonan);
@@ -51,6 +63,9 @@ export function Pantalla({
   refrescando,
   estilo,
   pie,
+  refPie,
+  junta,
+  respira,
   cabecera,
 }: {
   children: ReactNode;
@@ -62,11 +77,23 @@ export function Pantalla({
   refrescando?: boolean;
   estilo?: StyleProp<ViewStyle>;
   pie?: ReactNode;
+  /** Para medir hasta dónde se ve sin bajar. */
+  refPie?: RefVista;
+  /** Los bloques van más juntos: en un teléfono bajito cabe más sin bajar. */
+  junta?: boolean;
+  /** Una lista propia, sin el desplazamiento de esta pantalla, que también se acomoda. */
+  respira?: boolean;
 }) {
   const t = useTema();
   const v = useVentana();
   const ins = useSafeAreaInsets();
   const relleno = v.clase === 'telefono' ? t.esp.lg : v.clase === 'tablet' ? t.esp.xl : t.esp.xxl;
+  const telefono = v.clase === 'telefono';
+  const separa = !telefono ? t.esp.xl : junta ? 14 : 20;
+  // Donde un teclado ya reparte el alto a la medida, no hace falta.
+  const acomoda = telefono && (respira ?? desplazar) && !refPie;
+  const raiz = useRef<ComponentRef<typeof View>>(null);
+  useRespiro(raiz, acomoda, `${!!alRefrescar}${!!cabecera}`);
   const maximo =
     ancho === 'lectura' ? anchoLectura : ancho === 'formulario' ? anchoFormulario : undefined;
   const interior: StyleProp<ViewStyle> = [
@@ -74,15 +101,15 @@ export function Pantalla({
       paddingHorizontal: relleno,
       paddingTop: (v.clase === 'telefono' ? t.esp.lg : t.esp.xl) + (cabecera ? 0 : ins.top),
       paddingBottom: (v.clase === 'telefono' ? 128 : t.esp.xxxl) + ins.bottom,
-      gap: t.esp.xl,
+      gap: separa,
       width: '100%',
       maxWidth: maximo ? maximo + relleno * 2 : undefined,
       alignSelf: 'center',
     },
     estilo,
   ];
-  return (
-    <View style={{ flex: 1, backgroundColor: t.c.fondo }}>
+  const pantalla = (
+    <View ref={raiz} style={{ flex: 1, backgroundColor: t.c.fondo }}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -104,24 +131,67 @@ export function Pantalla({
             {cabecera ? (
               <>
                 {cabecera}
-                <Aparece estilo={interior}>{children}</Aparece>
+                <Aparece marca="contenido" estilo={interior}>
+                  {children}
+                </Aparece>
               </>
             ) : (
-              <Aparece estilo={{ gap: t.esp.xl }}>{children}</Aparece>
+              <Aparece marca="contenido" estilo={{ gap: separa }}>
+                {children}
+              </Aparece>
             )}
           </ScrollView>
         ) : (
-          <View style={[{ flex: 1 }, interior]}>{children}</View>
+          <View testID="contenido" style={[{ flex: 1 }, interior]}>
+            {children}
+          </View>
         )}
-        {pie ? (
+        {pie && v.amplia ? (
+          // Una tarjeta más: con el aire del panel de al lado y los bordes de las de arriba. Lo que
+          // pasa por debajo se desvanece antes de llegar.
           <View
+            pointerEvents="box-none"
+            style={[
+              {
+                marginTop: -DESVANECE,
+                paddingTop: DESVANECE,
+                paddingHorizontal: relleno,
+                // Termina a la misma altura que el panel.
+                paddingBottom: Math.max(v.ancho >= 1280 ? 12 : 8, ins.bottom),
+              },
+              Platform.OS === 'web'
+                ? ({
+                    backgroundImage: `linear-gradient(180deg, ${t.c.fondo}00 0px, ${t.c.fondo} ${DESVANECE}px)`,
+                  } as unknown as ViewStyle)
+                : null,
+            ]}
+          >
+            <View
+              ref={refPie}
+              style={{
+                width: '100%',
+                maxWidth: maximo,
+                alignSelf: 'center',
+                paddingHorizontal: t.esp.xl,
+                paddingVertical: t.esp.md,
+                borderRadius: t.radio.xl,
+                backgroundColor: t.c.superficie,
+                boxShadow: t.sombra.flotante,
+              }}
+            >
+              {pie}
+            </View>
+          </View>
+        ) : pie ? (
+          <View
+            ref={refPie}
             style={{
               paddingHorizontal: relleno,
               paddingTop: t.esp.md,
-              paddingBottom: t.esp.md + ins.bottom,
+              paddingBottom: sobreLaRaya(t.esp.md, ins.bottom),
               backgroundColor: t.c.superficie,
-              borderTopLeftRadius: v.amplia ? 0 : t.radio.xl,
-              borderTopRightRadius: v.amplia ? 0 : t.radio.xl,
+              borderTopLeftRadius: t.radio.xl,
+              borderTopRightRadius: t.radio.xl,
               boxShadow: t.sombra.flotante,
             }}
           >
@@ -130,6 +200,11 @@ export function Pantalla({
         ) : null}
       </KeyboardAvoidingView>
     </View>
+  );
+  return (
+    <ContextoHolgado.Provider value={v.amplia && ancho === 'formulario' && !!pie}>
+      {pantalla}
+    </ContextoHolgado.Provider>
   );
 }
 
@@ -153,7 +228,7 @@ export function Cabecera({
   const rol = v.clase === 'telefono' ? 'titulo' : 'display';
   const base = Number(t.texto(rol).fontSize);
   // Un título largo se achica para caber en una línea antes de partirse en dos.
-  const tam = ancho > 0 ? Math.min(base, ancho / (titulo.length * 0.56)) : base;
+  const tam = ancho > 0 ? Math.min(base, ancho / (titulo.length * 0.58)) : base;
   return (
     <View style={{ gap: t.esp.xs }}>
       {encima}
@@ -177,7 +252,7 @@ export function Cabecera({
           <Texto
             rol={rol}
             rolAccesible="header"
-            lineas={tam < 20 ? 2 : 1}
+            lineas={tam < 20 || t.escalaLetra > 1 ? 2 : 1}
             estilo={
               tam < base
                 ? { fontSize: Math.max(20, tam), lineHeight: Math.max(26, tam * 1.2) }
@@ -187,7 +262,7 @@ export function Cabecera({
             {titulo}
           </Texto>
           {subtitulo ? (
-            <Texto rol="etiqueta" tono="suave" lineas={1}>
+            <Texto rol="apoyo" tono="suave" lineas={t.escalaLetra > 1 ? 2 : 1}>
               {subtitulo}
             </Texto>
           ) : null}
@@ -234,13 +309,24 @@ export function EstadoVacio({
       {ilustracion ? (
         <Ilustracion nombre={ilustracion} tamano={compacto ? 120 : 180} />
       ) : icono ? (
-        <Icono nombre={icono} tamano={40} color={t.c.textoTenue} />
+        <View
+          style={{
+            width: compacto ? 64 : 88,
+            height: compacto ? 64 : 88,
+            borderRadius: compacto ? 20 : 28,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: t.c.primarioSuave,
+          }}
+        >
+          <Icono nombre={icono} tamano={compacto ? 32 : 44} color={t.c.primario} />
+        </View>
       ) : null}
       <Texto rol="subtitulo" alinear="center">
         {titulo}
       </Texto>
       {texto ? (
-        <Texto rol="etiqueta" tono="suave" alinear="center" estilo={{ maxWidth: 420 }}>
+        <Texto rol="apoyo" tono="suave" alinear="center" estilo={{ maxWidth: 420 }}>
           {texto}
         </Texto>
       ) : null}
@@ -329,7 +415,7 @@ export function EstadoError({
         />
         <View style={{ flex: 1 }}>
           {/* Al lado está Reintentar: basta con la primera frase, lo que pasó. */}
-          <Texto rol="etiqueta">{aMensaje(error).split(/(?<=\.) /)[0]}</Texto>
+          <Texto rol="apoyo">{/^.*?\.(?= |$)/.exec(aMensaje(error))?.[0] ?? aMensaje(error)}</Texto>
         </View>
         {reintentar ? (
           <Boton
@@ -354,7 +440,7 @@ export function EstadoError({
             ? {
                 etiqueta: reintentando ? 'Reintentando' : 'Reintentar',
                 alPresionar: reintentar,
-                icono: 'undo',
+                icono: 'repeat',
               }
             : undefined
         }
@@ -369,29 +455,41 @@ export function EstadoError({
 }
 
 /** Banda fija cuando no hay red: lo registrado se guarda y se envía al volver. */
-export function BandaSinConexion() {
+export function BandaSinConexion({ children }: { children: ReactNode }) {
   const t = useTema();
+  const ins = useSafeAreaInsets();
   const [sinRed, setSinRed] = useState(false);
+  const [alto, setAlto] = useState(0);
   useEffect(() => alCambiarRed((conectado) => setSinRed(!conectado)), []);
-  if (!sinRed) return null;
+  // La banda ya deja libre la barra de estado: la pantalla de debajo no la vuelve a dejar.
+  const debajo = useMemo(() => (sinRed ? { ...ins, top: 0 } : ins), [sinRed, ins]);
   return (
-    <View
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        paddingHorizontal: 16,
-        paddingVertical: 8,
-        backgroundColor: t.c.tinta,
-      }}
-    >
-      <Icono nombre="wifi-slash" tamano={18} color={t.c.sobreTinta} />
-      <Texto rol="nota" tono="sobreTinta">
-        Sin conexión. Ves lo último guardado; lo que anotes se envía al volver.
-      </Texto>
-    </View>
+    <>
+      {sinRed ? (
+        <View
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          onLayout={(x) => setAlto(x.nativeEvent.layout.height)}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            paddingHorizontal: 16,
+            paddingTop: 8 + ins.top,
+            paddingBottom: 8,
+            backgroundColor: t.c.tinta,
+          }}
+        >
+          <Icono nombre="wifi-slash" tamano={18} color={t.c.sobreTinta} />
+          <Texto rol="nota" tono="sobreTinta">
+            Sin internet. Lo que anotes se enviará solo.
+          </Texto>
+        </View>
+      ) : null}
+      <AltoBanda.Provider value={sinRed ? alto : 0}>
+        <SafeAreaInsetsContext.Provider value={debajo}>{children}</SafeAreaInsetsContext.Provider>
+      </AltoBanda.Provider>
+    </>
   );
 }
 
@@ -401,6 +499,7 @@ export function BandaSinConexion() {
  * Formulario o detalle sobre la pantalla: hoja desde abajo en teléfono, panel lateral
  * en tablet y escritorio. Se cierra con el velo, con Escape (web) o con la X.
  */
+
 export function Hoja({
   visible,
   alCerrar,
@@ -420,12 +519,7 @@ export function Hoja({
   const t = useTema();
   const v = useVentana();
   const ins = useSafeAreaInsets();
-  useEffect(() => {
-    if (!visible || Platform.OS !== 'web' || typeof window === 'undefined') return;
-    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && alCerrar();
-    window.addEventListener('keydown', tecla);
-    return () => window.removeEventListener('keydown', tecla);
-  }, [visible, alCerrar]);
+  useEscape(visible, alCerrar);
   const lateral = v.amplia;
   const centrada = lateral && !!corta;
   // En el teléfono la hoja se baja con el dedo desde su cabecera.
@@ -489,6 +583,7 @@ export function Hoja({
                     height: '100%',
                     backgroundColor: t.c.fondo,
                     marginLeft: 'auto',
+                    paddingRight: ins.right,
                     boxShadow: t.sombra.hoja,
                   }
                 : {
@@ -549,7 +644,7 @@ export function Hoja({
             <View
               style={{
                 padding: t.esp.lg,
-                paddingBottom: t.esp.lg + ins.bottom,
+                paddingBottom: sobreLaRaya(t.esp.lg, ins.bottom),
                 backgroundColor: t.c.superficie,
                 boxShadow: t.sombra.flotante,
               }}
@@ -642,10 +737,7 @@ export function ProveedorEmergente({ children }: { children: ReactNode }) {
           }}
         >
           <View style={{ flex: 1 }}>
-            <Texto
-              rol="etiqueta"
-              color={actual.tono === 'error' ? t.c.sobrePeligro : t.c.sobreTinta}
-            >
+            <Texto rol="apoyo" color={actual.tono === 'error' ? t.c.sobrePeligro : t.c.sobreTinta}>
               {actual.texto}
             </Texto>
           </View>

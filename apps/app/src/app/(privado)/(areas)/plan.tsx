@@ -11,6 +11,7 @@ import {
   negar,
   proporcion,
   restar,
+  sumar,
 } from '@koontar/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -18,6 +19,8 @@ import { Pressable, View } from 'react-native';
 
 import { Consejo } from '@/features/ayuda/Consejo';
 import { GUIAS } from '@/features/ayuda/guias';
+import { useRecientes } from '@/features/historia/recientes';
+import { listaCategorias } from '@/features/patrimonio/ElegirCuenta';
 import {
   useAccion,
   useCategorias,
@@ -26,8 +29,10 @@ import {
   useSanes,
   useSerie,
 } from '@/lib/datos';
-import { clienteConsultas, invalidarDinero } from '@/lib/consultas';
+import { clienteConsultas, releerTodo } from '@/lib/consultas';
 import { useEspacio } from '@/lib/espacio';
+import { corto } from '@/lib/nombres';
+import { porPaginaDe } from '@/lib/paginas';
 import { rpc, supabase } from '@/lib/supabase';
 import type { Categoria, LineaPresupuesto, PresupuestoMes, San } from '@/lib/tipos';
 import {
@@ -35,7 +40,6 @@ import {
   Barra,
   Boton,
   Campo,
-  Chips,
   Divisor,
   Enlace,
   Esqueleto,
@@ -49,11 +53,16 @@ import {
   Texto,
   Acciones,
   FichaIcono,
+  LineaMontos,
+  Reparto,
 } from '@/ui/componentes';
+import { Desplegable } from '@/ui/desplegable';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
-import { esIcono } from '@/ui/iconos';
+import { Pila } from '@/ui/crece';
+import { Parejas } from '@/ui/Parejas';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -66,6 +75,7 @@ import {
   porAsignar,
   totalLinea,
 } from '@/features/plan/logica';
+import { usePlanVigente } from '@/features/ruta/datos';
 import { NavegadorMes, Rejilla, TarjetaMeta } from '@/features/plan/ui';
 
 const FRECUENCIA: Record<San['frecuencia'], string> = {
@@ -75,9 +85,8 @@ const FRECUENCIA: Record<San['frecuencia'], string> = {
 };
 
 export default function Plan() {
-  const t = useTema();
   const v = useVentana();
-  const { hoy } = useEspacio();
+  const { hoy, completa } = useEspacio();
   const [periodo, setPeriodo] = useState(periodoDe(hoy));
   const [refrescando, setRefrescando] = useState(false);
 
@@ -94,6 +103,7 @@ export default function Plan() {
     }
   }
 
+  const vigente = usePlanVigente().data;
   const cabecera = <Cabecera titulo="Plan" />;
 
   const presupuesto = (
@@ -104,6 +114,21 @@ export default function Plan() {
   );
   const herramientas = (
     <Seccion titulo="Herramientas">
+      {vigente ? (
+        <>
+          <Fila
+            icono="trend-down"
+            titulo="Salir de deudas"
+            subtitulo={
+              vigente.seguido && vigente.libreEn
+                ? `Tu plan: libre en ${fechas.nombreMes(vigente.libreEn)}`
+                : 'Arma tu ruta con una fecha'
+            }
+            alPresionar={() => router.push('/deudas')}
+          />
+          <Divisor sangria={70} />
+        </>
+      ) : null}
       <Fila
         icono="seal-check"
         titulo="Cierre de mes"
@@ -125,16 +150,16 @@ export default function Plan() {
       {cabecera}
       <Consejo de="plan" />
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 7, gap: t.esp.xl, minWidth: 0 }}>
-            {presupuesto}
-            {herramientas}
-          </View>
-          <View style={{ flex: 5, gap: t.esp.xl, minWidth: 320 }}>
-            <BloqueMetas columnas={1} />
-            <BloqueSanes />
-          </View>
-        </View>
+        <Parejas
+          minimoDerecha={320}
+          izquierda={[presupuesto, completa ? null : herramientas]}
+          derecha={[
+            <BloqueMetas key="metas" columnas={1} />,
+            <BloqueSanes key="sanes" />,
+            // Con una línea por categoría, el presupuesto es lo largo: las herramientas van al lado.
+            completa ? herramientas : null,
+          ]}
+        />
       ) : (
         <>
           {presupuesto}
@@ -173,6 +198,7 @@ function BloquePresupuesto({
   alCambiarPeriodo: (delta: number) => void;
 }) {
   const t = useTema();
+  const v = useVentana();
   const emergente = useEmergente();
   const { espacio, completa, moneda, hoy, cambiarVista } = useEspacio();
   const q = usePresupuesto(inicioPeriodo(periodo));
@@ -224,8 +250,10 @@ function BloquePresupuesto({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        flexWrap: 'wrap',
+        flexWrap: v.grande ? 'nowrap' : 'wrap',
         gap: t.esp.sm,
+        // Las flechas del mes son más altas que un título: al lado de Metas empezaría más abajo.
+        height: v.grande && t.escalaLetra === 1 ? 32 : undefined,
       }}
     >
       <Texto rol="subtitulo" rolAccesible="header">
@@ -332,22 +360,22 @@ function PresupuestoSencillo({
 }) {
   const t = useTema();
   const { moneda } = useEspacio();
-  const queda = restar(d.planificado, d.gastos);
+  // Solo cuenta lo gastado donde hay límite: con dos categorías limitadas, el resto no se pasa.
+  const conLimite = d.lineas.filter((l) => !esCero(l.planificado));
+  const gastado = sumar(conLimite.map((l) => l.gastado));
+  const queda = restar(d.planificado, gastado);
   const pasado = comparar(queda, '0') < 0;
-  const p = proporcion(d.gastos, d.planificado);
+  const p = proporcion(gastado, d.planificado);
   return (
     <Tarjeta>
       <View style={{ gap: t.esp.md }}>
-        {/* Kpi crece a lo ancho (flexBasis 0): dentro de una columna va en su propia fila. */}
-        <View style={{ flexDirection: 'row' }}>
-          <Kpi
-            etiqueta="Gastaste este mes"
-            valor={<Monto valor={d.gastos} moneda={moneda} rol="cifraGrande" decimales={false} />}
-          />
-        </View>
+        <Kpi
+          etiqueta="Gastaste este mes"
+          valor={<Monto valor={d.gastos} moneda={moneda} rol="cifraGrande" decimales={false} />}
+        />
         {sinPlan ? (
           <>
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               Todavía sin presupuesto.
             </Texto>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}>
@@ -370,7 +398,7 @@ function PresupuestoSencillo({
               tono={pasado ? 'peligro' : p >= 0.9 ? 'aviso' : 'primario'}
               etiqueta={`Gastaste el ${Math.round(p * 100)} % de lo planificado`}
             />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xl }}>
+            <Reparto>
               <Kpi
                 etiqueta="Planificaste"
                 valor={<Monto valor={d.planificado} moneda={moneda} decimales={false} />}
@@ -388,7 +416,7 @@ function PresupuestoSencillo({
                 nota={pasado ? 'Te pasaste del plan.' : undefined}
                 tonoNota="peligro"
               />
-            </View>
+            </Reparto>
           </>
         )}
         <Enlace
@@ -433,15 +461,8 @@ function PresupuestoCompleto({
   return (
     <>
       <Tarjeta>
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: v.amplia ? undefined : 'space-between',
-            gap: v.amplia ? t.esp.xl : t.esp.sm,
-          }}
-        >
+        <Reparto>
           <Kpi
-            estrecho={!v.amplia}
             etiqueta="Entró"
             valor={
               <Monto
@@ -455,8 +476,7 @@ function PresupuestoCompleto({
             }
           />
           <Kpi
-            estrecho={!v.amplia}
-            etiqueta="Asignaste"
+            etiqueta="Repartiste"
             valor={
               <Monto
                 valor={d.planificado}
@@ -467,7 +487,6 @@ function PresupuestoCompleto({
             }
           />
           <Kpi
-            estrecho={!v.amplia}
             etiqueta="Gastaste"
             valor={
               <Monto
@@ -478,14 +497,14 @@ function PresupuestoCompleto({
               />
             }
           />
-        </View>
+        </Reparto>
       </Tarjeta>
 
       {baseCero ? (
         <Tarjeta tono="suave">
           <View style={{ gap: t.esp.sm }}>
-            <Texto rol="etiqueta" tono="suave">
-              Por asignar (base cero)
+            <Texto rol="apoyo" tono="suave">
+              Por repartir
             </Texto>
             <Monto
               valor={resto}
@@ -494,18 +513,18 @@ function PresupuestoCompleto({
               decimales={false}
               tipo={cmp < 0 ? 'peligro' : 'neutro'}
             />
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               {cmp === 0
-                ? 'Todo tu dinero tiene destino.'
+                ? 'Repartiste todo lo que entra.'
                 : cmp > 0
-                  ? 'Falta darle destino.'
-                  : 'Asignaste más de lo que entra.'}
+                  ? 'Ponlo en una categoría o en una meta.'
+                  : 'Repartiste más de lo que entra.'}
             </Texto>
             <Fila
               icono="briefcase"
               titulo={
                 d.ingreso_esperado
-                  ? `Ingreso esperado: ${textoMonto(d.ingreso_esperado, moneda, { decimales: false })}`
+                  ? `Esperas recibir: ${textoMonto(d.ingreso_esperado, moneda, { decimales: false })}`
                   : 'Escribe cuánto esperas recibir'
               }
               subtitulo={
@@ -521,7 +540,7 @@ function PresupuestoCompleto({
         <Acciones
           opciones={[
             {
-              etiqueta: v.amplia ? 'Asignar a una categoría' : 'Asignar',
+              etiqueta: v.amplia ? 'Poner límite a una categoría' : 'Poner límite',
               icono: 'plus',
               alPresionar: alAgregar,
             },
@@ -543,7 +562,11 @@ function PresupuestoCompleto({
             icono="chart-pie"
             titulo={sinPlan ? 'Este mes no tiene presupuesto' : 'Nada que mostrar'}
             texto="Ponle un límite a cada categoría."
-            accion={{ etiqueta: 'Asignar a una categoría', icono: 'plus', alPresionar: alAgregar }}
+            accion={{
+              etiqueta: 'Poner límite a una categoría',
+              icono: 'plus',
+              alPresionar: alAgregar,
+            }}
             secundaria={
               alCopiar
                 ? {
@@ -555,18 +578,27 @@ function PresupuestoCompleto({
           />
         </Tarjeta>
       ) : (
-        <Seccion titulo="Por categoría" pie="Toca una categoría para cambiarla.">
-          {d.lineas.map((l, i) => (
-            <View key={l.categoria_id}>
-              {i > 0 ? <Divisor /> : null}
-              <LineaFila
-                linea={l}
-                categoria={porId.get(l.categoria_id)}
-                padre={l.padre_id ? porId.get(l.padre_id) : undefined}
-                alPresionar={() => alEditar(l)}
-              />
-            </View>
-          ))}
+        <Seccion
+          titulo="Por categoría"
+          guia={GUIAS.porCategoria}
+          pie="Toca una categoría para cambiarla."
+        >
+          <ListaPaginas
+            items={d.lineas}
+            porPagina={porPaginaDe(d.lineas.length, 14)}
+            que="categorías"
+            pintar={(l, primera) => (
+              <View key={l.categoria_id}>
+                {primera ? null : <Divisor />}
+                <LineaFila
+                  linea={l}
+                  categoria={porId.get(l.categoria_id)}
+                  padre={l.padre_id ? porId.get(l.padre_id) : undefined}
+                  alPresionar={() => alEditar(l)}
+                />
+              </View>
+            )}
+          />
         </Seccion>
       )}
     </>
@@ -585,6 +617,7 @@ function LineaFila({
   alPresionar: () => void;
 }) {
   const t = useTema();
+  const v = useVentana();
   const { moneda } = useEspacio();
   const nombre = categoria
     ? padre
@@ -597,11 +630,15 @@ function LineaFila({
   // muestra neutro con su invitación a asignarle algo.
   const pasado = !sinAsignar && comparar(linea.disponible, '0') < 0;
   const p = sinAsignar ? 0 : proporcion(linea.gastado, total);
+  const conProgramado = !!linea.programado && !esCero(linea.programado);
   const detalle = [
-    `Asignado ${textoMonto(linea.planificado, moneda, { decimales: false })}`,
+    `Límite ${textoMonto(linea.planificado, moneda, { decimales: false })}`,
     `gastado ${textoMonto(linea.gastado, moneda, { decimales: false })}`,
     linea.tiene_arrastre && !esCero(linea.arrastre)
-      ? `arrastre ${textoMonto(linea.arrastre, moneda, { decimales: false, signo: true })}`
+      ? `del mes pasado ${textoMonto(linea.arrastre, moneda, { decimales: false, signo: true })}`
+      : null,
+    conProgramado
+      ? `programado ${textoMonto(linea.programado!, moneda, { decimales: false })}`
       : null,
   ]
     .filter(Boolean)
@@ -611,7 +648,12 @@ function LineaFila({
     sinAsignar
       ? null
       : `${textoMonto(linea.gastado, moneda, { decimales: false })} de ${textoMonto(total, moneda, { decimales: false })}`,
-  ].join('');
+    conProgramado
+      ? `${textoMonto(linea.programado!, moneda, { decimales: false })} programado`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const estado = sinAsignar
     ? `Sin presupuesto, gastaste ${textoMonto(linea.gastado, moneda, { decimales: false })}`
     : pasado
@@ -620,31 +662,30 @@ function LineaFila({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${nombre}. ${detalle}. ${estado}. Toca para cambiar lo asignado.`}
+      accessibilityLabel={`${nombre}. ${detalle}. ${estado}. Toca para cambiar el límite.`}
       onPress={() => {
         hapticos.toque();
         alPresionar();
       }}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-        { paddingHorizontal: t.esp.lg, paddingVertical: t.esp.md, gap: t.esp.sm, minHeight: 64 },
+        { paddingHorizontal: t.esp.lg, paddingVertical: 10, gap: 6, minHeight: 64 },
         (pressed || hovered) && { backgroundColor: t.c.superficieAlt },
       ]}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
         <FichaIcono nombre={categoria?.icono ?? 'tag'} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Texto rol="cuerpo" lineas={1}>
+          <Texto rol="cuerpo" lineas={2}>
             {nombre}
           </Texto>
-          <Texto rol="nota" tono="tenue" lineas={1}>
-            {corto || 'Ponle un límite'}
-          </Texto>
+          <LineaMontos texto={corto || 'Ponle un límite'} />
         </View>
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
           <Monto
             valor={sinAsignar ? linea.gastado : pasado ? negar(linea.disponible) : linea.disponible}
             moneda={moneda}
             decimales={false}
+            corto={v.ancho < 360}
             tipo={pasado ? 'peligro' : 'neutro'}
           />
           <Texto rol="nota" tono={pasado ? 'peligro' : sinAsignar ? 'primario' : 'tenue'}>
@@ -686,12 +727,15 @@ function HojaAsignar({
   const [error, setError] = useState<string | null>(null);
   const linea = lineas.find((l) => l.categoria_id === f.categoriaId);
   const cat = categorias.find((c) => c.id === f.categoriaId);
-  const opciones = categorias.filter(
-    (c) =>
-      c.tipo === 'gasto' &&
-      !c.archivada_en &&
-      c.sistema === null &&
-      !lineas.some((l) => l.categoria_id === c.id && !esCero(l.planificado)),
+  const { ordenar } = useRecientes();
+  const opciones = ordenar(
+    categorias.filter(
+      (c) =>
+        c.tipo === 'gasto' &&
+        !c.archivada_en &&
+        c.sistema === null &&
+        !lineas.some((l) => l.categoria_id === c.id && !esCero(l.planificado)),
+    ),
   );
 
   const guardar = useAccion(
@@ -731,7 +775,7 @@ function HojaAsignar({
       await guardar.mutateAsync({ categoriaId: f.categoriaId, monto, arrastre: f.arrastre });
       hapticos.exito();
       emergente(
-        `${cat?.nombre ?? 'Categoría'}: ${textoMonto(monto, moneda, { decimales: false })} asignados`,
+        `${corto(cat?.nombre ?? 'Categoría')}: ${textoMonto(monto, moneda, { decimales: false })} de límite`,
       );
       alCerrar();
     } catch (e) {
@@ -746,7 +790,7 @@ function HojaAsignar({
     try {
       await quitar.mutateAsync(id);
       alCerrar();
-      emergente(`${cat?.nombre ?? 'Categoría'} quitada del presupuesto`, {
+      emergente(`${corto(cat?.nombre ?? 'Categoría')} quitada del presupuesto`, {
         deshacer: antes
           ? async () => {
               try {
@@ -758,7 +802,7 @@ function HojaAsignar({
                   arrastre: antes.arrastre,
                 });
                 if (e) throw e;
-                invalidarDinero(espacio.id);
+                releerTodo();
               } catch (e) {
                 emergente(aMensaje(e), { error: true });
               }
@@ -772,10 +816,13 @@ function HojaAsignar({
 
   return (
     <Hoja
+      corta
       visible
       alCerrar={alCerrar}
       titulo={
-        f.nueva && !cat ? 'Asignar a una categoría' : `Asignar a ${cat?.nombre ?? 'la categoría'}`
+        f.nueva && !cat
+          ? 'Poner límite a una categoría'
+          : `Límite de ${corto(cat?.nombre ?? 'la categoría')}`
       }
       pie={
         <View style={{ gap: t.esp.sm }}>
@@ -801,27 +848,21 @@ function HojaAsignar({
       }
     >
       {f.nueva ? (
-        <View style={{ gap: 8 }}>
-          <Texto rol="etiqueta" tono="suave">
-            Categoría
+        opciones.length === 0 ? (
+          <Texto rol="apoyo" tono="suave">
+            Todas tus categorías ya tienen límite.
           </Texto>
-          {opciones.length === 0 ? (
-            <Texto rol="etiqueta" tono="suave">
-              Todas tus categorías ya tienen monto.
-            </Texto>
-          ) : (
-            <Chips
-              etiqueta="Categoría a asignar"
-              opciones={opciones.map((c) => ({
-                valor: c.id,
-                etiqueta: c.nombre,
-                icono: esIcono(c.icono) ? c.icono : undefined,
-              }))}
-              activos={f.categoriaId ? [f.categoriaId] : []}
-              alCambiar={(id) => setF((x) => ({ ...x, categoriaId: id }))}
-            />
-          )}
-        </View>
+        ) : (
+          <Desplegable
+            etiqueta="Categoría"
+            vacio="Elige una categoría"
+            icono="tag"
+            obligatorio
+            opciones={listaCategorias(opciones)}
+            valor={f.categoriaId}
+            alElegir={(id) => setF((x) => ({ ...x, categoriaId: id }))}
+          />
+        )
       ) : null}
       <Campo
         etiqueta="Cuánto quieres gastar este mes"
@@ -830,7 +871,6 @@ function HojaAsignar({
         guia={GUIAS.presupuesto}
         value={f.monto}
         onChangeText={(x) => setF((y) => ({ ...y, monto: x }))}
-        keyboardType="decimal-pad"
         placeholder="0.00"
         error={f.monto.trim() !== '' ? errMonto : undefined}
         ayuda={
@@ -842,8 +882,9 @@ function HojaAsignar({
       />
       <FilaInterruptor
         icono="repeat"
-        titulo="Arrastrar al mes siguiente"
-        subtitulo="Pasa lo que sobre o falte."
+        titulo="Pasar lo que sobre al otro mes"
+        subtitulo="Si te pasas, se resta."
+        guia={GUIAS.arrastre}
         valor={f.arrastre}
         alCambiar={(arrastre) => setF((x) => ({ ...x, arrastre }))}
       />
@@ -880,8 +921,8 @@ function HojaIngreso({
       await guardar.mutateAsync(monto);
       emergente(
         monto
-          ? `Ingreso esperado: ${textoMonto(monto, moneda, { decimales: false })}`
-          : 'Ingreso esperado borrado',
+          ? `Esperas recibir: ${textoMonto(monto, moneda, { decimales: false })}`
+          : 'Lo que esperas recibir, borrado',
       );
       alCerrar();
     } catch (e) {
@@ -908,9 +949,9 @@ function HojaIngreso({
         </View>
       }
     >
-      <Texto rol="etiqueta" tono="suave">
+      <Texto rol="apoyo" tono="suave">
         Cuánto esperas recibir en {nombrePeriodo(periodo).toLowerCase()}: tu sueldo y cualquier otro
-        ingreso fijo. Con esto sabes cuánto te queda por asignar.
+        ingreso fijo. Con esto sabes cuánto te queda por repartir.
       </Texto>
       <Campo
         etiqueta="Ingreso del mes (opcional)"
@@ -918,10 +959,9 @@ function HojaIngreso({
         guia={GUIAS.ingresoMes}
         value={valor}
         onChangeText={setValor}
-        keyboardType="decimal-pad"
         placeholder="0.00"
         error={invalido ? 'Escribe un monto válido.' : undefined}
-        ayuda="Vacío: se usa lo que ya entró este mes."
+        ayuda="Si lo dejas vacío, usamos lo que ya entró."
         onSubmitEditing={() => void enviar()}
       />
     </Hoja>
@@ -992,9 +1032,28 @@ function BloqueMetas({ columnas }: { columnas: number }) {
     );
   }
   const tieneFondo = metas.some((m) => m.tipo === 'emergencia');
+  const enColumnas = (lista: typeof metas | readonly (typeof metas)[number][]) => {
+    const tarjetas = lista.map((m) => (
+      <TarjetaMeta
+        key={m.id}
+        meta={m}
+        moneda={moneda}
+        hoy={hoy}
+        completa={completa}
+        alPresionar={() => router.push(`/meta/${m.id}`)}
+      />
+    ));
+    return columnas === 1 ? (
+      <View style={{ gap: t.esp.md }}>{tarjetas}</View>
+    ) : (
+      <Rejilla maximo={columnas} minimo={300}>
+        {tarjetas}
+      </Rejilla>
+    );
+  };
   return (
     <Seccion titulo="Metas" accion={accion} sinCaja>
-      <View style={{ gap: t.esp.md }}>
+      <Pila gap={t.esp.md}>
         {!tieneFondo ? (
           <Aviso
             titulo="Empieza tu fondo de emergencia"
@@ -1003,19 +1062,18 @@ function BloqueMetas({ columnas }: { columnas: number }) {
             {textoFondo}
           </Aviso>
         ) : null}
-        <Rejilla maximo={columnas} minimo={300}>
-          {metas.map((m) => (
-            <TarjetaMeta
-              key={m.id}
-              meta={m}
-              moneda={moneda}
-              hoy={hoy}
-              completa={completa}
-              alPresionar={() => router.push(`/meta/${m.id}`)}
-            />
-          ))}
-        </Rejilla>
-      </View>
+        {metas.length <= 6 ? (
+          enColumnas(metas)
+        ) : (
+          <ListaPaginas
+            items={metas}
+            porPagina={4}
+            que="metas"
+            enCaja={false}
+            juntos={enColumnas}
+          />
+        )}
+      </Pila>
     </Seccion>
   );
 }
@@ -1049,7 +1107,7 @@ function BloqueSanes() {
   const visibles = completa ? todos : activos;
   if (visibles.length === 0) {
     return (
-      <Seccion titulo="SAN" accion={accion} sinCaja>
+      <Seccion titulo="SAN" guia={GUIAS.san} accion={accion} sinCaja>
         <Tarjeta>
           <EstadoVacio
             compacto
@@ -1068,39 +1126,49 @@ function BloqueSanes() {
     );
   }
   return (
-    <Seccion titulo="SAN" accion={accion}>
-      {visibles.map((s, i) => {
-        const miRonda = s.mi_turno
-          ? calendarioSan(s.fecha_inicio, s.frecuencia, s.participantes)[s.mi_turno - 1]
-          : undefined;
-        const estado = s.terminado_en
-          ? { texto: 'Terminado', tono: 'neutro' as const }
-          : s.recibido_en
-            ? { texto: 'Ya recibiste', tono: 'exito' as const }
-            : miRonda && miRonda.fecha <= hoy
-              ? { texto: 'Te toca recibir', tono: 'primario' as const }
-              : null;
-        const sub = [
-          `${textoMonto(s.cuota, moneda, { decimales: false })} ${FRECUENCIA[s.frecuencia]}`,
-          !s.mi_turno
-            ? 'organizas'
-            : miRonda && !s.recibido_en && !s.terminado_en && miRonda.fecha > hoy
-              ? `recibes ${fechas.corta(miRonda.fecha, miRonda.fecha)}`
-              : null,
-        ].filter((x) => !!x);
-        return (
-          <View key={s.id}>
-            {i > 0 ? <Divisor sangria={70} /> : null}
-            <Fila
-              icono="users-three"
-              titulo={s.nombre}
-              subtitulo={capital(v.amplia ? sub.join(' · ') : (sub.at(-1) ?? ''))}
-              fin={estado ? <Insignia etiqueta={estado.texto} tono={estado.tono} /> : undefined}
-              alPresionar={() => router.push(`/san/${s.id}`)}
-            />
-          </View>
-        );
-      })}
+    <Seccion titulo="SAN" guia={GUIAS.san} accion={accion}>
+      <ListaPaginas
+        items={visibles}
+        porPagina={porPaginaDe(visibles.length, 6)}
+        que="SAN"
+        pintar={(s, primero) => {
+          const miRonda = s.mi_turno
+            ? calendarioSan(
+                s.fecha_inicio,
+                s.frecuencia,
+                s.participantes,
+                s.ronda_extra ?? null,
+              ).find((r) => r.recibe === s.mi_turno)
+            : undefined;
+          const estado = s.terminado_en
+            ? { texto: 'Terminado', tono: 'neutro' as const }
+            : s.recibido_en
+              ? { texto: 'Ya recibiste', tono: 'exito' as const }
+              : miRonda && miRonda.fecha <= hoy
+                ? { texto: 'Te toca recibir', tono: 'primario' as const }
+                : null;
+          const sub = [
+            `${textoMonto(s.cuota, moneda, { decimales: false })} ${FRECUENCIA[s.frecuencia]}`,
+            !s.mi_turno
+              ? 'organizas'
+              : miRonda && !s.recibido_en && !s.terminado_en && miRonda.fecha > hoy
+                ? `recibes ${fechas.corta(miRonda.fecha, miRonda.fecha)}`
+                : null,
+          ].filter((x) => !!x);
+          return (
+            <View key={s.id}>
+              {primero ? null : <Divisor sangria={70} />}
+              <Fila
+                icono="users-three"
+                titulo={s.nombre}
+                subtitulo={capital(v.amplia ? sub.join(' · ') : (sub.at(-1) ?? ''))}
+                fin={estado ? <Insignia etiqueta={estado.texto} tono={estado.tono} /> : undefined}
+                alPresionar={() => router.push(`/san/${s.id}`)}
+              />
+            </View>
+          );
+        }}
+      />
     </Seccion>
   );
 }

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import type { Guia } from '@/ui/componentes';
+
 import { GUIAS } from './guias';
 import { primerosPasos, type DatosPasos } from './pasos';
 import { buscarTemas, GLOSARIO, TEMAS } from './temas';
@@ -63,8 +65,11 @@ describe('ayuda', () => {
   });
 
   it('las guías de los campos se leen de un vistazo', () => {
-    for (const [clave, g] of Object.entries(GUIAS)) {
-      expect(g.texto.length, clave).toBeLessThanOrEqual(120);
+    for (const [clave, g] of Object.entries(GUIAS) as [string, Guia][]) {
+      expect(g.texto || g.puntos, clave).toBeTruthy();
+      expect(g.texto?.length ?? 0, clave).toBeLessThanOrEqual(120);
+      expect(g.puntos?.length ?? 0, clave).toBeLessThanOrEqual(3);
+      for (const [, dice] of g.puntos ?? []) expect(dice.length, clave).toBeLessThanOrEqual(75);
     }
   });
 });

@@ -7,17 +7,28 @@ Cómo lee Koontar un estado de cuenta o de tarjeta y qué tan comprobado está c
 | Archivo                      | Cómo se lee                                                        |
 | ---------------------------- | ------------------------------------------------------------------ |
 | PDF con texto                | pdf.js, por la posición de cada palabra. Pide la clave si la tiene |
-| PDF escaneado o foto         | tesseract.js en español, con aviso de revisar                      |
+| PDF escaneado o foto         | `lectura/letras.ts` en el equipo, con aviso de revisar             |
 | Excel `.xlsx`                | Lector propio (zip y XML)                                          |
 | Excel `.xls` (97 a 2003)     | Lector propio (`lectura/xls.ts`), sin fórmulas ni macros           |
 | `.xls` que es una página web | Por su tabla                                                       |
 | CSV y texto alineado         | UTF-8, Windows-1252 y UTF-16, con o sin títulos                    |
 | OFX y QFX                    | Directo                                                            |
+| Texto pegado                 | `lectura/pegado.ts`: de una web, un PDF, una tabla o la app        |
 
 Un `.xls` de antes de 1997 o con clave no se lee: se pide guardarlo como `.xlsx`.
 
-Nada de esto sale del equipo. `scripts/lector.mjs` copia pdf.js y tesseract.js a `public/lector`
-antes de `web` y `export:web`, y la pantalla los descarga solo cuando hacen falta.
+Nada de esto sale del equipo. `scripts/lector.mjs` copia pdf.js, las redes que leen letras y
+tesseract.js (el respaldo) a `public/lector` antes de `web` y `export:web`, y la pantalla los descarga solo cuando hacen falta.
+
+### Lo que se pega
+
+Al copiar, las columnas llegan de tres maneras: separadas con tabulaciones, todo en un renglón, o
+cada casilla en el suyo. Se prueban las tres y gana la que cuadra con los saldos. La app de un banco
+no trae saldos: ahí se lee la fecha, el nombre y el monto con su signo, y la pantalla lo dice.
+
+No se adivina: si el texto llega columna por columna, o trae RD$ y US$ en columnas aparte, se pide el
+archivo. Los 17 estados reales de BHD, copiados de su PDF, dan los mismos movimientos que el archivo.
+De los demás bancos solo se han probado copias inventadas.
 
 ## Cómo sabe que leyó bien
 
@@ -77,7 +88,7 @@ sus datos en una prueba), confirmar que cuadra, copiar su forma con datos invent
 
 - `features/importar/lectura`: de bytes a `Estado[]`. Lógica pura, sin interfaz.
 - `features/importar/preparar.ts`: qué es cada línea, su categoría, a qué cuenta va, pases.
-- `features/importar/entorno.ts`: pdf.js y tesseract.js en el navegador.
+- `features/importar/entorno.ts`: pdf.js, las redes y tesseract.js en el navegador.
 - `supabase/migrations/20270110000000_importar_estados.sql`: guardar en lote y deshacer.
 
 Si el servidor todavía no tiene esa migración, la app registra los movimientos uno por uno: no se

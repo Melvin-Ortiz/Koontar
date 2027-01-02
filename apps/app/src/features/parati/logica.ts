@@ -9,6 +9,7 @@ import {
   type TextoMonto,
 } from '@koontar/core';
 
+import { corto } from '@/lib/nombres';
 import type { Categoria, EstadoTarjeta } from '@/lib/tipos';
 
 import type { CobroFijo } from '../cobros/logica';
@@ -19,7 +20,15 @@ import type { Hecho } from '../historia/datos';
 export type Ficha = {
   /** Cambia con el mes o la semana: al ocultarla no vuelve la misma, sí la siguiente. */
   id: string;
-  icono: 'envelope' | 'credit-card' | 'trend-up' | 'repeat' | 'bank' | 'chart-bar' | 'calendar';
+  icono:
+    | 'microphone'
+    | 'envelope'
+    | 'credit-card'
+    | 'trend-up'
+    | 'repeat'
+    | 'bank'
+    | 'chart-bar'
+    | 'calendar';
   tono: 'normal' | 'aviso';
   titulo: string;
   texto: string;
@@ -34,6 +43,8 @@ export type DatosParaTi = {
   categorias: readonly Pick<Categoria, 'id' | 'nombre' | 'sistema'>[];
   tarjetas: readonly { id: string; nombre: string; moneda: string; estado: EstadoTarjeta }[];
   correos: number;
+  /** Anota llenando el formulario y aquí se puede dictar: no sabe que existe. */
+  sinDictar?: boolean;
   monedaDe: (cuentaId: string) => string;
   /** Escribe un monto como lo ve la persona (oculta si lo pidió). */
   dinero: (m: TextoMonto, moneda?: string) => string;
@@ -46,12 +57,13 @@ const cuando = (f: Fecha, hoy: Fecha) => {
   return d === 0 ? 'hoy' : d === 1 ? 'mañana' : `en ${d} días`;
 };
 
-/** Lo gastado de verdad entre dos fechas: sin pases, sin pagos de deuda. */
+/** Lo gastado de verdad entre dos fechas: sin pases, sin pagos de deuda y sin lo devuelto. */
 export function gastadoEntre(historia: readonly Hecho[], desde: Fecha, hasta: Fecha): bigint {
   let s = 0n;
   for (const h of historia) {
-    if (h.tipo === 'gasto' && h.fecha >= desde && h.fecha <= hasta)
-      s += positivo(aCentavos(h.base));
+    if (h.fecha < desde || h.fecha > hasta) continue;
+    if (h.tipo === 'gasto') s += positivo(aCentavos(h.base));
+    else if (h.devolucion) s -= positivo(aCentavos(h.base));
   }
   return s;
 }
@@ -70,14 +82,15 @@ export function fueraDeLoNormal(
   const ahora = new Map<string, bigint>();
   const antes = new Map<string, bigint[]>();
   for (const h of historia) {
-    if (h.tipo !== 'gasto') continue;
+    if (h.tipo !== 'gasto' && !h.devolucion) continue;
     const m = fechas.inicioDeMes(h.fecha);
     const i = inicios.indexOf(m);
     if (m !== mes && i < 0) continue;
     // Se compara hasta el mismo día del mes: no es justo medir 10 días contra un mes entero.
     if (i >= 0 && Number(h.fecha.slice(8)) > dia) continue;
     for (const c of h.categorias) {
-      const v = positivo(aCentavos(c.base));
+      // Lo devuelto viene en negativo y resta.
+      const v = aCentavos(c.base);
       if (m === mes) ahora.set(c.id, (ahora.get(c.id) ?? 0n) + v);
       else {
         const x = antes.get(c.id) ?? [0n, 0n, 0n];
@@ -116,8 +129,7 @@ export function hacerFichas(d: DatosParaTi): Ficha[] {
       id: `correos-${hoy}-${d.correos}`,
       icono: 'envelope',
       tono: 'normal',
-      titulo:
-        d.correos === 1 ? 'Llegó un aviso de tu banco' : `Llegaron ${d.correos} avisos de tu banco`,
+      titulo: d.correos === 1 ? 'Un aviso de tu banco' : `${d.correos} avisos de tu banco`,
       texto: 'Listos para guardar.',
       accion: { etiqueta: 'Revisar', ruta: '/anotar?de=correo' },
     });
@@ -132,7 +144,7 @@ export function hacerFichas(d: DatosParaTi): Ficha[] {
       id: `tarjeta-${id}-${e.fecha_limite}`,
       icono: 'credit-card',
       tono: 'aviso',
-      titulo: `Tu ${nombre} vence ${cuando(e.fecha_limite, hoy)}`,
+      titulo: `Tu ${corto(nombre)} vence ${cuando(e.fecha_limite, hoy)}`,
       texto: `Paga ${d.dinero(pagar, moneda)} y evita intereses.`,
       accion: {
         etiqueta: 'Registrar el pago',
@@ -149,9 +161,9 @@ export function hacerFichas(d: DatosParaTi): Ficha[] {
       id: `subio-${c.clave}-${c.cambio.fecha}`,
       icono: 'trend-up',
       tono: 'aviso',
-      titulo: `${c.nombre} te cobró más`,
+      titulo: `${corto(c.nombre)} te cobró más`,
       texto: `Pasó de ${d.dinero(c.cambio.antes, m)} a ${d.dinero(c.cambio.ahora, m)}.`,
-      accion: { etiqueta: 'Ver tus cobros fijos', ruta: '/cobros' },
+      accion: { etiqueta: 'Ver lo que se cobra solo', ruta: '/cobros' },
     });
   }
 
@@ -162,8 +174,8 @@ export function hacerFichas(d: DatosParaTi): Ficha[] {
       id: `raro-${cat.id}-${mes}`,
       icono: 'chart-bar',
       tono: 'normal',
-      titulo: `Este mes vas más alto en ${cat.nombre}`,
-      texto: `Llevas ${d.dinero(raro.ahora)}. Lo normal: ${d.dinero(raro.normal)}.`,
+      titulo: cat.nombre,
+      texto: `Vas más alto: ${d.dinero(raro.ahora)}. Lo normal: ${d.dinero(raro.normal)}.`,
       accion: { etiqueta: 'Ver los gastos', ruta: `/movimientos?categoria=${cat.id}` },
     });
   }
@@ -188,8 +200,8 @@ export function hacerFichas(d: DatosParaTi): Ficha[] {
       id: `banco-${mes}`,
       icono: 'bank',
       tono: 'normal',
-      titulo: `El banco te ha cobrado ${d.dinero(deCentavos(banco))} este mes`,
-      texto: delMes.length === 1 ? 'Es un solo cargo. Mira cuál es.' : `${delMes.length} cargos.`,
+      titulo: 'Cobros del banco',
+      texto: `${d.dinero(deCentavos(banco))} este mes, en ${delMes.length === 1 ? 'un solo cargo' : `${delMes.length} cargos`}.`,
       accion: { etiqueta: 'Ver en qué', ruta: '/costos' },
     });
   }
@@ -209,13 +221,24 @@ export function hacerFichas(d: DatosParaTi): Ficha[] {
         id: `semana-${ini}`,
         icono: 'calendar',
         tono: 'normal',
-        titulo: `La semana pasada gastaste ${d.dinero(deCentavos(una))}`,
+        titulo: 'Tu semana pasada',
         texto: casi
-          ? 'Casi lo mismo que la semana anterior.'
-          : `Son ${d.dinero(deCentavos(positivo(dif)))} ${dif > 0n ? 'más' : 'menos'} que la semana anterior.`,
+          ? `Gastaste ${d.dinero(deCentavos(una))}, casi lo mismo que la anterior.`
+          : `Gastaste ${d.dinero(deCentavos(una))}: ${d.dinero(deCentavos(positivo(dif)))} ${dif > 0n ? 'más' : 'menos'} que la anterior.`,
         accion: { etiqueta: 'Ver el detalle', ruta: `/movimientos?desde=${ini}&hasta=${fin}` },
       });
     }
   }
+
+  // Al final y cuando ya lleva varios a mano: entonces sabe lo que se ahorra.
+  if (d.sinDictar && d.historia.length >= 5)
+    salida.push({
+      id: 'dictar',
+      icono: 'microphone',
+      tono: 'normal',
+      titulo: 'Anota hablando',
+      texto: 'Di “500 de comida y 200 de pasaje”, y salen los dos.',
+      accion: { etiqueta: 'Probarlo', ruta: '/anotar?con=voz' },
+    });
   return salida;
 }

@@ -99,8 +99,8 @@ reemplazada y se enlaza con la que la sustituye.
 
 ## 11. Los estados de cuenta se leen en el equipo de la persona
 
-- **Decisión:** el PDF, el Excel o la foto se abre en el navegador (pdf.js y tesseract.js,
-  servidos por la propia app) y al servidor solo llegan los movimientos elegidos. Un solo lector
+- **Decisión:** el PDF, el Excel o la foto se abre en el navegador (pdf.js y las redes que
+  leen letras, servidos por la propia app) y al servidor solo llegan los movimientos elegidos. Un solo lector
   sirve para todos los bancos: ubica las columnas por sus títulos y se comprueba con la
   aritmética del estado (cada balance sale del anterior, el final sale del inicial).
 - **Por qué:** un estado de cuenta trae dirección, número de cuenta y toda la vida de una persona;
@@ -123,7 +123,7 @@ reemplazada y se enlaza con la que la sustituye.
 - **Decisión:** "Anótalo por mí" (`features/anotar`) convierte una frase, un dictado, un aviso del
   banco, una factura o lo compartido desde otra app en borradores. La persona los ve y toca
   Guardar; hay Deshacer. Entender es lógica pura, sin servicio externo: la foto se lee en el
-  equipo y del código QR de la DGII se toman el RNC, el NCF y el total.
+  equipo. De una factura electrónica se consulta su código QR en la DGII (decisión 37).
 - **Por qué:** casi todo automático no puede costar un gasto inventado. Y así no se manda el
   dinero de nadie a un tercero para que lo lea.
 - **Costo:** al dictar, la voz la convierte en texto el servicio del navegador; se dice en la
@@ -162,10 +162,10 @@ reemplazada y se enlaza con la que la sustituye.
 
 - **Decisión:** al exportar la web, `scripts/sin-red.mjs` arma `app-sw.js` con la lista de archivos
   de esa versión y el navegador los guarda. Lo último que vio cada persona queda en su equipo
-  (IndexedDB, 7 días, una persona a la vez) y se borra al cerrar sesión.
+  (IndexedDB, 30 días, una persona a la vez) y se borra al cerrar sesión.
 - **Por qué:** la señal falla justo donde se gasta: el colmado, la guagua, el parqueo.
-- **Costo:** una versión nueva espera a que la persona toque «Actualizar» o cierre la app. Cada
-  archivo nuevo de la app entra solo; los del lector de PDF se guardan al usarlos.
+- **Costo:** los archivos del lector de PDF se guardan al usarlos. Las versiones nuevas entran como
+  dice la decisión 22.
 
 ## 18. El bloqueo es del equipo, no de la cuenta
 
@@ -227,7 +227,192 @@ próxima versión de Expo, no antes: forzarlas baja Expo seis versiones.
 - **Costo:** un ícono nuevo hay que dibujarlo. Los nombres guardados en las categorías siguen siendo los
   mismos, así que la base no cambió.
 
-## 22. La web se muda a Cloudflare; el backend se queda en Supabase (29 de diciembre de 2026)
+## 22. Instalada desde el navegador
+
+- **Decisión:** la web se instala como app en cualquier equipo. `/instalar` muestra un botón donde el
+  navegador lo permite (Chrome, Edge) y, si no, los pasos de ese equipo.
+- **iPhone:** las notificaciones van en el formato declarativo de Apple (`web_push: 8030`), que el
+  teléfono muestra y abre sin despertar a la app. En iOS 16.4 a 18.3 las muestra `avisos-sw.js`, y
+  como ahí el toque se puede perder, deja la ruta guardada y la app la abre al volver. Aun así, iOS
+  a veces solo trae la app al frente donde estaba (bug 268797 de WebKit, sin arreglar): al volver,
+  la app ofrece el aviso que llegó mientras tanto.
+- **Qué se ofrece al entrar** (`src/features/ofertas`): las notificaciones desde la primera visita y,
+  desde la tercera, instalarla; nunca las dos a la vez. Primero pregunta Koontar y solo con un sí
+  sale la del navegador, que casi no se puede repetir. «Ahora no» espera 1, 3, 7 y 30 días; entre
+  tanto queda una línea en Inicio. Guía: web.dev, «Web permissions best practices».
+- **Versión nueva:** entra sola al abrir la app o al volver a ella después de un minuto, si no hay nada
+  a medio hacer. Con la app a la vista se mira cada dos minutos y se avisa arriba, con «Actualizar
+  ahora»; dejarlo para luego la deja entrar la próxima vez. Nunca recarga encima de un formulario
+  (`src/lib/version.logica.ts`). Solo se bajan los archivos que cambiaron.
+- **Teclado:** Safari no achica la página cuando sale; `src/lib/teclado.web.ts` mide lo que queda a la
+  vista y `public/index.html` lo usa para la app y para las hojas.
+- **iPhone viejo:** una expresión con `(?<=` en cualquier archivo impide que Safari anterior a iOS 16.4
+  lea la app entera. `npm run guardas` las rechaza.
+- **Costo:** la app instalada en iPhone guarda su propia sesión, así que se entra otra vez. Es de Apple.
+
+## 23. La foto del perfil va en su fila, no en un almacén de archivos
+
+La foto se recorta y se achica a 256 por 256 en el equipo de la persona (unos 15 KB) y se guarda
+como texto en `perfiles.avatar`. Al dibujarla de nuevo se van los datos de la cámara, como el lugar.
+
+- **Por qué no un almacén:** harían falta enlaces que caducan, reglas aparte y una limpieza al
+  borrar la cuenta. Así la lee solo su dueña, se ve sin internet y se borra con el perfil.
+- **Avatares:** son dibujos hechos con código (`features/perfil/avatares.ts`). En la base va solo
+  la clave. Sin foto ni avatar, las iniciales.
+- **En la app de tiendas** se eligen avatares; subir una foto llega cuando se publique ahí.
+- La base rechaza enlaces de fuera, SVG y todo lo que pase de 80,000 letras.
+
+## 24. Las cifras de una tarjeta van en columnas iguales
+
+`Reparto` pone las cifras una al lado de la otra llenando la tarjeta. Una cifra nunca se parte ni
+se sale: si no caben juntas, la que sobra baja. Se prueba con cientos de millones en 320, 390 y
+1280 puntos. En las filas de una lista, el monto baja antes que partir una palabra del nombre.
+
+Si las cifras no caben enteras, las de 100,000 en adelante se acortan: K son miles y M millones. Los
+miles de millones van como «3,400 M» y no como «MM», que aquí muchos leen como millones. Un toque
+las muestra enteras y el lector de pantalla siempre dice el monto completo.
+
+## 25. Cada campo sabe qué acepta
+
+`ui/entrada.ts` tiene una regla por tipo de dato: dinero, tasa, porcentaje, entero, código, nombre
+de persona, título y correo. Lo que no va no entra, y el campo dice por qué: quitarlo en silencio
+confunde. Las comas las pone la app sin mover el cursor, y un monto pegado con su símbolo se
+entiende.
+
+## 26. La ronda de quien organiza un SAN
+
+- **Decisión:** `sanes.ronda_extra` dice si quien organiza se queda la primera ronda o la última. Hay
+  una ronda más que personas, y cada turno sigue recibiendo una cuota por persona.
+- Para un participante, esa cuota es un **gasto**: no vuelve en su turno. Para quien organiza, lo que
+  cobra es un **ingreso**, y si además tiene un turno, su propia ronda no se la paga.
+
+## 27. La ruta para salir de deudas parte de una fecha y de lo que de verdad queda libre
+
+- **Decisión:** se puede fijar una fecha y la app calcula el pago de cada mes, o fijar un extra y ver
+  la fecha. En los dos casos se compara con lo que queda libre: ingresos menos gastos, pagos de
+  deudas, metas con fecha y SAN, según los últimos meses terminados. Lo mismo para una meta.
+- Si no alcanza, lo que falta sale en este orden: metas que pueden esperar (el fondo de emergencia de
+  último, y solo con un mes de gastos ya guardado) y categorías, hasta su mes más bajo y nunca más de
+  un 30 %. Si ni así, se dice y se da la fecha más pronta posible. Nada cambia sin tocar el botón, y se
+  puede deshacer.
+- **Orden de pago:** avalancha, porque ninguna otra paga menos intereses, o bola de nieve. Si las dos
+  dan el mismo orden no se pregunta. Juntar deudas en un préstamo se compara con todo lo que cuesta.
+- **Tarjeta sin tasa:** se usa 58 %, el promedio del Banco Central en 2026, y se avisa. Antes contaba
+  como 0 % y quedaba de última. **Mínimo estimado:** interés del mes más 1/36 de la deuda.
+- **Tabla de un préstamo:** es un calendario, así que va en orden de fecha y abre en la próxima cuota.
+
+## 28. Se empieza desde como está todo hoy
+
+- **Decisión:** nadie tiene que copiar su pasado ni volver a empezar. La pantalla «Trae lo que ya
+  llevas» (`/traer`) dice qué anotar y qué tener a mano, y cada formulario acepta algo empezado.
+- **Préstamo:** con las cuotas pagadas y la próxima fecha sale la fecha de inicio; si no se sabe el
+  balance, lo que se debe hoy sale del plan. Lo que escriba la persona manda.
+- **SAN:** se dice cuántas rondas van, si se está al día y si ya se recibió. Las cuotas de antes
+  quedan en el saldo inicial del SAN (`crear_san`: `van`, `pagadas`, `recibido`, `cobrada`): no
+  salen de ninguna cuenta de hoy, y por eso tampoco se pueden devolver a una.
+- **Meta:** «Cuánto llevas ya» va al principio. Ese dinero tiene que estar en una cuenta de la app; si
+  no está, se ofrece agregarla.
+
+## 29. Lo anotado sin internet sale solo, aunque la app esté cerrada
+
+- **Decisión:** todo lo que se anota (movimientos, facturas, préstamos entre personas, aportes a metas
+  y cuotas del SAN) pasa por la misma cola, con su número de solicitud: enviarlo dos veces no lo
+  duplica. Lo demás, como crear una cuenta o cambiar un ajuste, dice en el acto que no hay internet.
+- Mientras haya algo pendiente, la cola y la sesión se copian a IndexedDB, que es lo que ve un service
+  worker (`lib/segundoPlano.ts`, `public/cola-sw.js`). Se borran al enviarse o al cerrar sesión.
+- **Con la app cerrada:** Chrome, Edge y Samsung Internet despiertan al service worker cuando vuelve la
+  red (Background Sync). Safari y Firefox no lo tienen: ahí sale al abrir la app o, en el iPhone, al
+  llegar una notificación. La app dice cuál de las dos aplica.
+- Si el service worker renueva la sesión, la app sigue con esa: la anterior ya no se puede renovar.
+
+## 30. Solo se ofrece lo que el equipo puede hacer
+
+- **Dictar:** tener `SpeechRecognition` no basta. Una app web instalada en el iPhone, Brave y las
+  ventanas de otras apps lo traen o lo simulan y fallan. En el teléfono el botón lleva entonces al
+  micrófono del teclado; en la computadora no sale. Un permiso negado dice dónde devolverlo.
+- **Pegar movimientos:** al copiar se pierden las columnas. `lectura/pegado.ts` prueba varias formas y
+  gana la que cuadra con los balances. Si no se sabe a qué fecha o moneda va un monto, no se adivina.
+
+## 31. Anótalo entiende notas de voz, no comandos
+
+- **Decisión:** a la app se le habla como a otra persona. `features/anotar/charla.ts` quita saludos,
+  muletillas y despedidas, aplica las correcciones ("500, no, perdón, 600"), no cuenta dos veces un
+  total con su desglose y separa varios movimientos dichos sin pausas. Nada se guarda sin confirmar.
+- **Cómo se mide:** `charla.test.ts` lleva más de 160 notas inventadas, tal como las devuelve el
+  reconocimiento: sin puntuación y con errores de quien habla. Una frase que falle se añade ahí.
+- **Pausas:** en la computadora se oye corrido; en Android, por tandas hasta que una pase en silencio;
+  en el iPhone, una sola vez, porque falla si se repite sin tocar. Seguir dictando suma a lo escrito.
+  Si el iPhone enciende el micrófono y no entrega nada dos veces, se lleva al teclado.
+- **Fotos:** antes de reconocer las letras, `lectura/foto.ts` empareja la luz, encuentra el papel, lo
+  recorta y lo endereza, aunque esté acostado. Si el total se leyó con dudas, se pide compararlo. Una
+  foto movida no se arregla: se dice antes de tomarla. Desde la decisión 37 esto es el respaldo.
+- **Costo:** todo es local y sin inteligencia artificial de pago. Lo que no está en las reglas no se
+  entiende. La voz la sigue convirtiendo el navegador.
+
+## 32. Avanzada por dentro, sencilla de leer
+
+- **Decisión:** cualquier persona debe entender cada pantalla sin saber de finanzas. Los cálculos no se
+  simplifican; se simplifican las palabras. La pestaña Patrimonio pasa a llamarse Cuentas, que es lo que
+  se busca ahí; la ruta `/patrimonio` no cambia.
+- **Nombres:** el límite sube de 40 a 60 letras (`20270124000000_nombres_largos.sql`), porque un nombre
+  dominicano completo no cabía. La migración va antes que la app: la versión anterior sigue funcionando.
+
+## 33. Lo último usado, primero
+
+- **Decisión:** las listas para elegir se ordenan por la última vez que se usó cada cosa, no por cuántas
+  veces ni por la hora del día. Reemplaza el conteo que cada equipo guardaba por su cuenta.
+- **Por qué:** se entiende sin explicarlo y es igual en el celular y en la computadora.
+- **Cómo:** una lectura de los últimos 200 movimientos anotados a mano (`features/historia/recientes.ts`),
+  guardada en el equipo para que sin internet salga igual. No hay tabla nueva.
+
+## 34. Igual de clara vacía que llena
+
+- **Decisión:** cada pantalla se prueba en tres estados (recién creada, con un dato de cada cosa y con
+  muchísimos) en teléfono, tableta y escritorio. Nada crece con los datos: se pasa de página o se busca.
+- **Por qué:** el primer día no hay nada que enseñar, y a los años hay demasiado. Son los dos momentos en
+  que una persona deja una app de finanzas.
+- **Medida:** con 131 cuentas, 45 metas y 15,000 movimientos ninguna pantalla falla ni tarda.
+
+## 35. Cada compra de todos los días tiene su categoría
+
+- **Decisión:** un espacio nace con 31 categorías de gasto y 9 de ingreso. Se suman Comer fuera, Vehículo,
+  Cuidado personal, Tecnología, Niños y bebé, Iglesia y donaciones, Gimnasio y deporte y Viajes; la ropa
+  va aparte. En ingresos, Trabajos extra, Alquiler que cobras y Regalos y ayuda.
+- **Por qué:** unas camisas o unos tacos quedaban «Sin categoría». Son las que traen las apps más usadas,
+  con los nombres de aquí. No estorban: al elegir salen primero las que se usan.
+- **Cómo:** `features/anotar/cotidiano.ts` tiene las palabras de cada una. Gana la más concreta de la
+  frase, y lo que se compró pesa más que la tienda. Una palabra que falte se agrega ahí, con su caso en
+  `cotidiano.test.ts`.
+- **Los espacios de antes** reciben las que no tienen (`20270125000000_categorias_principales.sql`). «Ropa
+  y cuidado personal» se parte en dos solo si nunca se usó, para no cambiar la historia. Si la app llega
+  antes que la migración, usa la categoría más parecida.
+
+## 36. En un formulario, un campo por dato
+
+- **Decisión:** los formularios laterales y las hojas del teléfono eligen con listas desplegables con
+  buscador, no con una ficha por opción.
+- **Por qué:** con 31 categorías y varias cuentas, las fichas empujaban el resto fuera de la vista.
+- **Cómo:** `ui/desplegable.tsx`. Con teclado: flechas, Enter y escribir para buscar; Escape cierra solo la
+  lista (`ui/escape.ts`) y el cursor vuelve al campo. Con el dedo no se abre el teclado hasta tocar Buscar.
+
+## 37. Cualquier papel de dinero, leído en el equipo
+
+- **Decisión:** la foto de una factura, un recibo, una cotización, una cuenta por pagar, un volante de
+  nómina, una nota de crédito, la captura de una transferencia o una lista escrita a mano se convierte en
+  movimientos. Las letras las leen dos redes pequeñas (PP-OCRv6, licencia Apache 2.0) que corren en el
+  equipo; `apps/app/lector/LEEME.md` cuenta de dónde salen y cómo se rehacen.
+- **Por qué:** tesseract solo leía derecho, con buena luz y letra impresa. Con 55 facturas difíciles
+  inventadas acertaba el total en 51; las redes, en las 55. Y la foto sigue sin salir del equipo.
+- **Cómo:** `lectura/letras.ts` encuentra y lee los renglones, aunque estén torcidos, en abanico o al
+  revés. `anotar/papel.ts` no confía en una etiqueta: junta todas las cifras y manda el total que cuadra
+  con las demás. Una cifra poco clara se marca para compararla. Lo que quizás no se ha pagado, se pregunta.
+- **Factura electrónica:** el QR trae el monto y el comprobante. La función `dgii` abre la página pública
+  de la DGII de ese código y devuelve el nombre, las fechas, el ITBIS y si está aceptada. Solo acepta esa
+  página, pide sesión y no guarda ni registra nada. Si no responde, vale lo que trae el código.
+- **Costo:** unos 20 MB que se bajan la primera vez que se lee una foto y quedan en el equipo. Donde las
+  redes no corren (iPhone con iOS 16.3 o anterior) se usa tesseract.
+
+## 38. La web se muda a Cloudflare; el backend se queda en Supabase (29 de diciembre de 2026)
 
 Lo que faltaba confirmar en la 20: las condiciones de Cloudflare no limitan su plan gratis a uso
 personal; las de Vercel, sí. Precios vistos ese día en la página de cada proveedor.

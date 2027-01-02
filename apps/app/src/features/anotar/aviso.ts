@@ -10,7 +10,7 @@ import { completarFecha, fechaAlInicio, normal } from '../importar/lectura/valor
 import { leerDinero, limpiarTexto } from './texto';
 
 export type ClaseAviso =
-  'compra' | 'retiro' | 'transferencia' | 'servicio' | 'deposito' | 'pago_tarjeta';
+  'compra' | 'retiro' | 'transferencia' | 'servicio' | 'deposito' | 'pago_tarjeta' | 'devolucion';
 
 export type AvisoBanco = {
   banco: IdBanco | null;
@@ -28,6 +28,8 @@ export type AvisoBanco = {
   /** Impuesto o comisión que el mismo aviso dice que cobraron aparte. */
   cargo: TextoMonto | null;
   confirmacion: string | null;
+  /** El banco echó atrás una compra que ya había avisado. */
+  reversada?: boolean;
 };
 
 export type MotivoIgnorar =
@@ -156,8 +158,13 @@ const limpio = (t: string | null | undefined, largo = 80): string | null => {
   return x && !/^[-.\s]+$/.test(x) ? x.slice(0, largo) : null;
 };
 
+const RE_DEVOLUCION =
+  /\brevers(?:o|ion|ad[oa]|amos|aron)\b|\bdevolucion|\bdevuelt[oa]\b|\breembols|\breintegr|\banulaci|\banulad[oa]\b|nota de credito|\bcontracargo/;
+
 function claseDe(texto: string): ClaseAviso {
   const t = normal(texto);
+  // Va primero: "Reverso de consumo" y "Devolución de compra" nombran la compra que se devuelve.
+  if (RE_DEVOLUCION.test(t)) return 'devolucion';
   if (
     /pago (?:de |a )?(?:tu |su |la )?(?:tarjeta|\btc\b)|pag(?:o|aste) .{0,25}\ba (?:tu|su|la) (?:tarjeta|tc)\b/.test(
       t,
@@ -212,7 +219,7 @@ function conEtiquetas(
 // ------------------------------------------------------------------ tabla del BHD
 
 const RE_TABLA =
-  /(\d{1,2}\/\d{1,2}\/\d{4})\s+(?:\d{1,2}:\d{2}(?::\d{2})?\s*(?:[ap]\.?\s?m\.?)?)\s+(RD|DOP|US|USD|EU|EUR)\$?\s+(?:RD|US)?\$?\s?([\d,]+\.\d{2})\s+(.+?)\s+(aprobada|declinada|rechazada|denegada|reversada)\s+(compra|retiro|avance|pago|consumo|devoluci[oó]n)/gi;
+  /(\d{1,2}\/\d{1,2}\/\d{4})\s+(?:\d{1,2}:\d{2}(?::\d{2})?\s*(?:[ap]\.?\s?m\.?)?)\s+(RD|DOP|US|USD|EU|EUR)\$?\s+(?:RD|US)?\$?\s?([\d,]+\.\d{2})\s+(.+?)\s+(aprobada|declinada|rechazada|denegada|reversada)\s+(compra|retiro|avance|pago|consumo|devoluci[oó]n|reverso)/gi;
 
 function enTabla(corrido: string, banco: IdBanco | null, hoy: Fecha): LecturaAviso {
   const avisos: AvisoBanco[] = [];
@@ -223,7 +230,8 @@ function enTabla(corrido: string, banco: IdBanco | null, hoy: Fecha): LecturaAvi
     )?.[1],
   );
   for (const g of corrido.matchAll(RE_TABLA)) {
-    if (!/aprobada/i.test(g[5]!)) {
+    const reversada = /reversada/i.test(g[5]!);
+    if (!/aprobada/i.test(g[5]!) && !reversada) {
       rechazadas++;
       continue;
     }
@@ -231,7 +239,13 @@ function enTabla(corrido: string, banco: IdBanco | null, hoy: Fecha): LecturaAvi
     if (!dinero) continue;
     avisos.push({
       banco,
-      clase: /retiro|avance/i.test(g[6]!) ? 'retiro' : 'compra',
+      clase:
+        reversada || /devoluci/i.test(g[6]!)
+          ? 'devolucion'
+          : /retiro|avance/i.test(g[6]!)
+            ? 'retiro'
+            : 'compra',
+      ...(reversada ? { reversada } : null),
       monto: dinero.monto,
       moneda: /^US/i.test(g[2]!) ? 'USD' : /^EU/i.test(g[2]!) ? 'EUR' : 'DOP',
       fecha: fechaDe(g[1]!, hoy) ?? hoy,
@@ -251,7 +265,7 @@ function enTabla(corrido: string, banco: IdBanco | null, hoy: Fecha): LecturaAvi
 
 const MONTO = String.raw`((?:RD|US)?\$\s?[\d,]+(?:\.\d{1,2})?|(?:DOP|USD|EUR)\s?\$?\s?[\d,]+(?:\.\d{1,2})?|[\d,]+\.\d{2}\s?(?:DOP|USD|pesos))`;
 const RE_VERBO =
-  /consumo|compra|transacci[oó]n|retiro|pago|pagaste|compraste|transferencia|transferiste|enviaste|recibiste|dep[oó]sito|avance|cargo|d[eé]bito|cr[eé]dito|recarga/i;
+  /revers|devoluci[oó]n|devuelt|reembols|reintegr|anulaci[oó]n|consumo|compra|transacci[oó]n|retiro|pago|pagaste|compraste|transferencia|transferiste|enviaste|recibiste|dep[oó]sito|avance|cargo|d[eé]bito|cr[eé]dito|recarga/i;
 
 function enFrase(corrido: string, banco: IdBanco | null, hoy: Fecha): AvisoBanco | null {
   const g = new RegExp(MONTO, 'i').exec(corrido);

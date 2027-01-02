@@ -7,6 +7,7 @@ import { leerEntorno } from '@/config/entorno';
 
 import { almacen } from './almacen';
 import { conDecimalesEnTexto } from './decimales';
+import { segundoPlano } from './segundoPlano';
 import { conTiempo } from './tiempo';
 
 const env = leerEntorno();
@@ -19,7 +20,7 @@ export const supabase = createClient(
   env.ok ? env.entorno.supabaseKey : 'falta',
   {
     auth: {
-      storage: almacen,
+      storage: segundoPlano.envuelve(almacen),
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: Platform.OS === 'web',

@@ -1,12 +1,12 @@
 // La cuadrícula de iconos para una categoría o una meta. Reparte las columnas según el ancho que
 // hay: siempre llega de borde a borde, sin dejar un hueco al final de cada fila.
-import { useState } from 'react';
-import { View } from 'react-native';
-
+import { Etiqueta } from './componentes';
 import { hapticos } from './hapticos';
 import { Icono, ICONOS_CATEGORIA, tinteDe, type NombreIcono } from './iconos';
 import { Tocable } from './movimiento';
+import { RejillaPaginas } from './paginas';
 import { useTema } from './tema';
+import { useVentana } from './ventana';
 
 const AIRE = 8;
 const MINIMO = 48;
@@ -15,24 +15,29 @@ export function CuadriculaIconos({
   valor,
   alCambiar,
   etiqueta,
+  primero = [],
+  titulo,
 }: {
   valor: string;
   alCambiar: (v: NombreIcono) => void;
   etiqueta: string;
+  /** Los que más pegan aquí: salen de primeros. */
+  primero?: readonly NombreIcono[];
+  titulo: string;
 }) {
   const t = useTema();
-  const [ancho, setAncho] = useState(0);
-  const columnas = Math.max(5, Math.floor((ancho + AIRE) / (MINIMO + AIRE)));
-  const lado =
-    ancho > 0 ? Math.floor(((ancho - AIRE * (columnas - 1)) / columnas) * 100) / 100 : MINIMO;
+  const v = useVentana();
+  const iconos = [...primero, ...ICONOS_CATEGORIA.filter((n) => !primero.includes(n))];
   return (
-    <View
-      accessibilityRole="radiogroup"
-      accessibilityLabel={etiqueta}
-      onLayout={(e) => setAncho(e.nativeEvent.layout.width)}
-      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: AIRE }}
-    >
-      {ICONOS_CATEGORIA.map((n) => {
+    <RejillaPaginas
+      que="íconos"
+      etiqueta={etiqueta}
+      titulo={<Etiqueta>{titulo}</Etiqueta>}
+      items={iconos}
+      columnas={(ancho) => Math.max(5, Math.floor((ancho + AIRE) / (MINIMO + AIRE)))}
+      filas={v.amplia ? 2 : 3}
+      elegido={iconos.indexOf(valor as NombreIcono)}
+      pintar={(n, lado) => {
         const activo = n === valor;
         const tinte = tinteDe(n);
         const [fondo, color] = tinte ? t.c.tintes[tinte] : [t.c.superficieAlt, t.c.textoSuave];
@@ -41,7 +46,7 @@ export function CuadriculaIconos({
             key={n}
             accessibilityRole="radio"
             accessibilityLabel={n.replace(/-/g, ' ')}
-            accessibilityState={{ checked: activo }}
+            aria-checked={activo}
             hundir={0.9}
             onPress={() => {
               hapticos.toque();
@@ -62,7 +67,7 @@ export function CuadriculaIconos({
             <Icono nombre={n} tamano={26} color={color} />
           </Tocable>
         );
-      })}
-    </View>
+      }}
+    />
   );
 }

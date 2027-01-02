@@ -37,6 +37,13 @@ export function estadoViaje(v: Viaje, hoy: string): EstadoViaje {
   };
 }
 
+/** Lo que falta para salir o para volver; ya terminado, nada. */
+export function cuandoViaje(e: Pick<EstadoViaje, 'fase' | 'dias'>): string | null {
+  if (e.fase === 'antes') return `Sales en ${e.dias} ${e.dias === 1 ? 'día' : 'días'}`;
+  if (e.fase === 'durante') return e.dias === 1 ? 'Último día' : `Quedan ${e.dias} días`;
+  return null;
+}
+
 /** "3 al 10 de enero" o "28 dic al 4 ene". */
 export function rangoFechas(desde: string, hasta: string, hoy: string): string {
   return `${fechas.corta(desde, hoy)} al ${fechas.corta(hasta, hoy)}`;

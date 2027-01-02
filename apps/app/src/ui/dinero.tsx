@@ -1,14 +1,16 @@
 // Cómo se dibuja el dinero. El gasto no es rojo: va en el color del texto con signo menos;
 // la entrada va en verde azulado con signo más. Con "ocultar montos", se ven puntos.
-import { formatear, type TextoMonto } from '@koontar/core';
+import { acortarMonto, formatear, type TextoMonto } from '@koontar/core';
 import { tactilMinimo, type RolTexto } from '@koontar/tokens';
 import { useState } from 'react';
 import { Text, View, type StyleProp, type TextStyle } from 'react-native';
 
+import { useGuia, type Guia } from './componentes';
 import { hapticos } from './hapticos';
 import { Icono } from './iconos';
 import { Tocable, useConteo } from './movimiento';
 import { cambiarPreferencias, preferencias, usePreferencias } from './preferencias';
+import { useCorto } from './reparto';
 import { simbolo } from './simbolo';
 import { useTema } from './tema';
 
@@ -39,6 +41,7 @@ export function Monto({
   ocultable = true,
   ajustar = false,
   corre = false,
+  corto = false,
 }: {
   valor: TextoMonto | null | undefined;
   moneda: string;
@@ -53,6 +56,8 @@ export function Monto({
   ajustar?: boolean;
   /** La cifra protagonista corre hasta su valor al aparecer o al cambiar. */
   corre?: boolean;
+  /** Donde no hay sitio: "RD$ 6.6 M". Se oye entero. */
+  corto?: boolean;
 }) {
   const t = useTema();
   const [ancho, setAncho] = useState(0);
@@ -66,7 +71,7 @@ export function Monto({
     tipo === 'entrada'
       ? formatear(abs, { simbolo: simbolo(moneda), decimales, signo: signo ?? true })
       : tipo === 'salida'
-        ? `-${formatear(abs, { simbolo: simbolo(moneda), decimales })}`
+        ? `${/[1-9]/.test(abs) ? '-' : ''}${formatear(abs, { simbolo: simbolo(moneda), decimales })}`
         : formatear(v, { simbolo: simbolo(moneda), decimales, signo });
   const color =
     tipo === 'entrada'
@@ -77,12 +82,15 @@ export function Monto({
           ? t.c.textoSuave
           : t.c.texto;
   const oculto = ocultable && ocultarMontos;
-  const texto = oculto ? sinCorte(`${simbolo(moneda)} ••••`) : sinCorte(mostrado);
   const base = t.texto(rol);
-  // Cada carácter de una cifra en negrita mide cerca de 0.6 de su tamaño.
+  const entero = oculto ? sinCorte(`${simbolo(moneda)} ••••`) : sinCorte(mostrado);
+  // En una tarjeta apretada se acorta; el lector de pantalla dice el monto entero.
+  const segun = useCorto(entero, base as { fontSize?: number; fontFamily?: string });
+  const texto = corto ? acortarMonto(entero) : segun;
+  // Cada carácter de una cifra en negrita mide cerca de 0.58 de su tamaño.
   const tam =
     ajustar && ancho > 0 && typeof base.fontSize === 'number'
-      ? Math.max(Math.min(base.fontSize, ancho / (texto.length * 0.53)), base.fontSize * 0.55)
+      ? Math.max(Math.min(base.fontSize, ancho / (texto.length * 0.58)), base.fontSize * 0.55)
       : null;
   // En las cifras grandes manda el número: el símbolo y los centavos van más pequeños.
   const grande = rol === 'cifraHeroe' || rol === 'cifraGrande';
@@ -138,12 +146,13 @@ export function Monto({
  * El título de la cifra principal con el ojo que esconde todos los montos en un toque, para
  * abrir Koontar delante de otra gente.
  */
-export function TituloConOjo({ children }: { children: string }) {
+export function TituloConOjo({ children, guia }: { children: string; guia?: Guia }) {
   const t = useTema();
   const { ocultarMontos } = usePreferencias();
-  return (
+  const ayuda = useGuia(guia, children, t.c.sobreTintaSuave);
+  const linea = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginVertical: -8 }}>
-      <Text style={[t.texto('etiqueta'), { color: t.c.sobreTintaSuave }]}>{children}</Text>
+      <Text style={[t.texto('apoyo'), { color: t.c.sobreTintaSuave }]}>{children}</Text>
       <Tocable
         accessibilityRole="button"
         accessibilityLabel={ocultarMontos ? 'Mostrar montos' : 'Ocultar montos'}
@@ -165,6 +174,14 @@ export function TituloConOjo({ children }: { children: string }) {
           color={t.c.sobreTintaSuave}
         />
       </Tocable>
+      {ayuda.boton}
+    </View>
+  );
+  if (!ayuda.panel) return linea;
+  return (
+    <View style={{ gap: t.esp.md }}>
+      {linea}
+      {ayuda.panel}
     </View>
   );
 }

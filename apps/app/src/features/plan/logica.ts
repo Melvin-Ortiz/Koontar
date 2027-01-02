@@ -3,6 +3,8 @@
 import {
   aCentavos,
   calendarioSan,
+  ORGANIZADOR,
+  type RondaExtra,
   comparar,
   deCentavos,
   esCero,
@@ -162,10 +164,10 @@ export function validarMeta(
   const e: Partial<Record<'nombre' | 'objetivo' | 'fecha' | 'inicial', string>> = {};
   const nombre = f.nombre.trim();
   if (!nombre) e.nombre = 'Ponle un nombre a tu meta.';
-  else if (nombre.length > 40) e.nombre = 'El nombre puede tener hasta 40 caracteres.';
+  else if (nombre.length > 60) e.nombre = 'Usa 60 letras o menos.';
   const objetivo = leerEntrada(f.objetivo);
   if (!objetivo || comparar(objetivo, '0') <= 0) e.objetivo = 'Escribe cuánto quieres juntar.';
-  if (f.atajoFecha === 'otra' && !f.fecha) e.fecha = 'Escribe la fecha así: AAAA-MM-DD.';
+  if (f.atajoFecha === 'otra' && !f.fecha) e.fecha = 'Elige una fecha válida.';
   else if (f.fecha && f.fecha <= hoy) e.fecha = 'La fecha límite tiene que ser después de hoy.';
   if (f.inicial && f.inicial.trim() !== '') {
     const ini = leerEntrada(f.inicial);
@@ -208,21 +210,75 @@ export type FormularioSan = {
   participantes: number;
   miTurno: number | null;
   organizo: boolean;
+  /** La ronda que se queda quien organiza. */
+  extra: RondaExtra;
   nombres: string[];
+  /** Ya empezó: cuántas rondas pasaron y cuándo es la próxima. Null si es nuevo. */
+  empezado: { van: string; proxima: string } | null;
+  /** Mis cuotas ya pagadas; null si estoy al día. */
+  pagadas: string | null;
+  recibido: boolean;
+  cobrada: boolean;
 };
+
+/** La fecha de la primera ronda de un SAN que ya va por la mitad, contando hacia atrás. */
+export function inicioDesde(proxima: Fecha, frecuencia: FrecuenciaSan, van: number): Fecha {
+  if (frecuencia === 'semanal') return fechas.sumarDias(proxima, -7 * van);
+  if (frecuencia === 'mensual') return fechas.sumarMeses(proxima, -van);
+  let d = fechas.alinearQuincena(proxima);
+  // Un día antes de la quincena y se alinea: del 30 al 15, y del 15 al fin del mes anterior.
+  for (let i = 0; i < van; i++) d = fechas.alinearQuincena(fechas.sumarDias(d, -16));
+  return d;
+}
+
+/** Lo que ya pasó de un SAN: rondas, mis cuotas por pagar hasta hoy y qué ya se cobró. */
+export function pasadoSan(f: FormularioSan, hoy: Fecha) {
+  const inicio = inicioSan(f);
+  const nada = { van: 0, mias: 0, pagadas: 0, meToco: false, organizadorCobro: false };
+  if (!fechas.esFecha(inicio) || f.participantes < 2) return nada;
+  // Si dijo cuántas van, vale lo que dijo: la de hoy puede estar pagada o no.
+  const dichas = f.empezado ? Number(f.empezado.van) || 0 : null;
+  const rondas = calendarioSan(inicio, f.frecuencia, f.participantes, f.extra).filter((r) =>
+    dichas === null ? r.fecha < hoy : r.ronda <= dichas,
+  );
+  const van = rondas.length;
+  if (van === 0) return nada;
+  const mias = f.miTurno
+    ? rondas.filter((r) => !(f.organizo && r.recibe === ORGANIZADOR)).length
+    : 0;
+  return {
+    van,
+    mias,
+    pagadas: f.pagadas === null ? mias : Math.min(Number(f.pagadas) || 0, mias),
+    meToco: f.miTurno !== null && rondas.some((r) => r.recibe === f.miTurno),
+    organizadorCobro: f.organizo && rondas.some((r) => r.recibe === ORGANIZADOR),
+  };
+}
 
 export function validarSan(
   f: FormularioSan,
-): Partial<Record<'nombre' | 'cuota' | 'fechaInicio' | 'participantes' | 'miTurno', string>> {
-  const e: Partial<
-    Record<'nombre' | 'cuota' | 'fechaInicio' | 'participantes' | 'miTurno', string>
-  > = {};
+  hoy: Fecha,
+): Partial<
+  Record<
+    'nombre' | 'cuota' | 'fechaInicio' | 'participantes' | 'miTurno' | 'van' | 'proxima',
+    string
+  >
+> {
+  const e: ReturnType<typeof validarSan> = {};
   const nombre = f.nombre.trim();
   if (!nombre) e.nombre = 'Ponle un nombre al SAN.';
-  else if (nombre.length > 40) e.nombre = 'El nombre puede tener hasta 40 caracteres.';
+  else if (nombre.length > 60) e.nombre = 'Usa 60 letras o menos.';
   const cuota = leerEntrada(f.cuota);
   if (!cuota || comparar(cuota, '0') <= 0) e.cuota = 'Escribe cuánto es cada cuota.';
-  if (!fechas.esFecha(f.fechaInicio.trim())) e.fechaInicio = 'Elige la fecha de la primera ronda.';
+  if (f.empezado) {
+    const total = f.participantes + (f.extra ? 1 : 0);
+    const van = Number(f.empezado.van);
+    if (!van || van < 1) e.van = 'Escribe cuántas rondas pasaron.';
+    else if (van >= total) e.van = `Este SAN tiene ${total} rondas: ya habría terminado.`;
+    if (!fechas.esFecha(f.empezado.proxima.trim())) e.proxima = 'Elige cuándo es la próxima.';
+    else if (f.empezado.proxima.trim() < hoy) e.proxima = 'La próxima no puede ser antes de hoy.';
+  } else if (!fechas.esFecha(f.fechaInicio.trim()))
+    e.fechaInicio = 'Elige la fecha de la primera ronda.';
   if (!Number.isInteger(f.participantes) || f.participantes < 2 || f.participantes > 60)
     e.participantes = 'Un SAN tiene entre 2 y 60 participantes.';
   if (f.miTurno === null && !f.organizo)
@@ -232,19 +288,32 @@ export function validarSan(
   return e;
 }
 
+/** Los turnos cuyo nombre se pide: todos menos el mío. */
+export function turnosANombrar(f: Pick<FormularioSan, 'participantes' | 'miTurno'>): number[] {
+  return Array.from({ length: f.participantes }, (_, i) => i + 1).filter((n) => n !== f.miTurno);
+}
+
 /** Lo que recibe quien cobra un turno: la cuota por la cantidad de participantes. */
 export function montoTurno(cuota: TextoMonto, participantes: number): TextoMonto {
   return multiplicar(cuota, String(participantes));
 }
 
 /** La fecha real de la primera ronda: un SAN quincenal se paga el 15 y el 30. */
-export function inicioSan(f: Pick<FormularioSan, 'fechaInicio' | 'frecuencia'>): string {
+export function inicioSan(
+  f: Pick<FormularioSan, 'fechaInicio' | 'frecuencia' | 'empezado'>,
+): string {
+  if (f.empezado) {
+    const p = f.empezado.proxima.trim();
+    const van = Number(f.empezado.van) || 0;
+    return fechas.esFecha(p) ? inicioDesde(p, f.frecuencia, van) : '';
+  }
   const d = f.fechaInicio.trim();
   return f.frecuencia === 'quincenal' && fechas.esFecha(d) ? fechas.alinearQuincena(d) : d;
 }
 
 /** Cuerpo para crear_san. */
-export function cuerpoSan(f: FormularioSan, espacioId: string) {
+export function cuerpoSan(f: FormularioSan, espacioId: string, hoy: Fecha) {
+  const antes = pasadoSan(f, hoy);
   const nombres = Array.from({ length: f.participantes }, (_, i) => (f.nombres[i] ?? '').trim());
   return {
     espacio_id: espacioId,
@@ -255,11 +324,29 @@ export function cuerpoSan(f: FormularioSan, espacioId: string) {
     participantes: f.participantes,
     mi_turno: f.miTurno,
     organizo: f.organizo,
+    ronda_extra: f.extra,
     nombres,
+    ...(antes.van > 0
+      ? {
+          van: antes.van,
+          pagadas: antes.pagadas,
+          recibido: antes.meToco && f.recibido,
+          cobrada: antes.organizadorCobro && f.cobrada,
+        }
+      : null),
   };
 }
 
-export type EstadoRonda = 'pagada' | 'vencida' | 'pendiente' | 'sin_turno';
+export type EstadoRonda = 'pagada' | 'vencida' | 'pendiente' | 'sin_turno' | 'mia';
+
+/** Lo que cobra quien organiza en su ronda: la cuota de todos menos la suya. */
+export function montoOrganizador(
+  cuota: TextoMonto,
+  participantes: number,
+  miTurno: number | null,
+): TextoMonto {
+  return multiplicar(cuota, String(participantes - (miTurno === null ? 0 : 1)));
+}
 
 /** El estado de mi cuota en cada ronda. */
 export function misRondas(
@@ -269,12 +356,22 @@ export function misRondas(
   miTurno: number | null,
   pagos: readonly { ronda: number; turno: number }[],
   hoy: Fecha,
+  extra: RondaExtra = null,
+  organizo = false,
 ) {
-  return calendarioSan(inicio, frecuencia, participantes).map((r) => {
+  return calendarioSan(inicio, frecuencia, participantes, extra).map((r) => {
     const pagada =
       miTurno !== null && pagos.some((p) => p.ronda === r.ronda && p.turno === miTurno);
     const estado: EstadoRonda =
-      miTurno === null ? 'sin_turno' : pagada ? 'pagada' : r.fecha <= hoy ? 'vencida' : 'pendiente';
+      r.recibe === ORGANIZADOR && organizo
+        ? 'mia'
+        : miTurno === null
+          ? 'sin_turno'
+          : pagada
+            ? 'pagada'
+            : r.fecha <= hoy
+              ? 'vencida'
+              : 'pendiente';
     return { ...r, estado, pagadosRonda: pagos.filter((p) => p.ronda === r.ronda).length };
   });
 }

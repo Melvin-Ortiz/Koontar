@@ -3,15 +3,19 @@
 import type { Fecha } from '@koontar/core';
 
 import { leerTexto } from '../importar/lectura/leer';
+import type { Trozo } from '../importar/lectura/tipos';
 import { fechaAlInicio } from '../importar/lectura/valores';
 
 import { leerAviso, type AvisoBanco, type MotivoIgnorar } from './aviso';
 import { deAviso, deFrase, type Borrador, type ContextoAnotar } from './borrador';
-import { leerFrase } from './frase';
+import { corrigeLoAnterior } from './charla';
+import { leerFacturaDe, pareceFactura, type Factura } from './factura';
+import { diceQueNo, leerFrase } from './frase';
+import { leerLista, partes, renglonesCon, type Lista } from './papel';
 
 export type Entendido =
   | { tipo: 'nada' }
-  | { tipo: 'ignorado'; motivo: MotivoIgnorar }
+  | { tipo: 'ignorado'; motivo: MotivoIgnorar | 'no_paso' }
   /** Son muchos renglones de un estado: se importa entero, que además cuadra el saldo. */
   | { tipo: 'estado' }
   | { tipo: 'borradores'; borradores: Borrador[] };
@@ -68,16 +72,67 @@ export function entender(
   const uno = leerAviso(t, ctx.hoy, asunto);
   if (uno && 'ignorar' in uno) return { tipo: 'ignorado', motivo: uno.ignorar };
   if (uno && 'avisos' in uno && (asunto || uno.avisos.every(esDeBanco))) {
-    return { tipo: 'borradores', borradores: borradoresDeAvisos(uno.avisos, ctx) };
+    const borradores = borradoresDeAvisos(uno.avisos, ctx);
+    // Reversaron una compra que aquí no está: no hay nada que devolver.
+    return borradores.length > 0
+      ? { tipo: 'borradores', borradores }
+      : { tipo: 'ignorado', motivo: 'rechazada' };
   }
   if (asunto) return { tipo: 'nada' };
   if (pareceEstado(t, ctx.hoy)) return { tipo: 'estado' };
 
-  const leidas = renglones.flatMap((r) => leerFrase(r, ctx.cuentas, ctx.hoy));
-  if (leidas.length === 0) return { tipo: 'nada' };
+  // Al seguir dictando, "no, perdón, fueron 600" llega en otro renglón.
+  const dichos = renglones.reduce<string[]>((x, r) => {
+    if (x.length > 0 && corrigeLoAnterior(r)) x.push(`${x.pop()!}, ${r}`);
+    else x.push(r);
+    return x;
+  }, []);
+  const leidas = dichos.flatMap((r) => leerFrase(r, ctx.cuentas, ctx.hoy));
+  if (leidas.length === 0)
+    return /\d|mil|cien/.test(t) && renglones.some(diceQueNo)
+      ? { tipo: 'ignorado', motivo: 'no_paso' }
+      : { tipo: 'nada' };
   let n = 0;
   return {
     tipo: 'borradores',
     borradores: deFrase(leidas, ctx, () => solicitud(n, leidas[n++]!.monto), t),
   };
+}
+
+// ------------------------------------------------------------------ desde una foto
+
+export type LecturaFoto =
+  | { tipo: 'factura'; factura: Factura }
+  | { tipo: 'apuntes'; lista: Lista }
+  /** La captura de una transferencia o de un mensaje del banco. */
+  | { tipo: 'avisos'; avisos: AvisoBanco[] }
+  /** Un estado de cuenta, un Excel… lo lee Importar. */
+  | { tipo: 'otro' };
+
+/** Lo que dicen las palabras de un papel, sin código QR. */
+export function entenderPapel(trozos: readonly Trozo[], hoy: Fecha): LecturaFoto {
+  const renglones = renglonesCon(trozos);
+  const textos = renglones.map((r) => r.texto);
+  const factura = pareceFactura(textos) ? leerFacturaDe(renglones, hoy) : null;
+  if (factura?.total && (factura.ncf || factura.rnc || factura.itbis))
+    return { tipo: 'factura', factura };
+  if (
+    factura === null &&
+    /estado de cuenta|(?:balance|saldo) (?:anterior|inicial)/i.test(textos.join(' '))
+  )
+    return { tipo: 'otro' };
+  // En la captura de una transferencia cada dato va al lado de su nombre, sin dos puntos. Y el
+  // banco de quien recibe no es el suyo.
+  const aviso = leerAviso(
+    renglones
+      .filter((r) => !/banco (?:de )?(?:destino|receptor|beneficiario)/i.test(r.texto))
+      .map((r) => (partes(r).length === 2 ? partes(r).join(': ') : r.texto))
+      .join('\n'),
+    hoy,
+  );
+  if (aviso && 'avisos' in aviso && aviso.avisos.some((a) => a.banco !== null))
+    return { tipo: 'avisos', avisos: aviso.avisos.filter(esDeBanco) };
+  const lista = leerLista(renglones, hoy);
+  if (lista) return { tipo: 'apuntes', lista };
+  return factura?.total ? { tipo: 'factura', factura } : { tipo: 'otro' };
 }

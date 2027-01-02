@@ -68,22 +68,23 @@ export default function Areas() {
   // en pantallas anchas, barra inferior en teléfono (solo en las cinco áreas).
   return (
     <View style={{ flex: 1, backgroundColor: t.c.fondo }}>
-      <BandaSinConexion />
-      <View style={{ flex: 1, flexDirection: v.amplia ? 'row' : 'column' }}>
-        {v.amplia ? <Navegacion actual={actual} /> : null}
-        <View style={{ flex: 1 }}>
-          <Stack
-            screenLayout={({ children, route }) => <Capa ruta={route.name}>{children}</Capa>}
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: t.c.fondo },
-              animation: Platform.OS === 'web' ? 'none' : 'default',
-            }}
-          />
+      <BandaSinConexion>
+        <View style={{ flex: 1, flexDirection: v.amplia ? 'row' : 'column' }}>
+          {v.amplia ? <Navegacion actual={actual} /> : null}
+          <View style={{ flex: 1 }}>
+            <Stack
+              screenLayout={({ children, route }) => <Capa ruta={route.name}>{children}</Capa>}
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: t.c.fondo },
+                animation: Platform.OS === 'web' ? 'none' : 'default',
+              }}
+            />
+          </View>
+          {/* Flota: el contenido pasa por debajo y cada pantalla deja el espacio al final. */}
+          {v.amplia ? null : <Navegacion actual={actual} />}
         </View>
-        {/* Flota: el contenido pasa por debajo y cada pantalla deja el espacio al final. */}
-        {v.amplia ? null : <Navegacion actual={actual} />}
-      </View>
+      </BandaSinConexion>
     </View>
   );
 }

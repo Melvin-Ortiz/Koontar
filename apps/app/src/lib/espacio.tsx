@@ -3,7 +3,7 @@ import { fechas, type Fecha } from '@koontar/core';
 import { useMutation } from '@tanstack/react-query';
 import { createContext, useCallback, useContext, useEffect, type ReactNode } from 'react';
 
-import { cambiarPreferencias, preferencias } from '@/ui/preferencias';
+import { conectarCuenta, soltarCuenta } from '@/ui/preferencias';
 
 import { claves, clienteConsultas } from './consultas';
 import { useSesion } from './sesion';
@@ -60,7 +60,8 @@ export function usePerfilYEspacio() {
     queryKey: claves.perfil(usuario),
     queryFn: () => leerPerfilYEspacio(usuario),
     enabled: !!usuario,
-    staleTime: 5 * 60_000,
+    // Al abrir la app se confirma siempre: pudo cambiar hace un momento en otro equipo.
+    refetchOnMount: 'always',
   });
 }
 
@@ -73,24 +74,6 @@ export function ProveedorEspacio({
   espacio: Espacio;
   children: ReactNode;
 }) {
-  // Al entrar, las preferencias guardadas en el perfil ganan a las del dispositivo.
-  useEffect(() => {
-    const p = preferencias();
-    if (
-      p.tema !== perfil.tema ||
-      p.letraFacil !== perfil.letra_facil ||
-      p.ocultarMontos !== perfil.ocultar_montos
-    ) {
-      cambiarPreferencias({
-        tema: perfil.tema,
-        letraFacil: perfil.letra_facil,
-        ocultarMontos: perfil.ocultar_montos,
-      });
-    }
-    // Solo al cambiar de persona.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [perfil.usuario_id]);
-
   const mut = useMutation({
     mutationFn: async (cambio: Partial<Perfil>) => {
       const { error } = await supabase
@@ -99,7 +82,8 @@ export function ProveedorEspacio({
         .eq('usuario_id', perfil.usuario_id);
       if (error) throw error;
     },
-    onMutate: (cambio) => {
+    onMutate: async (cambio) => {
+      await clienteConsultas.cancelQueries({ queryKey: claves.perfil(perfil.usuario_id) });
       clienteConsultas.setQueryData(
         claves.perfil(perfil.usuario_id),
         (prev: { perfil: Perfil; espacio: Espacio } | undefined) =>
@@ -114,6 +98,14 @@ export function ProveedorEspacio({
     async (cambio: Partial<Perfil>) => mut.mutateAsync(cambio),
     [mut],
   );
+  // Tema, letra y montos ocultos: cambiarlos en otro equipo se nota aquí al volver a la app.
+  const { usuario_id, tema, letra_facil, ocultar_montos } = perfil;
+  const { mutateAsync } = mut;
+  useEffect(
+    () => conectarCuenta(usuario_id, { tema, letra_facil, ocultar_montos }, (c) => mutateAsync(c)),
+    [usuario_id, tema, letra_facil, ocultar_montos, mutateAsync],
+  );
+  useEffect(() => soltarCuenta, []);
   const cambiarVista = useCallback(
     (v: Vista) => void actualizarPerfil({ vista: v }),
     [actualizarPerfil],

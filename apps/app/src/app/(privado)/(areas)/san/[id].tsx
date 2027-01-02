@@ -1,21 +1,31 @@
 // Detalle de un SAN: calendario de turnos, quién debe, pagar mi cuota, recibir mi turno y
 // marcar los pagos de los demás participantes.
-import { aMensaje, calendarioSan, fechas, multiplicar, quienDebe, restar } from '@koontar/core';
+import {
+  aMensaje,
+  calendarioSan,
+  ORGANIZADOR,
+  fechas,
+  multiplicar,
+  quienDebe,
+  restar,
+} from '@koontar/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { nombreConMoneda } from '@/features/patrimonio/logica';
+import { useRecientes } from '@/features/historia/recientes';
+import { listaCuentas } from '@/features/patrimonio/ElegirCuenta';
+import { mandar, siEspera } from '@/lib/cola';
 import { useAccion, useCuentas, useSan } from '@/lib/datos';
-import { invalidarDinero } from '@/lib/consultas';
+import { releerTodo } from '@/lib/consultas';
 import { useEspacio } from '@/lib/espacio';
 import { nuevaSolicitud } from '@/lib/ids';
+import { corto } from '@/lib/nombres';
 import { rpc, supabase } from '@/lib/supabase';
 import type { San } from '@/lib/tipos';
 import {
   Aviso,
   Boton,
-  Chips,
   Divisor,
   Enlace,
   Esqueleto,
@@ -28,15 +38,25 @@ import {
   Tarjeta,
   Texto,
   Barra,
+  Reparto,
 } from '@/ui/componentes';
+import { Desplegable } from '@/ui/desplegable';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
+import { Parejas } from '@/ui/Parejas';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
-import { misRondas, montoTurno, rondaPorPagar, type EstadoRonda } from '@/features/plan/logica';
-import { cuentasOperables, fechaLarga, iconoCuenta } from '@/features/plan/ui';
+import {
+  misRondas,
+  montoOrganizador,
+  montoTurno,
+  rondaPorPagar,
+  type EstadoRonda,
+} from '@/features/plan/logica';
+import { cuentasOperables, fechaLarga } from '@/features/plan/ui';
 
 const FRECUENCIA: Record<San['frecuencia'], string> = {
   semanal: 'cada semana',
@@ -48,7 +68,11 @@ const ESTADO: Record<EstadoRonda, { texto: string; tono: 'exito' | 'aviso' | 'ne
   vencida: { texto: 'Te falta pagar', tono: 'aviso' },
   pendiente: { texto: 'Por pagar', tono: 'neutro' },
   sin_turno: { texto: '', tono: 'neutro' },
+  mia: { texto: 'Para ti', tono: 'exito' },
 };
+
+/** "SAN Vecinos", sin repetir la palabra si el nombre ya la trae. */
+const conSan = (n: string) => (/^san\b/i.test(n) ? n : `SAN ${n}`);
 
 type Pago = { ronda: number; turno: number; pagado_en: string };
 
@@ -57,15 +81,15 @@ export default function DetalleSan() {
   const v = useVentana();
   const emergente = useEmergente();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
-  const { espacio, completa, hoy, moneda } = useEspacio();
+  const { completa, hoy, moneda } = useEspacio();
   const q = useSan(id);
   const [hoja, setHoja] = useState<
     | null
     | { tipo: 'pagar'; ronda: number | null }
     | { tipo: 'recibir' }
+    | { tipo: 'cobrar' }
     | { tipo: 'ronda'; ronda: number }
   >(null);
-  const [todas, setTodas] = useState(false);
 
   const terminar = useAccion(async (terminado: boolean) => {
     const { error } = await supabase
@@ -92,7 +116,7 @@ export default function DetalleSan() {
       </Pantalla>
     );
   }
-  const { san, participantes, pagos } = q.data;
+  const { san, participantes, pagos, cobrada } = q.data;
   if (!san) {
     return (
       <Pantalla>
@@ -108,10 +132,15 @@ export default function DetalleSan() {
   }
 
   const nombre = (turno: number) =>
-    turno === san.mi_turno
-      ? 'Tú'
-      : (participantes.find((p) => p.turno === turno)?.nombre ?? `Turno ${turno}`);
-  const calendario = calendarioSan(san.fecha_inicio, san.frecuencia, san.participantes);
+    turno === ORGANIZADOR
+      ? san.organizo
+        ? 'tú, por organizar'
+        : 'quien organiza'
+      : turno === san.mi_turno
+        ? 'Tú'
+        : (participantes.find((p) => p.turno === turno)?.nombre ?? `Turno ${turno}`);
+  const extra = san.ronda_extra ?? null;
+  const calendario = calendarioSan(san.fecha_inicio, san.frecuencia, san.participantes, extra);
   const rondas = misRondas(
     san.fecha_inicio,
     san.frecuencia,
@@ -119,14 +148,27 @@ export default function DetalleSan() {
     san.mi_turno,
     pagos,
     hoy,
+    extra,
+    san.organizo,
   );
-  const debe = quienDebe(calendario, san.participantes, pagos, hoy);
+  const debe = quienDebe(
+    calendario,
+    san.participantes,
+    pagos,
+    hoy,
+    san.organizo ? san.mi_turno : null,
+  );
+  // La ronda que me quedo por organizar, si la hay.
+  const rondaMia =
+    extra && san.organizo ? calendario.find((r) => r.recibe === ORGANIZADOR) : undefined;
+  const misCuotas = calendario.length - (rondaMia ? 1 : 0);
+  const porOrganizar = montoOrganizador(san.cuota, san.participantes, san.mi_turno);
   const porPagar = rondaPorPagar(rondas);
   const recibe = montoTurno(san.cuota, san.participantes);
-  const miRonda = san.mi_turno ? calendario[san.mi_turno - 1] : undefined;
+  const miRonda = san.mi_turno ? calendario.find((r) => r.recibe === san.mi_turno) : undefined;
   const pagadas = rondas.filter((r) => r.estado === 'pagada').length;
   const pagado = multiplicar(san.cuota, String(pagadas));
-  const faltaPagar = restar(multiplicar(san.cuota, String(san.participantes)), pagado);
+  const faltaPagar = restar(multiplicar(san.cuota, String(misCuotas)), pagado);
   const ultima = calendario[calendario.length - 1];
   const termino = !!ultima && ultima.fecha <= hoy;
 
@@ -141,7 +183,7 @@ export default function DetalleSan() {
               .update({ terminado_en: terminado ? null : new Date().toISOString() })
               .eq('id', id);
             if (error) throw error;
-            invalidarDinero(espacio.id);
+            releerTodo();
           } catch (e) {
             emergente(aMensaje(e), { error: true });
           }
@@ -157,7 +199,7 @@ export default function DetalleSan() {
       <View style={{ gap: t.esp.md }}>
         {san.mi_turno && miRonda ? (
           <>
-            <Texto rol="etiqueta" tono="suave">
+            <Texto rol="apoyo" tono="suave">
               {san.recibido_en
                 ? `Recibiste el SAN el ${fechaLarga(san.recibido_en)}`
                 : `Recibes el ${fechaLarga(miRonda.fecha)}`}
@@ -173,20 +215,20 @@ export default function DetalleSan() {
           <View style={{ gap: t.esp.md }}>
             <View style={{ gap: 6 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Texto rol="etiqueta" tono="suave">
+                <Texto rol="apoyo" tono="suave">
                   Cuotas pagadas
                 </Texto>
-                <Texto rol="cifra">{`${pagadas} de ${san.participantes}`}</Texto>
+                <Texto rol="cifra">{`${pagadas} de ${misCuotas}`}</Texto>
               </View>
               <Barra
-                valor={pagadas / san.participantes}
+                valor={pagadas / misCuotas}
                 tono="entrada"
                 alto={12}
                 motiva
-                etiqueta={`Pagaste ${pagadas} de ${san.participantes} cuotas`}
+                etiqueta={`Pagaste ${pagadas} de ${misCuotas} cuotas`}
               />
             </View>
-            <View style={{ flexDirection: 'row', gap: t.esp.lg }}>
+            <Reparto>
               <Kpi
                 etiqueta="Llevas pagado"
                 valor={<Monto valor={pagado} moneda={moneda} decimales={false} />}
@@ -195,16 +237,49 @@ export default function DetalleSan() {
                 etiqueta={san.recibido_en ? 'Debes todavía' : 'Te falta pagar'}
                 valor={<Monto valor={faltaPagar} moneda={moneda} decimales={false} />}
               />
-            </View>
+            </Reparto>
             <Texto rol="nota" tono="tenue">
               {san.recibido_en
                 ? 'Ya recibiste: lo que falta es deuda.'
                 : 'Antes de tu turno, lo pagado es ahorro.'}
+              {extra && !san.organizo
+                ? ` Entrar te cuesta ${textoMonto(san.cuota, moneda, { decimales: false })}, la cuota de quien organiza.`
+                : ''}
             </Texto>
           </View>
         ) : null}
+        {rondaMia ? (
+          <>
+            <Divisor />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <Texto rol="apoyo" tono="suave">
+                  {cobrada
+                    ? `Por organizar, cobraste el ${fechas.corta(cobrada, hoy)}`
+                    : `Por organizar, el ${fechas.corta(rondaMia.fecha, hoy)}`}
+                </Texto>
+                <Monto valor={porOrganizar} moneda={moneda} decimales={false} />
+              </View>
+              {cobrada || san.terminado_en ? null : (
+                <Boton
+                  tamano="sm"
+                  variante={rondaMia.fecha <= hoy ? 'primario' : 'secundario'}
+                  etiqueta="Cobrar"
+                  etiquetaAccesible="Cobrar mi ronda de organizar"
+                  alPresionar={() => setHoja({ tipo: 'cobrar' })}
+                />
+              )}
+            </View>
+          </>
+        ) : null}
         {!san.terminado_en && san.mi_turno ? (
-          <View style={{ flexDirection: v.amplia ? 'row' : 'column', gap: t.esp.sm }}>
+          <View
+            style={{
+              flexDirection: v.amplia ? 'row' : 'column',
+              flexWrap: v.amplia ? 'wrap' : 'nowrap',
+              gap: t.esp.sm,
+            }}
+          >
             {porPagar ? (
               <Boton
                 ancho={!v.amplia}
@@ -213,7 +288,8 @@ export default function DetalleSan() {
                 alPresionar={() => setHoja({ tipo: 'pagar', ronda: porPagar })}
               />
             ) : null}
-            {/* Antes de tu turno es la excepción: no compite con pagar la cuota. */}
+            {/* Antes de tu turno es la excepción: no compite con pagar la cuota ni se confunde con
+                recibirlo a tiempo. */}
             {san.recibido_en ? null : miRonda && miRonda.fecha <= hoy ? (
               <Boton
                 ancho={!v.amplia}
@@ -225,8 +301,7 @@ export default function DetalleSan() {
               <Boton
                 ancho={!v.amplia}
                 variante="fantasma"
-                icono="arrow-down"
-                etiqueta="Recibir el SAN"
+                etiqueta="Me lo adelantaron"
                 alPresionar={() => setHoja({ tipo: 'recibir' })}
               />
             )}
@@ -274,36 +349,39 @@ export default function DetalleSan() {
     </Seccion>
   );
 
-  const visibles =
-    todas || completa
-      ? rondas
-      : rondas.filter((r) => r.estado !== 'pagada' || r.fecha >= hoy).slice(0, 6);
   const turnos = (
     <Seccion titulo="Calendario de turnos" pie="Toca una ronda para marcar quién pagó.">
-      {visibles.map((r, i) => {
-        const est = ESTADO[r.estado];
-        return (
-          <View key={r.ronda}>
-            {i > 0 ? <Divisor sangria={70} /> : null}
-            <Fila
-              icono={
-                r.recibe === san.mi_turno ? 'hand-coins' : r.fecha <= hoy ? 'check' : 'calendar'
-              }
-              titulo={`${r.ronda}. ${fechas.corta(r.fecha, hoy)}`}
-              subtitulo={`${r.recibe === san.mi_turno ? 'Recibes tú' : `Recibe ${nombre(r.recibe)}`}${r.pagadosRonda ? ` · ${r.pagadosRonda} pagos` : ''}`}
-              lineas={1}
-              seleccionada={r.recibe === san.mi_turno}
-              fin={est.texto ? <Insignia etiqueta={est.texto} tono={est.tono} /> : undefined}
-              alPresionar={() => setHoja({ tipo: 'ronda', ronda: r.ronda })}
-            />
-          </View>
-        );
-      })}
-      {!todas && !completa && visibles.length < rondas.length ? (
-        <View style={{ paddingHorizontal: t.esp.lg, paddingVertical: t.esp.sm }}>
-          <Enlace etiqueta={`Ver las ${rondas.length} rondas`} alPresionar={() => setTodas(true)} />
-        </View>
-      ) : null}
+      <ListaPaginas
+        que="rondas"
+        items={rondas}
+        porPagina={6}
+        inicial={Math.max(
+          0,
+          rondas.findIndex((r) => r.estado !== 'pagada' || r.fecha >= hoy),
+        )}
+        pintar={(r, primero) => {
+          const est = ESTADO[r.estado];
+          return (
+            <View key={r.ronda}>
+              {primero ? null : <Divisor sangria={70} />}
+              <Fila
+                icono={
+                  r.recibe === san.mi_turno || r.estado === 'mia'
+                    ? 'hand-coins'
+                    : r.fecha <= hoy
+                      ? 'check'
+                      : 'calendar'
+                }
+                titulo={`${r.ronda}. ${fechas.corta(r.fecha, hoy)}`}
+                subtitulo={`${r.recibe === san.mi_turno ? 'Recibes tú' : r.estado === 'mia' ? 'Recibes tú, por organizar' : `Recibe ${corto(nombre(r.recibe))}`}${r.pagadosRonda ? ` · ${r.pagadosRonda} pagos` : ''}`}
+                seleccionada={r.recibe === san.mi_turno}
+                fin={est.texto ? <Insignia etiqueta={est.texto} tono={est.tono} /> : undefined}
+                alPresionar={() => setHoja({ tipo: 'ronda', ronda: r.ronda })}
+              />
+            </View>
+          );
+        }}
+      />
     </Seccion>
   );
 
@@ -323,14 +401,8 @@ export default function DetalleSan() {
           Ya no aparece entre tus SAN activos.
         </Aviso>
       ) : null}
-      {v.amplia ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
-            {resumen}
-            {deudores}
-          </View>
-          <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>{turnos}</View>
-        </View>
+      {v.doble ? (
+        <Parejas partes={[1, 1]} izquierda={[resumen, deudores]} derecha={[turnos]} />
       ) : (
         <>
           {resumen}
@@ -354,11 +426,20 @@ export default function DetalleSan() {
       {hoja?.tipo === 'recibir' ? (
         <HojaRecibir san={san} fechaTurno={miRonda?.fecha ?? null} alCerrar={() => setHoja(null)} />
       ) : null}
+      {hoja?.tipo === 'cobrar' ? (
+        <HojaRecibir
+          san={san}
+          porOrganizar={porOrganizar}
+          fechaTurno={rondaMia?.fecha ?? null}
+          alCerrar={() => setHoja(null)}
+        />
+      ) : null}
       {hoja?.tipo === 'ronda' ? (
         <HojaRonda
           san={san}
           ronda={hoja.ronda}
           fecha={calendario[hoja.ronda - 1]?.fecha ?? san.fecha_inicio}
+          recibe={calendario[hoja.ronda - 1]?.recibe ?? hoja.ronda}
           pagos={pagos}
           nombre={nombre}
           alPagarMia={() => setHoja({ tipo: 'pagar', ronda: hoja.ronda })}
@@ -369,16 +450,15 @@ export default function DetalleSan() {
   );
 }
 
-function useCuentaPorDefecto(): [
-  string | null,
-  (id: string) => void,
-  ReturnType<typeof cuentasOperables>,
-] {
+function useCuentaPorDefecto(
+  papel: 'sale' | 'entra',
+): [string | null, (id: string) => void, ReturnType<typeof cuentasOperables>] {
   const cuentas = useCuentas();
+  const { ordenar } = useRecientes();
   const operables = cuentasOperables(cuentas.data);
   const [elegida, setElegida] = useState<string | null>(null);
   const cuentaId = elegida ?? (operables.find((c) => c.principal) ?? operables[0])?.id ?? null;
-  return [cuentaId, setElegida, operables];
+  return [cuentaId, setElegida, ordenar(operables, papel)];
 }
 
 function HojaPagar({
@@ -397,27 +477,42 @@ function HojaPagar({
   const { moneda, hoy } = useEspacio();
   const pendientes = rondas.filter((r) => r.estado === 'vencida' || r.estado === 'pendiente');
   const [ronda, setRonda] = useState<number | null>(inicial ?? pendientes[0]?.ronda ?? null);
-  const [cuentaId, setCuentaId, operables] = useCuentaPorDefecto();
+  const [cuentaId, setCuentaId, operables] = useCuentaPorDefecto('sale');
   const [error, setError] = useState<string | null>(null);
   const solicitud = useRef(nuevaSolicitud());
   const pagar = useAccion((x: { ronda: number; cuenta: string }) =>
-    rpc<string>('pagar_cuota_san', {
-      p_san: san.id,
-      p_ronda: x.ronda,
-      p_cuenta: x.cuenta,
-      p_solicitud: solicitud.current,
+    mandar<string>({
+      solicitud_id: solicitud.current,
+      espacio_id: san.espacio_id,
+      fn: 'pagar_cuota_san',
+      args: {
+        p_san: san.id,
+        p_ronda: x.ronda,
+        p_cuenta: x.cuenta,
+        p_fecha: hoy,
+        p_solicitud: solicitud.current,
+      },
+      hechoSi: 'cuota_ya_pagada',
+      cuerpo: {
+        tipo: 'transferencia',
+        descripcion: `Cuota ${x.ronda} de ${san.nombre}`,
+        monto: san.cuota,
+        cuenta_id: x.cuenta,
+        fecha: hoy,
+      },
     }),
   );
-  const cuenta = operables.find((c) => c.id === cuentaId);
 
   async function enviar() {
     if (!ronda) return setError('Elige qué cuota pagas.');
     if (!cuentaId) return setError('Elige de qué cuenta sale.');
     setError(null);
     try {
-      await pagar.mutateAsync({ ronda, cuenta: cuentaId });
+      const r = await pagar.mutateAsync({ ronda, cuenta: cuentaId });
       hapticos.exito();
-      emergente(`Pagaste la cuota ${ronda} de ${san.nombre}: ${textoMonto(san.cuota, moneda)}`);
+      emergente(
+        `Pagaste la cuota ${ronda} de ${corto(san.nombre)}: ${textoMonto(san.cuota, moneda)}${siEspera(r)}`,
+      );
       alCerrar();
     } catch (e) {
       setError(aMensaje(e));
@@ -450,55 +545,43 @@ function HojaPagar({
         </Aviso>
       ) : (
         <>
-          <View style={{ gap: 8 }}>
-            <Texto rol="etiqueta" tono="suave">
-              ¿Qué cuota pagas?
-            </Texto>
-            <Chips
-              etiqueta="Cuota a pagar"
-              opciones={pendientes.map((r) => ({
-                valor: String(r.ronda),
-                etiqueta: `Ronda ${r.ronda} · ${r.fecha <= hoy ? 'vencida' : fechas.corta(r.fecha, hoy)}`,
-              }))}
-              activos={ronda ? [String(ronda)] : []}
-              alCambiar={(x) => {
-                setRonda(Number(x));
+          <Desplegable
+            etiqueta="¿Qué cuota pagas?"
+            vacio="Elige una ronda"
+            icono="calendar"
+            opciones={pendientes.map((r) => ({
+              valor: String(r.ronda),
+              titulo: `Ronda ${r.ronda}`,
+              detalle: r.fecha <= hoy ? 'Vencida' : fechas.corta(r.fecha, hoy),
+            }))}
+            valor={ronda ? String(ronda) : null}
+            alElegir={(x) => {
+              setRonda(Number(x));
+              solicitud.current = nuevaSolicitud();
+            }}
+          />
+          {operables.length === 0 ? (
+            <Enlace
+              etiqueta="Agregar una cuenta"
+              alPresionar={() => router.push('/cuenta/nueva')}
+            />
+          ) : (
+            <Desplegable
+              etiqueta="Sale de"
+              vacio="Elige una cuenta"
+              icono="wallet"
+              opciones={listaCuentas(operables, moneda)}
+              valor={cuentaId}
+              alElegir={(x) => {
+                setCuentaId(x);
                 solicitud.current = nuevaSolicitud();
               }}
             />
-          </View>
-          <View style={{ gap: 8 }}>
-            <Texto rol="etiqueta" tono="suave">
-              Sale de
-            </Texto>
-            {operables.length === 0 ? (
-              <Enlace
-                etiqueta="Agregar una cuenta"
-                alPresionar={() => router.push('/cuenta/nueva')}
-              />
-            ) : (
-              <Chips
-                etiqueta="Cuenta de donde sale"
-                opciones={operables.map((c) => ({
-                  valor: c.id,
-                  etiqueta: nombreConMoneda(c, moneda),
-                  icono: iconoCuenta(c),
-                }))}
-                activos={cuentaId ? [cuentaId] : []}
-                alCambiar={(x) => {
-                  setCuentaId(x);
-                  solicitud.current = nuevaSolicitud();
-                }}
-              />
-            )}
-            {cuenta ? (
-              <Texto rol="nota" tono="tenue">
-                Saldo en {cuenta.nombre}: {textoMonto(cuenta.saldo, cuenta.moneda)}
-              </Texto>
-            ) : null}
-          </View>
+          )}
           <Texto rol="nota" tono="tenue">
-            No cuenta como gasto: te lo devuelven en tu turno.
+            {rondas.find((r) => r.ronda === ronda)?.recibe === ORGANIZADOR
+              ? 'Esta es para quien organiza: cuenta como gasto.'
+              : 'No cuenta como gasto: te lo devuelven en tu turno.'}
           </Texto>
         </>
       )}
@@ -508,30 +591,47 @@ function HojaPagar({
 
 function HojaRecibir({
   san,
+  porOrganizar,
   fechaTurno,
   alCerrar,
 }: {
   san: San;
+  /** La ronda del organizador: lo que cobra, que es un ingreso y no un ahorro que vuelve. */
+  porOrganizar?: string;
   fechaTurno: string | null;
   alCerrar: () => void;
 }) {
   const t = useTema();
   const emergente = useEmergente();
   const { moneda, hoy } = useEspacio();
-  const [cuentaId, setCuentaId, operables] = useCuentaPorDefecto();
+  const [cuentaId, setCuentaId, operables] = useCuentaPorDefecto('entra');
   const [error, setError] = useState<string | null>(null);
   const recibir = useAccion((cuenta: string) =>
-    rpc<string>('recibir_san', { p_san: san.id, p_cuenta: cuenta }),
+    rpc<string>(porOrganizar ? 'cobrar_ronda_san' : 'recibir_san', {
+      p_san: san.id,
+      p_cuenta: cuenta,
+    }),
   );
-  const monto = montoTurno(san.cuota, san.participantes);
+  const antes = !!fechaTurno && fechaTurno > hoy;
+  const monto = porOrganizar ?? montoTurno(san.cuota, san.participantes);
 
   async function enviar() {
     if (!cuentaId) return setError('Elige a qué cuenta entra.');
     setError(null);
     try {
-      await recibir.mutateAsync(cuentaId);
+      const mov = await recibir.mutateAsync(cuentaId);
       hapticos.exito();
-      emergente(`Recibiste ${textoMonto(monto, moneda)} del SAN ${san.nombre}`);
+      emergente(`Recibiste ${textoMonto(monto, moneda)} de ${conSan(corto(san.nombre))}`, {
+        // Borrar ese movimiento deja el SAN como estaba.
+        deshacer: async () => {
+          try {
+            await rpc('borrar_movimiento', { p_id: mov });
+            releerTodo();
+          } catch (e) {
+            emergente(aMensaje(e), { error: true });
+          }
+        },
+      });
       alCerrar();
     } catch (e) {
       setError(aMensaje(e));
@@ -543,12 +643,18 @@ function HojaRecibir({
       corta
       visible
       alCerrar={alCerrar}
-      titulo="Recibir el SAN"
+      titulo={
+        antes ? '¿Ya te dieron el dinero?' : porOrganizar ? 'Cobrar tu ronda' : 'Recibir el SAN'
+      }
       pie={
         <View style={{ gap: t.esp.sm }}>
           <MensajeError>{error}</MensajeError>
           <Boton
-            etiqueta={`Recibir ${textoMonto(monto, moneda)}`}
+            etiqueta={
+              antes
+                ? `Sí, recibí ${textoMonto(monto, moneda)}`
+                : `Recibir ${textoMonto(monto, moneda)}`
+            }
             ancho
             tamano="lg"
             cargando={recibir.isPending}
@@ -558,38 +664,34 @@ function HojaRecibir({
       }
     >
       <View style={{ gap: 4 }}>
-        <Texto rol="etiqueta" tono="suave">
+        <Texto rol="apoyo" tono="suave">
           Recibes
         </Texto>
         <Monto valor={monto} moneda={moneda} rol="cifraGrande" />
       </View>
-      {fechaTurno && fechaTurno > hoy ? (
-        <Aviso tono="aviso" titulo="Todavía no es tu turno">
-          Tu turno es el {fechaLarga(fechaTurno)}. Regístralo solo si ya te entregaron el dinero.
+      {antes ? (
+        <Aviso tono="aviso" titulo={`Te toca el ${fechaLarga(fechaTurno)}`}>
+          Sigue solo si te lo adelantaron o cambiaste el turno.{' '}
+          {porOrganizar ? '' : 'Desde hoy, lo que falte pagar es deuda.'}
         </Aviso>
       ) : null}
-      <View style={{ gap: 8 }}>
-        <Texto rol="etiqueta" tono="suave">
-          Entra a
+      {operables.length === 0 ? (
+        <Enlace etiqueta="Agregar una cuenta" alPresionar={() => router.push('/cuenta/nueva')} />
+      ) : (
+        <Desplegable
+          etiqueta="Entra a"
+          vacio="Elige una cuenta"
+          icono="wallet"
+          opciones={listaCuentas(operables, moneda)}
+          valor={cuentaId}
+          alElegir={setCuentaId}
+        />
+      )}
+      {porOrganizar || !antes ? (
+        <Texto rol="nota" tono="tenue">
+          {porOrganizar ? 'Cuenta como ingreso.' : 'Lo que falte pagar ya es deuda.'}
         </Texto>
-        {operables.length === 0 ? (
-          <Enlace etiqueta="Agregar una cuenta" alPresionar={() => router.push('/cuenta/nueva')} />
-        ) : (
-          <Chips
-            etiqueta="Cuenta donde entra"
-            opciones={operables.map((c) => ({
-              valor: c.id,
-              etiqueta: c.nombre,
-              icono: iconoCuenta(c),
-            }))}
-            activos={cuentaId ? [cuentaId] : []}
-            alCambiar={setCuentaId}
-          />
-        )}
-      </View>
-      <Texto rol="nota" tono="tenue">
-        Lo que falte pagar ya es deuda.
-      </Texto>
+      ) : null}
     </Hoja>
   );
 }
@@ -598,6 +700,7 @@ function HojaRonda({
   san,
   ronda,
   fecha,
+  recibe,
   pagos,
   nombre,
   alPagarMia,
@@ -606,6 +709,7 @@ function HojaRonda({
   san: San;
   ronda: number;
   fecha: string;
+  recibe: number;
   pagos: Pago[];
   nombre: (turno: number) => string;
   alPagarMia: () => void;
@@ -620,6 +724,10 @@ function HojaRonda({
   );
   const anular = useAccion(() => rpc('anular_cuota_san', { p_san: san.id, p_ronda: ronda }));
   const deLaRonda = pagos.filter((p) => p.ronda === ronda);
+  // En la ronda que me quedo por organizar, yo no pago.
+  const pagan = Array.from({ length: san.participantes }, (_, i) => i + 1).filter(
+    (n) => !(recibe === ORGANIZADOR && san.organizo && n === san.mi_turno),
+  );
 
   async function anularMia() {
     setError(null);
@@ -634,7 +742,6 @@ function HojaRonda({
       setEnCurso(null);
     }
   }
-  const recibe = ronda;
 
   async function cambiar(turno: number, pagado: boolean) {
     setError(null);
@@ -643,7 +750,7 @@ function HojaRonda({
       await marcar.mutateAsync({ turno, pagado });
       hapticos.toque();
       if (!pagado) {
-        emergente(`Pago de ${nombre(turno)} desmarcado`, {
+        emergente(`Pago de ${corto(nombre(turno))} desmarcado`, {
           deshacer: async () => {
             try {
               await rpc('marcar_pago_san', {
@@ -652,7 +759,7 @@ function HojaRonda({
                 p_turno: turno,
                 p_pagado: true,
               });
-              invalidarDinero(san.espacio_id);
+              releerTodo();
             } catch (e) {
               emergente(aMensaje(e), { error: true });
             }
@@ -674,17 +781,22 @@ function HojaRonda({
       pie={<MensajeError>{error}</MensajeError>}
     >
       <View style={{ gap: 4 }}>
-        <Texto rol="etiqueta" tono="suave">
-          {fechaLarga(fecha)} · recibe {nombre(recibe)}
+        <Texto rol="apoyo" tono="suave">
+          {fechaLarga(fecha)} ·{' '}
+          {recibe === san.mi_turno
+            ? 'recibes tú'
+            : recibe === ORGANIZADOR && san.organizo
+              ? 'recibes tú, por organizar'
+              : `recibe ${corto(nombre(recibe))}`}
         </Texto>
         <Texto rol="cuerpo">
-          Pagaron {deLaRonda.length} de {san.participantes}:{' '}
+          Pagaron {deLaRonda.length} de {pagan.length}:{' '}
           {textoMonto(multiplicar(san.cuota, String(deLaRonda.length)), moneda)} de{' '}
-          {textoMonto(montoTurno(san.cuota, san.participantes), moneda)}.
+          {textoMonto(multiplicar(san.cuota, String(pagan.length)), moneda)}.
         </Texto>
       </View>
       <Seccion>
-        {Array.from({ length: san.participantes }, (_, i) => i + 1).map((turno, i) => {
+        {pagan.map((turno, i) => {
           const pago = deLaRonda.find((p) => p.turno === turno);
           return (
             <View key={turno}>

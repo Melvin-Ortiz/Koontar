@@ -7,6 +7,7 @@ import {
   Platform,
   Pressable,
   StyleSheet,
+  View,
   type PressableProps,
   type StyleProp,
   type ViewStyle,
@@ -80,11 +81,13 @@ export function Aparece({
   estilo,
   retraso = 0,
   sube = 10,
+  marca,
 }: {
   children: ReactNode;
   estilo?: StyleProp<ViewStyle>;
   retraso?: number;
   sube?: number;
+  marca?: string;
 }) {
   const t = useTema();
   const quieto = t.movimientoReducido;
@@ -107,6 +110,7 @@ export function Aparece({
   }, [x, quieto, duracion, retraso]);
   return (
     <Animated.View
+      testID={marca}
       style={[
         estilo,
         {
@@ -155,7 +159,10 @@ type Cuadros = Record<string, { transform?: string; opacity?: number }>;
 
 const bucles = new Map<string, ViewStyle>();
 
-/** Un bucle de CSS: en la web lo mueve el navegador, sin gastar JavaScript en cada cuadro. */
+/**
+ * Un bucle de CSS: en la web lo mueve el navegador, sin gastar JavaScript en cada cuadro. Va en un
+ * `View`: `Animated.View` aplana el estilo, pierde los cuadros y no se mueve nada.
+ */
 function bucleWeb(cuadros: Cuadros, ms: number, curva = 'ease-in-out', retraso = 0): ViewStyle {
   const clave = JSON.stringify([cuadros, ms, curva, retraso]);
   const hecho = bucles.get(clave);
@@ -217,8 +224,8 @@ export function Destello({
   };
   if (!nativo) {
     return (
-      <Animated.View pointerEvents="none" style={LLENA}>
-        <Animated.View
+      <View pointerEvents="none" style={LLENA}>
+        <View
           style={[
             { position: 'absolute', top: 0, bottom: 0, left: 0, width: '50%' },
             brillo,
@@ -234,7 +241,7 @@ export function Destello({
             ),
           ]}
         />
-      </Animated.View>
+      </View>
     );
   }
   return (
@@ -263,6 +270,139 @@ export function Destello({
   );
 }
 
+/**
+ * Va y viene, muy despacio, alrededor de su sitio: para un dibujo de fondo que no se repite. Lo que
+ * lleva dentro tiene que sobrar por los lados, o se vería dónde acaba.
+ */
+export function Deriva({
+  children,
+  estilo,
+  x = 0,
+  y = 0,
+  giro = 0,
+  segundos,
+}: {
+  children: ReactNode;
+  estilo?: StyleProp<ViewStyle>;
+  /** Cuánto se aparta hacia cada lado, en puntos. */
+  x?: number;
+  y?: number;
+  /** Cuánto se inclina hacia cada lado, en grados. */
+  giro?: number;
+  /** Lo que tarda en ir y volver. */
+  segundos: number;
+}) {
+  const t = useTema();
+  const v = useBucle(segundos * 1000, !t.movimientoReducido, true);
+  if (t.movimientoReducido) return <View style={estilo}>{children}</View>;
+  if (!nativo) {
+    const en = (s: number) => `translate3d(${x * s}px, ${y * s}px, 0) rotate(${giro * s}deg)`;
+    return (
+      <View
+        style={[
+          estilo,
+          bucleWeb(
+            {
+              '0%': { transform: en(-1) },
+              '50%': { transform: en(1) },
+              '100%': { transform: en(-1) },
+            },
+            segundos * 1000,
+          ),
+        ]}
+      >
+        {children}
+      </View>
+    );
+  }
+  const tramo = { inputRange: [0, 0.5, 1] };
+  return (
+    <Animated.View
+      style={[
+        estilo,
+        {
+          transform: [
+            { translateX: v.interpolate({ ...tramo, outputRange: [-x, x, -x] }) },
+            { translateY: v.interpolate({ ...tramo, outputRange: [-y, y, -y] }) },
+            {
+              rotate: v.interpolate({
+                ...tramo,
+                outputRange: [`${-giro}deg`, `${giro}deg`, `${-giro}deg`],
+              }),
+            },
+          ],
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+/**
+ * Una tira con la misma pieza dos veces que corre de lado sin parar: al terminar la primera ya
+ * está la segunda en su sitio, y no se ve el salto. Con `segundos` negativo va hacia la derecha.
+ */
+export function Corre({
+  children,
+  ancho,
+  segundos,
+}: {
+  children: ReactNode;
+  /** El ancho de una de las dos piezas. */
+  ancho: number;
+  segundos: number;
+}) {
+  const t = useTema();
+  const ms = Math.abs(segundos) * 1000;
+  const x = useBucle(ms, !t.movimientoReducido, true);
+  const [de, a] = segundos > 0 ? [0, -ancho] : [-ancho, 0];
+  const tira = {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    width: ancho * 2,
+    flexDirection: 'row',
+  } as const;
+  if (!nativo || t.movimientoReducido)
+    return (
+      <View
+        style={[
+          tira,
+          !t.movimientoReducido &&
+            bucleWeb(
+              segundos > 0
+                ? {
+                    '0%': { transform: 'translate3d(0,0,0)' },
+                    '100%': { transform: 'translate3d(-50%,0,0)' },
+                  }
+                : {
+                    '0%': { transform: 'translate3d(-50%,0,0)' },
+                    '100%': { transform: 'translate3d(0,0,0)' },
+                  },
+              ms,
+              'linear',
+            ),
+        ]}
+      >
+        {children}
+      </View>
+    );
+  return (
+    <Animated.View
+      style={[
+        tira,
+        {
+          transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [de, a] }) }],
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
 /** Un anillo que se abre y se apaga detrás de lo que hay que tocar. */
 export function Onda({
   radio,
@@ -279,7 +419,7 @@ export function Onda({
   const base = { ...LLENA, borderRadius: radio, borderWidth: 2, borderColor: color };
   if (!nativo)
     return (
-      <Animated.View
+      <View
         pointerEvents="none"
         style={[
           base,
@@ -311,6 +451,38 @@ export function Onda({
   );
 }
 
+/** Unas barras que suben y bajan: el micrófono está oyendo. */
+export function Voz({ color }: { color: string }) {
+  const t = useTema();
+  return (
+    <View
+      aria-hidden
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 3, width: 27, height: 20 }}
+    >
+      {[0.45, 0.8, 1, 0.65, 0.35].map((alto, i) => (
+        <View
+          key={i}
+          style={[
+            { width: 3, height: 20 * alto, borderRadius: 2, backgroundColor: color },
+            t.movimientoReducido || nativo
+              ? null
+              : bucleWeb(
+                  {
+                    '0%': { transform: 'scaleY(.35)' },
+                    '50%': { transform: 'scaleY(1)' },
+                    '100%': { transform: 'scaleY(.35)' },
+                  },
+                  820 + i * 90,
+                  'ease-in-out',
+                  i * -170,
+                ),
+          ]}
+        />
+      ))}
+    </View>
+  );
+}
+
 /** Algo que flota muy despacio, para que una pantalla quieta no parezca muerta. */
 export function Flota({
   children,
@@ -328,8 +500,9 @@ export function Flota({
   const t = useTema();
   const x = useBucle(cada, !t.movimientoReducido);
   if (t.movimientoReducido) return <Animated.View style={estilo}>{children}</Animated.View>;
+  const Caja = nativo ? Animated.View : View;
   return (
-    <Animated.View
+    <Caja
       style={[
         estilo,
         nativo
@@ -356,7 +529,7 @@ export function Flota({
       ]}
     >
       {children}
-    </Animated.View>
+    </Caja>
   );
 }
 

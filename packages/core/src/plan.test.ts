@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { calendarioSan, estadoMeta, quienDebe, regalia, repartir, sueldoNeto } from './plan';
+import {
+  calendarioSan,
+  estadoMeta,
+  parametrosDelAnio,
+  quienDebe,
+  regalia,
+  repartir,
+  sueldoNeto,
+} from './plan';
 
 describe('metas', () => {
   it('en riesgo, a tiempo y completada', () => {
@@ -33,6 +41,12 @@ describe('SAN', () => {
       '2027-02-15',
       '2027-02-28',
     ]);
+    const extra = calendarioSan('2027-01-15', 'quincenal', 4, 'primera');
+    expect(extra.map((r) => r.recibe)).toEqual([0, 1, 2, 3, 4]);
+    expect(extra[1]?.fecha).toBe('2027-01-30');
+    expect(calendarioSan('2027-01-15', 'quincenal', 4, 'ultima').at(-1)?.recibe).toBe(0);
+    // Quien organiza no se debe a sí mismo su ronda; los demás sí.
+    expect(quienDebe(extra, 2, [], '2027-01-15', 1)).toEqual([{ turno: 2, rondas: [1] }]);
     const debe = quienDebe(
       rondas,
       4,
@@ -78,5 +92,44 @@ describe('RD', () => {
     const r = sueldoNeto('50000', escala, 2.87, 3.04);
     // anual gravado = (50000 − 1435 − 1520) × 12 = 564,540; ISR = (564,540 − 416,220) × 15 % / 12
     expect(r.isr).toBe('1854.00');
+  });
+  // Ley 30-26, art. 10: la escala que rige desde el ejercicio fiscal 2027.
+  const escala2027 = [
+    { desde: '0', hasta: '480000.00', fijo: '0', tasa: '0' },
+    { desde: '480000.01', hasta: '685000.00', fijo: '0', tasa: '15' },
+    { desde: '685000.01', hasta: '910000.00', fijo: '30750.00', tasa: '20' },
+    { desde: '910000.01', hasta: '4800000.00', fijo: '75750.00', tasa: '25' },
+    { desde: '4800000.01', hasta: null, fijo: '1048250.00', tasa: '27' },
+  ];
+  const topes = { afp: '464460.00', sfs: '232230.00' };
+  it('50,000 al mes en 2027 paga 1,056.75 de ISR', () => {
+    expect(sueldoNeto('50000', escala2027, 2.87, 3.04, topes).isr).toBe('1056.75');
+  });
+  it('por encima del tope, la AFP y el SFS dejan de subir', () => {
+    // El SFS se topa en 10 salarios mínimos y la AFP en 20.
+    const a = sueldoNeto('300000', escala2027, 2.87, 3.04, topes);
+    expect([a.afp, a.sfs]).toEqual(['8610.00', '7059.79']);
+    const b = sueldoNeto('600000', escala2027, 2.87, 3.04, topes);
+    expect([b.afp, b.sfs]).toEqual(['13330.00', '7059.79']);
+    // (600000 − 13330.00 − 7059.79) × 12 = 6,955,322.52, en el tramo del 27 %: (1,048,250 + 581,937.08) / 12.
+    expect(b.isr).toBe('135848.92');
+  });
+  it('justo en el tope se cotiza por todo', () => {
+    expect(sueldoNeto('232230', escala2027, 2.87, 3.04, topes).sfs).toBe('7059.79');
+  });
+  it('los tramos encajan: cruzar un límite no da saltos', () => {
+    for (const k of [480000, 685000, 910000, 4800000]) {
+      const de = (x: number) => Number(sueldoNeto((x / 12).toFixed(2), escala2027, 0, 0).isr);
+      expect(Math.abs(de(k + 12) - de(k - 12))).toBeLessThan(1);
+    }
+  });
+  it('cada dato sale del año más nuevo que lo tenga', () => {
+    const r = parametrosDelAnio([
+      { anio: 2026, clave: 'isr_escala', valor: 'vieja', fuente: null },
+      { anio: 2027, clave: 'isr_escala', valor: 'nueva', fuente: null },
+      { anio: 2026, clave: 'afp_empleado_pct', valor: '2.87', fuente: null },
+    ]);
+    expect(r.anio).toBe(2027);
+    expect(r.filas.map((x) => x.valor)).toEqual(['nueva', '2.87']);
   });
 });

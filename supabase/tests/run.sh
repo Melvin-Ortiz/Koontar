@@ -5,6 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 DB="koontar_test"
+# "Hoy" es el de la zona de los espacios de prueba: de noche, el día en UTC ya es otro.
+export PGTZ="America/Santo_Domingo"
 export PGDATABASE=postgres
 psql -v ON_ERROR_STOP=1 -q -c "drop database if exists $DB" -c "create database $DB"
 export PGDATABASE=$DB

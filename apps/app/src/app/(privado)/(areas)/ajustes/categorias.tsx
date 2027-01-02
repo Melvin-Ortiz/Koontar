@@ -6,6 +6,8 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { GUIAS } from '@/features/ayuda/guias';
+import { corto, LARGO_NOMBRE } from '@/lib/nombres';
+import { porPaginaDe } from '@/lib/paginas';
 import { CuadriculaIconos } from '@/ui/cuadricula';
 import { validarNombre } from '@/features/ajustes/logica';
 import { escribir, useAccion, useCategorias } from '@/lib/datos';
@@ -26,6 +28,7 @@ import {
   Etiqueta,
 } from '@/ui/componentes';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -45,8 +48,8 @@ const GRUPOS: readonly { valor: Grupo; etiqueta: string }[] = [
   { valor: 'flexible', etiqueta: 'Del día a día' },
   { valor: 'ahorro', etiqueta: 'Ahorro' },
 ];
-const NOMBRE_GRUPO: Record<Grupo, string> = {
-  fijo: 'Pago fijo',
+const TITULO_GRUPO: Record<Grupo, string> = {
+  fijo: 'Pagos fijos',
   flexible: 'Del día a día',
   ahorro: 'Ahorro',
 };
@@ -136,7 +139,7 @@ export default function Categorias() {
       {
         onSuccess: () => {
           setBorrador(null);
-          emergente(`Archivaste ${c.nombre}`, {
+          emergente(`Archivaste ${corto(c.nombre)}`, {
             deshacer: () =>
               archivar.mutate(
                 { id: c.id, archivada: false },
@@ -153,7 +156,7 @@ export default function Categorias() {
     archivar.mutate(
       { id: c.id, archivada: false },
       {
-        onSuccess: () => emergente(`Restauraste ${c.nombre}`),
+        onSuccess: () => emergente(`Restauraste ${corto(c.nombre)}`),
         onError: (x) => emergente(aMensaje(x), { error: true }),
       },
     );
@@ -172,7 +175,7 @@ export default function Categorias() {
 
   if (q.isPending) {
     return (
-      <Pantalla ancho="lectura">
+      <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
         {cabecera}
         <Esqueleto alto={44} />
         <Esqueleto alto={360} radio={t.radio.lg} />
@@ -181,7 +184,7 @@ export default function Categorias() {
   }
   if (q.isError) {
     return (
-      <Pantalla ancho="lectura">
+      <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
         {cabecera}
         <EstadoError error={q.error} alReintentar={() => void q.refetch()} />
       </Pantalla>
@@ -193,6 +196,23 @@ export default function Categorias() {
   const archivadas = delTipo.filter((c) => c.archivada_en);
   const principales = activas.filter((c) => !c.padre_id);
   const hijas = (id: string) => activas.filter((c) => c.padre_id === id);
+  // El grupo va una vez, de título, y no repetido en cada fila.
+  const partes = (
+    completa && tipo === 'gasto'
+      ? [
+          ...(['flexible', 'fijo', 'ahorro'] as const).map((g) => ({
+            titulo: TITULO_GRUPO[g],
+            lista: principales.filter((c) => !c.sistema && c.grupo === g),
+          })),
+          { titulo: 'Otras', lista: principales.filter((c) => c.sistema || !c.grupo) },
+        ]
+      : [
+          {
+            titulo: `${activas.length} ${activas.length === 1 ? 'categoría' : 'categorías'}`,
+            lista: principales,
+          },
+        ]
+  ).filter((p) => p.lista.length > 0);
   const nombrePorId = new Map(q.data.map((c) => [c.id, c.nombre]));
 
   const fila = (c: Categoria, sangria = false) => (
@@ -202,22 +222,33 @@ export default function Categorias() {
       titulo={c.nombre}
       subtitulo={
         sangria
-          ? `Dentro de ${nombrePorId.get(c.padre_id ?? '') ?? 'otra categoría'}`
+          ? `Dentro de ${corto(nombrePorId.get(c.padre_id ?? '') ?? 'otra categoría')}`
           : c.sistema
             ? 'Del sistema'
-            : completa && c.grupo
-              ? NOMBRE_GRUPO[c.grupo]
-              : undefined
+            : undefined
       }
       fin={c.sistema ? <Insignia etiqueta="Sistema" /> : undefined}
       alPresionar={() => abrir(c)}
-      etiquetaAccesible={`Editar ${c.nombre}`}
+      etiquetaAccesible={`Editar ${corto(c.nombre)}`}
     />
   );
 
+  const filas = (lista: readonly Categoria[]) =>
+    lista.map((c, k) => (
+      <View key={c.id}>
+        {k > 0 ? <Divisor sangria={70} /> : null}
+        {fila(c)}
+        {hijas(c.id).map((h) => (
+          <View key={h.id} style={{ paddingLeft: t.esp.xl }}>
+            {fila(h, true)}
+          </View>
+        ))}
+      </View>
+    ));
+
   return (
     <Pantalla
-      ancho="lectura"
+      ancho={v.grande ? 'completo' : 'lectura'}
       alRefrescar={() => void q.refetch()}
       refrescando={q.isRefetching}
       pie={
@@ -247,19 +278,33 @@ export default function Categorias() {
           accion={{ etiqueta: 'Nueva categoría', icono: 'plus', alPresionar: abrirNueva }}
         />
       ) : (
-        <Seccion titulo={`${activas.length} ${activas.length === 1 ? 'categoría' : 'categorías'}`}>
-          {principales.map((c, k) => (
-            <View key={c.id}>
-              {k > 0 ? <Divisor sangria={70} /> : null}
-              {fila(c)}
-              {hijas(c.id).map((h) => (
-                <View key={h.id} style={{ paddingLeft: t.esp.xl }}>
-                  {fila(h, true)}
-                </View>
-              ))}
-            </View>
-          ))}
-        </Seccion>
+        partes.map(({ titulo, lista }) => (
+          <Seccion key={titulo} titulo={titulo}>
+            <ListaPaginas
+              items={lista}
+              // Las que trae Koontar se ven todas; las páginas llegan cuando agregas muchas.
+              porPagina={porPaginaDe(lista.length, 32)}
+              que="categorías"
+              juntos={(suyas) =>
+                v.grande && suyas.length > 6 ? (
+                  // En PC, una lista larga va en dos columnas y se lee de arriba abajo.
+                  <View style={{ flexDirection: 'row', gap: t.esp.lg }}>
+                    {[
+                      suyas.slice(0, Math.ceil(suyas.length / 2)),
+                      suyas.slice(Math.ceil(suyas.length / 2)),
+                    ].map((mitad, c) => (
+                      <View key={c} style={{ flex: 1, minWidth: 0 }}>
+                        {filas(mitad)}
+                      </View>
+                    ))}
+                  </View>
+                ) : (
+                  filas(suyas)
+                )
+              }
+            />
+          </Seccion>
+        ))
       )}
       {completa && archivadas.length > 0 ? (
         <Seccion titulo="Archivadas" pie="No aparecen al registrar.">
@@ -273,7 +318,7 @@ export default function Categorias() {
                   variante="fantasma"
                   tamano="sm"
                   etiqueta="Restaurar"
-                  etiquetaAccesible={`Restaurar ${c.nombre}`}
+                  etiquetaAccesible={`Restaurar ${corto(c.nombre)}`}
                   alPresionar={() => restaurar(c)}
                 />
               }
@@ -283,6 +328,7 @@ export default function Categorias() {
       ) : null}
 
       <Hoja
+        corta
         visible={!!borrador}
         alCerrar={() => setBorrador(null)}
         titulo={
@@ -333,14 +379,15 @@ export default function Categorias() {
               />
             ) : null}
             {borrador.sistema ? (
-              <Texto tono="suave">{`${borrador.nombre} es del sistema: solo cambia su ícono.`}</Texto>
+              <Texto tono="suave">{`${corto(borrador.nombre)} es del sistema: solo cambia su ícono.`}</Texto>
             ) : (
               <Campo
                 etiqueta="Nombre"
+                tipo="titulo"
                 obligatorio
                 value={borrador.nombre}
                 onChangeText={(x) => setBorrador({ ...borrador, nombre: x })}
-                maxLength={40}
+                maxLength={LARGO_NOMBRE}
                 autoFocus={!borrador.id}
                 placeholder={
                   borrador.tipo === 'gasto'
@@ -361,14 +408,14 @@ export default function Categorias() {
                 />
               </View>
             ) : null}
-            <View style={{ gap: t.esp.sm }}>
-              <Etiqueta>Ícono</Etiqueta>
-              <CuadriculaIconos
-                etiqueta="Ícono de la categoría"
-                valor={borrador.icono}
-                alCambiar={(x) => setBorrador({ ...borrador, icono: x })}
-              />
-            </View>
+            <CuadriculaIconos
+              titulo="Ícono"
+              // El de una categoría nueva sale de primero: abre en la primera página.
+              primero={['tag']}
+              etiqueta="Ícono de la categoría"
+              valor={borrador.icono}
+              alCambiar={(x) => setBorrador({ ...borrador, icono: x })}
+            />
             <MensajeError>{error}</MensajeError>
           </>
         ) : null}

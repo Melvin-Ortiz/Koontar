@@ -35,18 +35,21 @@ const SE_GUARDAN = new Set([
   'instituciones',
 ]);
 
-export const DIAS_GUARDADO = 7;
+/** Un mes: quien pasa días sin internet tiene que seguir viendo sus cuentas para anotar. */
+export const DIAS_GUARDADO = 30;
 const VIDA = DIAS_GUARDADO * 24 * 60 * 60_000;
 /** Las búsquedas con filtros de Movimientos no se guardan: solo las últimas listas. */
 const MAXIMO_LISTAS = 6;
 
 // Lo que se guarda tiene que seguir en memoria: TanStack lo quita a los 5 minutos de no usarse.
-for (const k of SE_GUARDAN) clienteConsultas.setQueryDefaults([k], { gcTime: VIDA });
+// Sin plazo y no un mes: un temporizador de más de 24 días se dispara en el acto y lo borra.
+for (const k of SE_GUARDAN) clienteConsultas.setQueryDefaults([k], { gcTime: Infinity });
 
 export function seGuarda(q: Query): boolean {
   const k = q.queryKey[0];
   if (q.state.status !== 'success' || typeof k !== 'string' || !SE_GUARDAN.has(k)) return false;
-  if (k !== 'movimientos') return true;
+  // Lo último usado ordena Registrar: no compite por sitio con las listas.
+  if (k !== 'movimientos' || q.queryKey[2] === 'ultimos') return true;
   const listas = clienteConsultas
     .getQueryCache()
     .findAll({ queryKey: ['movimientos'] })

@@ -10,15 +10,18 @@ import { useEspacio } from '@/lib/espacio';
 import {
   Aviso,
   Boton,
-  Campo,
   Chips,
   Segmentado,
   Tarjeta,
   Texto,
   CampoFecha,
+  Enlace,
+  Etiqueta,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, Pantalla } from '@/ui/estructura';
+import { FichasIr } from '@/ui/fichas';
+import { Apartado, Apartados, DosColumnas, PanelMonto } from '@/ui/formulario';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -30,7 +33,7 @@ type Modo = 'fijo' | 'parcial' | 'variable';
 export default function Regalia() {
   const t = useTema();
   const v = useVentana();
-  const { espacio, completa, hoy, moneda } = useEspacio();
+  const { espacio, hoy, moneda } = useEspacio();
   const anio = fechas.partes(hoy).anio;
   const [modo, setModo] = useState<Modo>('fijo');
   const [salario, setSalario] = useState(espacio.salario_mensual ?? '');
@@ -38,6 +41,7 @@ export default function Regalia() {
   const [ingreso, setIngreso] = useState(fechas.crear(anio, 1, 1));
   const [sigo, setSigo] = useState(true);
   const [salida, setSalida] = useState(hoy);
+  const [masLey, setMasLey] = useState(false);
 
   const s = leerEntrada(salario);
   const tot = leerEntrada(total);
@@ -74,16 +78,35 @@ export default function Regalia() {
   const limite = limiteRegalia(anio);
   const pasada = hoy > limite;
 
+  const cambiarMonto = modo === 'variable' ? setTotal : setSalario;
+  const escrito = modo === 'variable' ? total : salario;
+  const monto = (suelto: boolean) => (
+    <PanelMonto
+      suelto={suelto}
+      alto={v.grande ? 236 : undefined}
+      giro={-5}
+      titulo={modo === 'variable' ? `Lo que ganaste en ${anio}` : 'Tu sueldo al mes'}
+      valor={escrito}
+      alEscribir={cambiarMonto}
+      moneda={moneda}
+      error={escrito.trim() !== '' && !leerEntrada(escrito) ? 'Ese monto no es válido.' : undefined}
+      efecto={{
+        texto:
+          modo === 'variable'
+            ? 'De enero a diciembre, sin horas extra ni bonos.'
+            : 'Antes de descuentos, sin horas extra ni bonos.',
+      }}
+    />
+  );
+
   const formulario = (
     <View style={{ gap: t.esp.xl }}>
       <View style={{ gap: 8 }}>
-        <Texto rol="etiqueta" tono="suave">
-          ¿Cómo fue tu año en el trabajo?
-        </Texto>
+        <Etiqueta guia={GUIAS.anioTrabajo}>¿Cómo fue tu año en el trabajo?</Etiqueta>
         <Segmentado<Modo>
           etiqueta="Tipo de cálculo"
           valor={modo}
-          ancho={v.amplia}
+          ancho
           alCambiar={setModo}
           opciones={[
             { valor: 'fijo', etiqueta: 'Todo el año' },
@@ -92,34 +115,6 @@ export default function Regalia() {
           ]}
         />
       </View>
-
-      {modo === 'variable' ? (
-        <Campo
-          etiqueta={`Lo que ganaste en ${anio}`}
-          moneda={moneda}
-          obligatorio
-          guia={GUIAS.ganadoAnio}
-          value={total}
-          onChangeText={setTotal}
-          keyboardType="decimal-pad"
-          placeholder="0.00"
-          ayuda="De enero a diciembre, sin horas extra ni bonos."
-          error={total.trim() !== '' && !tot ? 'Ese monto no es válido.' : undefined}
-        />
-      ) : (
-        <Campo
-          etiqueta="Tu salario mensual"
-          moneda={moneda}
-          obligatorio
-          guia={GUIAS.sueldo}
-          value={salario}
-          onChangeText={setSalario}
-          keyboardType="decimal-pad"
-          placeholder="0.00"
-          ayuda="Antes de descuentos."
-          error={salario.trim() !== '' && !s ? 'Ese monto no es válido.' : undefined}
-        />
-      )}
 
       {modo === 'parcial' ? (
         <View style={{ gap: t.esp.md }}>
@@ -167,91 +162,157 @@ export default function Regalia() {
     </View>
   );
 
+  const cuenta =
+    modo === 'variable'
+      ? `${textoMonto(tot, moneda)} ÷ 12`
+      : meses === 12
+        ? 'Un mes de sueldo.'
+        : `${textoMonto(s, moneda)} × ${String(meses).replace('.', ',')} meses ÷ 12`;
+  const plazo = pasada
+    ? `Debían pagártela a más tardar el ${fechaLarga(limite)}.`
+    : `Te la pagan a más tardar el ${fechaLarga(limite)}, ${fechas.plazo(limite, hoy)}.`;
+
   const resultadoTarjeta = (
     <Tarjeta tono="tinta" estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}>
-      <Texto rol="etiqueta" tono="sobreTintaSuave">
+      <Texto rol="apoyo" tono="sobreTintaSuave">
         Tu regalía pascual de {anio}
       </Texto>
-      {resultado ? (
-        <Monto
-          valor={resultado}
-          moneda={moneda}
-          rol="cifraHeroe"
-          ajustar
-          estilo={{ color: t.c.sobreTinta }}
-        />
-      ) : (
-        <Texto rol="cifraGrande" tono="sobreTinta">
-          {modo === 'variable' ? 'Escribe lo que ganaste' : 'Escribe tu salario'}
-        </Texto>
-      )}
-      {resultado ? (
-        <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
-          {modo === 'variable'
-            ? `${textoMonto(tot, moneda)} ÷ 12`
-            : meses === 12
-              ? 'Un mes de salario.'
-              : `${textoMonto(s, moneda)} × ${String(meses).replace('.', ',')} meses ÷ 12`}
-        </Texto>
-      ) : null}
+      <Monto
+        valor={resultado ?? '0'}
+        moneda={moneda}
+        rol="cifraHeroe"
+        ajustar
+        estilo={{ color: t.c.sobreTinta }}
+      />
       <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
-        {pasada
-          ? `Debían pagártela antes del ${fechaLarga(limite)}.`
-          : `Te la pagan antes del ${fechaLarga(limite)}, ${fechas.plazo(limite, hoy)}.`}
+        {cuenta}
+      </Texto>
+      <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
+        {plazo}
       </Texto>
     </Tarjeta>
   );
 
   const ley = (
-    <Tarjeta>
-      <View style={{ gap: t.esp.md }}>
-        <Texto rol="subtitulo" rolAccesible="header">
-          Qué dice la ley
-        </Texto>
-        <Texto rol="cuerpo">
-          La doceava parte de lo que ganaste en el año, según el Código de Trabajo (artículos 219 al
-          222).
-        </Texto>
-        <Texto rol="cuerpo">Si entraste o saliste en el año, te toca lo proporcional.</Texto>
-        <Texto rol="cuerpo">Se paga a más tardar el 20 de diciembre.</Texto>
-        {completa ? (
-          <>
-            <Texto rol="cuerpo">No paga impuesto. Horas extra y bonos no cuentan.</Texto>
-            <Texto rol="cuerpo">El tope es de cinco salarios mínimos; aquí no se aplica.</Texto>
-          </>
-        ) : null}
-        <Texto rol="nota" tono="tenue">
-          ¿Te pagan menos? El Ministerio de Trabajo orienta gratis.
-        </Texto>
-      </View>
-    </Tarjeta>
+    <View style={{ gap: t.esp.md }}>
+      <Texto rol="subtitulo" rolAccesible="header">
+        Qué dice la ley
+      </Texto>
+      <Texto rol="cuerpo">
+        Te toca lo que ganaste en el año, dividido entre 12, a más tardar el 20 de diciembre.
+      </Texto>
+      {masLey ? (
+        <>
+          <Texto rol="cuerpo">Si entraste o saliste en el año, te toca lo proporcional.</Texto>
+          <Texto rol="cuerpo">No paga impuesto. Horas extra y bonos no cuentan.</Texto>
+          <Texto rol="cuerpo">El tope es de cinco salarios mínimos; aquí no se aplica.</Texto>
+          <Texto rol="nota" tono="tenue">
+            Código de Trabajo, artículos 219 al 222. ¿Te pagan menos? El Ministerio de Trabajo
+            orienta gratis.
+          </Texto>
+        </>
+      ) : null}
+      <Enlace
+        etiqueta={masLey ? 'Ver menos' : 'Leer más'}
+        icono={masLey ? 'caret-up' : 'caret-down'}
+        alPresionar={() => setMasLey((x) => !x)}
+      />
+    </View>
   );
+
+  const cabecera = (
+    <Cabecera
+      titulo="Regalía pascual"
+      subtitulo={v.amplia ? 'Lo que te toca por ley cada diciembre' : undefined}
+      volver
+    />
+  );
+  if (v.grande)
+    return (
+      <Pantalla>
+        {cabecera}
+        <DosColumnas
+          izquierda={
+            <Tarjeta relleno={false} estilo={{ flexGrow: 1 }}>
+              {monto(false)}
+              <Apartados>
+                {formulario}
+                {ley}
+              </Apartados>
+            </Tarjeta>
+          }
+          derecha={
+            <Tarjeta relleno={false} estilo={{ flexGrow: 1 }}>
+              <Apartados>
+                <View style={{ gap: t.esp.md }}>
+                  <Texto rol="apoyo" tono="suave">{`Tu regalía de ${anio}`}</Texto>
+                  <Texto rol="cifraHeroe" tono={resultado ? 'normal' : 'tenue'}>
+                    {textoMonto(resultado ?? '0', moneda)}
+                  </Texto>
+                  <Texto rol="apoyo" tono="suave">
+                    {resultado ? cuenta : 'Lo que ganaste en el año, dividido entre 12.'}
+                  </Texto>
+                  <Texto rol="apoyo">{plazo}</Texto>
+                </View>
+                <Apartado titulo="Cuando la recibas">
+                  <FichasIr
+                    alto={132}
+                    fichas={[
+                      {
+                        icono: 'plus-circle',
+                        titulo: 'Registrarla',
+                        detalle: 'Entra como ingreso, ya con su monto.',
+                        alPresionar: () => registrar(resultado),
+                      },
+                      {
+                        icono: 'target',
+                        titulo: 'Apartarla para una meta',
+                        detalle: 'Antes de que se vaya en diciembre.',
+                        alPresionar: () => router.push('/plan'),
+                      },
+                      {
+                        icono: 'credit-card',
+                        titulo: 'Bajar una deuda',
+                        detalle: 'Mira cuál te conviene pagar primero.',
+                        alPresionar: () => router.push('/deudas'),
+                      },
+                      {
+                        icono: 'calculator',
+                        titulo: 'Ver tu sueldo neto',
+                        detalle: 'Lo que te llega después de descuentos.',
+                        alPresionar: () => router.push('/herramientas/sueldo'),
+                      },
+                    ]}
+                  />
+                </Apartado>
+              </Apartados>
+            </Tarjeta>
+          }
+        />
+      </Pantalla>
+    );
 
   return (
     <Pantalla>
-      <Cabecera titulo="Regalía pascual" volver />
-      {v.amplia ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
-            {formulario}
-            {ley}
-          </View>
-          <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>
-            {resultadoTarjeta}
-            <Acciones monto={resultado} />
-          </View>
-        </View>
-      ) : (
-        <>
-          {resultadoTarjeta}
-          {formulario}
-          <Acciones monto={resultado} />
-          {ley}
-        </>
-      )}
+      {cabecera}
+      {monto(true)}
+      {formulario}
+      {resultado ? resultadoTarjeta : null}
+      <Acciones monto={resultado} />
+      <Tarjeta>{ley}</Tarjeta>
     </Pantalla>
   );
 }
+
+const registrar = (monto: TextoMonto | null) =>
+  router.push({
+    pathname: '/registrar',
+    params: {
+      tipo: 'ingreso',
+      descripcion: 'Regalía pascual',
+      ...(monto ? { monto } : {}),
+    },
+  });
 
 /** Mientras no hay cálculo, lo principal es escribir el salario: nada compite con eso. */
 function Acciones({ monto }: { monto: TextoMonto | null }) {
@@ -260,22 +321,19 @@ function Acciones({ monto }: { monto: TextoMonto | null }) {
   return (
     <View style={{ gap: t.esp.md }}>
       <Aviso titulo="¿Ya la recibiste?">Anótala como ingreso.</Aviso>
-      <View style={{ flexDirection: v.amplia ? 'row' : 'column', gap: t.esp.sm }}>
+      <View
+        style={{
+          flexDirection: v.amplia ? 'row' : 'column',
+          flexWrap: v.amplia ? 'wrap' : 'nowrap',
+          gap: t.esp.sm,
+        }}
+      >
         <Boton
           ancho={!v.amplia}
           variante={monto ? 'primario' : 'secundario'}
           icono="plus-circle"
           etiqueta="Registrar la regalía"
-          alPresionar={() =>
-            router.push({
-              pathname: '/registrar',
-              params: {
-                tipo: 'ingreso',
-                descripcion: 'Regalía pascual',
-                ...(monto ? { monto } : {}),
-              },
-            })
-          }
+          alPresionar={() => registrar(monto)}
         />
         <Boton
           ancho={!v.amplia}
