@@ -13,7 +13,7 @@ import { rpc, supabase } from '@/lib/supabase';
 import { leerOficiales, leerRespuestaTasa } from './tasaDelDia';
 import { useQuery } from '@/lib/lectura';
 
-const SITIO = 'https://koontar.vercel.app';
+const SITIO = 'https://koontar.com';
 const ULTIMAS = 'koontar.tasas.v1';
 
 type Publicadas = { tasas: Record<string, string>; oficiales: string[] };

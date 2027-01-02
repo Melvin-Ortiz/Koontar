@@ -18,6 +18,7 @@ Para verla igual que en Cloudflare: `npm run web:cloudflare` y `npx wrangler dev
 ## Pasos de la mudanza
 
 Vercel sigue publicando hasta el último paso, así que se puede volver atrás en cualquier momento.
+El dominio se compró el 2 de enero de 2027 y los pasos 1 a 5 se hicieron ese mismo día.
 
 1. **Melvin:** crear la cuenta en cloudflare.com (hecha el 2 de enero de 2027, con el correo de
    Koontar), poner la verificación en dos pasos y comprar
@@ -27,18 +28,16 @@ Vercel sigue publicando hasta el último paso, así que se puede volver atrás e
    `npm run web:cloudflare`; para publicar, `npx wrangler deploy`. En las variables para compilar,
    `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, las mismas de Vercel. Las
    dos son públicas: van dentro de la app. También `NODE_VERSION` en `22`, la misma de la CI.
-   Mientras esta rama no esté en `main`, la rama de producción (Settings > Builds) es
-   `funciones/cloudflare` y las vistas previas de otras ramas van apagadas; al fusionar, `main`.
+   La rama de producción (Settings > Builds) es `main`.
 3. **Técnico:** probar la dirección `workers.dev`: entrar, `/api/tasa`, abrir sin internet, leer
    una foto (los archivos `.mjs`, `.wasm` y `.onnx` de `/lector/letras/`) y las cabeceras.
-4. **Técnico:** Worker > Settings > Domains & Routes: `koontar.com`. `www.koontar.com` no va al
-   Worker, porque instalada desde ahí sería otra app con otra sesión: lleva un registro DNS `AAAA`
-   a `100::` con proxy y una regla de redirección (Rules > Redirect Rules) a `https://koontar.com`.
-5. **Técnico:** Supabase > Authentication > URL Configuration: `https://koontar.com`. Cambiar
-   `koontar.vercel.app` en `apps/app/public/index.html`, `README.md`,
-   `apps/app/src/features/ajustes/tasa.ts` y `supabase/functions/notificar/logica.ts` con su
-   prueba, y volver a publicar la función `notificar`. Las demás funciones no miran el dominio.
-   Quien tenga la app instalada o las notificaciones puestas desde la dirección vieja la instala y
+4. **Técnico:** `koontar.com` se conecta solo al publicar (`routes` en `wrangler.jsonc`).
+   `www.koontar.com` no va al Worker, porque instalada desde ahí sería otra app con otra sesión:
+   lleva un registro DNS `AAAA` a `100::` con proxy y una regla de redirección (Rules > Redirect
+   Rules) a `https://koontar.com`.
+5. **Técnico:** Supabase > Authentication > URL Configuration: `https://koontar.com`, y volver a
+   publicar la función `notificar`, que lleva la dirección en `logica.ts`. Las demás funciones no
+   miran el dominio. Quien tenga la app instalada o las notificaciones puestas desde la dirección vieja la instala y
    las activa de nuevo.
 6. **Técnico:** correo. Resend da sus registros y se copian en DNS de Cloudflare
    ([correo-y-dominio.md](correo-y-dominio.md) 3). Para recibir en `soporte@koontar.com`, Email

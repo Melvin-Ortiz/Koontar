@@ -1,7 +1,7 @@
 # Dominio koontar.com y correos de acceso (Resend)
 
-Estado al 29 de diciembre de 2026: la compra de **koontar.com** quedó para el 30 de diciembre, en
-Cloudflare ([cloudflare.md](cloudflare.md)). Hasta entonces, Supabase manda los códigos con su
+Estado al 2 de enero de 2027: **koontar.com** está comprado en Cloudflare
+([cloudflare.md](cloudflare.md)). Hasta conectar Resend, Supabase manda los códigos con su
 servidor de prueba, que solo entrega unos pocos por hora y casi siempre cae en spam. Por eso el
 registro con código todavía no sirve para personas reales.
 

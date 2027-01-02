@@ -14,5 +14,7 @@
     // trozo perdido llega como página y el navegador lo guarda un año.
     "not_found_handling": "single-page-application",
   },
+  // www.koontar.com no va aquí: redirige con una regla de Cloudflare (docs/cloudflare.md 4).
+  "routes": [{ "pattern": "koontar.com", "custom_domain": true }],
   "observability": { "enabled": true },
 }

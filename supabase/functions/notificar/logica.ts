@@ -16,7 +16,7 @@ export type Entorno = {
 };
 
 /** Donde vive la app. También es el contacto que piden los servicios de notificaciones. */
-const APP = 'https://koontar.vercel.app';
+const APP = 'https://koontar.com';
 /** Si el equipo está apagado, el servicio guarda el mensaje medio día. */
 const VIGENCIA = 12 * 60 * 60;
 /** Más de tres a la vez se juntan en uno. */
