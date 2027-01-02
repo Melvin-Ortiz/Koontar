@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { useCambio } from '@/features/ajustes/tasa';
 import { Convertidor } from '@/features/monedas/Convertidor';
+import { Equivalencias } from '@/features/monedas/Equivalencias';
 import { ElegirMoneda } from '@/features/monedas/ElegirMoneda';
 import { porMoneda, totalEn } from '@/features/monedas/logica';
 import { useCuentas, useMonedas } from '@/lib/datos';
@@ -113,16 +114,27 @@ export default function TusMonedas() {
       )}
     </Seccion>
   );
+  // Sin otra moneda propia, el dólar: es la que casi siempre se quiere saber.
+  const vistazo = (
+    <Equivalencias
+      key="vistazo"
+      monedas={[...lista.map((m) => m.moneda), ver, moneda === 'USD' ? 'EUR' : 'USD']}
+    />
+  );
   return (
     <Pantalla ancho={v.grande ? 'completo' : 'lectura'} alRefrescar={() => void cuentas.refetch()}>
       {cabecera}
       {v.grande ? (
-        <Parejas izquierda={[junto, tienes]} derecha={[<Convertidor key="convertidor" />]} />
+        <Parejas
+          izquierda={[junto, tienes]}
+          derecha={[<Convertidor key="convertidor" />, vistazo]}
+        />
       ) : (
         <>
           {junto}
           {tienes}
           <Convertidor />
+          {vistazo}
         </>
       )}
 

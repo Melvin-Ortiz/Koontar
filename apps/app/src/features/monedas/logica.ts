@@ -58,3 +58,13 @@ export function tasaLegible(
     ? { de: a, a: b, monto: directo }
     : { de: b, a, monto: convertir('1', y, x) };
 }
+
+/**
+ * Montos redondos que se ven en una tienda. `tasa`: cuánto vale la otra moneda en esta; con una de
+ * 61, lo útil son los 500, no los 5.
+ */
+export function redondosPara(tasa: string): TextoMonto[] {
+  const t = Math.max(1, Number(tasa));
+  const base = 10 ** Math.round(Math.log10(t * 5));
+  return [1, 2, 5, 10, 20, 50].map((k) => String(k * base));
+}

@@ -11,6 +11,7 @@ import { Barra, Boton, Enlace, FichaIcono, Tarjeta, Texto } from '@/ui/component
 import { hapticos } from '@/ui/hapticos';
 import { Icono } from '@/ui/iconos';
 import { Aparece } from '@/ui/movimiento';
+import { TarjetaMedida } from '@/features/medida/TarjetaMedida';
 import { useTema } from '@/ui/tema';
 
 import { ComoFunciona } from './ComoFunciona';
@@ -73,7 +74,15 @@ export function PrimerosPasos() {
         }}
       />
     ) : null;
-  if (!pasos || guia.sinPasos) return laminas;
+  // Con lo básico puesto, de una en una, lo demás que Koontar puede hacer.
+  if (guia.sinPasos)
+    return (
+      <>
+        {laminas}
+        <TarjetaMedida />
+      </>
+    );
+  if (!pasos) return laminas;
   const hechos = pasos.filter((p) => p.hecho).length;
   const completo = hechos === pasos.length;
   const actual = pasos.find((p) => p.id === abierto && !p.hecho) ?? pasos.find((p) => !p.hecho);
@@ -98,12 +107,21 @@ export function PrimerosPasos() {
       />
       {completo ? (
         <View style={{ gap: t.esp.md }}>
-          <Texto tono="suave">Mientras más anotes, más claro lo verás.</Texto>
-          <Boton
-            etiqueta="Cerrar la guía"
-            variante="secundario"
-            alPresionar={() => cambiarGuia(espacio.id, { sinPasos: true })}
-          />
+          <Texto tono="suave">Ahora puedes dejar que Koontar haga más por ti.</Texto>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
+            <Boton
+              etiqueta="Ver qué más puede hacer"
+              variante="secundario"
+              alPresionar={() => {
+                cambiarGuia(espacio.id, { sinPasos: true });
+                router.push('/a-tu-medida' as never);
+              }}
+            />
+            <Enlace
+              etiqueta="Así está bien"
+              alPresionar={() => cambiarGuia(espacio.id, { sinPasos: true })}
+            />
+          </View>
         </View>
       ) : (
         <>

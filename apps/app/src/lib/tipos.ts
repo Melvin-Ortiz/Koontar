@@ -241,6 +241,11 @@ export type Meta = {
   completada_en: string | null;
   archivada_en: string | null;
   creado_en: string;
+  /** Apartar solo: cuánto, cada cuánto, el día del mes y la próxima vez. Vacío si está apagado. */
+  aparta_monto?: TextoMonto | null;
+  aparta_cada?: 'semanal' | 'quincenal' | 'mensual' | null;
+  aparta_dia?: number | null;
+  aparta_proxima?: Fecha | null;
   apartado: TextoMonto;
 };
 

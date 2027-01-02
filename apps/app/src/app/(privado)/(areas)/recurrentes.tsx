@@ -23,6 +23,8 @@ import { useRecientes } from '@/features/historia/recientes';
 import { listaCuentas, listaCategorias } from '@/features/patrimonio/ElegirCuenta';
 import { GUIAS } from '@/features/ayuda/guias';
 import { useGuardarRecurrente } from '@/features/movimientos/datos';
+import { HojaSiempre } from '@/features/medida/HojaSiempre';
+import { CalendarioPagos } from '@/features/cobros/CalendarioPagos';
 import { useCatalogos } from '@/features/movimientos/FilaMovimiento';
 import {
   aFilaRecurrente,
@@ -51,6 +53,7 @@ import {
   MensajeError,
   Seccion,
   Segmentado,
+  Sello,
   Tarjeta,
   Texto,
   CampoFecha,
@@ -59,9 +62,10 @@ import {
 import { Desplegable, DosCampos } from '@/ui/desplegable';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
-import { Apartado, Apartados, BotonLista, DosColumnas, PanelMonto } from '@/ui/formulario';
+import { BotonLista, PanelMonto } from '@/ui/formulario';
 import { hapticos } from '@/ui/hapticos';
 import { ListaPaginas } from '@/ui/paginas';
+import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -77,6 +81,8 @@ const NOMBRE_TIPO: Record<Recurrente['tipo'], string> = {
 
 type ParamsRecurrentes = {
   nuevo?: string;
+  /** Abre la lista para marcar los pagos de siempre. */
+  siempre?: string;
   id?: string;
   descripcion?: string;
   monto?: string;
@@ -101,12 +107,14 @@ export default function Recurrentes() {
     params.nuevo === '1' ? 'nuevo' : (params.id ?? null),
   );
 
-  const firma = `${params.nuevo ?? ''}|${params.id ?? ''}`;
+  const [eligiendo, setEligiendo] = useState(params.siempre === '1');
+  const firma = `${params.nuevo ?? ''}|${params.id ?? ''}|${params.siempre ?? ''}`;
   const [firmaVista, setFirmaVista] = useState(firma);
   if (firma !== firmaVista) {
     setFirmaVista(firma);
     if (params.nuevo === '1') setAbierto('nuevo');
     else if (params.id) setAbierto(params.id);
+    if (params.siempre === '1') setEligiendo(true);
   }
 
   const cerrar = () => {
@@ -212,14 +220,23 @@ export default function Recurrentes() {
   const editando =
     abierto && abierto !== 'nuevo' ? (q.data?.find((r) => r.id === abierto) ?? null) : null;
   const hoja = (
-    <Editor
-      visible={abierto === 'nuevo' || !!editando}
-      key={`${abierto ?? 'cerrado'}-${editando ? 'listo' : 'vacio'}`}
-      recurrente={editando}
-      alCerrar={cerrar}
-      alPausar={editando ? () => void pausar(editando, !editando.activo) : undefined}
-      alBorrar={editando && !terminado(editando) ? () => void borrar(editando) : undefined}
-    />
+    <>
+      <HojaSiempre
+        visible={eligiendo}
+        alCerrar={() => {
+          setEligiendo(false);
+          if (params.siempre) router.setParams({ siempre: undefined } as never);
+        }}
+      />
+      <Editor
+        visible={abierto === 'nuevo' || !!editando}
+        key={`${abierto ?? 'cerrado'}-${editando ? 'listo' : 'vacio'}`}
+        recurrente={editando}
+        alCerrar={cerrar}
+        alPausar={editando ? () => void pausar(editando, !editando.activo) : undefined}
+        alBorrar={editando && !terminado(editando) ? () => void borrar(editando) : undefined}
+      />
+    </>
   );
 
   if (q.isPending) {
@@ -309,8 +326,11 @@ export default function Recurrentes() {
           titulo="No tienes pagos programados"
           texto="La luz, el alquiler, tu quincena. Llegan listos para confirmar."
           accion={{
-            etiqueta: 'Agregar un pago programado',
-            icono: 'plus',
+            etiqueta: 'Elegir mis pagos',
+            alPresionar: () => setEligiendo(true),
+          }}
+          secundaria={{
+            etiqueta: 'Agregar uno a mano',
             alPresionar: () => setAbierto('nuevo'),
           }}
         />
@@ -331,6 +351,28 @@ export default function Recurrentes() {
   );
   const resumen = <CadaMes entra={entra} sale={sale} moneda={moneda} />;
   const viene = loQueViene(activos, hoy);
+  const calendario =
+    activos.length > 0 ? (
+      <CalendarioPagos
+        pagos={activos
+          .filter((r) => r.tipo !== 'transferencia')
+          .map((r) => {
+            const m = cat.cuentas.get(r.cuenta_id)?.moneda ?? moneda;
+            const tasa = m === moneda ? '1' : tasaDe(m);
+            return {
+              id: r.id,
+              nombre: r.descripcion,
+              monto: tasa ? convertir(r.monto, tasa, '1') : null,
+              entra: r.tipo === 'ingreso',
+              frecuencia: r.frecuencia,
+              proxima: r.proxima_fecha,
+              hasta: r.hasta,
+              dia: r.dia,
+            };
+          })}
+        alAbrir={setAbierto}
+      />
+    ) : null;
   const confirmar = (
     <BotonLista
       icono="check-circle"
@@ -344,7 +386,14 @@ export default function Recurrentes() {
   );
   const listas = (
     <>
-      {activos.length > 0 ? <Seccion titulo="Activos">{paginado(activos)}</Seccion> : null}
+      {activos.length > 0 ? (
+        <Seccion
+          titulo="Activos"
+          accion={{ etiqueta: 'Elegir de una lista', alPresionar: () => setEligiendo(true) }}
+        >
+          {paginado(activos)}
+        </Seccion>
+      ) : null}
       {grupos.pausados.length > 0 ? (
         <Seccion titulo="En pausa">{paginado(grupos.pausados)}</Seccion>
       ) : null}
@@ -358,60 +407,47 @@ export default function Recurrentes() {
     return (
       <Pantalla>
         {cabecera}
-        <DosColumnas
+        <Parejas
           partes={[7, 5]}
-          izquierda={<View style={{ gap: t.esp.xl }}>{listas}</View>}
-          derecha={
-            <Seccion titulo="Cada mes">
-              <Apartados>
+          izquierda={[listas, calendario]}
+          derecha={[
+            <Seccion key="mes" titulo="Cada mes" sinCaja>
+              <Tarjeta estilo={{ gap: t.esp.lg, justifyContent: 'space-between' }}>
                 {resumen}
-                {viene.length > 0 ? (
-                  <Apartado titulo="Los próximos 30 días">
-                    <View>
-                      {viene.slice(0, 7).map((x, k) => {
-                        const c = cat.cuentas.get(x.r.cuenta_id);
-                        return (
-                          <View
-                            key={`${x.r.id}-${x.fecha}-${k}`}
-                            style={{
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                              gap: 12,
-                              minHeight: 40,
-                            }}
-                          >
-                            <View style={{ width: 64 }}>
-                              <Texto rol="etiqueta" tono="suave" lineas={1}>
-                                {x.fecha === hoy ? 'Hoy' : fechas.corta(x.fecha, x.fecha)}
-                              </Texto>
-                            </View>
-                            <View style={{ flex: 1, minWidth: 0 }}>
-                              <Texto rol="cuerpo" lineas={1}>
-                                {x.r.descripcion}
-                              </Texto>
-                            </View>
-                            <Monto
-                              valor={x.r.monto}
-                              moneda={c?.moneda ?? moneda}
-                              tipo={
-                                x.r.tipo === 'ingreso'
-                                  ? 'entrada'
-                                  : x.r.tipo === 'transferencia'
-                                    ? 'neutro'
-                                    : 'salida'
-                              }
-                              decimales={false}
-                            />
-                          </View>
-                        );
-                      })}
-                    </View>
-                  </Apartado>
-                ) : null}
                 {confirmar}
-              </Apartados>
-            </Seccion>
-          }
+              </Tarjeta>
+            </Seccion>,
+            viene.length > 0 ? (
+              <Seccion key="viene" titulo="Los próximos 30 días">
+                {viene.slice(0, 7).map((x, k) => (
+                  <View key={`${x.r.id}-${x.fecha}-${k}`}>
+                    {k ? <Divisor sangria={70} /> : null}
+                    <Fila
+                      unaLinea
+                      inicio={<Sello texto={String(fechas.partes(x.fecha).dia)} />}
+                      titulo={x.r.descripcion}
+                      subtitulo={x.fecha === hoy ? 'Hoy' : fechas.larga(x.fecha).split(' ')[0]}
+                      valor={
+                        <Monto
+                          valor={x.r.monto}
+                          moneda={cat.cuentas.get(x.r.cuenta_id)?.moneda ?? moneda}
+                          tipo={
+                            x.r.tipo === 'ingreso'
+                              ? 'entrada'
+                              : x.r.tipo === 'transferencia'
+                                ? 'neutro'
+                                : 'salida'
+                          }
+                          decimales={false}
+                        />
+                      }
+                      alPresionar={() => setAbierto(x.r.id)}
+                    />
+                  </View>
+                ))}
+              </Seccion>
+            ) : null,
+          ]}
         />
         {hoja}
       </Pantalla>
@@ -422,6 +458,7 @@ export default function Recurrentes() {
       {cabecera}
       {activos.length > 0 ? <Tarjeta>{resumen}</Tarjeta> : null}
       {listas}
+      {calendario}
       <Seccion>{confirmar}</Seccion>
       {hoja}
     </Pantalla>

@@ -27,6 +27,7 @@ import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { BarrasHorizontales } from '@/ui/graficos';
 import { Parejas } from '@/ui/Parejas';
+import { DiaADia } from '@/features/viajes/DiaADia';
 import { Icono } from '@/ui/iconos';
 import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
@@ -176,6 +177,7 @@ export default function DetalleViaje() {
         </Tarjeta>
       </Seccion>
     ) : null;
+  const dias = <DiaADia viaje={x} gastos={filas} />;
   const gastos = (
     <Seccion titulo="Gastos">
       {filas.length === 0 && !movs.isPending ? (
@@ -241,11 +243,12 @@ export default function DetalleViaje() {
         }
       />
       {v.grande ? (
-        <Parejas izquierda={[queda, juntar, enQue]} derecha={[gastos]} />
+        <Parejas izquierda={[queda, juntar, enQue]} derecha={[gastos, dias]} />
       ) : (
         <>
           {queda}
           {juntar}
+          {dias}
           {enQue}
           {gastos}
         </>

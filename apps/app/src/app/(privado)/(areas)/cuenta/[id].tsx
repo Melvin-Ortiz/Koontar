@@ -8,6 +8,8 @@ import {
   fechas,
   formatear,
   leerEntrada,
+  minimoTarjeta,
+  pisoDelMinimo,
   proporcion,
   redito,
   restar,
@@ -19,7 +21,9 @@ import { View } from 'react-native';
 
 import { GUIAS } from '@/features/ayuda/guias';
 import { listaCuentas } from '@/features/patrimonio/ElegirCuenta';
+import { PagarMas } from '@/features/patrimonio/PagarMas';
 import { HojaCuadrar } from '@/features/patrimonio/HojaCuadrar';
+import { Recordar } from '@/features/me-deben/Recordar';
 import { HojaCobrar } from '@/features/me-deben/HojaCobrar';
 import { CamposCuenta } from '@/features/patrimonio/CamposCuenta';
 import { LadosTarjeta } from '@/features/patrimonio/LadosTarjeta';
@@ -44,6 +48,7 @@ import {
   NOMBRE_TIPO,
   numero,
   rendimientoCertificado,
+  tasaDeDeuda,
   textoMeses,
   validarCuenta,
   validarValoracion,
@@ -100,12 +105,16 @@ export default function DetalleCuenta() {
   const t = useTema();
   const v = useVentana();
   const emergente = useEmergente();
-  const { id = '', ajustar } = useLocalSearchParams<{ id: string; ajustar?: string }>();
+  const {
+    id = '',
+    ajustar,
+    editar,
+  } = useLocalSearchParams<{ id: string; ajustar?: string; editar?: string }>();
   const { moneda: monedaBase, completa } = useEspacio();
   const q = useCuenta(id);
   const inst = useInstituciones('DO');
   const principal = useElegirPrincipal();
-  const [editando, setEditando] = useState(false);
+  const [editando, setEditando] = useState(editar === '1');
   const [archivando, setArchivando] = useState(false);
   const [cobrando, setCobrando] = useState(false);
   const [cuadrando, setCuadrando] = useState(ajustar === '1');
@@ -208,11 +217,23 @@ export default function DetalleCuenta() {
     />
   );
 
+  const recordar =
+    c.tipo === 'por_cobrar' && !archivada && comparar(c.saldo, '0') > 0 ? (
+      <Recordar deben={[c]} />
+    ) : null;
+  const pagarMas = archivada ? null : <MasDeLoMinimo c={c} alEditar={() => setEditando(true)} />;
   const propio =
     c.tipo === 'tarjeta' ? (
-      <BloqueTarjeta c={c} alEditar={() => setEditando(true)} />
+      <>
+        <BloqueTarjeta c={c} alEditar={() => setEditando(true)} />
+        {v.grande ? null : pagarMas}
+      </>
     ) : c.tipo === 'prestamo' ? (
-      <BloquePrestamo c={c} alEditar={() => setEditando(true)} />
+      <>
+        <BloquePrestamo parte="pagos" c={c} alEditar={() => setEditando(true)} />
+        {v.grande ? null : pagarMas}
+        <BloquePrestamo parte="tabla" c={c} alEditar={() => setEditando(true)} />
+      </>
     ) : c.tipo === 'certificado' ? (
       <BloqueCertificado c={c} alEditar={() => setEditando(true)} />
     ) : c.tipo === 'bien' || c.tipo === 'inversion' ? (
@@ -272,11 +293,12 @@ export default function DetalleCuenta() {
           partes={[7, 5]}
           minimoDerecha={320}
           izquierda={[izquierda]}
-          derecha={[<UltimosMovimientos key="ultimos" c={c} />]}
+          derecha={[<UltimosMovimientos key="ultimos" c={c} />, pagarMas, recordar]}
         />
       ) : (
         <>
           <View style={{ gap: t.esp.xl }}>{izquierda}</View>
+          {recordar}
           <UltimosMovimientos c={c} />
         </>
       )}
@@ -506,14 +528,6 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
             ? 'Con el mínimo no terminas nunca.'
             : `${textoMeses(minimo.meses)} y ${textoMonto(minimo.intereses, c.moneda, { decimales: false })} en intereses.`}
         </Aviso>
-      ) : !esCero(deuda) && tasa === null ? (
-        <Aviso
-          tono="info"
-          titulo="Agrega el interés de tu tarjeta"
-          accion={{ etiqueta: 'Editar tarjeta', alPresionar: alEditar }}
-        >
-          Verás cuánto cuesta pagar solo el mínimo.
-        </Aviso>
       ) : null}
     </Seccion>
   );
@@ -521,7 +535,51 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
 
 // ------------------------------------------------------------------ préstamo
 
-function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => void }) {
+/** Cuánto antes se termina pagando más que la cuota o que el mínimo. */
+function MasDeLoMinimo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => void }) {
+  const saldo = monto(c.saldo);
+  if ((c.tipo !== 'tarjeta' && c.tipo !== 'prestamo') || c.informal || !saldo.startsWith('-'))
+    return null;
+  const deuda = abs(saldo);
+  const suya = numero(c.tasa_anual);
+  if (c.tipo === 'prestamo') {
+    const cuota = montoONulo(c.cuota);
+    if (!cuota || suya === null) return null;
+    return (
+      <PagarMas id={c.id} deuda={deuda} tasa={suya} pago={cuota} moneda={c.moneda} que="cuota" />
+    );
+  }
+  const { tasa } = tasaDeDeuda(c);
+  const minimo = minimoTarjeta(
+    deuda,
+    tasa,
+    numero(c.pago_minimo_pct) ?? 5,
+    pisoDelMinimo(c.moneda),
+  );
+  return (
+    <PagarMas
+      id={c.id}
+      deuda={deuda}
+      tasa={tasa}
+      pago={minimo}
+      moneda={c.moneda}
+      que="mínimo"
+      supuesta={suya === null}
+      alPonerTasa={alEditar}
+    />
+  );
+}
+
+/** Los pagos y la tabla van por separado para que cada uno tenga al lado lo suyo. */
+function BloquePrestamo({
+  parte,
+  c,
+  alEditar,
+}: {
+  parte: 'pagos' | 'tabla';
+  c: CuentaConSaldo;
+  alEditar: () => void;
+}) {
   const oculto = usePreferencias().ocultarMontos;
   const t = useTema();
   const v = useVentana();
@@ -532,7 +590,7 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
   const r = useMemo(() => amortizacion(c, hoy, esCero(c.saldo) ? null : abs(c.saldo)), [c, hoy]);
   const informal = c.informal ? <BloqueRedito c={c} /> : null;
   if ('falta' in r) {
-    return (
+    return parte === 'tabla' ? null : (
       <View style={{ gap: t.esp.lg }}>
         {informal}
         <Aviso
@@ -552,108 +610,113 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
   const proxima = Math.max(0, Math.min(pagadas, filas.length - 1));
   const porPagina = completa ? 8 : 5;
   const cuota = montoONulo(c.cuota) ?? filas[0]?.cuota ?? '0';
-  return (
-    <View style={{ gap: t.esp.lg }}>
-      {informal}
-      <Seccion titulo="Tus pagos" sinCaja>
-        <Tarjeta estilo={{ gap: t.esp.lg }}>
-          <Reparto>
-            <Kpi
-              etiqueta="Cuota"
-              valor={<Monto valor={cuota} moneda={c.moneda} rol="cifraGrande" />}
-              nota="Cada mes"
-            />
-            <Kpi
-              etiqueta="Cuotas pagadas"
-              valor={`${Math.min(pagadas, filas.length)} de ${filas.length}`}
-              nota={ultima ? `Terminas en ${fechas.nombreMes(ultima.fecha)}` : undefined}
-            />
-            {completa ? (
+  if (parte === 'pagos')
+    return (
+      <View style={{ gap: t.esp.lg }}>
+        {informal}
+        <Seccion titulo="Tus pagos" sinCaja>
+          <Tarjeta estilo={{ gap: t.esp.lg }}>
+            <Reparto>
               <Kpi
-                etiqueta="Intereses en total"
-                valor={<Monto valor={intereses} moneda={c.moneda} />}
+                etiqueta="Cuota"
+                valor={<Monto valor={cuota} moneda={c.moneda} rol="cifraGrande" />}
+                nota="Cada mes"
               />
-            ) : null}
-          </Reparto>
-          <Barra
-            valor={filas.length ? Math.min(pagadas, filas.length) / filas.length : 0}
-            tono="entrada"
-            etiqueta={`Pagaste ${Math.min(pagadas, filas.length)} de ${filas.length} cuotas`}
-          />
-          <Texto rol="nota" tono="tenue">
-            {estimado
-              ? 'Agrega la fecha de la primera cuota para un calendario exacto.'
-              : 'Las contamos por su fecha.'}
-          </Texto>
-        </Tarjeta>
-      </Seccion>
-      <Seccion titulo="Tus cuotas, una por una" guia={GUIAS.amortizacion}>
-        <View onLayout={(e) => setAnchoTabla(e.nativeEvent.layout.width)}>
-          {enTabla ? (
-            <View>
-              <FilaTabla
-                celdas={[
-                  'Cuota',
-                  'Fecha',
-                  `Pago (${simbolo(c.moneda)})`,
-                  'Interés',
-                  'Baja la deuda',
-                  'Queda',
-                ]}
-                cabecera
+              <Kpi
+                etiqueta="Cuotas pagadas"
+                valor={`${Math.min(pagadas, filas.length)} de ${filas.length}`}
+                nota={ultima ? `Terminas en ${fechas.nombreMes(ultima.fecha)}` : undefined}
               />
-              <ListaPaginas
-                que="cuotas"
-                items={filas}
-                porPagina={porPagina}
-                inicial={proxima}
-                pintar={(f) => (
-                  <View key={f.numero}>
-                    <Divisor />
-                    <FilaTabla
-                      pagada={f.numero <= pagadas}
-                      celdas={[
-                        `${f.numero}${f.numero <= pagadas ? ' · pagada' : f.numero === pagadas + 1 ? ' · próxima' : ''}`,
-                        fechas.corta(f.fecha, hoy),
-                        // La moneda va en la cabecera para que las cifras quepan enteras.
-                        ...(oculto
-                          ? ['••••', '••••', '••••', '••••']
-                          : [
-                              formatear(f.cuota),
-                              formatear(f.interes),
-                              formatear(f.capital),
-                              formatear(f.saldo, { decimales: false }),
-                            ]),
-                      ]}
-                    />
-                  </View>
-                )}
-              />
-            </View>
-          ) : (
+              {completa ? (
+                <Kpi
+                  etiqueta="Intereses en total"
+                  valor={<Monto valor={intereses} moneda={c.moneda} />}
+                />
+              ) : null}
+            </Reparto>
+            <Barra
+              valor={filas.length ? Math.min(pagadas, filas.length) / filas.length : 0}
+              tono="entrada"
+              etiqueta={`Pagaste ${Math.min(pagadas, filas.length)} de ${filas.length} cuotas`}
+            />
+            <Texto rol="nota" tono="tenue">
+              {estimado
+                ? 'Agrega la fecha de la primera cuota para un calendario exacto.'
+                : 'Las contamos por su fecha.'}
+            </Texto>
+          </Tarjeta>
+        </Seccion>
+      </View>
+    );
+  return (
+    <Seccion titulo="Tus cuotas, una por una" guia={GUIAS.amortizacion}>
+      <View onLayout={(e) => setAnchoTabla(e.nativeEvent.layout.width)}>
+        {enTabla ? (
+          <View>
+            <FilaTabla
+              celdas={[
+                'Cuota',
+                'Fecha',
+                `Pago (${simbolo(c.moneda)})`,
+                'Interés',
+                'Baja la deuda',
+                'Queda',
+              ]}
+              cabecera
+            />
             <ListaPaginas
               que="cuotas"
+              tabla
               items={filas}
               porPagina={porPagina}
               inicial={proxima}
-              pintar={(f, primero) => (
+              pintar={(f) => (
                 <View key={f.numero}>
-                  {primero ? null : <Divisor />}
-                  <FilaCuota
-                    f={f}
-                    moneda={c.moneda}
-                    hoy={hoy}
+                  <Divisor />
+                  <FilaTabla
                     pagada={f.numero <= pagadas}
-                    proxima={f.numero === pagadas + 1}
-                    oculto={oculto}
+                    celdas={[
+                      `${f.numero}${f.numero <= pagadas ? ' · pagada' : f.numero === pagadas + 1 ? ' · próxima' : ''}`,
+                      fechas.corta(f.fecha, hoy),
+                      // La moneda va en la cabecera para que las cifras quepan enteras.
+                      ...(oculto
+                        ? ['••••', '••••', '••••', '••••']
+                        : [
+                            formatear(f.cuota),
+                            formatear(f.interes),
+                            formatear(f.capital),
+                            formatear(f.saldo, { decimales: false }),
+                          ]),
+                    ]}
                   />
                 </View>
               )}
             />
-          )}
-        </View>
-      </Seccion>
-    </View>
+          </View>
+        ) : (
+          <ListaPaginas
+            que="cuotas"
+            tabla
+            items={filas}
+            porPagina={porPagina}
+            inicial={proxima}
+            pintar={(f, primero) => (
+              <View key={f.numero}>
+                {primero ? null : <Divisor />}
+                <FilaCuota
+                  f={f}
+                  moneda={c.moneda}
+                  hoy={hoy}
+                  pagada={f.numero <= pagadas}
+                  proxima={f.numero === pagadas + 1}
+                  oculto={oculto}
+                />
+              </View>
+            )}
+          />
+        )}
+      </View>
+    </Seccion>
   );
 }
 

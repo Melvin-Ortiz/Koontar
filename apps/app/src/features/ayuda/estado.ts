@@ -13,6 +13,8 @@ export type EstadoGuia = {
   consejos?: string[];
   /** Pasos que dio por hechos sin hacerlos. */
   saltados?: string[];
+  /** Lo que dejó para después en «A tu medida», y desde cuándo descansa. */
+  medida?: { veces: number; cuando: number; dejadas: string[] };
   /** Última versión cuyas novedades abrió. */
   novedades?: string;
 };

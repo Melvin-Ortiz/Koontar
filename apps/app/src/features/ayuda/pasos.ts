@@ -54,10 +54,10 @@ export function primerosPasos(d: DatosPasos): Paso[] {
     },
     fijos: {
       icono: 'repeat',
-      titulo: 'Agrega un pago fijo',
+      titulo: 'Marca lo que pagas siempre',
       porque: 'Luz, internet, alquiler: te avisamos antes.',
-      accion: 'Agregar un pago',
-      ruta: '/recurrentes?nuevo=1',
+      accion: 'Elegir mis pagos',
+      ruta: '/recurrentes?siempre=1',
       hecho: d.conFijos,
     },
     limite: {

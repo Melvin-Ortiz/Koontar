@@ -34,6 +34,7 @@ import { Icono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
+import { CambiosDelMes } from '@/features/plan/CambiosDelMes';
 import { useCierre, useCierres } from '@/features/plan/datos';
 import {
   finPeriodo,
@@ -283,12 +284,12 @@ export default function Cierre() {
           izquierda={[
             estado,
             numeros,
-            completa ? (
-              <Categorias key="categorias" periodo={periodo} categoriasResumen={r.categorias} />
-            ) : null,
+            <EnQueSeFue key="categorias" categoriasResumen={r.categorias} />,
           ]}
           derecha={[
             pendientes,
+            <SePasaron key="pasaron" periodo={periodo} />,
+            <CambiosDelMes key="cambios" periodo={periodo} />,
             completa ? <MesesCerrados key="cerrados" alElegir={setPeriodo} /> : null,
           ]}
         />
@@ -297,9 +298,9 @@ export default function Cierre() {
           {estado}
           {sinNada ? null : numeros}
           {sinNada ? null : pendientes}
-          {completa && !sinNada ? (
-            <Categorias periodo={periodo} categoriasResumen={r.categorias} />
-          ) : null}
+          {sinNada ? null : <EnQueSeFue categoriasResumen={r.categorias} />}
+          {sinNada ? null : <SePasaron periodo={periodo} />}
+          {sinNada ? null : <CambiosDelMes periodo={periodo} />}
           {completa ? <MesesCerrados alElegir={setPeriodo} /> : null}
         </>
       )}
@@ -362,58 +363,59 @@ export default function Cierre() {
   );
 }
 
-/** Vista completa: en qué se fue el dinero y qué categorías se pasaron del presupuesto. */
-function Categorias({
-  periodo,
+/** En qué se fue el dinero y qué categorías se pasaron del presupuesto. */
+function EnQueSeFue({
   categoriasResumen,
 }: {
-  periodo: string;
   categoriasResumen: { categoria_id: string; tipo: 'gasto' | 'ingreso'; total: string }[];
 }) {
   const { moneda } = useEspacio();
   const cats = useCategorias();
-  const presupuesto = usePresupuesto(inicioPeriodo(periodo));
   const porId = useMemo(() => new Map((cats.data ?? []).map((c) => [c.id, c])), [cats.data]);
   const gastos = categoriasResumen
     .filter((c) => c.tipo === 'gasto' && !esCero(c.total))
     .slice(0, 6);
+  if (gastos.length === 0) return null;
+  return (
+    <Seccion titulo="En qué se fue" sinCaja>
+      <Tarjeta>
+        <BarrasHorizontales
+          formato={(m) => textoMonto(m, moneda, { decimales: false })}
+          filas={gastos.map((g) => ({
+            clave: g.categoria_id,
+            nombre: porId.get(g.categoria_id)?.nombre ?? 'Categoría',
+            valor: g.total,
+            categoria: porId.get(g.categoria_id)?.icono ?? 'tag',
+          }))}
+        />
+      </Tarjeta>
+    </Seccion>
+  );
+}
+
+function SePasaron({ periodo }: { periodo: string }) {
+  const { moneda } = useEspacio();
+  const cats = useCategorias();
+  const presupuesto = usePresupuesto(inicioPeriodo(periodo));
+  const porId = useMemo(() => new Map((cats.data ?? []).map((c) => [c.id, c])), [cats.data]);
   const pasadas = (presupuesto.data?.lineas ?? []).filter(
     (l) => comparar(l.disponible, '0') < 0 && !esCero(l.planificado),
   );
-  if (gastos.length === 0) return null;
+  if (pasadas.length === 0) return null;
   return (
-    <>
-      <Seccion titulo="En qué se fue" sinCaja>
-        <Tarjeta>
-          <BarrasHorizontales
-            formato={(m) => textoMonto(m, moneda, { decimales: false })}
-            filas={gastos.map((g) => ({
-              clave: g.categoria_id,
-              nombre: porId.get(g.categoria_id)?.nombre ?? 'Categoría',
-              valor: g.total,
-              categoria: porId.get(g.categoria_id)?.icono ?? 'tag',
-            }))}
+    <Seccion titulo="Se pasaron del presupuesto">
+      {pasadas.map((l, i) => (
+        <View key={l.categoria_id}>
+          {i > 0 ? <Divisor sangria={70} /> : null}
+          <Fila
+            icono={porId.get(l.categoria_id)?.icono ?? 'tag'}
+            titulo={porId.get(l.categoria_id)?.nombre ?? 'Categoría'}
+            subtitulo={`Pusiste ${textoMonto(l.planificado, moneda, { decimales: false })} y gastaste ${textoMonto(l.gastado, moneda, { decimales: false })}`}
+            valor={<Monto valor={l.disponible} moneda={moneda} decimales={false} tipo="peligro" />}
           />
-        </Tarjeta>
-      </Seccion>
-      {pasadas.length > 0 ? (
-        <Seccion titulo="Se pasaron del presupuesto">
-          {pasadas.map((l, i) => (
-            <View key={l.categoria_id}>
-              {i > 0 ? <Divisor sangria={70} /> : null}
-              <Fila
-                icono={porId.get(l.categoria_id)?.icono ?? 'tag'}
-                titulo={porId.get(l.categoria_id)?.nombre ?? 'Categoría'}
-                subtitulo={`Pusiste ${textoMonto(l.planificado, moneda, { decimales: false })} y gastaste ${textoMonto(l.gastado, moneda, { decimales: false })}`}
-                valor={
-                  <Monto valor={l.disponible} moneda={moneda} decimales={false} tipo="peligro" />
-                }
-              />
-            </View>
-          ))}
-        </Seccion>
-      ) : null}
-    </>
+        </View>
+      ))}
+    </Seccion>
   );
 }
 

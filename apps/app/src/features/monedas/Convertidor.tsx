@@ -13,13 +13,20 @@ import { useCambio } from '../ajustes/tasa';
 import { ElegirMoneda } from './ElegirMoneda';
 import { tasaLegible } from './logica';
 
-export function Convertidor() {
+export function Convertidor({
+  primera,
+}: {
+  /** La moneda con la que abre: la del viaje que viene. */
+  primera?: string;
+} = {}) {
   const t = useTema();
   const { moneda } = useEspacio();
   const catalogo = useMonedas();
   const { tasaDe, origenDe } = useCambio();
   const [eligiendo, setEligiendo] = useState<'de' | 'a' | null>(null);
-  const [de, setDe] = useState(moneda === 'USD' ? 'DOP' : 'USD');
+  const [de, setDe] = useState(
+    primera && primera !== moneda ? primera : moneda === 'USD' ? 'DOP' : 'USD',
+  );
   const [a, setA] = useState(moneda);
   const [monto, setMonto] = useState('100');
   const nombre = (m: string) => catalogo.data?.find((x) => x.codigo === m)?.nombre ?? m;

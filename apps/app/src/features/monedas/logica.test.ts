@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { porMoneda, tasaLegible, totalEn } from './logica';
+import { porMoneda, redondosPara, tasaLegible, totalEn } from './logica';
 
 const tasas: Record<string, string> = { DOP: '1', USD: '61.05', EUR: '70.12', COP: '0.0153' };
 const tasaDe = (m: string) => tasas[m] ?? null;
@@ -41,5 +41,13 @@ describe('tus monedas', () => {
     expect(tasaLegible('COP', 'USD', tasaDe)).toEqual({ de: 'USD', a: 'COP', monto: '3990.20' });
     expect(tasaLegible('USD', 'USD', tasaDe)).toBeNull();
     expect(tasaLegible('USD', 'MXN', tasaDe)).toBeNull();
+  });
+});
+
+describe('montos redondos', () => {
+  it('son los que se ven en una tienda de cada moneda', () => {
+    expect(redondosPara('1')).toEqual(['10', '20', '50', '100', '200', '500']);
+    expect(redondosPara('61.05')).toEqual(['100', '200', '500', '1000', '2000', '5000']);
+    expect(redondosPara('0.5')[0]).toBe('10');
   });
 });

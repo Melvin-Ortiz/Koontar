@@ -3,6 +3,8 @@ import { convertir } from '@koontar/core';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { Convertidor } from '@/features/monedas/Convertidor';
+import { Equivalencias } from '@/features/monedas/Equivalencias';
 import { useCambio } from '@/features/ajustes/tasa';
 import { rangoFechas } from '@/features/viajes/logica';
 import { TarjetaViaje } from '@/features/viajes/TarjetaViaje';
@@ -24,7 +26,8 @@ const nuevo = () => router.push('/viaje/nuevo' as never);
 export default function Viajes() {
   const t = useTema();
   const v = useVentana();
-  const { hoy } = useEspacio();
+  const { hoy, moneda } = useEspacio();
+  const { tasaDe } = useCambio();
   const q = useViajes();
   const cabecera = (
     <Cabecera
@@ -79,6 +82,9 @@ export default function Viajes() {
       <View style={{ gap: t.esp.lg }}>{tarjetas}</View>
     );
   };
+  const ajenas = [...new Set(vivos.map((x) => x.moneda))].filter((m) => m !== moneda && tasaDe(m));
+  // Sin un viaje a la vista, el dólar: sirve para ir haciendo cuentas.
+  const monedas = ajenas.length ? ajenas : [moneda === 'USD' ? 'EUR' : 'USD'];
   const pasados = q.data.filter((x) => x.hasta < hoy);
   return (
     <Pantalla
@@ -97,7 +103,21 @@ export default function Viajes() {
       ) : (
         enFila(vivos)
       )}
-      {v.grande ? <MonedasDeViaje codigos={vivos.map((x) => x.moneda)} /> : null}
+      {v.grande ? (
+        <Parejas
+          partes={[1, 1]}
+          izquierda={[
+            ajenas.length ? <MonedasDeViaje key="tasas" codigos={ajenas} /> : null,
+            <Equivalencias key="vistazo" monedas={monedas} cuantos={4} />,
+          ]}
+          derecha={[<Convertidor key="convertidor" primera={monedas[0]} />]}
+        />
+      ) : (
+        <>
+          <Equivalencias monedas={monedas} />
+          <Convertidor primera={monedas[0]} />
+        </>
+      )}
       {pasados.length > 0 ? (
         <Seccion titulo="Pasados">
           <ListaPaginas

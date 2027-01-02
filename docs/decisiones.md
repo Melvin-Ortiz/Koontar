@@ -449,3 +449,16 @@ repetir la medida ahí antes de una campaña grande.
 | Muy grande  | Más de 100,000   | Servidor con núcleos propios y copias de solo lectura | Desde unos US$225, más US$3.25 por cada mil personas de más |
 
 Subir de tamaño es cambiar una opción en el panel, con un reinicio corto: no se reescribe nada.
+
+## 39. A tu medida: terminar la configuración sin que lo parezca (2 de enero de 2027)
+
+- **Qué:** después de los primeros pasos, Inicio ofrece una sola cosa más que Koontar puede hacer por la
+  persona, con lo que gana y un «Ahora no». La pantalla «A tu medida» las reúne todas junto a las que ya
+  hace. `features/medida/logica.ts` decide cuáles aplican y en qué orden.
+- **Por qué:** las guías de hoy coinciden: pedir cada dato cuando sirve y decir para qué, listas cortas
+  con una segunda después de la primera, y dar por hecho lo que los datos ya dicen. Una lista de lo que
+  falta cansa; una de lo que se gana invita.
+- **Cómo no agobia:** «Ahora no» descansa 3, 7, 21 y 60 días, no pone otra en su lugar y esa no vuelve
+  sola. Nada sale en rojo ni dice «pendiente». Solo aparece lo que a esa persona le aplica.
+- **Pagos fijos:** se marcan de una lista con iconos y se guardan juntos. Los que ya se repiten en sus
+  movimientos salen marcados, con su monto y su fecha.

@@ -10,6 +10,7 @@ import { useNotificaciones } from '@/features/ajustes/notificaciones';
 import { DOMINIO_BUZON } from '@/features/anotar/buzon';
 import { INSTALADA } from '@/features/ayuda/Novedades';
 import { useBloqueo } from '@/features/bloqueo/bloqueo';
+import { useMejoras } from '@/features/medida/datos';
 import { useInstalar } from '@/features/instalar/instalar';
 import { useCategorias, useCuentas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
@@ -68,6 +69,7 @@ export default function Ajustes() {
   const instalar = useInstalar();
   const categorias = useCategorias();
   const cuentas = useCuentas();
+  const mejoras = useMejoras() ?? [];
   const [texto, setTexto] = useState('');
   const correo = sesion?.user.email ?? '';
   const monedas = [...new Set([espacio.moneda_base, ...(cuentas.data ?? []).map((c) => c.moneda)])];
@@ -80,7 +82,7 @@ export default function Ajustes() {
         {
           icono: 'briefcase',
           titulo: 'Sueldo y días de cobro',
-          ahora: conSueldo ? COBRO[espacio.frecuencia_cobro] : 'Falta tu sueldo',
+          ahora: conSueldo ? COBRO[espacio.frecuencia_cobro] : 'Sin poner',
           ruta: '/ajustes/perfil?ver=cobro',
           palabras: 'salario quincena mensual fecha cobrar ganar',
         },
@@ -236,30 +238,7 @@ export default function Ajustes() {
     );
   };
 
-  // Lo que hace que Koontar calcule mejor: se pide aquí, con lo que se gana, y solo lo que falta.
-  const pendientes = [
-    !perfil.nombre && {
-      icono: 'user-circle' as const,
-      texto: 'Tu nombre, para saludarte',
-      ruta: '/ajustes/perfil?ver=datos',
-    },
-    !conSueldo && {
-      icono: 'briefcase' as const,
-      texto: 'Tu sueldo, para saber si llegas a fin de mes',
-      ruta: '/ajustes/perfil?ver=cobro',
-    },
-    !bloqueo.puesto && {
-      icono: 'lock' as const,
-      texto: 'Un PIN, para que nadie más la abra',
-      ruta: '/ajustes/seguridad',
-    },
-    notificaciones.estado === 'apagadas' && {
-      icono: 'bell' as const,
-      texto: 'Las notificaciones, para no pagar tarde',
-      ruta: '/ajustes/avisos',
-    },
-  ].filter((x) => !!x);
-  const total = 4;
+  const hechas = mejoras.filter((m) => m.hecha).length;
 
   const tarjetaPerfil = (
     <Tarjeta estilo={{ gap: t.esp.lg }}>
@@ -276,24 +255,32 @@ export default function Ajustes() {
           ) : null}
         </View>
       </View>
-      {pendientes[0] ? (
+      {mejoras.length > 0 ? (
         <View style={{ gap: t.esp.md }}>
           <Barra
-            valor={(total - pendientes.length) / total}
+            valor={hechas / mejoras.length}
             tono="entrada"
             motiva
-            etiqueta={`Tu perfil: ${total - pendientes.length} de ${total}`}
+            etiqueta={`Koontar hace ${hechas} de ${mejoras.length} cosas por ti`}
           />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Texto rol="apoyo">{`Te falta: ${pendientes[0].texto.replace(/^./, (c) => c.toLowerCase())}.`}</Texto>
+              <Texto rol="apoyo">
+                {hechas === mejoras.length
+                  ? 'Koontar ya está a tu medida.'
+                  : hechas === 0
+                    ? 'Mira todo lo que Koontar puede hacer por ti.'
+                    : hechas === 1
+                      ? 'Koontar ya hace una cosa por ti. Puede más.'
+                      : `Koontar ya hace ${hechas} cosas por ti. Puede más.`}
+              </Texto>
             </View>
             <Boton
-              etiqueta="Poner"
+              etiqueta="Ver"
               tamano="sm"
               variante="secundario"
-              etiquetaAccesible={`Poner: ${pendientes[0].texto}`}
-              alPresionar={() => router.push(pendientes[0]!.ruta as never)}
+              etiquetaAccesible="Ver lo que Koontar puede hacer por ti"
+              alPresionar={() => router.push('/a-tu-medida' as never)}
             />
           </View>
         </View>

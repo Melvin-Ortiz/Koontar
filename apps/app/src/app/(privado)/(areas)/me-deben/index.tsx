@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { usePersonas } from '@/features/me-deben/datos';
+import { Recordar } from '@/features/me-deben/Recordar';
+import { UltimosConGente } from '@/features/me-deben/Ultimos';
 import { HojaCobrar } from '@/features/me-deben/HojaCobrar';
 import { useEspacio } from '@/lib/espacio';
 import { porPaginaDe } from '@/lib/paginas';
@@ -162,6 +164,9 @@ export default function MeDeben() {
       </Seccion>
     ) : null;
 
+  const recordar = deben.length > 0 ? <Recordar deben={deben} /> : null;
+  const ultimos = <UltimosConGente gente={q.personas} />;
+
   // En escritorio, las dos maneras de que alguien te deba quedan a la vista.
   const anotar = (
     <Seccion titulo="Anotar algo nuevo">
@@ -198,12 +203,18 @@ export default function MeDeben() {
     >
       {cabecera}
       {v.grande ? (
-        <Parejas partes={[1, 1]} izquierda={[resumen, anotar]} derecha={[porCobrar, saldadas]} />
+        <Parejas
+          partes={[1, 1]}
+          izquierda={[resumen, anotar, recordar]}
+          derecha={[porCobrar, saldadas, ultimos]}
+        />
       ) : (
         <>
           {resumen}
           {porCobrar}
+          {recordar}
           {saldadas}
+          {ultimos}
         </>
       )}
 

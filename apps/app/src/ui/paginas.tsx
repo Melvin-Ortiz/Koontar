@@ -2,6 +2,7 @@
 // teléfono se desliza con el dedo y la siguiente asoma cortada en el borde, que es lo que dice que
 // hay más; en computadora se pasa con las flechas. En los dos se lee en cuál vas.
 import {
+  Children,
   useEffect,
   useRef,
   useState,
@@ -143,6 +144,40 @@ export function RejillaPaginas<T>({
   );
 }
 
+/** Desde este ancho, un renglón solo deja un vacío en el medio. */
+const RENGLON = 420;
+
+/**
+ * Renglones uno debajo de otro; cuando la lista ocupa toda la pantalla, de dos en dos. Cada uno
+ * trae su línea encima, y la de los primeros queda fuera del recorte.
+ */
+export function EnDos({ children }: { children: ReactNode }) {
+  const t = useTema();
+  const hijos = Children.toArray(children);
+  return (
+    <View style={{ overflow: 'hidden', flexGrow: 1 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignContent: 'stretch',
+          columnGap: t.esp.md,
+          marginTop: -1,
+          flexGrow: 1,
+        }}
+      >
+        {hijos.map((x, k) => (
+          <View key={k} style={{ flexGrow: 1, flexBasis: RENGLON, minWidth: 0, maxWidth: '100%' }}>
+            {x}
+          </View>
+        ))}
+        {/* Si son impares, el último no se estira. */}
+        <View style={{ flexGrow: 1, flexBasis: RENGLON, height: 0 }} />
+      </View>
+    </View>
+  );
+}
+
 /** Renglones de una lista, unos cuantos a la vez y siempre del mismo alto. */
 export function ListaPaginas<T>({
   items,
@@ -153,6 +188,7 @@ export function ListaPaginas<T>({
   alPedirMas,
   estilo,
   enCaja = true,
+  tabla,
   pintar,
   juntos,
 }: {
@@ -168,6 +204,8 @@ export function ListaPaginas<T>({
   estilo?: StyleProp<ViewStyle>;
   /** Va en una sección, de borde a borde: las flechas llevan su margen y su línea. */
   enCaja?: boolean;
+  /** Con columnas propias: nunca va de dos en dos. */
+  tabla?: boolean;
   /** `primero` y `ultimo`, de los que se ven: el de arriba no lleva línea encima. */
   pintar?: (x: T, primero: boolean, ultimo: boolean) => ReactNode;
   /** Si la página se pinta entera (unas fichas en rejilla) en vez de renglón a renglón. */
@@ -181,8 +219,15 @@ export function ListaPaginas<T>({
   const [caja, setCaja] = useState({ ancho: 0, alto: 0 });
   const pagina = Math.min(elegida ?? suya, Math.max(0, paginas.length - 1));
   const [desde, hasta] = paginas[pagina] ?? [0, 0];
+  const v = useVentana();
   const pagDe = (xs: readonly T[]) =>
-    juntos ? juntos(xs) : xs.map((x, k) => pintar?.(x, k === 0, k === xs.length - 1));
+    juntos ? (
+      juntos(xs)
+    ) : v.grande && enCaja && !tabla && !estilo && xs.length > 1 ? (
+      <EnDos>{xs.map((x, k) => pintar?.(x, false, k === xs.length - 1))}</EnDos>
+    ) : (
+      xs.map((x, k) => pintar?.(x, k === 0, k === xs.length - 1))
+    );
   // Si cabe entera es una lista corriente: la sección que la lleva reparte su alto como siempre.
   if (paginas.length < 2 && !hayMas && !estilo) return pagDe(items);
   return (
