@@ -4,7 +4,6 @@ import { aMensaje, fechas } from '@koontar/core';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { useCobros } from '@/features/cobros/datos';
 import { useGuardarRecurrente } from '@/features/movimientos/datos';
 import { cuentasOperables } from '@/features/plan/ui';
 import { useCategorias, useCuentas, useRecurrentes } from '@/lib/datos';
@@ -28,6 +27,7 @@ import { Icono, type NombreIcono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 
 import { proximaDelDia, sinMonto, sinTener, totalElegidos, type Elegido } from './siempre';
+import { useVistos } from './vistos';
 
 const DIAS = Array.from({ length: 31 }, (_, k) => ({
   valor: String(k + 1),
@@ -42,7 +42,7 @@ export function HojaSiempre({ visible, alCerrar }: { visible: boolean; alCerrar:
   const cuentas = useCuentas();
   const categorias = useCategorias();
   const fijos = useRecurrentes();
-  const { cobros, cargando } = useCobros();
+  const { vistos: repetidos, cargando } = useVistos();
   const guardar = useGuardarRecurrente();
   const [tocados, setTocados] = useState<Elegido[] | null>(null);
   const [intento, setIntento] = useState(false);
@@ -54,19 +54,16 @@ export function HojaSiempre({ visible, alCerrar }: { visible: boolean; alCerrar:
   const gastos = (categorias.data ?? []).filter((c) => c.tipo === 'gasto' && !c.archivada_en);
   const listo = !cargando && !!cuentas.data && !!categorias.data && !!fijos.data;
 
-  const vistos: Elegido[] = cobros
-    .filter((c) => !c.parado && !c.programado)
-    .slice(0, 6)
-    .map((c) => ({
-      clave: `visto-${c.clave}`,
-      nombre: c.nombre,
-      icono: (gastos.find((x) => x.id === c.categoriaId)?.icono ?? 'repeat') as NombreIcono,
-      monto: c.monto,
-      dia: fechas.partes(c.proxima).dia,
-      categoriaId: c.categoriaId,
-      cuentaId: c.cuentaId,
-      visto: { frecuencia: c.frecuencia, proxima: c.proxima },
-    }));
+  const vistos: Elegido[] = repetidos.slice(0, 6).map((c) => ({
+    clave: `visto-${c.clave}`,
+    nombre: c.nombre,
+    icono: (gastos.find((x) => x.id === c.categoriaId)?.icono ?? 'repeat') as NombreIcono,
+    monto: c.monto,
+    dia: fechas.partes(c.proxima).dia,
+    categoriaId: c.categoriaId,
+    cuentaId: c.cuentaId,
+    visto: { frecuencia: c.frecuencia, proxima: c.proxima },
+  }));
   const comunes = sinTener([
     ...(fijos.data ?? [])
       .filter((r) => r.activo)

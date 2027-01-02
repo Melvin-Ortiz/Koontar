@@ -4,7 +4,6 @@ import { useMemo } from 'react';
 
 import { useNotificaciones } from '@/features/ajustes/notificaciones';
 import { useBloqueo } from '@/features/bloqueo/bloqueo';
-import { useCobros } from '@/features/cobros/datos';
 import { useImportaciones } from '@/features/importar/datos';
 import { useInstalar } from '@/features/instalar/instalar';
 import { useCuentas, useMetas, usePresupuesto, useRecurrentes } from '@/lib/datos';
@@ -12,6 +11,7 @@ import { useEspacio } from '@/lib/espacio';
 import { corto } from '@/lib/nombres';
 
 import { mejoras, type Mejora } from './logica';
+import { useVistos } from './vistos';
 
 export function useMejoras(): Mejora[] | null {
   const { espacio, hoy } = useEspacio();
@@ -20,11 +20,10 @@ export function useMejoras(): Mejora[] | null {
   const fijos = useRecurrentes();
   const presupuesto = usePresupuesto(fechas.inicioDeMes(hoy));
   const importaciones = useImportaciones();
-  const { cobros } = useCobros();
+  const vistos = useVistos().vistos.length;
   const avisos = useNotificaciones().estado;
   const { puesto } = useBloqueo();
   const instalar = useInstalar();
-  const vistos = cobros.filter((c) => !c.parado && !c.programado).length;
   const instalada = !instalar
     ? null
     : instalar.como.modo === 'instalada'
