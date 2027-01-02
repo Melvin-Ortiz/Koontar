@@ -160,11 +160,11 @@ describe('notificar', () => {
     // Con estas tres cosas mal, Safari lo toma por un mensaje común.
     expect(c.web_push).toBe(8030);
     expect(c.notification.title).toBe('Tu tarjeta corta');
-    expect(c.notification.navigate).toBe('https://koontar.vercel.app/cuenta/1?ver=corte');
+    expect(c.notification.navigate).toBe('https://koontar.com/cuenta/1?ver=corte');
     expect(c).toMatchObject({ titulo: 'Tu tarjeta corta', ruta: '/cuenta/1?ver=corte' });
     for (const ruta of [null, '//malo.test', 'https://malo.test', '/\\malo.test'])
       expect(JSON.parse(contenido({ titulo: 'x', cuerpo: 'y', ruta })).notification.navigate).toBe(
-        'https://koontar.vercel.app/avisos',
+        'https://koontar.com/avisos',
       );
   });
 

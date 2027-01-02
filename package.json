@@ -19,6 +19,7 @@
     "guardas": "node scripts/guardas.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "web:cloudflare": "npm run export:web --workspace apps/app && node scripts/cabeceras.mjs",
     "marca": "node scripts/marca.mjs",
     "correos": "node scripts/correos.mjs"
   },

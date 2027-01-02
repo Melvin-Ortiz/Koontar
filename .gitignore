@@ -22,3 +22,6 @@ supabase/.temp
 
 # Lector de PDF y fotos: se copia de node_modules con scripts/lector.mjs
 apps/app/public/lector/
+
+# Estado local de wrangler dev
+.wrangler/

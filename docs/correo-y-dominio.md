@@ -1,7 +1,7 @@
 # Dominio koontar.com y correos de acceso (Resend)
 
-Estado al 28 de diciembre de 2026: la compra de **koontar.com** quedó para el 30 de diciembre
-(Vercel, US$11.90 al año, renueva igual). Hasta entonces, Supabase manda los códigos con su
+Estado al 2 de enero de 2027: **koontar.com** está comprado en Cloudflare
+([cloudflare.md](cloudflare.md)). Hasta conectar Resend, Supabase manda los códigos con su
 servidor de prueba, que solo entrega unos pocos por hora y casi siempre cae en spam. Por eso el
 registro con código todavía no sirve para personas reales.
 
@@ -25,25 +25,16 @@ o razón social. Si se agregan, van en `MARCA` y salen en todos los correos a la
 
 Cada paso dice quién lo hace. Ninguna clave se escribe en el chat ni en el repositorio.
 
-### 1. Comprar el dominio (Melvin)
+### 1 y 2. Comprar el dominio y apuntarlo a la app
 
-En Vercel, equipo _melvin-ortiz's projects_ > Domains > buscar `koontar.com` > comprarlo. El pago
-es suyo. Dejar activada la renovación automática.
-
-### 2. Apuntar el dominio a la app
-
-Vercel > proyecto `koontar` > Settings > Domains:
-
-1. Agregar `koontar.com` y `www.koontar.com`.
-2. Elegir `koontar.com` como principal; `www` redirige a él.
-3. `koontar.vercel.app` sigue funcionando.
+En Cloudflare: [cloudflare.md](cloudflare.md), pasos 1 a 5.
 
 ### 3. Resend (cuenta: Melvin crea la cuenta e inicia sesión)
 
 1. Crear la cuenta en resend.com con el correo de Koontar (info.koontar@gmail.com).
 2. Domains > Add Domain > `koontar.com`, región **us-east-1** (la más cerca de Supabase, Ohio).
 3. Resend muestra registros DNS (MX y TXT de `send`, DKIM `resend._domainkey`, y opcional DMARC).
-   Copiarlos en Vercel > Domains > `koontar.com` > DNS Records, tal cual.
+   Copiarlos en Cloudflare > `koontar.com` > DNS, tal cual y sin proxy (nube gris).
 4. Agregar también un DMARC básico si Resend no lo pone:
    `_dmarc` TXT `v=DMARC1; p=none; rua=mailto:info.koontar@gmail.com`
 5. Esperar a que Resend marque el dominio como _Verified_ (minutos, a veces una hora).

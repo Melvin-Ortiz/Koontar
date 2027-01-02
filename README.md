@@ -6,7 +6,7 @@ en pesos, dólares y cualquier otra moneda. Lee estados de cuenta, facturas y lo
 lleva lo que te deben y tus viajes, y avisa antes de cada pago. Funciona en teléfono (Android e iOS), tablet y computadora (web) con el
 mismo código, y deja registrar un gasto también sin conexión.
 
-Un producto de Quisoft One. La versión web está en https://koontar.vercel.app.
+Un producto de Quisoft One. La versión web está en https://koontar.com.
 
 ## Estructura del monorepo
 
