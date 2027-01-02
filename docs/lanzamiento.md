@@ -7,15 +7,15 @@ escribe en el chat ni en el repositorio. Estado al 2 de enero de 2027.
 
 Ya abre en `koontar.com`, desde Cloudflare ([cloudflare.md](cloudflare.md)).
 
-| Paso                                                                          | Quién   | Guía                                        |
-| ----------------------------------------------------------------------------- | ------- | ------------------------------------------- |
-| Crear la cuenta de Resend y pegar su clave en Supabase                        | Melvin  | 3 y 4                                       |
-| Poner los siete correos en español. Supabase no deja antes de tener Resend    | Técnico | 5                                           |
-| Endurecer las contraseñas en Supabase                                         | Técnico | Abajo                                       |
-| Pasar Supabase a Pro (US$25 al mes)                                           | Melvin  | [decisiones.md](decisiones.md) 20           |
-| Que `soporte@koontar.com` reciba                                              | Melvin  | 7                                           |
-| Revisar términos y privacidad con un abogado dominicano                       | Melvin  | `apps/app/src/features/legal/documentos.ts` |
-| Probarla con cuentas nuevas en teléfonos de verdad                            | Los dos | 8                                           |
+| Paso                                                                       | Quién   | Guía                                        |
+| -------------------------------------------------------------------------- | ------- | ------------------------------------------- |
+| Crear la cuenta de Resend y pegar su clave en Supabase                     | Melvin  | 3 y 4                                       |
+| Poner los siete correos en español. Supabase no deja antes de tener Resend | Técnico | 5                                           |
+| Endurecer las contraseñas en Supabase                                      | Técnico | Abajo                                       |
+| Pasar Supabase a Pro (US$25 al mes)                                        | Melvin  | [decisiones.md](decisiones.md) 20           |
+| Que `soporte@koontar.com` reciba                                           | Melvin  | 7                                           |
+| Revisar términos y privacidad con un abogado dominicano                    | Melvin  | `apps/app/src/features/legal/documentos.ts` |
+| Probarla con cuentas nuevas en teléfonos de verdad                         | Los dos | 8                                           |
 
 Hasta el paso de los correos, crear una cuenta casi nunca funciona: Supabase manda muy pocos
 correos por hora y suelen caer en spam.
