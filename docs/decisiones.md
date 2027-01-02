@@ -372,3 +372,17 @@ entiende.
 - **Por qué:** el primer día no hay nada que enseñar, y a los años hay demasiado. Son los dos momentos en
   que una persona deja una app de finanzas.
 - **Medida:** con 131 cuentas, 45 metas y 15,000 movimientos ninguna pantalla falla ni tarda.
+
+## 35. Cada compra de todos los días tiene su categoría
+
+- **Decisión:** un espacio nace con 31 categorías de gasto y 9 de ingreso. Se suman Comer fuera, Vehículo,
+  Cuidado personal, Tecnología, Niños y bebé, Iglesia y donaciones, Gimnasio y deporte y Viajes; la ropa
+  va aparte. En ingresos, Trabajos extra, Alquiler que cobras y Regalos y ayuda.
+- **Por qué:** unas camisas o unos tacos quedaban «Sin categoría». Son las que traen las apps más usadas,
+  con los nombres de aquí. No estorban: al elegir salen primero las que se usan.
+- **Cómo:** `features/anotar/cotidiano.ts` tiene las palabras de cada una. Gana la más concreta de la
+  frase, y lo que se compró pesa más que la tienda. Una palabra que falte se agrega ahí, con su caso en
+  `cotidiano.test.ts`.
+- **Los espacios de antes** reciben las que no tienen (`20270125000000_categorias_principales.sql`). «Ropa
+  y cuidado personal» se parte en dos solo si nunca se usó, para no cambiar la historia. Si la app llega
+  antes que la migración, usa la categoría más parecida.

@@ -140,7 +140,7 @@ create temp table fe as select public.completar_onboarding(jsonb_build_object(
   'cuentas', jsonb_build_array(jsonb_build_object('nombre', 'Banco', 'tipo', 'banco', 'saldo', '10000')))) as e;
 create temp table fd as select (select e from fe) as e,
   (select id from public.cuentas where espacio_id = (select e from fe) and nombre = 'Banco') as banco,
-  (select id from public.categorias where espacio_id = (select e from fe) and nombre = 'Ropa y cuidado personal') as ropa,
+  (select id from public.categorias where espacio_id = (select e from fe) and nombre = 'Ropa y zapatos') as ropa,
   (select id from public.categorias where espacio_id = (select e from fe) and nombre = 'Sueldo') as sueldo;
 select public.guardar_viaje(jsonb_build_object('espacio_id', (select e from fd), 'nombre', 'Samaná', 'moneda', 'DOP',
   'presupuesto', '5000', 'desde', current_date, 'hasta', current_date + 3)) as viaje \gset
@@ -193,7 +193,7 @@ create temp table gi as select public.completar_onboarding(jsonb_build_object(
   'cuentas', jsonb_build_array(jsonb_build_object('nombre', 'Banco', 'tipo', 'banco', 'saldo', '100000')))) as e;
 create temp table gd as select (select e from gi) as e,
   (select id from public.cuentas where espacio_id = (select e from gi) and nombre = 'Banco') as banco,
-  (select id from public.categorias where espacio_id = (select e from gi) and nombre = 'Ropa y cuidado personal') as ropa,
+  (select id from public.categorias where espacio_id = (select e from gi) and nombre = 'Ropa y zapatos') as ropa,
   (select id from public.categorias where espacio_id = (select e from gi) and nombre = 'Salidas') as salidas;
 insert into public.presupuestos (espacio_id, categoria_id, periodo, monto)
   select e, ropa, date_trunc('month', current_date)::date, 100 from gd;
@@ -213,7 +213,7 @@ select prueba.ok((select count(*) from public.avisos where espacio_id = (select 
 select public._trabajo_avisos(prueba.a_las(9));
 select prueba.ok((select count(*) from public.avisos where espacio_id = (select e from gd)) > 0,
   'los avisos de las 8 salen a las 9, cuando termina el silencio');
-select prueba.ok((select titulo from public.avisos where espacio_id = (select e from gd) and clave like 'presupuesto_pasado:%') = 'Ropa y cuidado personal: te pasaste del presupuesto'
+select prueba.ok((select titulo from public.avisos where espacio_id = (select e from gd) and clave like 'presupuesto_pasado:%') = 'Ropa y zapatos: te pasaste del presupuesto'
   and (select cuerpo from public.avisos where espacio_id = (select e from gd) and clave like 'presupuesto_pasado:%') = 'Gastaste RD$ 400.00 de más: el 500 % de lo planificado.',
   'con 500 de 100 dice 500 %, no 80 %');
 select prueba.ok((select titulo from public.avisos where espacio_id = (select e from gd) and clave like 'presupuesto_80:%') = 'Salidas: vas por el 83 %', 'y antes de pasarse, el porcentaje de verdad');

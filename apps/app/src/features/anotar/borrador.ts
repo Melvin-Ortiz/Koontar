@@ -8,8 +8,11 @@ import type { Hecho } from '../historia/datos';
 import { nombreComercio } from '../historia/nombre';
 import { normal } from '../importar/lectura/valores';
 import {
+  aprendida,
+  categoriaLlamada,
   comercioDe,
   esDeuda,
+  porComercio,
   solicitudDe,
   sugerirCategoria,
   type CuentaConocida,
@@ -17,6 +20,7 @@ import {
 } from '../importar/preparar';
 
 import type { AvisoBanco } from './aviso';
+import { conPalabras, cotidianas } from './cotidiano';
 import type { Factura } from './factura';
 import type { FraseLeida, TipoFrase } from './frase';
 
@@ -178,59 +182,14 @@ function armar(
     viajeId: viajeDe(p.tipo, p.fecha, ctx),
     categoriaId: conCategoria
       ? (p.categoriaId ??
-        sugerirCategoria(texto, conCategoria, ctx) ??
-        porNombre(texto, conCategoria, ctx.categorias))
+        // El banco y la factura nombran el comercio; lo demás lo dijo la persona.
+        (p.origen === 'frase' ? null : sugerirCategoria(texto, conCategoria, ctx)) ??
+        categoriaPara(texto, conCategoria, ctx))
       : null,
     repetido,
     incluido: repetido === null,
   };
 }
-
-/** Palabras de todos los días → categoría de las que trae Koontar. */
-const COTIDIANO: [string, RegExp][] = [
-  [
-    'Colmado y comida',
-    /\bcomida\b|almuerzo|desayuno|\bcena\b|\bpan\b|colmado|platano|\bhielo\b|botellon|empanada|chimi|picadera|refresco|\bjugo|\barroz\b|habichuela|\bhuevos?\b|\bleche\b|\bqueso\b|salami|\bcarne\b|\bpollo\b|plato del dia|comedor|yaniqueque|\bquipes?\b|pastelito|sandwich|merienda|frutas?\b/,
-  ],
-  ['Supermercado', /\bsuper\b|\bcompra del mes\b|\bviveres\b|\bmercado\b/],
-  [
-    'Combustible',
-    /gasolina|gasoil|(?:llen[oe]|llenar) el tanque|^tanque$|\bglp\b|\bgas (?:del|para el) carro\b/,
-  ],
-  [
-    'Transporte',
-    /motoconcho|concho|guagua|pasaje|\btaxi\b|\bmetro\b|teleferico|carro publico|\bmotor\b|parqueo|parqueador|\bpeaje|mecanico|\btaller\b|lavado del? (?:el )?(?:carro|motor)|\bgomas?\b/,
-  ],
-  [
-    'Salidas',
-    /\bcafe\b|cerveza|\btrago|discoteca|\bcine\b|restaurante|\bpizza\b|helado|fiesta|\bromo\b/,
-  ],
-  ['Salud y farmacia', /pastillas?|medicina|medicamento|doctor|medico|consulta|dentista|analisis/],
-  ['Recargas', /recarga|paquetico|minutos/],
-  ['Luz', /\bluz\b/],
-  ['Agua', /\bagua\b/],
-  ['Internet y teléfono', /internet|telefono|celular|wifi|\bplan\b/],
-  ['Alquiler o hipoteca', /alquiler|\brenta\b|hipoteca|la casa/],
-  [
-    'Colegio y estudios',
-    /colegio|universidad|matricula|\blibros?\b|cuadernos?|\butiles\b|mochila|\bcurso\b/,
-  ],
-  ['Ropa y cuidado personal', /ropa|zapatos?|\btenis\b|pelo|barberia|\bsalon\b|\bunas\b|perfume/],
-  [
-    'Hogar',
-    /detergente|limpieza|bombillo|abanico|nevera|lavadora|ferreteria|muebles?|cocina|\bgas\b/,
-  ],
-  ['Mascotas', /perr[oa]|gat[oa]s?\b|veterinari/],
-  ['Seguros', /\bseguro\b/],
-  ['Suscripciones', /suscripcion|gimnasio|\bgym\b|membresia/],
-  ['Regalos', /regalo|cumpleanos|ofrenda|diezmo|donacion/],
-  ['Ayuda a la familia', /\bmama\b|\bpapa\b|\bhij[oa]s?\b|abuel[oa]|herman[oa]/],
-];
-const COTIDIANO_INGRESO: [string, RegExp][] = [
-  ['Sueldo', /quincena|sueldo|salario|nomina|\bpagaron\b/],
-  ['Negocio y ventas', /vendi|venta|trabajo|chiripa|cliente|proyecto/],
-  ['Remesas recibidas', /remesa|\benviaron de\b/],
-];
 
 function porNombre(
   texto: string,
@@ -247,16 +206,7 @@ function porNombre(
       n.length > 2 && (t === n || new RegExp(`\\b${n.replace(/[^a-z0-9 ]/g, '.')}\\b`).test(t))
     );
   });
-  if (directa) return directa.id;
-  for (const [nombre, re] of tipo === 'gasto' ? COTIDIANO : COTIDIANO_INGRESO) {
-    if (!re.test(t)) continue;
-    const n = normal(nombre);
-    const c =
-      mias.find((x) => normal(x.nombre) === n) ??
-      mias.find((x) => normal(x.nombre).split(' ')[0] === n.split(' ')[0]);
-    if (c) return c.id;
-  }
-  return null;
+  return directa?.id ?? null;
 }
 
 /** La categoría para un texto libre: lo aprendido, los comercios conocidos y lo cotidiano. */
@@ -266,7 +216,26 @@ export function categoriaPara(
   ctx: Pick<ContextoAnotar, 'categorias' | 'historial'>,
 ): string | null {
   if (!texto.trim()) return null;
-  return sugerirCategoria(texto, tipo, ctx) ?? porNombre(texto, tipo, ctx.categorias);
+  const mias = ctx.categorias.filter((c) => c.tipo === tipo && !c.archivada_en);
+  const dicha = (cuales: 'claras' | 'vagas', masQue = 0) => {
+    for (const { categoria, fuerza } of cotidianas(texto, tipo, cuales)) {
+      const id = fuerza > masQue ? categoriaLlamada(categoria, mias) : null;
+      if (id) return id;
+    }
+    return null;
+  };
+  const suya = mias.find((c) => c.id === porNombre(texto, tipo, mias));
+  // «Botellón de agua» no es la factura del agua, aunque haya una categoría que se llame Agua.
+  const masConcreta = suya && conPalabras(suya.nombre) ? dicha('claras', suya.nombre.length) : null;
+  // «Camisas en La Sirena» es ropa aunque la tienda sea un súper: lo que se compró va primero.
+  return (
+    aprendida(texto, tipo, ctx) ??
+    masConcreta ??
+    suya?.id ??
+    dicha('claras') ??
+    porComercio(texto, tipo, mias) ??
+    dicha('vagas')
+  );
 }
 
 // ------------------------------------------------------------------ desde una frase

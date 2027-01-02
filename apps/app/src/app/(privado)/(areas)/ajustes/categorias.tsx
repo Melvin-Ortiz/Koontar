@@ -283,7 +283,7 @@ export default function Categorias() {
             <ListaPaginas
               items={lista}
               // Las que trae Koontar se ven todas; las páginas llegan cuando agregas muchas.
-              porPagina={porPaginaDe(lista.length, 24)}
+              porPagina={porPaginaDe(lista.length, 32)}
               que="categorías"
               juntos={(suyas) =>
                 v.grande && suyas.length > 6 ? (
