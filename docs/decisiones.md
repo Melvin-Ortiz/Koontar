@@ -411,3 +411,16 @@ entiende.
   página, pide sesión y no guarda ni registra nada. Si no responde, vale lo que trae el código.
 - **Costo:** unos 20 MB que se bajan la primera vez que se lee una foto y quedan en el equipo. Donde las
   redes no corren (iPhone con iOS 16.3 o anterior) se usa tesseract.
+
+## A tu medida: terminar la configuración sin que lo parezca
+
+- **Qué:** después de los primeros pasos, Inicio ofrece una sola cosa más que Koontar puede hacer por la
+  persona, con lo que gana y un «Ahora no». La pantalla «A tu medida» las reúne todas junto a las que ya
+  hace. `features/medida/logica.ts` decide cuáles aplican y en qué orden.
+- **Por qué:** las guías de hoy coinciden: pedir cada dato cuando sirve y decir para qué, listas cortas
+  con una segunda después de la primera, y dar por hecho lo que los datos ya dicen. Una lista de lo que
+  falta cansa; una de lo que se gana invita.
+- **Cómo no agobia:** «Ahora no» descansa 3, 7, 21 y 60 días, no pone otra en su lugar y esa no vuelve
+  sola. Nada sale en rojo ni dice «pendiente». Solo aparece lo que a esa persona le aplica.
+- **Pagos fijos:** se marcan de una lista con iconos y se guardan juntos. Los que ya se repiten en sus
+  movimientos salen marcados, con su monto y su fecha.

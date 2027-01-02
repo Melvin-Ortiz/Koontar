@@ -77,7 +77,7 @@ export default function DetalleMeta() {
   const t = useTema();
   const v = useVentana();
   const emergente = useEmergente();
-  const { id = '' } = useLocalSearchParams<{ id: string }>();
+  const { id = '', apartar } = useLocalSearchParams<{ id: string; apartar?: string }>();
   const { completa, hoy, moneda } = useEspacio();
   const q = useMeta(id);
   const cuentas = useCuentas(true);
@@ -322,7 +322,9 @@ export default function DetalleMeta() {
       />
     ) : null;
   const solo =
-    falta && !archivada ? <ApartarSolo meta={meta} apartado={apartado} sugerido={alMes} /> : null;
+    falta && !archivada ? (
+      <ApartarSolo abre={apartar === '1'} meta={meta} apartado={apartado} sugerido={alMes} />
+    ) : null;
   const otras = (todas.data ?? []).filter((x) => x.id !== meta.id);
   const otrasMetas = !v.doble ? null : otras.length > 0 ? (
     <Seccion

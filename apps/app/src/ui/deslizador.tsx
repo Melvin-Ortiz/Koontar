@@ -1,6 +1,6 @@
 // Mover un monto con el dedo, el ratón o las flechas y ver al momento qué cambia. Para los
 // "¿y si…?": no guarda nada por sí solo.
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { PanResponder, Platform, View } from 'react-native';
 
 import { BotonIcono } from './componentes';
@@ -31,7 +31,7 @@ export function Deslizador({
   const t = useTema();
   const [ancho, setAncho] = useState(0);
   const [foco, setFoco] = useState(false);
-  const borde = useRef(0);
+  const [borde, setBorde] = useState(0);
   const util = Math.max(1, ancho - BOLA);
   const acota = (v: number) => Math.min(max, Math.max(min, v));
   const poner = (v: number) => {
@@ -56,10 +56,10 @@ export function Deslizador({
     onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > Math.abs(g.dy),
     onPanResponderTerminationRequest: (_, g) => Math.abs(g.dy) > Math.abs(g.dx),
     onPanResponderGrant: (e) => {
-      borde.current = e.nativeEvent.pageX - e.nativeEvent.locationX;
+      setBorde(e.nativeEvent.pageX - e.nativeEvent.locationX);
       enX(e.nativeEvent.locationX);
     },
-    onPanResponderMove: (e) => enX(e.nativeEvent.pageX - borde.current),
+    onPanResponderMove: (e) => enX(e.nativeEvent.pageX - borde),
   });
   const lugar = max > min ? ((acota(valor) - min) / (max - min)) * util : 0;
   const teclas = (e: { key: string; preventDefault?: () => void }) => {

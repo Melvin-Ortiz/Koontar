@@ -55,16 +55,19 @@ export function ApartarSolo({
   meta,
   apartado,
   sugerido,
+  abre = false,
 }: {
   meta: FilaMeta;
   apartado: TextoMonto;
   /** Lo que tiene elegido en "Tu camino", por mes. */
   sugerido: TextoMonto;
+  /** Se llega con la hoja abierta. */
+  abre?: boolean;
 }) {
   const t = useTema();
   const emergente = useEmergente();
   const { hoy, moneda } = useEspacio();
-  const [abierta, setAbierta] = useState(false);
+  const [abierta, setAbierta] = useState(abre);
   const guardar = useAccion(async (p: Plan) => {
     const { error } = await supabase.from('metas').update(p).eq('id', meta.id);
     if (error) throw error;

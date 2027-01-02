@@ -105,12 +105,16 @@ export default function DetalleCuenta() {
   const t = useTema();
   const v = useVentana();
   const emergente = useEmergente();
-  const { id = '', ajustar } = useLocalSearchParams<{ id: string; ajustar?: string }>();
+  const {
+    id = '',
+    ajustar,
+    editar,
+  } = useLocalSearchParams<{ id: string; ajustar?: string; editar?: string }>();
   const { moneda: monedaBase, completa } = useEspacio();
   const q = useCuenta(id);
   const inst = useInstituciones('DO');
   const principal = useElegirPrincipal();
-  const [editando, setEditando] = useState(false);
+  const [editando, setEditando] = useState(editar === '1');
   const [archivando, setArchivando] = useState(false);
   const [cobrando, setCobrando] = useState(false);
   const [cuadrando, setCuadrando] = useState(ajustar === '1');

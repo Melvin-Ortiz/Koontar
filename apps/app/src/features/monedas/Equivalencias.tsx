@@ -64,20 +64,29 @@ export function Equivalencias({
         style={{
           flexDirection: lado ? 'row' : 'column',
           padding: t.esp.lg,
-          gap: t.esp.lg,
+          gap: lado ? t.esp.xl : t.esp.lg,
           flexGrow: 1,
         }}
       >
-        {lados.map((l, n) => (
+        {lado ? (
+          <View
+            style={{
+              position: 'absolute',
+              left: '50%',
+              top: t.esp.lg,
+              bottom: t.esp.lg,
+              width: 1,
+              backgroundColor: t.c.divisor,
+            }}
+          />
+        ) : null}
+        {lados.map((l) => (
           <View
             key={l.de}
             style={{
               flex: lado ? 1 : undefined,
               minWidth: 0,
               justifyContent: 'space-between',
-              ...(n && lado
-                ? { borderLeftWidth: 1, borderLeftColor: t.c.divisor, paddingLeft: t.esp.lg }
-                : null),
             }}
           >
             {l.montos.map((x, k) => (

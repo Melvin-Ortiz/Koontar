@@ -1,6 +1,6 @@
 // La meta partida en cuatro, debajo de su barra: qué partes ya se lograron y cuándo tocaría cada
 // una de las que faltan. Cada dato termina donde está su marca.
-import { fechas, type Fecha, type TextoMonto } from '@koontar/core';
+import { fechas, type Fecha } from '@koontar/core';
 import { View } from 'react-native';
 
 import { Texto } from '@/ui/componentes';
