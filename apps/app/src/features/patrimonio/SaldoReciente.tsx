@@ -81,7 +81,7 @@ export function SaldoReciente({ c }: { c: CuentaConSaldo }) {
         </Reparto>
         <GraficoLinea
           puntos={puntos}
-          etiquetas={serie.map((x) => fechas.corta(x.fecha, hoy))}
+          etiquetas={serie.map((x) => fechas.corta(x.fecha))}
           largas={serie.map((x) => fechas.relativa(x.fecha, hoy))}
           resumen={`${nombre} de ${c.nombre}: de ${textoMonto(puntos[0]!, c.moneda)} a ${textoMonto(puntos.at(-1)!, c.moneda)} en 30 días.`}
           nombre={nombre}

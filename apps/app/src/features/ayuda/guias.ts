@@ -9,7 +9,8 @@ export const GUIAS = {
     ejemplo: 'Nómina, La de ahorro, Mi cartera',
   },
   institucion: {
-    texto: 'El banco donde está. Sirve para reconocer sola la cuenta al importar un estado.',
+    texto:
+      'El banco donde está. Sirve para reconocer sola la cuenta cuando traes un estado de cuenta.',
   },
   saldoHoy: {
     texto: 'Lo que hay ahora mismo. Míralo en la app de tu banco, o cuenta lo que tienes encima.',
@@ -199,12 +200,12 @@ export const GUIAS = {
   },
   estrategia: {
     puntos: [
-      ['Avalancha', 'primero la que cobra más interés. Pagas menos en total.'],
-      ['Bola de nieve', 'primero la más pequeña. Ves avances antes.'],
+      ['La que más cobra', 'primero la de más interés. Pagas menos en total. Le dicen avalancha.'],
+      ['La más pequeña', 'sales de una pronto y ves avances. Le dicen bola de nieve.'],
     ],
   },
   anioTrabajo: {
-    texto: 'La regalía es la doceava parte de lo que ganaste en el año. Elige lo que te pasó:',
+    texto: 'La regalía es lo que ganaste en el año, dividido entre 12. Elige lo que te pasó:',
     puntos: [
       ['Todo el año', 'trabajaste de enero a diciembre con el mismo sueldo.'],
       ['Una parte', 'entraste o saliste durante el año.'],
@@ -216,7 +217,7 @@ export const GUIAS = {
     puntos: [
       ['AFP', 'va a tu pensión, para cuando te retires.'],
       ['SFS', 'paga tu seguro médico.'],
-      ['ISR', 'es el impuesto al salario. Solo lo paga quien pasa de cierto sueldo.'],
+      ['ISR', 'es el impuesto al sueldo. Solo lo paga quien pasa de cierto sueldo.'],
     ],
   },
 
@@ -243,7 +244,7 @@ export const GUIAS = {
       'A dónde va cada cuota. Al principio casi todo es interés; al final, casi todo baja la deuda.',
     puntos: [
       ['Interés', 'lo que gana el banco por prestarte.'],
-      ['Capital', 'lo que baja tu deuda.'],
+      ['Baja la deuda', 'lo que se descuenta de tu deuda. El banco le dice capital.'],
       ['Queda', 'lo que debes después de esa cuota.'],
     ],
   },

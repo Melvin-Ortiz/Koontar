@@ -103,8 +103,8 @@ export function validarPaso(paso: Paso, b: Borrador): Errores {
     if (b.cuentas.length === 0) e.cuentas = 'Agrega al menos dónde tienes tu dinero.';
     b.cuentas.forEach((c) => {
       if (!c.nombre.trim()) e[`nombre_${c.clave}`] = 'Ponle un nombre.';
-      else if (c.nombre.trim().length > 40)
-        e[`nombre_${c.clave}`] = 'Usa un nombre más corto (hasta 40 letras).';
+      else if (c.nombre.trim().length > 60)
+        e[`nombre_${c.clave}`] = 'Usa un nombre más corto (hasta 60 letras).';
       if (c.saldo.trim() !== '' && leerEntrada(c.saldo, 2) === null)
         e[`saldo_${c.clave}`] = 'Monto no válido.';
       if (c.tipo === 'tarjeta' && c.dia_corte && !/^([1-9]|[12]\d|3[01])$/.test(c.dia_corte)) {

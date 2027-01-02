@@ -1,7 +1,8 @@
 // Tus datos: exportar todo en un archivo JSON (se descarga en la web; en el teléfono se
 // comparte) y borrar la cuenta, con confirmación fuerte y 7 días para arrepentirse.
-import { aMensaje, ErrorParaPersona } from '@koontar/core';
+import { aMensaje, ErrorParaPersona, fechas } from '@koontar/core';
 import { File, Paths } from 'expo-file-system';
+import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
@@ -9,10 +10,25 @@ import { Platform, View } from 'react-native';
 import { useRefrescarPerfil } from '@/features/ajustes/datos';
 import { confirmaBorrado, FRASE_BORRADO, nombreExportacion } from '@/features/ajustes/logica';
 import { guardarEnWeb } from '@/lib/archivos';
+import { useCuentas, useMetas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { useHistoria } from '@/features/historia/datos';
 import { rpc } from '@/lib/supabase';
-import { Aviso, Boton, Campo, Fila, MensajeError, Seccion, Tarjeta, Texto } from '@/ui/componentes';
+import {
+  Aviso,
+  Boton,
+  Campo,
+  Fila,
+  Kpi,
+  MensajeError,
+  Reparto,
+  Seccion,
+  Tarjeta,
+  Texto,
+} from '@/ui/componentes';
+import { FichasIr } from '@/ui/fichas';
 import { Cabecera, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
+import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -115,13 +131,13 @@ export default function TusDatos() {
   };
 
   const exportarSeccion = (
-    <Seccion titulo="Exportar mis datos" sinCaja>
+    <Seccion titulo="Descargar mis datos" sinCaja>
       <Tarjeta estilo={{ gap: t.esp.md }}>
         <Texto tono="suave">Todo lo tuyo en un archivo.</Texto>
         <Boton
           variante="secundario"
           icono={Platform.OS === 'web' ? 'download' : 'export'}
-          etiqueta={Platform.OS === 'web' ? 'Descargar mis datos' : 'Exportar y compartir'}
+          etiqueta={Platform.OS === 'web' ? 'Descargar mis datos' : 'Descargar y compartir'}
           cargando={exportando}
           alPresionar={() => void exportar()}
         />
@@ -166,10 +182,10 @@ export default function TusDatos() {
     <Pantalla ancho={v.grande ? 'completo' : 'formulario'}>
       <Cabecera titulo="Tus datos" volver />
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>{exportarSeccion}</View>
-          <View style={{ flex: 1, gap: t.esp.xl, minWidth: 0 }}>{borrarSeccion}</View>
-        </View>
+        <>
+          <LoQueLlevas />
+          <Parejas partes={[1, 1]} izquierda={[exportarSeccion]} derecha={[borrarSeccion]} />
+        </>
       ) : (
         <>
           {exportarSeccion}
@@ -203,14 +219,14 @@ export default function TusDatos() {
         }
       >
         <Aviso tono="peligro" titulo="Esto borra todo">
-          Se borra todo para siempre. Los espacios compartidos siguen para los demás.
+          Se borra todo para siempre. Lo que compartes sigue para los demás.
         </Aviso>
-        <Texto tono="suave">Tienes 7 días para cancelarlo. Antes, exporta tus datos.</Texto>
+        <Texto tono="suave">Tienes 7 días para cancelarlo. Antes, descarga tus datos.</Texto>
         <Boton
           variante="secundario"
           tamano="sm"
           icono="download"
-          etiqueta="Exportar mis datos primero"
+          etiqueta="Descargar mis datos primero"
           cargando={exportando}
           alPresionar={() => void exportar()}
         />
@@ -225,5 +241,54 @@ export default function TusDatos() {
         <MensajeError>{error}</MensajeError>
       </Hoja>
     </Pantalla>
+  );
+}
+
+/** Cuánto hay guardado, y por dónde se trae lo que falta. */
+function LoQueLlevas() {
+  const t = useTema();
+  const historia = useHistoria();
+  const cuentas = useCuentas();
+  const metas = useMetas();
+  const n = historia.data?.length ?? 0;
+  const primera = historia.data?.reduce((a, h) => (h.fecha < a ? h.fecha : a), '9999');
+  const cifra = (x: number | undefined) => (x === undefined ? '…' : x.toLocaleString('es-DO'));
+  return (
+    <Seccion titulo="Lo que llevas en Koontar">
+      <View style={{ padding: t.esp.xl, gap: t.esp.xl }}>
+        <Reparto>
+          <Kpi
+            etiqueta="Gastos e ingresos"
+            valor={<Texto rol="cifraGrande">{historia.isPending ? '…' : cifra(n)}</Texto>}
+            nota={n > 0 && primera ? `Desde ${fechas.nombreMes(primera)}` : undefined}
+          />
+          <Kpi
+            etiqueta="Cuentas y deudas"
+            valor={<Texto rol="cifraGrande">{cifra(cuentas.data?.length)}</Texto>}
+          />
+          <Kpi
+            etiqueta="Metas"
+            valor={<Texto rol="cifraGrande">{cifra(metas.data?.length)}</Texto>}
+          />
+        </Reparto>
+        <FichasIr
+          alto={112}
+          fichas={[
+            {
+              icono: 'receipt',
+              titulo: 'Traer un estado de cuenta',
+              detalle: 'Subes el PDF o el Excel de tu banco y se anota solo.',
+              alPresionar: () => router.push('/importar'),
+            },
+            {
+              icono: 'clipboard',
+              titulo: 'Pasarte desde otra app',
+              detalle: 'Qué anotar, en qué orden y qué tener a mano.',
+              alPresionar: () => router.push('/traer'),
+            },
+          ]}
+        />
+      </View>
+    </Seccion>
   );
 }

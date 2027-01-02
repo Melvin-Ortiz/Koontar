@@ -16,17 +16,10 @@ import { GRUPOS_AVISO, ICONO_AVISO, horaDeSalida, textoHora } from '@/features/a
 import { equipo, estaInstalada } from '@/lib/equipo';
 import { useEspacio } from '@/lib/espacio';
 import type { Perfil } from '@/lib/tipos';
-import {
-  Aviso,
-  Chips,
-  Divisor,
-  Esqueleto,
-  Fila,
-  FilaInterruptor,
-  Seccion,
-  Texto,
-} from '@/ui/componentes';
+import { Aviso, Divisor, Esqueleto, Fila, FilaInterruptor, Seccion, Texto } from '@/ui/componentes';
+import { Desplegable, DosCampos } from '@/ui/desplegable';
 import { Cabecera, EstadoError, Pantalla, useEmergente } from '@/ui/estructura';
+import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -122,18 +115,17 @@ export default function PreferenciasAvisos() {
   const sale = horaDeSalida(perfil.hora_avisos, perfil.silencio_desde, perfil.silencio_hasta);
 
   const cuando = (
-    <View style={{ gap: t.esp.xl }}>
+    <>
       <EnEsteEquipo />
       <Seccion titulo="Cuándo te avisamos" sinCaja>
         <View style={{ gap: t.esp.sm }}>
-          <Texto rol="etiqueta" tono="suave">
-            Hora de los avisos del día
-          </Texto>
-          <Chips
-            etiqueta="Hora de los avisos"
-            opciones={HORAS_AVISO.map((h) => ({ valor: String(h), etiqueta: textoHora(h) }))}
-            activos={[String(perfil.hora_avisos)]}
-            alCambiar={(x) => void guardarPerfil({ hora_avisos: Number(x) })}
+          <Desplegable
+            etiqueta="Hora de los avisos del día"
+            vacio="Elige una hora"
+            icono="clock"
+            opciones={HORAS_AVISO.map((h) => ({ valor: String(h), titulo: textoHora(h) }))}
+            valor={String(perfil.hora_avisos)}
+            alElegir={(x) => void guardarPerfil({ hora_avisos: Number(x) })}
           />
           <Texto rol="nota" tono="tenue">
             {sale === perfil.hora_avisos
@@ -161,29 +153,27 @@ export default function PreferenciasAvisos() {
           }
         />
         {silencio ? (
-          <View style={{ padding: t.esp.lg, gap: t.esp.md }}>
-            <View style={{ gap: t.esp.xs }}>
-              <Texto rol="etiqueta" tono="suave">
-                Desde
-              </Texto>
-              <Chips
-                etiqueta="Inicio del silencio"
-                opciones={HORAS_DESDE.map((h) => ({ valor: String(h), etiqueta: textoHora(h) }))}
-                activos={[String(perfil.silencio_desde)]}
-                alCambiar={(x) => void guardarPerfil({ silencio_desde: Number(x) })}
+          <View style={{ padding: t.esp.lg, paddingTop: 0 }}>
+            <DosCampos>
+              <Desplegable
+                etiqueta="Desde"
+                lista="Desde qué hora"
+                vacio="Elige una hora"
+                icono="moon"
+                opciones={HORAS_DESDE.map((h) => ({ valor: String(h), titulo: textoHora(h) }))}
+                valor={String(perfil.silencio_desde)}
+                alElegir={(x) => void guardarPerfil({ silencio_desde: Number(x) })}
               />
-            </View>
-            <View style={{ gap: t.esp.xs }}>
-              <Texto rol="etiqueta" tono="suave">
-                Hasta
-              </Texto>
-              <Chips
-                etiqueta="Fin del silencio"
-                opciones={HORAS_HASTA.map((h) => ({ valor: String(h), etiqueta: textoHora(h) }))}
-                activos={[String(perfil.silencio_hasta)]}
-                alCambiar={(x) => void guardarPerfil({ silencio_hasta: Number(x) })}
+              <Desplegable
+                etiqueta="Hasta"
+                lista="Hasta qué hora"
+                vacio="Elige una hora"
+                icono="sun"
+                opciones={HORAS_HASTA.map((h) => ({ valor: String(h), titulo: textoHora(h) }))}
+                valor={String(perfil.silencio_hasta)}
+                alElegir={(x) => void guardarPerfil({ silencio_hasta: Number(x) })}
               />
-            </View>
+            </DosCampos>
           </View>
         ) : null}
       </Seccion>
@@ -196,7 +186,7 @@ export default function PreferenciasAvisos() {
           alCambiar={(x) => void guardarPerfil({ avisos_sin_montos: x })}
         />
       </Seccion>
-    </View>
+    </>
   );
 
   const tipos = prefs.isPending ? (
@@ -204,7 +194,7 @@ export default function PreferenciasAvisos() {
   ) : prefs.isError ? (
     <EstadoError error={prefs.error} enLinea alReintentar={() => void prefs.refetch()} />
   ) : (
-    <View style={{ gap: t.esp.xl }}>
+    <>
       {GRUPOS_AVISO.map((g) => (
         <Seccion key={g.titulo} titulo={g.titulo}>
           {g.tipos.map((x, k) => {
@@ -240,24 +230,21 @@ export default function PreferenciasAvisos() {
           })}
         </Seccion>
       ))}
-    </View>
+    </>
   );
 
   return (
     <Pantalla ancho={v.grande ? 'completo' : 'formulario'}>
       <Cabecera titulo="Avisos" volver />
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, minWidth: 0 }}>{cuando}</View>
-          <View style={{ flex: 1, minWidth: 0 }}>{tipos}</View>
-        </View>
+        <Parejas partes={[1, 1]} izquierda={[cuando]} derecha={[tipos]} />
       ) : (
         <>
-          {cuando}
+          <View style={{ gap: t.esp.xl }}>{cuando}</View>
           <Texto rol="subtitulo" rolAccesible="header">
             Qué avisos quieres
           </Texto>
-          {tipos}
+          <View style={{ gap: t.esp.xl }}>{tipos}</View>
         </>
       )}
     </Pantalla>

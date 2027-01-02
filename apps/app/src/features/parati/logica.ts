@@ -9,6 +9,7 @@ import {
   type TextoMonto,
 } from '@koontar/core';
 
+import { corto } from '@/lib/nombres';
 import type { Categoria, EstadoTarjeta } from '@/lib/tipos';
 
 import type { CobroFijo } from '../cobros/logica';
@@ -19,7 +20,15 @@ import type { Hecho } from '../historia/datos';
 export type Ficha = {
   /** Cambia con el mes o la semana: al ocultarla no vuelve la misma, sí la siguiente. */
   id: string;
-  icono: 'envelope' | 'credit-card' | 'trend-up' | 'repeat' | 'bank' | 'chart-bar' | 'calendar';
+  icono:
+    | 'microphone'
+    | 'envelope'
+    | 'credit-card'
+    | 'trend-up'
+    | 'repeat'
+    | 'bank'
+    | 'chart-bar'
+    | 'calendar';
   tono: 'normal' | 'aviso';
   titulo: string;
   texto: string;
@@ -34,6 +43,8 @@ export type DatosParaTi = {
   categorias: readonly Pick<Categoria, 'id' | 'nombre' | 'sistema'>[];
   tarjetas: readonly { id: string; nombre: string; moneda: string; estado: EstadoTarjeta }[];
   correos: number;
+  /** Anota llenando el formulario y aquí se puede dictar: no sabe que existe. */
+  sinDictar?: boolean;
   monedaDe: (cuentaId: string) => string;
   /** Escribe un monto como lo ve la persona (oculta si lo pidió). */
   dinero: (m: TextoMonto, moneda?: string) => string;
@@ -133,7 +144,7 @@ export function hacerFichas(d: DatosParaTi): Ficha[] {
       id: `tarjeta-${id}-${e.fecha_limite}`,
       icono: 'credit-card',
       tono: 'aviso',
-      titulo: `Tu ${nombre} vence ${cuando(e.fecha_limite, hoy)}`,
+      titulo: `Tu ${corto(nombre)} vence ${cuando(e.fecha_limite, hoy)}`,
       texto: `Paga ${d.dinero(pagar, moneda)} y evita intereses.`,
       accion: {
         etiqueta: 'Registrar el pago',
@@ -150,9 +161,9 @@ export function hacerFichas(d: DatosParaTi): Ficha[] {
       id: `subio-${c.clave}-${c.cambio.fecha}`,
       icono: 'trend-up',
       tono: 'aviso',
-      titulo: `${c.nombre} te cobró más`,
+      titulo: `${corto(c.nombre)} te cobró más`,
       texto: `Pasó de ${d.dinero(c.cambio.antes, m)} a ${d.dinero(c.cambio.ahora, m)}.`,
-      accion: { etiqueta: 'Ver tus cobros fijos', ruta: '/cobros' },
+      accion: { etiqueta: 'Ver lo que se cobra solo', ruta: '/cobros' },
     });
   }
 
@@ -218,5 +229,16 @@ export function hacerFichas(d: DatosParaTi): Ficha[] {
       });
     }
   }
+
+  // Al final y cuando ya lleva varios a mano: entonces sabe lo que se ahorra.
+  if (d.sinDictar && d.historia.length >= 5)
+    salida.push({
+      id: 'dictar',
+      icono: 'microphone',
+      tono: 'normal',
+      titulo: 'Anota hablando',
+      texto: 'Di “500 de comida y 200 de pasaje”, y salen los dos.',
+      accion: { etiqueta: 'Probarlo', ruta: '/anotar?con=voz' },
+    });
   return salida;
 }

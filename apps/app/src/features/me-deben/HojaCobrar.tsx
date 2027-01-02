@@ -1,21 +1,22 @@
 // Alguien te pagó: el dinero pasa de su cuenta a una tuya, y no cuenta como ingreso.
 import { aMensaje, comparar, convertir, leerEntrada } from '@koontar/core';
 import { useState } from 'react';
-import { View } from 'react-native';
 
 import { useCambio } from '@/features/ajustes/tasa';
-import { ICONO_TIPO, nombreConMoneda } from '@/features/patrimonio/logica';
+import { useRecientes } from '@/features/historia/recientes';
 import { useCuentas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { nuevaSolicitud } from '@/lib/ids';
+import { corto } from '@/lib/nombres';
 import type { CuentaConSaldo } from '@/lib/tipos';
-import { Boton, Campo, Chips, MensajeError, Texto } from '@/ui/componentes';
+import { Boton, Campo, MensajeError } from '@/ui/componentes';
+import { Desplegable } from '@/ui/desplegable';
 import { textoMonto } from '@/ui/dinero';
 import { Hoja, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
-import type { NombreIcono } from '@/ui/iconos';
 
 import { siEspera } from '@/lib/cola';
+import { listaCuentas } from '../patrimonio/ElegirCuenta';
 import { useCobrar } from './datos';
 
 export function HojaCobrar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () => void }) {
@@ -24,6 +25,7 @@ export function HojaCobrar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () =>
   const cuentas = useCuentas();
   const { tasaDe } = useCambio();
   const cobrar = useCobrar();
+  const { ordenar } = useRecientes();
   const [solicitud] = useState(nuevaSolicitud);
   const mias = (cuentas.data ?? []).filter((x) => ['efectivo', 'banco', 'ahorro'].includes(x.tipo));
   const sugerida =
@@ -60,7 +62,7 @@ export function HojaCobrar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () =>
         descripcion: `Pago de ${c.nombre}`,
       });
       hapticos.exito();
-      emergente(`${c.nombre} te pagó ${textoMonto(m, c.moneda)}${siEspera(r)}`);
+      emergente(`${corto(c.nombre)} te pagó ${textoMonto(m, c.moneda)}${siEspera(r)}`);
       alCerrar();
     } catch (e) {
       setError(aMensaje(e));
@@ -73,7 +75,7 @@ export function HojaCobrar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () =>
       corta
       visible
       alCerrar={alCerrar}
-      titulo={`${c.nombre} te pagó`}
+      titulo={`${corto(c.nombre)} te pagó`}
       pie={
         <Boton
           etiqueta="Guardar"
@@ -91,21 +93,14 @@ export function HojaCobrar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () =>
         value={monto}
         onChangeText={setMonto}
       />
-      <View style={{ gap: 8 }}>
-        <Texto rol="etiqueta" tono="suave">
-          Entró a
-        </Texto>
-        <Chips
-          etiqueta="Cuenta donde entró"
-          opciones={mias.map((z) => ({
-            valor: z.id,
-            etiqueta: nombreConMoneda(z, c.moneda),
-            icono: ICONO_TIPO[z.tipo] as NombreIcono,
-          }))}
-          activos={cuenta ? [cuenta.id] : []}
-          alCambiar={setCuentaId}
-        />
-      </View>
+      <Desplegable
+        etiqueta="Entró a"
+        vacio="Elige una cuenta"
+        icono="wallet"
+        opciones={listaCuentas(ordenar(mias, 'entra'), c.moneda)}
+        valor={cuenta?.id ?? null}
+        alElegir={setCuentaId}
+      />
       {otra ? (
         <Campo
           etiqueta="Cuánto llegó"

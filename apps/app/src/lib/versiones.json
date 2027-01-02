@@ -1,5 +1,28 @@
 [
   {
+    "id": "2.7.0",
+    "titulo": "Cuéntalo o tómale foto",
+    "fecha": "2027-01-02",
+    "cambios": [
+      "Háblale como en una nota de voz: entiende saludos y correcciones.",
+      "Toma foto a facturas, recibos, cotizaciones o una lista a mano.",
+      "La factura con código QR se confirma en la DGII.",
+      "De cada factura ves lo comprado, el ITBIS y cómo se pagó.",
+      "Si algo quizás no se ha pagado, te pregunta antes de anotarlo.",
+      "Una guía enseña qué decir, qué pegar y cómo tomar la foto.",
+      "Diseño nuevo en computadora, con un panel más claro para moverte.",
+      "Al registrar ves cuánto queda en la cuenta.",
+      "Crear una meta, un viaje o un SAN enseña cómo va quedando.",
+      "Las listas largas pasan por páginas, sin estirar la pantalla.",
+      "Lo último que usaste sale primero, en todos tus equipos.",
+      "Elige categorías y cuentas de una lista con buscador.",
+      "Categorías nuevas: comer fuera, vehículo, tecnología, niños y más.",
+      "Patrimonio ahora se llama Cuentas, y hay palabras más sencillas.",
+      "Los nombres aceptan hasta 60 letras.",
+      "Con pocas cosas anotadas, cada pantalla te dice por dónde empezar."
+    ]
+  },
+  {
     "id": "2.6.0",
     "titulo": "Como una app más",
     "fecha": "2026-12-30",

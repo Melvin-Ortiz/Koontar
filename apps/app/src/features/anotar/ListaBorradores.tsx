@@ -1,10 +1,13 @@
 // Lo que se entendió, listo para revisar: se toca para corregir y se desmarca para dejar fuera.
 import { aCentavos, fechas, leerEntrada } from '@koontar/core';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { nombreConcepto } from '@/features/historia/nombre';
+import { useRecientes } from '@/features/historia/recientes';
 import { useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { corto, LARGO_NOMBRE } from '@/lib/nombres';
 import type { Categoria, CuentaConSaldo } from '@/lib/tipos';
 import {
   Aviso,
@@ -18,20 +21,20 @@ import {
   Segmentado,
   Texto,
 } from '@/ui/componentes';
-import { Monto, simbolo } from '@/ui/dinero';
+import { Desplegable, DosCampos } from '@/ui/desplegable';
+import { Monto } from '@/ui/dinero';
 import { Hoja } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
-import { Icono, type NombreIcono } from '@/ui/iconos';
+import { Icono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
 import { useCambio } from '../ajustes/tasa';
-import { Opcion } from '../importar/Entrada';
-import { Pildoras } from '../importar/ListaLineas';
 import { esDeuda } from '../importar/preparar';
-import { ICONO_CUENTA } from '../importar/ResumenEstado';
 
+import { listaCuentas, listaCategorias } from '../patrimonio/ElegirCuenta';
 import { entrePersonas, falta, tipoCategoria, type Borrador, type FaltaBorrador } from './borrador';
+import type { Factura } from './factura';
 
 export type EnLista = Borrador & { error?: string | null };
 
@@ -179,8 +182,8 @@ function FilaBorrador({
     personas
       ? cuenta
         ? b.tipo === 'me_deben'
-          ? `Sale de ${cuenta.nombre}`
-          : `Entra a ${cuenta.nombre}`
+          ? `Sale de ${corto(cuenta.nombre)}`
+          : `Entra a ${corto(cuenta.nombre)}`
         : 'Solo la deuda'
       : b.tipo === 'devolucion'
         ? 'Devolución'
@@ -188,7 +191,7 @@ function FilaBorrador({
     personas
       ? null
       : doble
-        ? `${cuenta?.nombre ?? 'Sin cuenta'} a ${otra?.nombre ?? 'otra cuenta'}`
+        ? `${corto(cuenta?.nombre ?? 'Sin cuenta')} a ${corto(otra?.nombre ?? 'otra cuenta')}`
         : (categoria?.nombre ?? 'Sin categoría'),
     doble || personas ? null : (cuenta?.nombre ?? null),
     fechas.relativa(b.fecha, hoy),
@@ -279,17 +282,17 @@ function FilaBorrador({
           <Texto rol="nota" tono="suave">
             {detalle}
           </Texto>
-          {(pendiente && pendiente !== 'respuesta') ||
-          b.repetido ||
-          b.error ||
-          (b.factura && !b.factura.seguro) ? (
+          {(pendiente && pendiente !== 'respuesta') || b.repetido || b.dudoso ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.xs }}>
               {pendiente && pendiente !== 'respuesta' ? (
                 <Insignia etiqueta={NOMBRE_FALTA[pendiente]} tono="aviso" />
               ) : null}
               {b.repetido ? <Insignia etiqueta="Parece que ya está" tono="aviso" /> : null}
-              {b.factura && !b.factura.seguro && !pendiente ? (
-                <Insignia etiqueta="Revisa el total" tono="aviso" />
+              {b.dudoso && (!pendiente || pendiente === 'respuesta') ? (
+                <Insignia
+                  etiqueta={b.factura ? 'Revisa el total' : 'Revisa el monto'}
+                  tono="aviso"
+                />
               ) : null}
             </View>
           ) : null}
@@ -306,6 +309,14 @@ function FilaBorrador({
 
 // ------------------------------------------------------------------ corregir uno
 
+/** Al elegir con qué se pagó, la tarjeta de la factura queda conocida para la próxima. */
+function aprendidos(antes: Borrador, ahora: Borrador): Borrador['numeros'] {
+  const ultimos4 = ahora.factura?.pago?.ultimos4;
+  return !ahora.numeros && ultimos4 && ahora.cuentaId !== antes.cuentaId
+    ? { origen: ultimos4, destino: null, banco: null }
+    : ahora.numeros;
+}
+
 function EditarBorrador({
   b,
   cuentas,
@@ -319,12 +330,12 @@ function EditarBorrador({
   alCerrar: () => void;
   alGuardar: (c: Partial<Borrador>) => void;
 }) {
-  const t = useTema();
   const { hoy } = useEspacio();
   const { tasaDe } = useCambio();
   // Quien abre Corregir decide aquí: la pregunta ya no hace falta.
   const [x, setX] = useState<Borrador>({ ...b, pregunta: null });
   const todosLosViajes = useViajes();
+  const { ordenar } = useRecientes();
   const [monto, setMonto] = useState(b.monto === '0' ? '' : b.monto);
   const poner = (c: Partial<Borrador>) => setX((y) => ({ ...y, ...c }));
 
@@ -347,11 +358,13 @@ function EditarBorrador({
       (!cuenta || c.moneda === cuenta.moneda) &&
       (x.tipo === 'pago_deuda' ? esDeuda(c.tipo) : !esDeuda(c.tipo) && c.tipo !== 'bien'),
   );
-  const lista = categorias
-    .filter(
-      (c) => c.tipo === clase && !c.archivada_en && !c.padre_id && c.sistema !== 'sin_categoria',
-    )
-    .sort((a, c) => a.orden - c.orden);
+  const lista = ordenar(
+    categorias
+      .filter(
+        (c) => c.tipo === clase && !c.archivada_en && !c.padre_id && c.sistema !== 'sin_categoria',
+      )
+      .sort((a, c) => a.orden - c.orden),
+  );
   const leido = leerEntrada(monto);
   const listo: Borrador = {
     ...x,
@@ -375,21 +388,22 @@ function EditarBorrador({
           ancho
           tamano="lg"
           deshabilitado={!!pendiente}
-          alPresionar={() => alGuardar(listo)}
+          alPresionar={() => alGuardar({ ...listo, dudoso: false, numeros: aprendidos(b, listo) })}
         />
       }
     >
       {b.repetido ? (
         <Aviso tono="aviso" titulo="Parece que ya lo tienes">
-          {`${b.repetido.nombre || 'Un movimiento igual'}, ${fechas.relativa(b.repetido.fecha, hoy)}, por el mismo monto.`}
+          {`${corto(b.repetido.nombre || 'Un movimiento igual')}, ${fechas.relativa(b.repetido.fecha, hoy)}, por el mismo monto.`}
         </Aviso>
       ) : null}
-      <Seccion titulo="Qué es" sinCaja>
-        <Pildoras
+      <DosCampos>
+        <Desplegable
           etiqueta="Qué es"
-          opciones={TIPOS.map((valor) => ({ valor, etiqueta: NOMBRE_TIPO[valor] }))}
-          activos={[x.tipo]}
-          alCambiar={(tipo) =>
+          vacio="Elige qué es"
+          opciones={TIPOS.map((valor) => ({ valor, titulo: NOMBRE_TIPO[valor] }))}
+          valor={x.tipo}
+          alElegir={(tipo) =>
             poner({
               tipo,
               categoriaId:
@@ -400,7 +414,20 @@ function EditarBorrador({
             })
           }
         />
-      </Seccion>
+        <CampoFecha
+          etiqueta="Fecha"
+          value={x.fecha}
+          max={fechas.sumarDias(hoy, 365)}
+          onChangeText={(fecha) =>
+            poner({
+              fecha,
+              // El viaje es el de esa fecha.
+              viajeId:
+                todosLosViajes.data?.find((v) => v.desde <= fecha && fecha <= v.hasta)?.id ?? null,
+            })
+          }
+        />
+      </DosCampos>
       {personas ? (
         <Campo
           tipo="titulo"
@@ -408,7 +435,7 @@ function EditarBorrador({
           obligatorio
           value={x.persona ?? ''}
           onChangeText={(persona) => poner({ persona })}
-          maxLength={40}
+          maxLength={LARGO_NOMBRE}
           autoCapitalize="words"
         />
       ) : null}
@@ -436,107 +463,168 @@ function EditarBorrador({
           alCambiar={(moneda) => poner({ moneda })}
         />
       ) : null}
-      <Seccion titulo={entra ? 'Entra a' : 'Sale de'} sinCaja>
-        <Pildoras
-          etiqueta={entra ? 'Cuenta donde entra' : 'Cuenta de donde sale'}
-          opciones={[
-            ...(personas ? [{ valor: '', etiqueta: 'Ninguna cuenta' }] : []),
-            ...origenes.map((c) => ({
-              valor: c.id,
-              etiqueta: c.nombre,
-              icono: ICONO_CUENTA[c.tipo],
-            })),
-          ]}
-          activos={x.cuentaId || personas ? [x.cuentaId ?? ''] : []}
-          alCambiar={(cuentaId) => poner({ cuentaId: cuentaId || null })}
-        />
-      </Seccion>
-      {doble ? (
-        <Seccion titulo={x.tipo === 'pago_deuda' ? 'Qué pagas' : 'Va a'} sinCaja>
-          {destinos.length === 0 ? (
-            <Texto tono="suave">
-              {x.tipo === 'pago_deuda'
-                ? 'No tienes una tarjeta o un préstamo en esta moneda. Agrégalo en Patrimonio.'
-                : 'No tienes otra cuenta en esta moneda. Agrégala en Patrimonio.'}
-            </Texto>
-          ) : (
-            <View style={{ gap: t.esp.sm }}>
-              {destinos.map((c) => (
-                <Opcion
-                  key={c.id}
-                  titulo={c.nombre}
-                  icono={ICONO_CUENTA[c.tipo]}
-                  activa={x.otraCuentaId === c.id}
-                  alPresionar={() => poner({ otraCuentaId: c.id })}
-                />
-              ))}
-            </View>
-          )}
-        </Seccion>
-      ) : personas ? null : (
-        <Seccion titulo="Categoría" sinCaja>
-          <Pildoras
-            etiqueta="Categoría"
-            opciones={lista.map((c) => ({
-              valor: c.id,
-              etiqueta: c.nombre,
-              icono: c.icono as NombreIcono,
-            }))}
-            activos={x.categoriaId ? [x.categoriaId] : []}
-            alCambiar={(id) => poner({ categoriaId: x.categoriaId === id ? null : id })}
-          />
-        </Seccion>
-      )}
-      <CampoFecha
-        etiqueta="Fecha"
-        value={x.fecha}
-        max={fechas.sumarDias(hoy, 365)}
-        onChangeText={(fecha) =>
-          poner({
-            fecha,
-            // El viaje es el de esa fecha.
-            viajeId:
-              todosLosViajes.data?.find((v) => v.desde <= fecha && fecha <= v.hasta)?.id ?? null,
-          })
+      <Desplegable
+        etiqueta={entra ? 'Entra a' : 'Sale de'}
+        vacio="Elige una cuenta"
+        icono="wallet"
+        opciones={listaCuentas(ordenar(origenes, entra ? 'entra' : 'sale'))}
+        valor={x.cuentaId}
+        alElegir={(cuentaId) => poner({ cuentaId })}
+        quitar={
+          personas
+            ? { titulo: 'Ninguna cuenta', alQuitar: () => poner({ cuentaId: null }) }
+            : undefined
         }
       />
-      {viajes.length > 0 && clase === 'gasto' ? (
-        <Seccion titulo="Viaje" sinCaja>
-          <Pildoras
-            etiqueta="Viaje"
-            opciones={viajes.map((v) => ({
-              valor: v.id,
-              etiqueta: v.nombre,
-              icono: 'airplane' as NombreIcono,
-            }))}
-            activos={x.viajeId ? [x.viajeId] : []}
-            alCambiar={(id) => poner({ viajeId: x.viajeId === id ? null : id })}
+      {doble ? (
+        destinos.length === 0 ? (
+          <Texto tono="suave">
+            {x.tipo === 'pago_deuda'
+              ? 'No tienes una tarjeta o un préstamo en esta moneda. Agrégalo en Cuentas.'
+              : 'No tienes otra cuenta en esta moneda. Agrégala en Cuentas.'}
+          </Texto>
+        ) : (
+          <Desplegable
+            etiqueta={x.tipo === 'pago_deuda' ? 'Qué pagas' : 'Va a'}
+            vacio={x.tipo === 'pago_deuda' ? 'Elige qué pagas' : 'Elige a dónde va'}
+            icono={x.tipo === 'pago_deuda' ? 'credit-card' : 'wallet'}
+            opciones={listaCuentas(ordenar(destinos, 'entra'))}
+            valor={x.otraCuentaId}
+            alElegir={(otraCuentaId) => poner({ otraCuentaId })}
           />
-        </Seccion>
+        )
+      ) : personas ? null : (
+        <Desplegable
+          etiqueta="Categoría"
+          vacio="Sin categoría"
+          icono="tag"
+          opciones={listaCategorias(lista)}
+          valor={x.categoriaId}
+          alElegir={(categoriaId) => poner({ categoriaId })}
+          quitar={{ titulo: 'Sin categoría', alQuitar: () => poner({ categoriaId: null }) }}
+        />
+      )}
+      {viajes.length > 0 && clase === 'gasto' ? (
+        <Desplegable
+          etiqueta="Viaje"
+          vacio="Ningún viaje"
+          icono="airplane"
+          opciones={viajes.map((v) => ({ valor: v.id, titulo: v.nombre }))}
+          valor={x.viajeId}
+          alElegir={(viajeId) => poner({ viajeId })}
+          quitar={{ titulo: 'Ningún viaje', alQuitar: () => poner({ viajeId: null }) }}
+        />
       ) : null}
       {b.factura ? <DatosFactura b={b} /> : null}
     </Hoja>
   );
 }
 
+const PAGO = { efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia' } as const;
+const COMO_SE_LEYO = (
+  f: Factura,
+): { tono: 'exito' | 'info' | 'aviso'; titulo: string; texto: string } =>
+  f.dgii
+    ? f.dgii.aceptada
+      ? {
+          tono: 'exito',
+          titulo: 'Confirmada en la DGII',
+          texto: 'El monto y el comprobante son los que la DGII tiene registrados.',
+        }
+      : {
+          tono: 'aviso',
+          titulo: `En la DGII aparece como ${f.dgii.estado.toLowerCase()}`,
+          texto: 'Pide al comercio que te la corrija si la necesitas para tus impuestos.',
+        }
+    : f.deQr
+      ? { tono: 'exito', titulo: 'Leída de su código QR', texto: 'El monto es el exacto.' }
+      : f.seguro
+        ? {
+            tono: 'info',
+            titulo: 'Leído de la foto',
+            texto: f.ncf?.startsWith('E')
+              ? 'Para confirmarla en la DGII, toma otra más cerca de su código QR.'
+              : 'El total se lee claro.',
+          }
+        : {
+            tono: 'aviso',
+            titulo: 'Compara el total con tu papel',
+            texto: 'No se ve del todo claro en la foto.',
+          };
+
+/** Lo demás que traía el papel: lo comprado y los datos del comprobante. */
 function DatosFactura({ b }: { b: Borrador }) {
+  const t = useTema();
+  const { hoy } = useEspacio();
+  const [todos, setTodos] = useState(false);
   const f = b.factura!;
-  const partes = [
-    f.ncf ? `NCF ${f.ncf}` : null,
-    f.rnc ? `RNC ${f.rnc}` : null,
-    f.itbis ? `ITBIS ${simbolo(f.moneda)} ${f.itbis}` : null,
-  ].filter(Boolean);
+  const como = COMO_SE_LEYO(f);
+  const dinero = (valor: string) => (
+    <Monto valor={valor} moneda={f.moneda} rol="apoyo" tipo="neutro" />
+  );
+  const datos: [string, ReactNode][] = [
+    ...(f.itbis ? [['ITBIS', dinero(f.itbis)] as [string, ReactNode]] : []),
+    ...(f.propina ? [['Propina', dinero(f.propina)] as [string, ReactNode]] : []),
+    ...(f.pago
+      ? [
+          [
+            'Se pagó con',
+            `${PAGO[f.pago.forma]}${f.pago.ultimos4 ? ` ${f.pago.ultimos4}` : ''}`,
+          ] as [string, ReactNode],
+        ]
+      : []),
+    ...(f.fecha ? [['Fecha del papel', fechas.corta(f.fecha, hoy)] as [string, ReactNode]] : []),
+    ...(f.vence ? [['Vence', fechas.corta(f.vence, hoy)] as [string, ReactNode]] : []),
+    ...(f.ncf ? [['Comprobante (NCF)', f.ncf] as [string, ReactNode]] : []),
+    ...(f.rnc ? [['RNC', f.rnc] as [string, ReactNode]] : []),
+  ];
+  // Un botón para ver uno más ocupa lo mismo que ese uno.
+  const largo = f.articulos.length > 6;
+  const visibles = todos || !largo ? f.articulos : f.articulos.slice(0, 5);
+  const renglon = (clave: string, izquierda: string, derecha: ReactNode) => (
+    <View key={clave} style={{ flexDirection: 'row', gap: t.esp.md, alignItems: 'baseline' }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Texto rol="apoyo" tono="suave" lineas={2}>
+          {izquierda}
+        </Texto>
+      </View>
+      {typeof derecha === 'string' ? <Texto rol="apoyo">{derecha}</Texto> : derecha}
+    </View>
+  );
   return (
-    <Aviso
-      tono={f.seguro ? 'exito' : 'info'}
-      titulo={f.deQr ? 'Leída del código de la DGII' : 'Leída de la factura'}
-    >
-      {[
-        partes.length > 0 ? `${partes.join(', ')}.` : null,
-        f.seguro ? null : 'Compara el total con tu factura antes de guardar.',
-      ]
-        .filter(Boolean)
-        .join(' ')}
-    </Aviso>
+    <View style={{ gap: t.esp.md }}>
+      <Aviso tono={como.tono} titulo={como.titulo}>
+        {como.texto}
+      </Aviso>
+      {f.articulos.length > 0 || datos.length > 0 ? (
+        <View
+          style={{
+            gap: t.esp.sm,
+            padding: t.esp.lg,
+            borderRadius: t.radio.md,
+            backgroundColor: t.c.superficieAlt,
+          }}
+        >
+          {f.articulos.length > 0 ? (
+            <>
+              <Texto rol="etiqueta" rolAccesible="header">
+                {f.articulos.length === 1 ? 'Lo que trae' : `Lo que trae (${f.articulos.length})`}
+              </Texto>
+              {visibles.map((a, i) => renglon(`${i}`, nombreConcepto(a.nombre), dinero(a.monto)))}
+              {largo ? (
+                <Boton
+                  variante="fantasma"
+                  tamano="sm"
+                  etiqueta={todos ? 'Ver menos' : `Ver los ${f.articulos.length}`}
+                  alPresionar={() => setTodos(!todos)}
+                />
+              ) : null}
+            </>
+          ) : null}
+          {f.articulos.length > 0 && datos.length > 0 ? <Divisor /> : null}
+          {datos.map(([nombre, valor]) => renglon(nombre, nombre, valor))}
+        </View>
+      ) : null}
+    </View>
   );
 }

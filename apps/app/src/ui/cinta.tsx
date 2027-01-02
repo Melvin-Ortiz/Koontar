@@ -5,7 +5,7 @@ import { useId, useState } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { Corre } from './movimiento';
+import { Corre, Deriva } from './movimiento';
 import { useTema } from './tema';
 
 /** Un id que se puede usar dentro de url(#...). */
@@ -29,6 +29,12 @@ const CAPAS: Record<TonoPanel, readonly [number, number]> = {
   viaje: [require('../../assets/fondos/viaje-1.webp'), require('../../assets/fondos/viaje-2.webp')],
   base: [require('../../assets/fondos/base-1.webp'), require('../../assets/fondos/base-2.webp')],
 };
+
+/** Los discos del monto: el de atrás, desenfocado, y los de delante con su canto de luz. */
+const MONEDAS = [
+  require('../../assets/fondos/monto-2.webp'),
+  require('../../assets/fondos/monto-1.webp'),
+] as const;
 
 /** Segundos que tarda cada capa en dar la vuelta. Negativo: va al revés, para que se trencen. */
 const VUELTA: Record<TonoPanel, readonly [number, number]> = {
@@ -54,10 +60,13 @@ const conAlfa = (color: string, alfa: number) =>
 export function FondoPanel({
   tono = 'base',
   centrada = false,
+  parejo = false,
 }: {
   tono?: TonoPanel;
   /** Lo escrito va al centro de la tarjeta, no a la izquierda. */
   centrada?: boolean;
+  /** Hay cifras de lado a lado: el dibujo se apaga igual en todo el ancho. */
+  parejo?: boolean;
 }) {
   const t = useTema();
   const [{ w, h }, setCaja] = useState({ w: 0, h: 0 });
@@ -100,7 +109,77 @@ export function FondoPanel({
         style={[
           TODO,
           {
-            backgroundImage: `linear-gradient(90deg, ${conAlfa(medio, 0.88)} 0px, ${conAlfa(medio, 0.8)} ${texto}px, ${conAlfa(medio, 0.42)} ${texto + 110}px, ${conAlfa(medio, 0)} ${texto + 290}px)`,
+            backgroundImage: parejo
+              ? `linear-gradient(0deg, ${conAlfa(medio, 0.78)} 0%, ${conAlfa(medio, 0.62)} 60%, ${conAlfa(medio, 0.3)} 100%)`
+              : `linear-gradient(90deg, ${conAlfa(medio, 0.88)} 0px, ${conAlfa(medio, 0.8)} ${texto}px, ${conAlfa(medio, 0.42)} ${texto + 110}px, ${conAlfa(medio, 0)} ${texto + 290}px)`,
+          } as ViewStyle,
+        ]}
+      />
+    </View>
+  );
+}
+
+/**
+ * El fondo de donde se escribe un monto: cantos de monedas de vidrio que se mecen. `giro` los lleva a
+ * otra postura, para que cada clase de movimiento tenga la suya y se note el cambio.
+ */
+export function FondoMonto({ giro = 0 }: { giro?: number }) {
+  const t = useTema();
+  const [{ w, h }, setCaja] = useState({ w: 0, h: 0 });
+  const [arriba, abajo, medio] = t.c.paneles.base;
+  // Los discos van a la derecha y sobran por los cuatro lados: al mecerse nunca se ve un borde.
+  const ancho = Math.round(Math.max(w * 0.92, h * 2.1, 520));
+  const alto = Math.round((ancho * 9) / 16);
+  const sitio = { position: 'absolute', right: -ancho * 0.12, top: (h - alto) / 2 } as const;
+  const postura = {
+    width: ancho,
+    height: alto,
+    transform: [{ rotate: `${giro}deg` }],
+    transitionProperty: 'transform',
+    transitionDuration: t.movimientoReducido ? '0ms' : '900ms',
+    transitionTimingFunction: 'cubic-bezier(.2,0,0,1)',
+  } as unknown as ViewStyle;
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      onLayout={(e) => setCaja({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      style={[
+        TODO,
+        {
+          overflow: 'hidden',
+          backgroundColor: medio,
+          backgroundImage: `linear-gradient(120deg, ${abajo} 0%, ${medio} 58%, ${arriba} 100%)`,
+        } as ViewStyle,
+      ]}
+    >
+      {w > 0
+        ? MONEDAS.map((capa, i) => (
+            <Deriva
+              key={i}
+              estilo={sitio}
+              x={i ? 12 : -16}
+              y={i ? -5 : 4}
+              giro={i ? 1.2 : -1.6}
+              segundos={i ? 34 : 26}
+            >
+              <View style={postura}>
+                <Image
+                  source={capa}
+                  contentFit="fill"
+                  style={{ width: '100%', height: '100%', opacity: i ? 0.95 : 0.7 }}
+                />
+              </View>
+            </Deriva>
+          ))
+        : null}
+      {/* Donde se escribe la cifra, el dibujo se apaga. */}
+      <View
+        style={[
+          TODO,
+          {
+            backgroundImage: `linear-gradient(90deg, ${conAlfa(medio, 0.94)} 0px, ${conAlfa(medio, 0.72)} ${Math.round(w * 0.42)}px, ${conAlfa(medio, 0.12)} ${Math.round(w * 0.72)}px, ${conAlfa(medio, 0)} 100%)`,
           } as ViewStyle,
         ]}
       />

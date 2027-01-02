@@ -118,9 +118,24 @@ principal, los controles y el botón de registrar. Las tarjetas no llevan borde:
 sombra en claro y por un filo de luz arriba en oscuro.
 
 La tarjeta de tinta lleva un fondo dibujado que se mueve siempre, muy despacio (`FondoPanel`, en
-`ui/cinta.tsx`): en Inicio, las cintas del logo; en Patrimonio, lomas; en las demás, el grabado de un
-billete. Donde van las cifras el dibujo se apaga: el texto pequeño pasa de 4.5:1 en cualquier momento
+`ui/cinta.tsx`): en Inicio, las cintas del logo; en Cuentas, lomas; en un viaje, nubes; en las demás,
+el grabado de un billete. El monto de un formulario y el panel lateral llevan cintas lisas, más apagadas. Donde van las cifras el dibujo se apaga: el texto pequeño pasa de 4.5:1 en cualquier momento
 de la vuelta. El botón de registrar lleva el degradado de la cinta.
+
+### Columnas en lo ancho
+
+- Dos medidas y nada más: **7 y 5** cuando una columna lleva lo principal y la otra lo acompaña;
+  **1 y 1** en formularios y en listas que pesan lo mismo. Así el espacio del centro cae siempre en el
+  mismo sitio al pasar de una pantalla a otra.
+- `Parejas` (`ui/Parejas.tsx`) pone las secciones de los dos lados a la misma altura: empiezan y
+  terminan juntas si estirarlas no pasa del 80 %. Si no se puede, no se estira nada a medias.
+- Lo que se repite se alinea también en vertical: títulos, cajas y botones comparten borde con lo de
+  arriba y lo de abajo. En Registrar, la cabecera, las dos tarjetas y el pie van en las mismas columnas.
+- Un formulario va en dos tarjetas en escritorio, en una columna de tarjetas en tableta y en renglones
+  cortos en el teléfono: las mismas funciones, cada una con su diseño.
+- El pie de guardar es otra tarjeta: deja el mismo aire con el panel que las demás, termina a su altura y
+  lo de adentro cae en los bordes de adentro de las de arriba. En el teléfono va pegado abajo.
+- Un hueco no se rellena por rellenar. Si sobra sitio, se reparte; una pantalla corta va centrada.
 
 ### Movimiento
 
@@ -161,6 +176,12 @@ una ruta `/sistema` (aún no existe).
 | `ilustraciones.tsx` | `Ilustracion`: piezas propias con versión clara y oscura (ver [ilustracion.md](ilustracion.md))                                                                                                                                                                                                                                                                             |
 | `marca.tsx`         | `Simbolo` y `Marca`: el logo de Branding/; se cambia con `npm run marca`                                                                                                                                                                                                                                                                                                    |
 | `cinta.tsx`         | `RelieveTinta`, `FondoCinta`, `Desvanecido`: el degradado del logo                                                                                                                                                                                                                                                                                                          |
+| `lateral.tsx`       | `FondoLateral`, `FichaElegida`, `CasillaIcono`, `Tecla`: el panel de navegación en lo ancho                                                                                                                                                                                                                                                                                 |
+| `formulario.tsx`    | `PanelMonto`, `FichasElegir`, `BotonLista`, `FilaElegir`, `DosColumnas`, `Apartados`, `Apartado`, `PieFormulario`: las piezas de todo formulario. El monto primero, lo demás en apartados, y el pie dice en una frase qué se va a guardar                                                                                                                                   |
+| `desplegable.tsx`   | `Desplegable`, `DesplegableVarias`, `AbreLista`, `DosCampos`: un campo que abre su lista; bajo el campo en lo ancho, en una hoja en el teléfono                                                                                                                                                                                                                             |
+| `fichas.tsx`        | `FichasIr`, `Puntos`: accesos y explicaciones cortas para lo que sobra en lo ancho                                                                                                                                                                                                                                                                                          |
+| `paginas.tsx`       | `RejillaPaginas` (fichas), `ListaPaginas` (renglones): lo que no cabe, por páginas en el mismo espacio. Las flechas son `Pasador`, en `componentes.tsx`                                                                                                                                                                                                                     |
+| `Parejas.tsx`       | Dos columnas con las secciones a la misma altura                                                                                                                                                                                                                                                                                                                            |
 | `movimiento.tsx`    | `Tocable`, `Aparece`, `Destello`, `Flota`, `useSuave`, `useEntrada`, `useConteo`. Todo se queda quieto si la persona pidió menos movimiento                                                                                                                                                                                                                                 |
 | `cuadricula.tsx`    | `CuadriculaIconos`: elegir un ícono, con las columnas que llenan el ancho                                                                                                                                                                                                                                                                                                   |
 | `tema.tsx`          | `ProveedorTema`, `useTema`, `crearEstilos`                                                                                                                                                                                                                                                                                                                                  |
@@ -185,14 +206,57 @@ const useEstilos = crearEstilos((t) => ({
 Cada pantalla tiene un punto focal y un solo botón principal. La lista, pantalla por pantalla, y
 cómo revisarlo están en [jerarquia-visual.md](jerarquia-visual.md).
 
+### Lo último que usaste va primero
+
+Donde se elige algo que la persona ya usó (categoría, cuenta, persona, moneda, etiqueta), la lista la
+ordena `useRecientes().ordenar(lista, papel)`: primero lo último usado, detrás lo demás en su orden.
+
+- El orden sale de sus últimos movimientos, así que es el mismo en todos sus equipos. Lo anotado sin
+  internet cuenta; lo que se repite solo o viene del banco, no.
+- En cuentas se dice el papel: `sale` o `entra`. Recibir una transferencia no adelanta una cuenta donde
+  se elige de cuál pagar. La cuenta principal sigue elegida al abrir.
+- Lo que la app sugiere por el nombre va delante de todo. «Sin categoría» nunca se adelanta.
+- Las listas que se leen, no se eligen (Cuentas, Plan, Ajustes), conservan su orden.
+
+### Elegir dentro de un formulario
+
+Un formulario lateral es una columna de campos, no una pila de botones. Debe verse entero sin bajar.
+
+- Hasta cuatro opciones cortas y fijas (cada cuánto, tipo de gasto): `Segmentado`.
+- Lo demás (categoría, cuenta, persona, banco, moneda): `Desplegable`. Con más de 8 opciones trae
+  buscador. `listaCuentas` y `listaCategorias` arman las opciones.
+- Dos campos cortos que se leen juntos (fecha y hasta cuándo) van en `DosCampos`.
+- Con pocos campos la `Hoja` es `corta`: al centro, no un panel medio vacío.
+- Una fecha opcional es un solo campo que puede quedar vacío, no un interruptor más un campo.
+- Las fichas grandes quedan para Registrar, donde elegir es la tarea y se hace a diario.
+
+### Con muchísimos datos
+
+Una pantalla mide casi lo mismo con 5 cuentas que con 130.
+
+- **Listas:** `ListaPaginas` con `porPaginaDe(total)`: hasta 10 se ven enteras; más, de 8 en 8.
+- **Elegir una cuenta:** `ElegirCuenta` pasa a páginas con más de 10 y agrega un buscador con más de 16.
+  Con varios grupos en la misma columna (Transferir), 4 por grupo y un solo buscador arriba. En el
+  teléfono, un renglón abre la lista, que también se busca.
+- **Personas:** salen las ocho últimas; al escribir un nombre salen las que se llaman así.
+
+### Sin ningún dato
+
+- Una pantalla vacía dice qué va ahí y tiene un solo botón principal: el del centro, no otro arriba.
+- Un campo que no se puede llenar todavía (pagar una deuda sin deudas) lo dice y lleva a crearlo.
+- Cero no lleva signo, y un bloque que solo tendría ceros no sale.
+
 ## Ayudar a quien empieza
 
 - **Primeros pasos** (`features/ayuda/pasos.ts`): en Inicio, uno a la vez, con su porqué y un botón que
   abre justo lo que pide. Un paso está hecho cuando los datos lo dicen, no cuando se toca.
 - **Cada campo** dice si es `Obligatorio` u `Opcional`, y al quedar bien pone un visto dentro del
   campo, al final, si cabe. El signo de pregunta (`guia`), en gris y sin fondo, abre qué es y un ejemplo; funciona al tocar, sin depender del ratón.
-- **Una lista larga sale corta** (`usePlegable`): "Ver todo" la abre y al elegir se cierra, con lo
-  elegido a la vista. Nada de un scroll dentro de otro.
+- **Ver más no estira la pantalla** (`ui/paginas.tsx`): lo que no cabe de una vez pasa por páginas en el
+  mismo sitio que ya ocupa lo primero. Las flechas se ven siempre, dicen en cuál vas ("2 de 3") y no se
+  mueven al pasar; la última página va llena. En el teléfono también se desliza con el dedo, y la
+  siguiente asoma cortada en el borde: esa es la señal de que hay más. Abre en la página de lo elegido,
+  o en lo que toca hoy (la cuota que viene, la ronda por pagar). Nada de un scroll dentro de otro.
 - **Un estado se dice una vez.** Si la fila ya pone "Por confirmar", no lleva además un punto.
 - **Sin datos no se afirma nada.** Un "sí", un puntaje o un "bien" con todo en cero es inventado: se dice
   qué dato falta y dónde ponerlo.
@@ -213,11 +277,32 @@ La gente mira, no lee. En cada pantalla:
 - sin subtítulos que repitan el título, ni notas que repitan lo que ya se ve;
 - se queda siempre lo que protege: qué se borra, qué no se puede deshacer, qué se envía y a dónde.
 
+### Lo que escribe la persona
+
+El contenido se adapta a la estructura, nunca al revés (`lib/nombres.ts`):
+
+- **Al escribir:** un nombre admite 60 letras y una descripción, 80, igual que en la base. La cuenta
+  ("48/60") sale solo al acercarse al límite.
+- **Al mostrar:** en una lista, el título ocupa dos líneas como mucho, y una en los movimientos; luego,
+  puntos. Debajo de una cara va nombre e inicial ("María A."), con otra inicial si dos coinciden. En una
+  frase o un botón, `corto()` corta en palabra entera.
+- **Una palabra enorme** se parte con guion; nunca ensancha su tarjeta ni pisa la de al lado.
+- **Entero** se ve siempre al abrirlo, y el lector de pantalla lo lee completo.
+
+### Palabras que entiende cualquiera
+
+- Se dice lo que pasa, no el término: "Corregir saldo" y no "cuadrar"; "Baja la deuda" y no "capital";
+  "Cuentas" y no "patrimonio"; "interés" para lo que cobra una deuda y "tasa" solo para cambiar moneda.
+- Si el banco usa otra palabra, va en la ayuda ("El banco le dice capital") y en Palabras que usamos.
+- Una pregunta se entiende sola, sin mirar lo de arriba: "¿Cuánto piensas gastar?", no "¿Con cuánto?".
+
 ## Navegación
 
-En el teléfono, una barra que flota: Inicio, Movimientos, registrar en el centro, Plan y Patrimonio.
+En el teléfono, una barra que flota: Inicio, Movimientos, registrar en el centro, Plan y Cuentas.
 Análisis se abre desde Inicio ("Ver análisis") y desde Movimientos. En tableta, riel; en escritorio,
-barra lateral con las cinco áreas. Las acciones de una cuenta o un movimiento van con `Acciones`:
+barra lateral con las cinco áreas. Los dos son un panel azul noche que flota, igual en claro y en
+oscuro: usan la paleta `lateral` dentro de `TemaOscuro` y las piezas de `ui/lateral.tsx` (la cinta del
+logo, la ficha que viaja a la sección donde estás y la tecla que hace lo mismo). Las acciones de una cuenta o un movimiento van con `Acciones`:
 botones redondos con su nombre en el teléfono, botones normales en lo ancho.
 
 ## Iconos

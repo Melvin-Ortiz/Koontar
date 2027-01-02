@@ -39,7 +39,7 @@ export function primerosPasos(d: DatosPasos): Paso[] {
     gasto: {
       icono: 'note-pencil',
       titulo: 'Anota tu primer gasto',
-      porque: 'Escribe "500 de comida" y listo.',
+      porque: 'Di o escribe "500 de comida" y listo.',
       accion: 'Anotar un gasto',
       ruta: '/anotar',
       hecho: d.conGasto,

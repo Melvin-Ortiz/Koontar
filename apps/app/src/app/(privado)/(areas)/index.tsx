@@ -44,6 +44,7 @@ import {
 import { Monto, textoMonto, TituloConOjo } from '@/ui/dinero';
 import { Cabecera, EstadoError, Pantalla } from '@/ui/estructura';
 import { GraficoBarras } from '@/ui/graficos';
+import { Parejas } from '@/ui/Parejas';
 import { Icono, type NombreIcono } from '@/ui/iconos';
 import { Tocable } from '@/ui/movimiento';
 import { useTema } from '@/ui/tema';
@@ -177,10 +178,10 @@ export default function Inicio() {
         <Reparto>
           <Desglose etiqueta="En tus cuentas" valor={d.saldo_disponible} moneda={moneda} />
           {!esCero(d.comprometido) ? (
-            <Desglose etiqueta="Ya comprometido" valor={d.comprometido} moneda={moneda} menos />
+            <Desglose etiqueta="Para tus pagos" valor={d.comprometido} moneda={moneda} menos />
           ) : null}
           {!esCero(d.apartado_metas) ? (
-            <Desglose etiqueta="Apartado en metas" valor={d.apartado_metas} moneda={moneda} menos />
+            <Desglose etiqueta="Para tus metas" valor={d.apartado_metas} moneda={moneda} menos />
           ) : null}
         </Reparto>
       ) : null}
@@ -227,7 +228,7 @@ export default function Inicio() {
       titulo="Próximos 7 días"
       accion={
         completa
-          ? { etiqueta: 'Ver flujo', alPresionar: () => router.push('/analisis') }
+          ? { etiqueta: 'Ver lo que viene', alPresionar: () => router.push('/analisis') }
           : undefined
       }
     >
@@ -344,32 +345,25 @@ export default function Inicio() {
       </Seccion>
     ) : null;
 
-  const columnaPrincipal = (
-    <View style={{ gap: t.esp.xl, flex: v.grande ? 7 : undefined, minWidth: 0 }}>
-      {heroe}
-      {d.tiene_movimientos ? null : <PrimerosPasos />}
-      {deViaje.map((x) => (
-        <TarjetaViaje key={x.id} v={x} />
-      ))}
-      <View style={{ gap: t.esp.lg }}>
-        <AtajoAnotar />
-        {d.tiene_movimientos ? <Favoritos /> : null}
-      </View>
-      {porConfirmar}
-      {d.tiene_movimientos ? <PrimerosPasos /> : null}
-      {!d.tiene_movimientos ? null : ofertas.linea ? (
-        <LineaOferta o={ofertas} />
-      ) : (
-        <AvisoNovedades />
-      )}
-      {!d.tiene_movimientos || v.grande ? null : <ParaTi />}
-      {proximos}
-      {v.grande ? null : avisosSeccion}
-      {v.grande ? null : metas}
-      {esCero(d.mes.ingresos) && esCero(d.mes.gastos) ? null : mes}
-      {completa ? <PanelCompleto /> : null}
-    </View>
-  );
+  const principal = [
+    heroe,
+    d.tiene_movimientos ? null : <PrimerosPasos key="pasos" />,
+    ...deViaje.map((x) => <TarjetaViaje key={x.id} v={x} />),
+    <View key="anotar" style={{ gap: t.esp.lg }}>
+      <AtajoAnotar />
+      {d.tiene_movimientos ? <Favoritos /> : null}
+    </View>,
+    porConfirmar,
+    d.tiene_movimientos ? <PrimerosPasos key="pasos" /> : null,
+    !d.tiene_movimientos ? null : ofertas.linea ? (
+      <LineaOferta key="oferta" o={ofertas} />
+    ) : (
+      <AvisoNovedades key="oferta" />
+    ),
+  ];
+  const elMes = esCero(d.mes.ingresos) && esCero(d.mes.gastos) ? null : mes;
+  const mas = completa ? <PanelCompleto key="completo" /> : null;
+  const paraTi = d.tiene_movimientos ? <ParaTi key="para-ti" /> : null;
 
   return (
     <Pantalla alRefrescar={() => void q.refetch()} refrescando={q.isRefetching}>
@@ -377,26 +371,35 @@ export default function Inicio() {
       {/* A quien acaba de llegar le toca primero la bienvenida. */}
       {d.tiene_movimientos || guia.bienvenida ? <HojaOferta o={ofertas} ejemplo={ejemplo} /> : null}
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          {columnaPrincipal}
-          <View style={{ flex: 4, gap: t.esp.xl, minWidth: 300 }}>
-            {d.tiene_movimientos ? <ParaTi /> : null}
-            {avisosSeccion}
-            {metas ?? (
+        <Parejas
+          partes={[7, 5]}
+          minimoDerecha={300}
+          izquierda={[...principal, proximos, elMes, mas]}
+          derecha={[
+            paraTi,
+            avisosSeccion,
+            <CuentasResumen key="cuentas" />,
+            metas ?? (
               <Seccion titulo="Metas">
                 <Fila
                   icono="target"
                   titulo="Crea tu primera meta"
-
                   alPresionar={() => router.push('/meta/nueva')}
                 />
               </Seccion>
-            )}
-            <CuentasResumen />
-          </View>
-        </View>
+            ),
+          ]}
+        />
       ) : (
-        columnaPrincipal
+        <View style={{ gap: t.esp.xl }}>
+          {principal}
+          {paraTi}
+          {proximos}
+          {avisosSeccion}
+          {metas}
+          {elMes}
+          {mas}
+        </View>
       )}
     </Pantalla>
   );

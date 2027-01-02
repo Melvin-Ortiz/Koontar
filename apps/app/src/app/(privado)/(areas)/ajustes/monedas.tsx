@@ -1,11 +1,14 @@
 // Monedas y tasas: las monedas que usas además de la principal, a cuánto las cuentas tú y
 // desde cuándo. Poner una tasa nueva no cambia lo ya registrado: vale desde hoy.
 import { aMensaje, fechas } from '@koontar/core';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
+import { View } from 'react-native';
 
 import { GUIAS } from '@/features/ayuda/guias';
 import { leerTasa } from '@/features/ajustes/logica';
 import { actualizarTasas, ponerAutomatica } from '@/features/ajustes/tasa';
+import { Convertidor } from '@/features/monedas/Convertidor';
 import { useAccion, useCuentas, useMonedas, useTasas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { rpc } from '@/lib/supabase';
@@ -13,7 +16,6 @@ import {
   Aviso,
   Boton,
   Campo,
-  Chips,
   Divisor,
   Esqueleto,
   Fila,
@@ -23,8 +25,10 @@ import {
   Seccion,
   Texto,
 } from '@/ui/componentes';
+import { ListaOpciones } from '@/ui/desplegable';
 import { simbolo } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
+import { DosColumnas } from '@/ui/formulario';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -130,7 +134,8 @@ export default function Monedas() {
       subtitulo={`Principal: ${nombreDe(moneda).toLowerCase()}`}
       volver
       acciones={
-        v.amplia && disponibles.length ? (
+        // Sin otra moneda, el botón ya está en el centro.
+        v.amplia && disponibles.length && enUso.length > 0 ? (
           <Boton
             tamano="sm"
             icono="plus"
@@ -144,7 +149,7 @@ export default function Monedas() {
 
   if (tasas.isPending || cuentas.isPending) {
     return (
-      <Pantalla ancho="lectura">
+      <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
         {cabecera}
         <Esqueleto alto={220} radio={t.radio.lg} />
       </Pantalla>
@@ -152,7 +157,7 @@ export default function Monedas() {
   }
   if (tasas.isError || cuentas.isError) {
     return (
-      <Pantalla ancho="lectura">
+      <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
         {cabecera}
         <EstadoError
           error={tasas.error ?? cuentas.error}
@@ -169,22 +174,8 @@ export default function Monedas() {
     ? enUso.find((u) => u.codigo === editando)?.historial[0]
     : undefined;
 
-  return (
-    <Pantalla
-      ancho="lectura"
-      pie={
-        !v.amplia && disponibles.length ? (
-          <Boton
-            icono="plus"
-            etiqueta="Agregar moneda"
-            ancho
-            variante="secundario"
-            alPresionar={() => setEligiendo(true)}
-          />
-        ) : undefined
-      }
-    >
-      {cabecera}
+  const tasasDe = (
+    <>
       {enUso.length === 0 ? (
         <EstadoVacio
           icono="currency-dollar"
@@ -210,7 +201,7 @@ export default function Monedas() {
                 }
                 subtitulo={
                   ultima
-                    ? `${ORIGEN[ultima.origen ?? ''] ?? 'Desde el'} ${fechas.corta(ultima.fecha, hoy)}${u.cuentas.length ? ` · Cuentas: ${u.cuentas.join(', ')}` : ''}`
+                    ? `${ORIGEN[ultima.origen ?? ''] ?? 'Desde el'} ${fechas.corta(ultima.fecha, hoy)}${u.cuentas.length ? ` · ${u.cuentas.length > 2 ? `${u.cuentas.length} cuentas` : `Cuentas: ${u.cuentas.join(', ')}`}` : ''}`
                     : 'Sin tasa no suma en tus totales.'
                 }
                 fin={!ultima ? <Insignia etiqueta="Falta la tasa" tono="aviso" /> : undefined}
@@ -234,6 +225,10 @@ export default function Monedas() {
           );
         })
       )}
+    </>
+  );
+  const automaticas = (
+    <>
       {espacio.tasa_automatica !== undefined && enUso.length > 0 ? (
         <Seccion pie="Tasa de referencia. Tu banco puede dar otra.">
           <FilaInterruptor
@@ -247,20 +242,73 @@ export default function Monedas() {
           />
         </Seccion>
       ) : null}
+    </>
+  );
+  const nota =
+    enUso.length > 0 ? (
       <Texto rol="nota" tono="tenue">
         Vale desde hoy. Lo ya anotado no cambia.
       </Texto>
+    ) : null;
 
-      <Hoja visible={eligiendo} alCerrar={() => setEligiendo(false)} titulo="Agregar moneda">
+  return (
+    <Pantalla
+      ancho={v.grande ? 'completo' : 'lectura'}
+      pie={
+        !v.amplia && disponibles.length && enUso.length > 0 ? (
+          <Boton
+            icono="plus"
+            etiqueta="Agregar moneda"
+            ancho
+            variante="secundario"
+            alPresionar={() => setEligiendo(true)}
+          />
+        ) : undefined
+      }
+    >
+      {cabecera}
+      {v.grande && enUso.length > 0 ? (
+        <DosColumnas
+          izquierda={
+            <View style={{ gap: t.esp.xl }}>
+              {tasasDe}
+              {automaticas}
+              {nota}
+            </View>
+          }
+          derecha={
+            <View style={{ gap: t.esp.xl }}>
+              <Convertidor />
+              <Seccion>
+                <Fila
+                  icono="coins"
+                  titulo="Ver todo junto"
+                  subtitulo="Cuánto tienes en cada una, sumado en la que elijas."
+                  alPresionar={() => router.push('/monedas')}
+                />
+              </Seccion>
+            </View>
+          }
+        />
+      ) : (
+        <>
+          {tasasDe}
+          {automaticas}
+          {nota}
+        </>
+      )}
+
+      <Hoja corta visible={eligiendo} alCerrar={() => setEligiendo(false)} titulo="Agregar moneda">
         <Texto tono="suave">Elige la moneda que también usas.</Texto>
-        <Chips
+        <ListaOpciones
           etiqueta="Monedas"
           opciones={disponibles.map((m) => ({
             valor: m.codigo,
-            etiqueta: `${m.nombre} (${m.codigo})`,
+            titulo: m.nombre,
+            detalle: m.codigo,
           }))}
-          activos={[]}
-          alCambiar={abrir}
+          elegidas={[]}
+          alElegir={abrir}
         />
       </Hoja>
 

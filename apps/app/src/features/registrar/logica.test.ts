@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   aCuerpo,
-  momentoDe,
   partesGuardadas,
-  ordenarPorUso,
+  fraseRegistro,
+  saldoDespues,
   teclear,
   validar,
   type Formulario,
@@ -92,17 +92,6 @@ describe('validar y armar', () => {
     expect(p).toMatchObject({ cuenta_destino_id: 'v', interes: '450.00' });
     expect(p.categoria_id).toBeUndefined();
   });
-  it('ordena por uso', () => {
-    expect(
-      ordenarPorUso(
-        [
-          { id: 'a', orden: 1 },
-          { id: 'b', orden: 2 },
-        ],
-        { b: 5 },
-      ).map((x) => x.id),
-    ).toEqual(['b', 'a']);
-  });
 });
 
 describe('gastar en otra moneda', () => {
@@ -158,27 +147,6 @@ describe('gastar en otra moneda', () => {
   });
 });
 
-describe('categorías según la hora', () => {
-  const cats = [
-    { id: 'super', orden: 1 },
-    { id: 'cafe', orden: 2 },
-    { id: 'bar', orden: 3 },
-  ];
-  const usos = { super: 6, cafe: 4, 'cafe@manana-semana': 4, bar: 3, 'bar@noche-finde': 3 };
-  const orden = (m?: string) => ordenarPorUso(cats, usos, m).map((c) => c.id);
-
-  it('pone primero lo de esa hora y ese tipo de día', () => {
-    expect(orden()).toEqual(['super', 'cafe', 'bar']);
-    expect(orden(momentoDe(8, 2))).toEqual(['cafe', 'super', 'bar']);
-    expect(orden(momentoDe(22, 6))[0]).toBe('bar');
-    expect(orden(momentoDe(13, 3))).toEqual(['super', 'cafe', 'bar']);
-  });
-  it('la madrugada cuenta como noche', () => {
-    expect(momentoDe(2, 1)).toBe('noche-semana');
-    expect(momentoDe(11, 0)).toBe('mediodia-finde');
-  });
-});
-
 describe('editar no pierde lo que ya tenía', () => {
   it('un gasto dividido vuelve con sus partes, y suman el total', () => {
     const r = partesGuardadas(
@@ -217,5 +185,55 @@ describe('editar no pierde lo que ya tenía', () => {
       devolucion: true,
     });
     expect(aCuerpo({ ...base, ...r }, 'e', 's')).toMatchObject({ devolucion: false });
+  });
+});
+
+describe('cómo queda la cuenta', () => {
+  it('un gasto baja el saldo y un ingreso lo sube', () => {
+    expect(saldoDespues('5480.84', '1250', 'gasto')).toBe('4230.84');
+    expect(saldoDespues('5480.84', '0.16', 'ingreso')).toBe('5481.00');
+  });
+  it('una transferencia y un pago salen de la cuenta', () => {
+    expect(saldoDespues('100.00', '40', 'transferencia')).toBe('60.00');
+    expect(saldoDespues('100.00', '150', 'pago_deuda')).toBe('-50.00');
+  });
+  it('un gasto con tarjeta sube lo que debes', () => {
+    expect(saldoDespues('-61516.21', '100', 'gasto')).toBe('-61616.21');
+  });
+});
+
+describe('la frase del pie', () => {
+  const x = {
+    tipo: 'gasto' as const,
+    devolucion: false,
+    monto: 'RD$ 1,250.00',
+    cuenta: 'Efectivo',
+    destino: null,
+    categoria: 'Supermercado',
+    dia: 'Hoy',
+  };
+  it('dice qué se guarda, de dónde sale y cuándo', () => {
+    expect(fraseRegistro(x)).toEqual({
+      titular: 'Gastas RD$ 1,250.00',
+      detalle: 'Sale de Efectivo · Supermercado · Hoy',
+    });
+    expect(fraseRegistro({ ...x, tipo: 'ingreso', categoria: null }).detalle).toBe(
+      'Entra a Efectivo · Hoy',
+    );
+  });
+  it('mientras falte algo, dice el siguiente paso', () => {
+    expect(fraseRegistro({ ...x, monto: null }).titular).toBe('Escribe el monto');
+    expect(fraseRegistro({ ...x, tipo: 'transferencia' }).titular).toBe('Elige a dónde va');
+    expect(fraseRegistro({ ...x, tipo: 'pago_deuda' }).titular).toBe('Elige qué deuda pagas');
+  });
+  it('en una transferencia y un pago se dice a dónde va', () => {
+    const y = { ...x, destino: 'Popular' };
+    expect(fraseRegistro({ ...y, tipo: 'transferencia' })).toEqual({
+      titular: 'Pasas RD$ 1,250.00 a Popular',
+      detalle: 'Sale de Efectivo · Hoy',
+    });
+    expect(fraseRegistro({ ...y, destino: 'Visa', tipo: 'pago_deuda' }).titular).toBe(
+      'Pagas RD$ 1,250.00 de Visa',
+    );
   });
 });

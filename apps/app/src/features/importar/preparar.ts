@@ -116,7 +116,15 @@ const COMERCIOS: [string, RegExp][] = [
   ],
   [
     'Salidas',
-    /uber ?eats|pedidos ?ya|restaurant|pizz|burger|mcdonald|\bkfc\b|wendy|domino|taco bell|chili|sushi|sazon|comedor|\bcafe\b|cafeteria|starbucks|heladeria|helados bon|\bbar\b|lounge|\bcine|caribbean cinemas|palacio del cine|drink|parrilla|pollo|krispy/,
+    /\bbar\b|lounge|\bcine|caribbean cinemas|palacio del cine|drink|discoteca|uepa ?ticket/,
+  ],
+  [
+    'Comer fuera',
+    /uber ?eats|pedidos ?ya|restaurant|pizz|burger|mcdonald|\bkfc\b|wendy|domino|taco bell|chili|sushi|sazon|comedor|\bcafe\b|cafeteria|starbucks|heladeria|helados bon|parrilla|pollo|krispy|subway|little caesars/,
+  ],
+  [
+    'Viajes',
+    /\bhotel|resort|airbnb|booking|expedia|despegar|jet ?blue|arajet|copa air|american air|avianca|iberia lin|aerolinea|spirit air/,
   ],
   [
     'Transporte',
@@ -147,9 +155,21 @@ const COMERCIOS: [string, RegExp][] = [
   ['Seguros', /seguros?\b|\bars\b|humano|mapfre|\buniversal\b|sura|palic|senasa/],
   ['Alquiler o hipoteca', /alquiler|hipoteca|condominio|mantenimiento (?:apto|residenc)/],
   [
-    'Ropa y cuidado personal',
-    /\bzara\b|bershka|pull ?& ?bear|\bshein\b|forever|h ?& ?m|\baldo\b|payless|salon|barber|\bspa\b|peluquer|\bnike\b|adidas/,
+    'Gimnasio y deporte',
+    /smart ?fit|planet fitness|body ?shop athletic|\bgym\b|gimnasio|decathlon|crossfit/,
   ],
+  ['Cuidado personal', /salon|barber|\bspa\b|peluquer|sephora|bath ?& ?body|estetica/],
+  [
+    'Ropa y zapatos',
+    /\bzara\b|bershka|pull ?& ?bear|\bshein\b|forever|h ?& ?m|\baldo\b|payless|\bnike\b|adidas|stradivarius|mango|tommy|levis|calzado|zapater|boutique/,
+  ],
+  [
+    'Vehículo',
+    /\btaller|auto ?partes|auto ?repuesto|repuestos|gomera|gomas\b|car ?wash|lubricant|magna motors|viamar/,
+  ],
+  ['Tecnología', /best ?buy|apple store|cecomsa|omega tech|electronic|computo|computer|celulares/],
+  ['Niños y bebé', /juguet|toys|baby|carters|guarderia/],
+  ['Iglesia y donaciones', /iglesia|parroquia|ministerio|fundacion/],
   [
     'Hogar',
     /ferreteria|americana|\bikea\b|ilumel|casa cuesta|\bcuesta\b|bellon|ochoa|muebl|corripio/,
@@ -193,21 +213,73 @@ export type Contexto = {
   historial: Historial;
 };
 
+/** Si no está esa categoría (un espacio de antes, o la quitó), la que mejor le queda. */
+const PARECIDAS: Record<string, readonly string[]> = {
+  'Comer fuera': ['Restaurantes', 'Salidas', 'Colmado y comida'],
+  Salidas: ['Comer fuera'],
+  'Ropa y zapatos': ['Ropa', 'Ropa y cuidado personal'],
+  'Cuidado personal': ['Belleza', 'Ropa y cuidado personal'],
+  Vehículo: ['Carro', 'Transporte'],
+  Tecnología: ['Electrónica', 'Otros gastos'],
+  'Niños y bebé': ['Hijos', 'Otros gastos'],
+  'Gimnasio y deporte': ['Deporte', 'Suscripciones'],
+  Viajes: ['Salidas'],
+  'Iglesia y donaciones': ['Donaciones', 'Regalos'],
+  'Trabajos extra': ['Negocio y ventas'],
+  'Alquiler que cobras': ['Otros ingresos'],
+  'Regalos y ayuda': ['Otros ingresos'],
+};
+
+/** La categoría viva con ese nombre, o la más parecida. */
+export function categoriaLlamada(nombre: string, vivas: readonly Categoria[]): string | null {
+  const nombres = [nombre, ...(PARECIDAS[nombre] ?? [])].map(normal);
+  const primera = (x: string) => x.split(' ')[0];
+  const mias = vivas.filter((c) => !c.sistema || normal(c.nombre) === nombres[0]);
+  const igual = (n: string) => mias.find((c) => normal(c.nombre) === n);
+  return (
+    (
+      igual(nombres[0]!) ??
+      // «Mascota» o «Regalos de Navidad»: la persona le cambió un poco el nombre.
+      mias.find((c) => primera(normal(c.nombre)) === primera(nombres[0]!)) ??
+      nombres.slice(1).map(igual).find(Boolean)
+    )?.id ?? null
+  );
+}
+
+type Conocido = Pick<Contexto, 'categorias' | 'historial'>;
+
+/** La que la persona ya le puso a ese comercio. */
+export function aprendida(
+  descripcion: string,
+  tipo: 'gasto' | 'ingreso',
+  ctx: Conocido,
+): string | null {
+  const previa = ctx.historial.get(comercioDe(descripcion));
+  return ctx.categorias.some((c) => c.id === previa && c.tipo === tipo && !c.archivada_en)
+    ? previa!
+    : null;
+}
+
+export function porComercio(
+  descripcion: string,
+  tipo: 'gasto' | 'ingreso',
+  vivas: readonly Categoria[],
+): string | null {
+  const t = normal(descripcion);
+  for (const [nombre, re] of tipo === 'gasto' ? COMERCIOS : INGRESOS) {
+    const id = re.test(t) ? categoriaLlamada(nombre, vivas) : null;
+    if (id) return id;
+  }
+  return null;
+}
+
 export function sugerirCategoria(
   descripcion: string,
   tipo: 'gasto' | 'ingreso',
-  ctx: Pick<Contexto, 'categorias' | 'historial'>,
+  ctx: Conocido,
 ): string | null {
   const vivas = ctx.categorias.filter((c) => c.tipo === tipo && !c.archivada_en);
-  const previa = ctx.historial.get(comercioDe(descripcion));
-  if (previa && vivas.some((c) => c.id === previa)) return previa;
-  const t = normal(descripcion);
-  for (const [nombre, re] of tipo === 'gasto' ? COMERCIOS : INGRESOS) {
-    if (!re.test(t)) continue;
-    const c = vivas.find((x) => normal(x.nombre) === normal(nombre));
-    if (c) return c.id;
-  }
-  return null;
+  return aprendida(descripcion, tipo, ctx) ?? porComercio(descripcion, tipo, vivas);
 }
 
 // ------------------------------------------------------------------ qué es cada línea

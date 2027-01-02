@@ -99,8 +99,8 @@ reemplazada y se enlaza con la que la sustituye.
 
 ## 11. Los estados de cuenta se leen en el equipo de la persona
 
-- **Decisión:** el PDF, el Excel o la foto se abre en el navegador (pdf.js y tesseract.js,
-  servidos por la propia app) y al servidor solo llegan los movimientos elegidos. Un solo lector
+- **Decisión:** el PDF, el Excel o la foto se abre en el navegador (pdf.js y las redes que
+  leen letras, servidos por la propia app) y al servidor solo llegan los movimientos elegidos. Un solo lector
   sirve para todos los bancos: ubica las columnas por sus títulos y se comprueba con la
   aritmética del estado (cada balance sale del anterior, el final sale del inicial).
 - **Por qué:** un estado de cuenta trae dirección, número de cuenta y toda la vida de una persona;
@@ -123,7 +123,7 @@ reemplazada y se enlaza con la que la sustituye.
 - **Decisión:** "Anótalo por mí" (`features/anotar`) convierte una frase, un dictado, un aviso del
   banco, una factura o lo compartido desde otra app en borradores. La persona los ve y toca
   Guardar; hay Deshacer. Entender es lógica pura, sin servicio externo: la foto se lee en el
-  equipo y del código QR de la DGII se toman el RNC, el NCF y el total.
+  equipo. De una factura electrónica se consulta su código QR en la DGII (decisión 37).
 - **Por qué:** casi todo automático no puede costar un gasto inventado. Y así no se manda el
   dinero de nadie a un tercero para que lo lea.
 - **Costo:** al dictar, la voz la convierte en texto el servicio del navegador; se dice en la
@@ -332,3 +332,82 @@ entiende.
   micrófono del teclado; en la computadora no sale. Un permiso negado dice dónde devolverlo.
 - **Pegar movimientos:** al copiar se pierden las columnas. `lectura/pegado.ts` prueba varias formas y
   gana la que cuadra con los balances. Si no se sabe a qué fecha o moneda va un monto, no se adivina.
+
+## 31. Anótalo entiende notas de voz, no comandos
+
+- **Decisión:** a la app se le habla como a otra persona. `features/anotar/charla.ts` quita saludos,
+  muletillas y despedidas, aplica las correcciones ("500, no, perdón, 600"), no cuenta dos veces un
+  total con su desglose y separa varios movimientos dichos sin pausas. Nada se guarda sin confirmar.
+- **Cómo se mide:** `charla.test.ts` lleva más de 160 notas inventadas, tal como las devuelve el
+  reconocimiento: sin puntuación y con errores de quien habla. Una frase que falle se añade ahí.
+- **Pausas:** en la computadora se oye corrido; en Android, por tandas hasta que una pase en silencio;
+  en el iPhone, una sola vez, porque falla si se repite sin tocar. Seguir dictando suma a lo escrito.
+  Si el iPhone enciende el micrófono y no entrega nada dos veces, se lleva al teclado.
+- **Fotos:** antes de reconocer las letras, `lectura/foto.ts` empareja la luz, encuentra el papel, lo
+  recorta y lo endereza, aunque esté acostado. Si el total se leyó con dudas, se pide compararlo. Una
+  foto movida no se arregla: se dice antes de tomarla. Desde la decisión 37 esto es el respaldo.
+- **Costo:** todo es local y sin inteligencia artificial de pago. Lo que no está en las reglas no se
+  entiende. La voz la sigue convirtiendo el navegador.
+
+## 32. Avanzada por dentro, sencilla de leer
+
+- **Decisión:** cualquier persona debe entender cada pantalla sin saber de finanzas. Los cálculos no se
+  simplifican; se simplifican las palabras. La pestaña Patrimonio pasa a llamarse Cuentas, que es lo que
+  se busca ahí; la ruta `/patrimonio` no cambia.
+- **Nombres:** el límite sube de 40 a 60 letras (`20270124000000_nombres_largos.sql`), porque un nombre
+  dominicano completo no cabía. La migración va antes que la app: la versión anterior sigue funcionando.
+
+## 33. Lo último usado, primero
+
+- **Decisión:** las listas para elegir se ordenan por la última vez que se usó cada cosa, no por cuántas
+  veces ni por la hora del día. Reemplaza el conteo que cada equipo guardaba por su cuenta.
+- **Por qué:** se entiende sin explicarlo y es igual en el celular y en la computadora.
+- **Cómo:** una lectura de los últimos 200 movimientos anotados a mano (`features/historia/recientes.ts`),
+  guardada en el equipo para que sin internet salga igual. No hay tabla nueva.
+
+## 34. Igual de clara vacía que llena
+
+- **Decisión:** cada pantalla se prueba en tres estados (recién creada, con un dato de cada cosa y con
+  muchísimos) en teléfono, tableta y escritorio. Nada crece con los datos: se pasa de página o se busca.
+- **Por qué:** el primer día no hay nada que enseñar, y a los años hay demasiado. Son los dos momentos en
+  que una persona deja una app de finanzas.
+- **Medida:** con 131 cuentas, 45 metas y 15,000 movimientos ninguna pantalla falla ni tarda.
+
+## 35. Cada compra de todos los días tiene su categoría
+
+- **Decisión:** un espacio nace con 31 categorías de gasto y 9 de ingreso. Se suman Comer fuera, Vehículo,
+  Cuidado personal, Tecnología, Niños y bebé, Iglesia y donaciones, Gimnasio y deporte y Viajes; la ropa
+  va aparte. En ingresos, Trabajos extra, Alquiler que cobras y Regalos y ayuda.
+- **Por qué:** unas camisas o unos tacos quedaban «Sin categoría». Son las que traen las apps más usadas,
+  con los nombres de aquí. No estorban: al elegir salen primero las que se usan.
+- **Cómo:** `features/anotar/cotidiano.ts` tiene las palabras de cada una. Gana la más concreta de la
+  frase, y lo que se compró pesa más que la tienda. Una palabra que falte se agrega ahí, con su caso en
+  `cotidiano.test.ts`.
+- **Los espacios de antes** reciben las que no tienen (`20270125000000_categorias_principales.sql`). «Ropa
+  y cuidado personal» se parte en dos solo si nunca se usó, para no cambiar la historia. Si la app llega
+  antes que la migración, usa la categoría más parecida.
+
+## 36. En un formulario, un campo por dato
+
+- **Decisión:** los formularios laterales y las hojas del teléfono eligen con listas desplegables con
+  buscador, no con una ficha por opción.
+- **Por qué:** con 31 categorías y varias cuentas, las fichas empujaban el resto fuera de la vista.
+- **Cómo:** `ui/desplegable.tsx`. Con teclado: flechas, Enter y escribir para buscar; Escape cierra solo la
+  lista (`ui/escape.ts`) y el cursor vuelve al campo. Con el dedo no se abre el teclado hasta tocar Buscar.
+
+## 37. Cualquier papel de dinero, leído en el equipo
+
+- **Decisión:** la foto de una factura, un recibo, una cotización, una cuenta por pagar, un volante de
+  nómina, una nota de crédito, la captura de una transferencia o una lista escrita a mano se convierte en
+  movimientos. Las letras las leen dos redes pequeñas (PP-OCRv6, licencia Apache 2.0) que corren en el
+  equipo; `apps/app/lector/LEEME.md` cuenta de dónde salen y cómo se rehacen.
+- **Por qué:** tesseract solo leía derecho, con buena luz y letra impresa. Con 55 facturas difíciles
+  inventadas acertaba el total en 51; las redes, en las 55. Y la foto sigue sin salir del equipo.
+- **Cómo:** `lectura/letras.ts` encuentra y lee los renglones, aunque estén torcidos, en abanico o al
+  revés. `anotar/papel.ts` no confía en una etiqueta: junta todas las cifras y manda el total que cuadra
+  con las demás. Una cifra poco clara se marca para compararla. Lo que quizás no se ha pagado, se pregunta.
+- **Factura electrónica:** el QR trae el monto y el comprobante. La función `dgii` abre la página pública
+  de la DGII de ese código y devuelve el nombre, las fechas, el ITBIS y si está aceptada. Solo acepta esa
+  página, pide sesión y no guarda ni registra nada. Si no responde, vale lo que trae el código.
+- **Costo:** unos 20 MB que se bajan la primera vez que se lee una foto y quedan en el equipo. Donde las
+  redes no corren (iPhone con iOS 16.3 o anterior) se usa tesseract.

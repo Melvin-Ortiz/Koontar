@@ -164,10 +164,10 @@ export function validarMeta(
   const e: Partial<Record<'nombre' | 'objetivo' | 'fecha' | 'inicial', string>> = {};
   const nombre = f.nombre.trim();
   if (!nombre) e.nombre = 'Ponle un nombre a tu meta.';
-  else if (nombre.length > 40) e.nombre = 'El nombre puede tener hasta 40 caracteres.';
+  else if (nombre.length > 60) e.nombre = 'Usa 60 letras o menos.';
   const objetivo = leerEntrada(f.objetivo);
   if (!objetivo || comparar(objetivo, '0') <= 0) e.objetivo = 'Escribe cuánto quieres juntar.';
-  if (f.atajoFecha === 'otra' && !f.fecha) e.fecha = 'Escribe la fecha así: AAAA-MM-DD.';
+  if (f.atajoFecha === 'otra' && !f.fecha) e.fecha = 'Elige una fecha válida.';
   else if (f.fecha && f.fecha <= hoy) e.fecha = 'La fecha límite tiene que ser después de hoy.';
   if (f.inicial && f.inicial.trim() !== '') {
     const ini = leerEntrada(f.inicial);
@@ -267,7 +267,7 @@ export function validarSan(
   const e: ReturnType<typeof validarSan> = {};
   const nombre = f.nombre.trim();
   if (!nombre) e.nombre = 'Ponle un nombre al SAN.';
-  else if (nombre.length > 40) e.nombre = 'El nombre puede tener hasta 40 caracteres.';
+  else if (nombre.length > 60) e.nombre = 'Usa 60 letras o menos.';
   const cuota = leerEntrada(f.cuota);
   if (!cuota || comparar(cuota, '0') <= 0) e.cuota = 'Escribe cuánto es cada cuota.';
   if (f.empezado) {
@@ -288,20 +288,9 @@ export function validarSan(
   return e;
 }
 
-/** Los turnos cuyo nombre se pide: los ya escritos y el siguiente vacío, sin contar el mío. */
-export function turnosANombrar(
-  f: Pick<FormularioSan, 'participantes' | 'miTurno' | 'nombres'>,
-  todos: boolean,
-): number[] {
-  const turnos = Array.from({ length: f.participantes }, (_, i) => i + 1).filter(
-    (n) => n !== f.miTurno,
-  );
-  if (todos) return turnos;
-  let ultimo = -1;
-  turnos.forEach((n, i) => {
-    if ((f.nombres[n - 1] ?? '').trim()) ultimo = i;
-  });
-  return turnos.slice(0, ultimo + 2);
+/** Los turnos cuyo nombre se pide: todos menos el mío. */
+export function turnosANombrar(f: Pick<FormularioSan, 'participantes' | 'miTurno'>): number[] {
+  return Array.from({ length: f.participantes }, (_, i) => i + 1).filter((n) => n !== f.miTurno);
 }
 
 /** Lo que recibe quien cobra un turno: la cuota por la cantidad de participantes. */

@@ -18,6 +18,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { GUIAS } from '@/features/ayuda/guias';
+import { listaCuentas } from '@/features/patrimonio/ElegirCuenta';
 import { HojaCuadrar } from '@/features/patrimonio/HojaCuadrar';
 import { HojaCobrar } from '@/features/me-deben/HojaCobrar';
 import { CamposCuenta } from '@/features/patrimonio/CamposCuenta';
@@ -57,6 +58,7 @@ import {
   useTarjeta,
 } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { corto } from '@/lib/nombres';
 import type { CuentaConSaldo, MovimientoFila } from '@/lib/tipos';
 import {
   Acciones,
@@ -65,7 +67,6 @@ import {
   Boton,
   BotonIcono,
   Campo,
-  Chips,
   Divisor,
   Enlace,
   Esqueleto,
@@ -78,11 +79,14 @@ import {
   CampoFecha,
   Reparto,
 } from '@/ui/componentes';
+import { Desplegable } from '@/ui/desplegable';
 import { Monto, simbolo, textoMonto, TituloConOjo } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { usePreferencias } from '@/ui/preferencias';
 import { hapticos } from '@/ui/hapticos';
+import { Parejas } from '@/ui/Parejas';
 import { Icono } from '@/ui/iconos';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -133,7 +137,7 @@ export default function DetalleCuenta() {
           icono="wallet"
           titulo="Esta cuenta ya no existe"
           texto="Puede que la hayan borrado desde otro dispositivo."
-          accion={{ etiqueta: 'Ir a Patrimonio', alPresionar: () => router.replace('/patrimonio') }}
+          accion={{ etiqueta: 'Ir a Cuentas', alPresionar: () => router.replace('/patrimonio') }}
         />
       </Pantalla>
     );
@@ -154,7 +158,7 @@ export default function DetalleCuenta() {
     try {
       await principal.mutateAsync(c.id);
       hapticos.exito();
-      emergente(`${c.nombre} es ahora tu cuenta principal`);
+      emergente(`${corto(c.nombre)} es ahora tu cuenta principal`);
     } catch (e) {
       emergente(aMensaje(e), { error: true });
     }
@@ -189,7 +193,7 @@ export default function DetalleCuenta() {
             alPresionar: () => router.push({ pathname: '/registrar', params: { cuenta: c.id } }),
           },
         PUEDE_CUADRAR.has(c.tipo) && {
-          etiqueta: 'Cuadrar',
+          etiqueta: 'Corregir saldo',
           icono: 'scales',
           alPresionar: () => setCuadrando(true),
         },
@@ -220,7 +224,7 @@ export default function DetalleCuenta() {
     ) : null;
 
   const izquierda = (
-    <View style={{ gap: t.esp.xl, flex: v.grande ? 6 : undefined, minWidth: 0 }}>
+    <>
       {archivada ? (
         <Aviso tono="aviso" titulo="Esta cuenta está archivada">
           Su historial se conserva.
@@ -236,7 +240,7 @@ export default function DetalleCuenta() {
           <Fila icono="note" titulo={c.nota} />
         </Seccion>
       ) : null}
-    </View>
+    </>
   );
 
   return (
@@ -264,15 +268,15 @@ export default function DetalleCuenta() {
         }
       />
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          {izquierda}
-          <View style={{ flex: 5, minWidth: 320 }}>
-            <UltimosMovimientos c={c} />
-          </View>
-        </View>
+        <Parejas
+          partes={[7, 5]}
+          minimoDerecha={320}
+          izquierda={[izquierda]}
+          derecha={[<UltimosMovimientos key="ultimos" c={c} />]}
+        />
       ) : (
         <>
-          {izquierda}
+          <View style={{ gap: t.esp.xl }}>{izquierda}</View>
           <UltimosMovimientos c={c} />
         </>
       )}
@@ -313,7 +317,7 @@ function Heroe({ c, monedaBase }: { c: CuentaConSaldo; monedaBase: string }) {
     : valorado
       ? 'Lo que vale'
       : c.tipo === 'certificado'
-        ? 'Capital'
+        ? 'Lo que pusiste'
         : c.tipo === 'por_cobrar'
           ? saldo.startsWith('-')
             ? 'Te pagó de más'
@@ -420,7 +424,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
               nota={
                 esCero(monto(e.pago_minimo)) && !esCero(sinIntereses)
                   ? 'Ya lo cubriste.'
-                  : 'Genera intereses.'
+                  : 'Por el resto te cobran intereses.'
               }
             />
           </Reparto>
@@ -436,7 +440,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
           </View>
         ) : !e.sin_corte ? (
           <Texto rol="nota" tono="tenue">
-            Estimado. Importa tu estado para la cifra exacta.
+            Estimado. Trae tu estado de cuenta para la cifra exacta.
           </Texto>
         ) : null}
         {limite ? (
@@ -505,7 +509,7 @@ function BloqueTarjeta({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => voi
       ) : !esCero(deuda) && tasa === null ? (
         <Aviso
           tono="info"
-          titulo="Agrega la tasa de tu tarjeta"
+          titulo="Agrega el interés de tu tarjeta"
           accion={{ etiqueta: 'Editar tarjeta', alPresionar: alEditar }}
         >
           Verás cuánto cuesta pagar solo el mínimo.
@@ -522,7 +526,6 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
   const t = useTema();
   const v = useVentana();
   const { hoy, completa } = useEspacio();
-  const [todas, setTodas] = useState(false);
   // Decide el ancho de la tarjeta y no el de la ventana: al lado de otra columna, la tabla cortaba la fecha.
   const [anchoTabla, setAnchoTabla] = useState<number | null>(null);
   const enTabla = anchoTabla === null ? v.amplia && !v.grande : anchoTabla >= 640;
@@ -545,9 +548,9 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
   const { filas, pagadas, estimado } = r;
   const ultima = filas[filas.length - 1];
   const intereses = sumar(filas.map((f) => f.interes));
-  // Es un calendario: abre en la cuota que viene y sigue en orden de fecha. Las pagadas, en «toda».
-  const desde = todas ? 0 : Math.max(0, Math.min(pagadas, filas.length - 1));
-  const visibles = todas ? filas : filas.slice(desde, desde + (completa ? 8 : 5));
+  // Es un calendario: abre en la cuota que viene y sigue en orden de fecha. Las pagadas, hacia atrás.
+  const proxima = Math.max(0, Math.min(pagadas, filas.length - 1));
+  const porPagina = completa ? 8 : 5;
   const cuota = montoONulo(c.cuota) ?? filas[0]?.cuota ?? '0';
   return (
     <View style={{ gap: t.esp.lg }}>
@@ -580,22 +583,11 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
           <Texto rol="nota" tono="tenue">
             {estimado
               ? 'Agrega la fecha de la primera cuota para un calendario exacto.'
-              : 'Contadas por fecha, según el plan.'}
+              : 'Las contamos por su fecha.'}
           </Texto>
         </Tarjeta>
       </Seccion>
-      <Seccion
-        titulo="Tabla de amortización"
-        guia={GUIAS.amortizacion}
-        accion={
-          filas.length > visibles.length || todas
-            ? {
-                etiqueta: todas ? 'Ver menos' : 'Ver toda',
-                alPresionar: () => setTodas((x) => !x),
-              }
-            : undefined
-        }
-      >
+      <Seccion titulo="Tus cuotas, una por una" guia={GUIAS.amortizacion}>
         <View onLayout={(e) => setAnchoTabla(e.nativeEvent.layout.width)}>
           {enTabla ? (
             <View>
@@ -605,47 +597,59 @@ function BloquePrestamo({ c, alEditar }: { c: CuentaConSaldo; alEditar: () => vo
                   'Fecha',
                   `Pago (${simbolo(c.moneda)})`,
                   'Interés',
-                  'Capital',
+                  'Baja la deuda',
                   'Queda',
                 ]}
                 cabecera
               />
-              {visibles.map((f) => (
-                <View key={f.numero}>
-                  <Divisor />
-                  <FilaTabla
-                    pagada={f.numero <= pagadas}
-                    celdas={[
-                      `${f.numero}${f.numero <= pagadas ? ' · pagada' : f.numero === pagadas + 1 ? ' · próxima' : ''}`,
-                      fechas.corta(f.fecha, hoy),
-                      // La moneda va en la cabecera para que las cifras quepan enteras.
-                      ...(oculto
-                        ? ['••••', '••••', '••••', '••••']
-                        : [
-                            formatear(f.cuota),
-                            formatear(f.interes),
-                            formatear(f.capital),
-                            formatear(f.saldo, { decimales: false }),
-                          ]),
-                    ]}
-                  />
-                </View>
-              ))}
+              <ListaPaginas
+                que="cuotas"
+                items={filas}
+                porPagina={porPagina}
+                inicial={proxima}
+                pintar={(f) => (
+                  <View key={f.numero}>
+                    <Divisor />
+                    <FilaTabla
+                      pagada={f.numero <= pagadas}
+                      celdas={[
+                        `${f.numero}${f.numero <= pagadas ? ' · pagada' : f.numero === pagadas + 1 ? ' · próxima' : ''}`,
+                        fechas.corta(f.fecha, hoy),
+                        // La moneda va en la cabecera para que las cifras quepan enteras.
+                        ...(oculto
+                          ? ['••••', '••••', '••••', '••••']
+                          : [
+                              formatear(f.cuota),
+                              formatear(f.interes),
+                              formatear(f.capital),
+                              formatear(f.saldo, { decimales: false }),
+                            ]),
+                      ]}
+                    />
+                  </View>
+                )}
+              />
             </View>
           ) : (
-            visibles.map((f, i) => (
-              <View key={f.numero}>
-                {i > 0 ? <Divisor /> : null}
-                <FilaCuota
-                  f={f}
-                  moneda={c.moneda}
-                  hoy={hoy}
-                  pagada={f.numero <= pagadas}
-                  proxima={f.numero === pagadas + 1}
-                  oculto={oculto}
-                />
-              </View>
-            ))
+            <ListaPaginas
+              que="cuotas"
+              items={filas}
+              porPagina={porPagina}
+              inicial={proxima}
+              pintar={(f, primero) => (
+                <View key={f.numero}>
+                  {primero ? null : <Divisor />}
+                  <FilaCuota
+                    f={f}
+                    moneda={c.moneda}
+                    hoy={hoy}
+                    pagada={f.numero <= pagadas}
+                    proxima={f.numero === pagadas + 1}
+                    oculto={oculto}
+                  />
+                </View>
+              )}
+            />
           )}
         </View>
       </Seccion>
@@ -679,7 +683,7 @@ function FilaCuota({
   const t = useTema();
   const partes = [
     ['Interés', f.interes],
-    ['Capital', f.capital],
+    ['Baja la deuda', f.capital],
     ['Queda', f.saldo],
   ] as const;
   return (
@@ -759,8 +763,8 @@ function BloqueRedito({ c }: { c: CuentaConSaldo }) {
   return (
     <Aviso tono={r.capitalNoBaja ? 'peligro' : 'info'} titulo={`Rédito de ${pct} % al mes`}>
       {r.capitalNoBaja
-        ? `Solo pagas el rédito, ${textoMonto(r.redito, c.moneda)} al mes. Abona también al capital.`
-        : `${textoMonto(r.redito, c.moneda)} de rédito y ${textoMonto(r.abonoCapital, c.moneda)} de capital al mes.`}
+        ? `Solo pagas el rédito, ${textoMonto(r.redito, c.moneda)} al mes. Abona también a lo prestado.`
+        : `${textoMonto(r.redito, c.moneda)} de rédito y ${textoMonto(r.abonoCapital, c.moneda)} para bajar la deuda al mes.`}
     </Aviso>
   );
 }
@@ -781,7 +785,7 @@ function BloqueCertificado({ c, alEditar }: { c: CuentaConSaldo; alEditar: () =>
     return (
       <Aviso
         tono="info"
-        titulo="Agrega la tasa del certificado"
+        titulo="Agrega el interés del certificado"
         accion={{ etiqueta: 'Editar certificado', alPresionar: alEditar }}
       >
         Verás cuánto te paga cada mes.
@@ -789,7 +793,7 @@ function BloqueCertificado({ c, alEditar }: { c: CuentaConSaldo; alEditar: () =>
     );
   }
   return (
-    <Seccion titulo="Rendimiento" guia={GUIAS.rendimiento} sinCaja>
+    <Seccion titulo="Lo que te paga" guia={GUIAS.rendimiento} sinCaja>
       <Tarjeta estilo={{ gap: t.esp.lg }}>
         <Reparto>
           <Kpi
@@ -852,7 +856,7 @@ function BloqueValoraciones({ c }: { c: CuentaConSaldo }) {
     try {
       await guardar.mutateAsync({ fecha: fecha.trim(), valor: leerEntrada(valor)! });
       hapticos.exito();
-      emergente('Valoración guardada');
+      emergente('Guardamos cuánto vale');
       setValor('');
       setFecha(hoy);
       setMostrarErrores(false);
@@ -864,7 +868,7 @@ function BloqueValoraciones({ c }: { c: CuentaConSaldo }) {
   const quitar = async (v: { fecha: string; valor: string }) => {
     try {
       await borrar.mutateAsync(v.fecha);
-      emergente(`Valoración del ${fechas.corta(v.fecha, hoy)} borrada`, {
+      emergente(`Lo del ${fechas.corta(v.fecha, hoy)} borrada`, {
         deshacer: async () => {
           try {
             await guardar.mutateAsync(v);
@@ -881,7 +885,7 @@ function BloqueValoraciones({ c }: { c: CuentaConSaldo }) {
   const lista = q.data ?? [];
   const visibles = completa ? lista : lista.slice(0, 5);
   return (
-    <Seccion titulo="Valoraciones" guia={GUIAS.valoraciones} pie="Cuenta la más reciente.">
+    <Seccion titulo="Cuánto ha valido" guia={GUIAS.valoraciones} pie="Cuenta la más reciente.">
       {q.isPending ? (
         <View style={{ padding: t.esp.lg }}>
           <Esqueleto alto={48} />
@@ -893,7 +897,7 @@ function BloqueValoraciones({ c }: { c: CuentaConSaldo }) {
       ) : lista.length === 0 ? (
         <Fila
           icono="chart-line-up"
-          titulo="Todavía no hay valoraciones"
+          titulo="Todavía no has dicho cuánto vale"
           subtitulo={c.tipo === 'bien' ? 'Anota cuánto vale hoy.' : 'Anota cuánto vale hoy.'}
         />
       ) : (
@@ -918,7 +922,7 @@ function BloqueValoraciones({ c }: { c: CuentaConSaldo }) {
                   <BotonIcono
                     icono="trash"
                     tono="suave"
-                    etiqueta={`Borrar la valoración del ${fechas.corta(x.fecha, hoy)}`}
+                    etiqueta={`Borrar lo del ${fechas.corta(x.fecha, hoy)}`}
                     alPresionar={() => void quitar(x)}
                   />
                 }
@@ -929,7 +933,7 @@ function BloqueValoraciones({ c }: { c: CuentaConSaldo }) {
       )}
       <Divisor />
       <View style={{ padding: t.esp.lg, gap: t.esp.md }}>
-        <Texto rol="cuerpoFuerte">Agregar valoración</Texto>
+        <Texto rol="cuerpoFuerte">Anotar cuánto vale hoy</Texto>
         <Campo
           etiqueta="Cuánto vale"
           moneda={c.moneda}
@@ -947,7 +951,7 @@ function BloqueValoraciones({ c }: { c: CuentaConSaldo }) {
         />
         <MensajeError>{error}</MensajeError>
         <Boton
-          etiqueta="Guardar valoración"
+          etiqueta="Guardar"
           variante="secundario"
           icono="check"
           cargando={guardar.isPending}
@@ -1050,7 +1054,7 @@ function UltimosMovimientos({ c }: { c: CuentaConSaldo }) {
             fechas.relativa(m.fecha, hoy),
             m.tipo === 'transferencia' || m.tipo === 'pago_deuda'
               ? otra
-                ? `${importe.startsWith('-') ? 'a' : 'de'} ${nombreCuenta(otra.cuenta_id) ?? 'otra cuenta'}`
+                ? `${importe.startsWith('-') ? 'a' : 'de'} ${corto(nombreCuenta(otra.cuenta_id) ?? 'otra cuenta')}`
                 : NOMBRE_MOV[m.tipo]
               : v.amplia && cat && titulo !== cat.nombre
                 ? cat.nombre
@@ -1131,9 +1135,10 @@ function HojaEditar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () => void }
 
   return (
     <Hoja
+      corta
       visible
       alCerrar={alCerrar}
-      titulo={`Editar ${c.nombre}`}
+      titulo={`Editar ${corto(c.nombre)}`}
       pie={
         <View style={{ gap: 8 }}>
           <MensajeError>{error}</MensajeError>
@@ -1193,7 +1198,7 @@ function HojaArchivar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () => void
         ajustar: eleccion === 'ajustar',
       });
       hapticos.exito();
-      emergente(`${c.nombre} quedó archivada`);
+      emergente(`${corto(c.nombre)} quedó archivada`);
       alCerrar();
       router.replace('/patrimonio');
     } catch (e) {
@@ -1207,7 +1212,7 @@ function HojaArchivar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () => void
       corta
       visible
       alCerrar={alCerrar}
-      titulo={`Archivar ${c.nombre}`}
+      titulo={`Archivar ${corto(c.nombre)}`}
       pie={
         <View style={{ gap: 8 }}>
           <MensajeError>{error}</MensajeError>
@@ -1240,21 +1245,20 @@ function HojaArchivar({ c, alCerrar }: { c: CuentaConSaldo; alCerrar: () => void
               ? 'Elige con qué cuenta la pagas, o déjala en cero.'
               : 'Elige a dónde pasa, o déjala en cero.'}
           </Aviso>
-          <Texto rol="etiqueta" tono="suave">
-            {debe ? 'Pagar desde' : 'Pasar el saldo a'}
-          </Texto>
-          <Chips
-            etiqueta={debe ? 'Cuenta desde la que se paga' : 'Cuenta a la que pasa el saldo'}
+          <Desplegable
+            etiqueta={debe ? 'Pagar desde' : 'Pasar el saldo a'}
+            vacio="Elige una opción"
+            icono="wallet"
             opciones={[
-              ...destinos.map((x) => ({ valor: x.id, etiqueta: x.nombre })),
+              ...listaCuentas(destinos),
               {
                 valor: 'ajustar',
-                etiqueta: 'Dejarla en cero con un ajuste',
+                titulo: 'Dejarla en cero con un ajuste',
                 icono: 'sliders' as const,
               },
             ]}
-            activos={eleccion ? [eleccion] : []}
-            alCambiar={(x) => setEleccion(x)}
+            valor={eleccion}
+            alElegir={(x) => setEleccion(x)}
           />
           {destinos.length === 0 ? (
             <Texto rol="nota" tono="tenue">

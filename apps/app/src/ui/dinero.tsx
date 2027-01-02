@@ -71,7 +71,7 @@ export function Monto({
     tipo === 'entrada'
       ? formatear(abs, { simbolo: simbolo(moneda), decimales, signo: signo ?? true })
       : tipo === 'salida'
-        ? `-${formatear(abs, { simbolo: simbolo(moneda), decimales })}`
+        ? `${/[1-9]/.test(abs) ? '-' : ''}${formatear(abs, { simbolo: simbolo(moneda), decimales })}`
         : formatear(v, { simbolo: simbolo(moneda), decimales, signo });
   const color =
     tipo === 'entrada'

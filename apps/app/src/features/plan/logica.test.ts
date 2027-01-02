@@ -201,15 +201,8 @@ describe('regalía', () => {
 });
 
 describe('nombres de un SAN nuevo', () => {
-  const san = { participantes: 10, miTurno: 1, nombres: [] as string[] };
-  it('empieza pidiendo uno solo, y aparece el siguiente al escribirlo', () => {
-    expect(turnosANombrar(san, false)).toEqual([2]);
-    expect(turnosANombrar({ ...san, nombres: ['', 'Rosa'] }, false)).toEqual([2, 3]);
-  });
-  it('los ya escritos no se esconden y todos salen si se piden', () => {
-    expect(turnosANombrar({ ...san, nombres: ['', '', '', '', 'Luis'] }, false)).toEqual([
-      2, 3, 4, 5, 6,
-    ]);
-    expect(turnosANombrar(san, true)).toHaveLength(9);
+  it('se piden todos menos el mío', () => {
+    expect(turnosANombrar({ participantes: 5, miTurno: 1 })).toEqual([2, 3, 4, 5]);
+    expect(turnosANombrar({ participantes: 10, miTurno: null })).toHaveLength(10);
   });
 });

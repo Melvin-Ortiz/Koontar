@@ -9,12 +9,11 @@ import { clienteConsultas } from '@/lib/consultas';
 import { useQuery } from '@/lib/lectura';
 import { cerrarAqui } from '@/lib/sesion';
 import { Boton, Enlace, MensajeError, Texto } from '@/ui/componentes';
-import { Pantalla } from '@/ui/estructura';
-import { Marca } from '@/ui/marca';
 import { useTema } from '@/ui/tema';
 
 import { guardarAceptacion, leerAceptacion } from './aceptacion';
 import { VERSION_LEGAL } from './documentos';
+import { Portada } from './Portada';
 
 export function PedirAceptacion({ usuario, children }: { usuario: string; children: ReactNode }) {
   const t = useTema();
@@ -40,9 +39,8 @@ export function PedirAceptacion({ usuario, children }: { usuario: string; childr
     }
   };
   return (
-    <Pantalla ancho="formulario">
-      <View style={{ gap: t.esp.xl, paddingTop: t.esp.xl }}>
-        <Marca tamano={40} />
+    <Portada>
+      <View style={{ width: '100%', maxWidth: 420, gap: t.esp.xl }}>
         <View style={{ gap: t.esp.sm }}>
           <Texto rol="titulo" rolAccesible="header">
             {q.data === 'cambio' ? 'Actualizamos los términos' : 'Un último paso'}
@@ -72,6 +70,6 @@ export function PedirAceptacion({ usuario, children }: { usuario: string; childr
           <Enlace etiqueta="Salir" alPresionar={() => void cerrarAqui()} />
         </View>
       </View>
-    </Pantalla>
+    </Portada>
   );
 }

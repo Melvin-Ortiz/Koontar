@@ -8,8 +8,11 @@ import type { Hecho } from '../historia/datos';
 import { nombreComercio } from '../historia/nombre';
 import { normal } from '../importar/lectura/valores';
 import {
+  aprendida,
+  categoriaLlamada,
   comercioDe,
   esDeuda,
+  porComercio,
   solicitudDe,
   sugerirCategoria,
   type CuentaConocida,
@@ -17,8 +20,10 @@ import {
 } from '../importar/preparar';
 
 import type { AvisoBanco } from './aviso';
+import { conPalabras, cotidianas } from './cotidiano';
 import type { Factura } from './factura';
 import type { FraseLeida, TipoFrase } from './frase';
+import type { Lista } from './papel';
 
 export type Borrador = {
   /** Identifica el envío: si se guarda dos veces lo mismo, el servidor no lo duplica. */
@@ -43,6 +48,8 @@ export type Borrador = {
   numeros: { origen: string | null; destino: string | null; banco: string | null } | null;
   /** Un movimiento que ya está y parece este mismo. */
   repetido: { id: string; nombre: string; fecha: Fecha } | null;
+  /** Una cifra que no se leyó clara en la foto: se pide compararla. */
+  dudoso?: boolean;
   /** Se guarda solo si está marcado. */
   incluido: boolean;
 };
@@ -178,48 +185,14 @@ function armar(
     viajeId: viajeDe(p.tipo, p.fecha, ctx),
     categoriaId: conCategoria
       ? (p.categoriaId ??
-        sugerirCategoria(texto, conCategoria, ctx) ??
-        porNombre(texto, conCategoria, ctx.categorias))
+        // El banco y la factura nombran el comercio; lo demás lo dijo la persona.
+        (p.origen === 'frase' ? null : sugerirCategoria(texto, conCategoria, ctx)) ??
+        categoriaPara(texto, conCategoria, ctx))
       : null,
     repetido,
     incluido: repetido === null,
   };
 }
-
-/** Palabras de todos los días → categoría de las que trae Koontar. */
-const COTIDIANO: [string, RegExp][] = [
-  [
-    'Colmado y comida',
-    /\bcomida\b|almuerzo|desayuno|\bcena\b|\bpan\b|colmado|platano|\bhielo\b|botellon|empanada|chimi|picadera/,
-  ],
-  ['Supermercado', /\bsuper\b|\bcompra del mes\b|\bviveres\b|\bmercado\b/],
-  ['Combustible', /gasolina|gasoil|\bglp\b|\bgas (?:del|para el) carro\b/],
-  [
-    'Transporte',
-    /motoconcho|concho|guagua|pasaje|\btaxi\b|\bmetro\b|teleferico|carro publico|\bmotor\b/,
-  ],
-  [
-    'Salidas',
-    /\bcafe\b|cerveza|\btrago|discoteca|\bcine\b|restaurante|\bpizza\b|helado|fiesta|\bromo\b/,
-  ],
-  ['Salud y farmacia', /pastillas?|medicina|medicamento|doctor|medico|consulta|dentista|analisis/],
-  ['Recargas', /recarga|paquetico|minutos/],
-  ['Luz', /\bluz\b/],
-  ['Agua', /\bagua\b/],
-  ['Internet y teléfono', /internet|telefono|celular|wifi|\bplan\b/],
-  ['Alquiler o hipoteca', /alquiler|\brenta\b|hipoteca|la casa/],
-  ['Colegio y estudios', /colegio|universidad|matricula|\blibros?\b|cuadernos?|\bcurso\b/],
-  ['Ropa y cuidado personal', /ropa|zapatos?|\btenis\b|pelo|barberia|\bsalon\b|\bunas\b|perfume/],
-  ['Hogar', /detergente|limpieza|bombillo|muebles?|cocina|\bgas\b/],
-  ['Mascotas', /perr[oa]|gat[oa]s?\b|veterinari/],
-  ['Regalos', /regalo|cumpleanos|ofrenda|diezmo|donacion/],
-  ['Ayuda a la familia', /\bmama\b|\bpapa\b|\bhij[oa]s?\b|abuel[oa]|herman[oa]/],
-];
-const COTIDIANO_INGRESO: [string, RegExp][] = [
-  ['Sueldo', /quincena|sueldo|salario|nomina|\bpagaron\b/],
-  ['Negocio y ventas', /vendi|venta|trabajo|chiripa|cliente|proyecto/],
-  ['Remesas recibidas', /remesa|\benviaron de\b/],
-];
 
 function porNombre(
   texto: string,
@@ -236,16 +209,7 @@ function porNombre(
       n.length > 2 && (t === n || new RegExp(`\\b${n.replace(/[^a-z0-9 ]/g, '.')}\\b`).test(t))
     );
   });
-  if (directa) return directa.id;
-  for (const [nombre, re] of tipo === 'gasto' ? COTIDIANO : COTIDIANO_INGRESO) {
-    if (!re.test(t)) continue;
-    const n = normal(nombre);
-    const c =
-      mias.find((x) => normal(x.nombre) === n) ??
-      mias.find((x) => normal(x.nombre).split(' ')[0] === n.split(' ')[0]);
-    if (c) return c.id;
-  }
-  return null;
+  return directa?.id ?? null;
 }
 
 /** La categoría para un texto libre: lo aprendido, los comercios conocidos y lo cotidiano. */
@@ -255,7 +219,26 @@ export function categoriaPara(
   ctx: Pick<ContextoAnotar, 'categorias' | 'historial'>,
 ): string | null {
   if (!texto.trim()) return null;
-  return sugerirCategoria(texto, tipo, ctx) ?? porNombre(texto, tipo, ctx.categorias);
+  const mias = ctx.categorias.filter((c) => c.tipo === tipo && !c.archivada_en);
+  const dicha = (cuales: 'claras' | 'vagas', masQue = 0) => {
+    for (const { categoria, fuerza } of cotidianas(texto, tipo, cuales)) {
+      const id = fuerza > masQue ? categoriaLlamada(categoria, mias) : null;
+      if (id) return id;
+    }
+    return null;
+  };
+  const suya = mias.find((c) => c.id === porNombre(texto, tipo, mias));
+  // «Botellón de agua» no es la factura del agua, aunque haya una categoría que se llame Agua.
+  const masConcreta = suya && conPalabras(suya.nombre) ? dicha('claras', suya.nombre.length) : null;
+  // «Camisas en La Sirena» es ropa aunque la tienda sea un súper: lo que se compró va primero.
+  return (
+    aprendida(texto, tipo, ctx) ??
+    masConcreta ??
+    suya?.id ??
+    dicha('claras') ??
+    porComercio(texto, tipo, mias) ??
+    dicha('vagas')
+  );
 }
 
 // ------------------------------------------------------------------ desde una frase
@@ -485,27 +468,162 @@ export function deAviso(a: AvisoBanco, ctx: ContextoAnotar, turno = 0): Borrador
 
 // ------------------------------------------------------------------ desde una factura
 
-export function deFactura(f: Factura, ctx: ContextoAnotar, solicitud: () => string): Borrador {
-  const cuenta = cuentaHabitual(ctx, f.moneda) ?? cuentaHabitual(ctx, ctx.moneda);
-  return armar(
-    {
-      solicitud: f.rnc && f.ncf ? solicitudDe(`factura|${f.rnc}|${f.ncf}`) : solicitud(),
-      origen: 'factura',
-      tipo: 'gasto',
-      monto: f.total ?? '0',
-      moneda: f.moneda,
-      descripcion: f.comercio ? nombreComercio(f.comercio) : '',
-      fecha: f.fecha ?? ctx.hoy,
-      cuentaId: cuenta?.id ?? null,
-      otraCuentaId: null,
-      numeros: null,
-      factura: f,
-    },
-    ctx,
-    new Set(),
-    // La compra pudo entrar por un aviso del banco uno o dos días después.
-    2,
+/** De qué fue, por lo que se compró: la categoría que junta más de la mitad del dinero. */
+function categoriaPorArticulos(f: Factura, ctx: ContextoAnotar): string | null {
+  const votos = new Map<string, bigint>();
+  let todo = 0n;
+  for (const a of f.articulos) {
+    const c = aCentavos(a.monto);
+    todo += c;
+    const id = categoriaPara(a.nombre, 'gasto', ctx);
+    if (id) votos.set(id, (votos.get(id) ?? 0n) + c);
+  }
+  return [...votos].find(([, c]) => c * 2n > todo)?.[0] ?? null;
+}
+
+/** La cuenta con que se pagó, por los cuatro números de la tarjeta o porque fue en efectivo. */
+function cuentaDelPago(f: Factura, ctx: ContextoAnotar): CuentaConSaldo | null {
+  const mias = vivas(ctx).filter((c) => operable(c) && c.moneda === f.moneda);
+  const unica = (x: readonly CuentaConSaldo[]) => (x.length === 1 ? x[0]! : null);
+  return (
+    cuentaPorNumero(f.pago?.ultimos4 ?? null, null, ctx) ??
+    (f.pago?.forma === 'efectivo'
+      ? (mias.find((c) => c.tipo === 'efectivo') ?? null)
+      : f.pago?.forma === 'tarjeta'
+        ? unica(mias.filter((c) => c.tipo === 'tarjeta'))
+        : null) ??
+    cuentaHabitual(ctx, f.moneda) ??
+    cuentaHabitual(ctx, ctx.moneda)
   );
+}
+
+const YA_PAGADO = (texto: string): Pregunta => ({
+  texto,
+  respuestas: [
+    { etiqueta: 'Sí, ya pagué', cambio: { pregunta: null } },
+    { etiqueta: 'Todavía no', cambio: { incluido: false, pregunta: null } },
+  ],
+});
+
+export function deFactura(f: Factura, ctx: ContextoAnotar, solicitud: () => string): Borrador {
+  const id = f.rnc && f.ncf ? solicitudDe(`factura|${f.rnc}|${f.ncf}`) : solicitud();
+  const comercio = f.comercio ? nombreComercio(f.comercio) : '';
+  const conocida = cuentaPorNumero(f.pago?.ultimos4 ?? null, null, ctx);
+  // Lo que todavía no se ha pagado, si se paga, es hoy.
+  const sinPagar = f.clase === 'cotizacion' || f.clase === 'por_pagar';
+  const hacer = (tipo: TipoFrase): Borrador => {
+    const entra = tipo === 'ingreso';
+    const nomina = f.clase === 'nomina';
+    const descripcion = nomina
+      ? `Sueldo${comercio ? ` de ${comercio}` : ''}`
+      : f.clase === 'recibo'
+        ? f.concepto || comercio
+        : f.clase === 'devolucion'
+          ? `Devolución${comercio ? ` de ${comercio}` : ''}`
+          : comercio || f.concepto || '';
+    const cuenta = entra
+      ? (vivas(ctx).find(
+          (c) => c.principal && operable(c) && c.tipo !== 'tarjeta' && c.moneda === f.moneda,
+        ) ??
+        vivas(ctx).find((c) => operable(c) && c.tipo !== 'tarjeta' && c.moneda === f.moneda) ??
+        null)
+      : cuentaDelPago(f, ctx);
+    const b = armar(
+      {
+        solicitud: id,
+        origen: 'factura',
+        tipo,
+        monto: f.total ?? '0',
+        moneda: f.moneda,
+        descripcion: descripcion.slice(0, 80),
+        fecha: sinPagar ? ctx.hoy : (f.fecha ?? ctx.hoy),
+        cuentaId: cuenta?.id ?? null,
+        otraCuentaId: null,
+        numeros:
+          conocida && !entra ? { origen: f.pago!.ultimos4, destino: null, banco: null } : null,
+        factura: f,
+      },
+      ctx,
+      new Set(),
+      // La compra pudo entrar por un aviso del banco uno o dos días después.
+      2,
+      nomina ? 'sueldo' : f.clase === 'devolucion' ? comercio : descripcion,
+    );
+    return {
+      ...b,
+      dudoso: !f.seguro,
+      categoriaId:
+        b.categoriaId ??
+        (tipoCategoria(tipo) === 'gasto'
+          ? (categoriaPara(f.giro ?? '', 'gasto', ctx) ?? categoriaPorArticulos(f, ctx))
+          : null),
+    };
+  };
+  const b = hacer(
+    f.clase === 'nomina' ? 'ingreso' : f.clase === 'devolucion' ? 'devolucion' : 'gasto',
+  );
+  if (f.clase === 'recibo')
+    return {
+      ...b,
+      pregunta: {
+        texto: '¿Pagaste tú o te pagaron?',
+        respuestas: [
+          { etiqueta: 'Pagué yo', cambio: { pregunta: null } },
+          { etiqueta: 'Me pagaron', cambio: { ...hacer('ingreso'), pregunta: null } },
+        ],
+      },
+    };
+  if (sinPagar)
+    return {
+      ...b,
+      pregunta: YA_PAGADO(
+        f.clase === 'cotizacion'
+          ? 'Es una cotización. ¿Ya la pagaste?'
+          : f.vence
+            ? `${f.vence < ctx.hoy ? 'Venció' : 'Vence'} el ${fechas.corta(f.vence, ctx.hoy)}. ¿Ya la pagaste?`
+            : 'Es una factura por pagar. ¿Ya la pagaste?',
+      ),
+    };
+  return b;
+}
+
+// ------------------------------------------------------------------ desde una lista escrita
+
+export function deLista(
+  lista: Lista,
+  ctx: ContextoAnotar,
+  solicitud: (n: number, monto: string) => string,
+): Borrador[] {
+  const usados = new Set<string>();
+  // La suma no da el total escrito y todas se leyeron claras: no se sabe cuál es.
+  const todas = lista.cuadra === false && !lista.apuntes.some((a) => a.dudoso);
+  return lista.apuntes.map((a, n): Borrador => {
+    const moneda = a.moneda ?? ctx.moneda;
+    const cuenta = cuentaHabitual(ctx, moneda) ?? cuentaHabitual(ctx, ctx.moneda);
+    return {
+      ...armar(
+        {
+          solicitud: solicitud(n, a.monto),
+          origen: 'frase',
+          tipo: a.tipo,
+          monto: a.monto,
+          moneda,
+          descripcion: entrePersonas(a.tipo) ? '' : a.texto[0]!.toUpperCase() + a.texto.slice(1),
+          persona: entrePersonas(a.tipo) ? a.texto : null,
+          fecha: a.fecha ?? ctx.hoy,
+          // Apuntar quién debe no dice que el dinero saliera hoy de una cuenta.
+          cuentaId: entrePersonas(a.tipo) ? null : (cuenta?.id ?? null),
+          otraCuentaId: null,
+          numeros: null,
+        },
+        ctx,
+        usados,
+        0,
+      ),
+      dudoso: a.dudoso || todas,
+      pregunta: lista.porPagar && a.tipo === 'gasto' ? YA_PAGADO('¿Ya lo pagaste?') : null,
+    };
+  });
 }
 
 // ------------------------------------------------------------------ revisar y enviar

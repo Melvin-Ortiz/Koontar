@@ -119,6 +119,53 @@ export function validar(
   return e;
 }
 
+/** Cómo queda la cuenta al guardar. En una tarjeta o un préstamo, el saldo negativo es lo que debes. */
+export function saldoDespues(saldo: string, monto: string, tipo: TipoRegistro): string {
+  return tipo === 'ingreso' ? sumar([saldo, monto]) : restar(saldo, monto);
+}
+
+/**
+ * Lo que se va a guardar, dicho de corrido, para el pie. Mientras falte algo, lo primero que dice es
+ * qué falta: así siempre se sabe cuál es el siguiente paso.
+ */
+export function fraseRegistro(x: {
+  tipo: TipoRegistro;
+  devolucion: boolean;
+  /** Ya escrito con su moneda; null si falta. */
+  monto: string | null;
+  cuenta: string | null;
+  destino: string | null;
+  categoria: string | null;
+  dia: string;
+}): { titular: string; detalle: string } {
+  const { tipo, monto, cuenta, destino, categoria, dia } = x;
+  const entra = tipo === 'ingreso';
+  const mueve = tipo === 'transferencia' || tipo === 'pago_deuda';
+  const detalle = [
+    cuenta && `${entra ? 'Entra a' : 'Sale de'} ${cuenta}`,
+    // Con el monto puesto, el titular ya dice a dónde va.
+    mueve && destino && !monto && `${tipo === 'pago_deuda' ? 'Paga' : 'Va a'} ${destino}`,
+    !mueve && categoria,
+    dia,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  if (!monto) return { titular: 'Escribe el monto', detalle };
+  if (mueve && !destino)
+    return {
+      titular: tipo === 'pago_deuda' ? 'Elige qué deuda pagas' : 'Elige a dónde va',
+      detalle,
+    };
+  if (x.devolucion) return { titular: `Te devuelven ${monto}`, detalle };
+  const titular = {
+    gasto: `Gastas ${monto}`,
+    ingreso: `Recibes ${monto}`,
+    transferencia: `Pasas ${monto} a ${destino}`,
+    pago_deuda: `Pagas ${monto} de ${destino}`,
+  }[tipo];
+  return { titular, detalle };
+}
+
 /** El cuerpo que recibe registrar_movimiento / editar_movimiento. */
 export function aCuerpo(
   f: Formulario,
@@ -168,41 +215,6 @@ export function aCuerpo(
 function repartir(total: string, escrito: string, partes: string[]): string[] {
   const salida = partes.slice(0, -1).map((p) => convertir(p, total, escrito));
   return [...salida, restar(total, sumar(salida))];
-}
-
-/**
- * El momento en que se anota: la misma hora y tipo de día suelen traer el mismo gasto (el café
- * de la mañana, la salida del sábado en la noche). `dia` es 0 para domingo.
- */
-export function momentoDe(hora: number, dia: number): string {
-  const franja =
-    hora < 5
-      ? 'noche'
-      : hora < 11
-        ? 'manana'
-        : hora < 16
-          ? 'mediodia'
-          : hora < 20
-            ? 'tarde'
-            : 'noche';
-  return `${franja}-${dia === 0 || dia === 6 ? 'finde' : 'semana'}`;
-}
-
-/** Lo usado a esta hora pesa más que lo usado a cualquier hora, sin borrar lo de siempre. */
-const PESO_MOMENTO = 3;
-
-/**
- * Ordena categorías por uso (las más usadas primero) sin perder las nuevas. `usos` cuenta por
- * categoría y por "categoría@momento".
- */
-export function ordenarPorUso<T extends { id: string; orden: number }>(
-  cats: T[],
-  usos: Record<string, number>,
-  momento?: string,
-): T[] {
-  const puntos = (id: string) =>
-    (usos[id] ?? 0) + (momento ? PESO_MOMENTO * (usos[`${id}@${momento}`] ?? 0) : 0);
-  return [...cats].sort((a, b) => puntos(b.id) - puntos(a.id) || a.orden - b.orden);
 }
 
 /** Lo que se edita de un movimiento con partes o con interés, tal como se guardó. */

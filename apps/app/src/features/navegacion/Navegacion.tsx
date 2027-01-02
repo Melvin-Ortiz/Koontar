@@ -1,20 +1,22 @@
 // Navegación por tamaño de ventana: barra inferior en teléfono, riel de iconos en tablet y
 // barra lateral completa con buscador en escritorio.
+import { lateral } from '@koontar/tokens';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useEspacio } from '@/lib/espacio';
 import { useAvisos, useInicio } from '@/lib/datos';
 import { imagenDe } from '@/features/perfil/avatares';
-import { Avatar, Boton, Texto } from '@/ui/componentes';
+import { Avatar, Segmentado, Texto } from '@/ui/componentes';
 import { Desvanecido, FondoCinta } from '@/ui/cinta';
 import { hapticos } from '@/ui/hapticos';
-import { Icono } from '@/ui/iconos';
+import { Icono, type NombreIcono } from '@/ui/iconos';
+import { FichaElegida, FondoLateral, Tecla } from '@/ui/lateral';
 import { Marca, Simbolo } from '@/ui/marca';
 import { Brinca, Onda, Tocable } from '@/ui/movimiento';
-import { useTema } from '@/ui/tema';
+import { TemaOscuro, useTema } from '@/ui/tema';
 import { useTeclado, useVentana } from '@/ui/ventana';
 
 import { AREAS, areaDeRuta, ES_AREA } from './areas';
@@ -155,24 +157,47 @@ function BarraInferior({ area }: { area: string }) {
 }
 
 function Riel({ area, actual }: { area: string; actual: string }) {
+  const ins = useSafeAreaInsets();
+  // Un teléfono acostado no tiene altura para todo: van solo los iconos, pegados al borde.
+  const bajo = useVentana().alto < 620;
+  const margen = bajo ? 0 : 8;
+  return (
+    <View
+      style={{
+        width: bajo ? 92 : 100,
+        zIndex: 1,
+        paddingLeft: margen,
+        paddingTop: bajo ? 0 : Math.max(ins.top, margen),
+        paddingBottom: bajo ? 0 : Math.max(ins.bottom, margen),
+      }}
+    >
+      <TemaOscuro paleta={lateral}>
+        <PanelRiel area={area} actual={actual} bajo={bajo} />
+      </TemaOscuro>
+    </View>
+  );
+}
+
+function PanelRiel({ area, actual, bajo }: { area: string; actual: string; bajo: boolean }) {
   const t = useTema();
   const ins = useSafeAreaInsets();
   const { perfil } = useEspacio();
   const sinLeer = useSinLeer();
-  // Un teléfono acostado no tiene altura para todo: van solo los iconos, y caben los siete.
-  const bajo = useVentana().alto < 620;
+  const radio = bajo ? 0 : t.radio.xl;
   return (
     <View
       style={{
-        width: 88,
-        backgroundColor: t.c.superficie,
-        boxShadow: t.sombra.tarjeta,
-        paddingTop: ins.top + (bajo ? 8 : 16),
-        paddingBottom: bajo ? Math.max(ins.bottom, 6) : ins.bottom + 16,
+        flex: 1,
+        borderRadius: radio,
+        boxShadow: t.sombra.tinta,
+        paddingTop: bajo ? ins.top + 8 : 18,
+        paddingBottom: bajo ? Math.max(ins.bottom, 6) : 14,
         alignItems: 'center',
         gap: bajo ? 0 : 6,
       }}
     >
+      {/* En lo estrecho los nombres quedan sobre la cinta: va más apagada para que se lean. */}
+      <FondoLateral radio={radio} fuerza={0.5} />
       {bajo ? null : <Simbolo tamano={36} />}
       <View style={bajo ? { marginBottom: 6 } : { marginTop: 16, marginBottom: 12 }}>
         <BotonRegistrar lado={bajo ? 46 : 54} radio={bajo ? 16 : 18} />
@@ -263,202 +288,182 @@ function Riel({ area, actual }: { area: string; actual: string }) {
   );
 }
 
+/** Cada renglón del panel, y dónde empieza cada uno: la ficha viaja sin tener que medir. */
+const RENGLON = 46;
+const PASO = RENGLON + 4;
+const SEPARA = 14;
+const ABAJO = AREAS.length * PASO + SEPARA * 2 - 3;
+/** El panel flota con un margen: junto a él suma lo mismo que medía pegado al borde. */
+const ANCHO = 264;
+const MARGEN = 12;
+
 function BarraLateral({ area, actual }: { area: string; actual: string }) {
-  const t = useTema();
   const ins = useSafeAreaInsets();
-  const { alto } = useVentana();
-  const { perfil, vista, cambiarVista } = useEspacio();
-  const sinLeer = useSinLeer();
-  const [buscar, setBuscar] = useState('');
-  const item = (activa: boolean) => ({
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    gap: 12,
-    paddingHorizontal: 12,
-    minHeight: 44,
-    borderRadius: t.radio.md,
-    backgroundColor: activa ? t.c.primarioSuave : 'transparent',
-  });
   return (
     <View
       style={{
-        width: 264,
-        backgroundColor: t.c.superficie,
-        boxShadow: t.sombra.tarjeta,
-        paddingTop: ins.top + 24,
-        paddingBottom: ins.bottom + 16,
-        paddingHorizontal: 16,
-        gap: 16,
+        width: ANCHO,
+        // Su sombra cae sobre la pantalla en vez de cortarse en el borde.
+        zIndex: 1,
+        paddingLeft: MARGEN,
+        paddingTop: Math.max(ins.top, MARGEN),
+        paddingBottom: Math.max(ins.bottom, MARGEN),
       }}
     >
-      <View style={{ paddingHorizontal: 8 }}>
+      <TemaOscuro paleta={lateral}>
+        <PanelLateral area={area} actual={actual} />
+      </TemaOscuro>
+    </View>
+  );
+}
+
+function PanelLateral({ area, actual }: { area: string; actual: string }) {
+  const t = useTema();
+  const { alto } = useVentana();
+  const { perfil, vista, cambiarVista } = useEspacio();
+  const inicio = useInicio();
+  const sinLeer = useSinLeer();
+  // Avisos y Ayuda tienen su propio renglón: ahí el área de la que cuelgan no se marca a la vez.
+  const sitio = AREAS.findIndex((a) => a.nombre === area);
+  const y =
+    actual === 'avisos'
+      ? ABAJO
+      : actual === 'ayuda'
+        ? ABAJO + PASO
+        : sitio >= 0
+          ? sitio * PASO
+          : null;
+  const bajo = alto < 780;
+  return (
+    <View
+      style={{
+        flex: 1,
+        borderRadius: t.radio.xl,
+        boxShadow: t.sombra.tinta,
+        paddingTop: bajo ? 18 : 24,
+        paddingBottom: 12,
+        paddingHorizontal: 14,
+        gap: bajo ? 12 : 16,
+      }}
+    >
+      <FondoLateral radio={t.radio.xl} />
+      <View style={{ paddingHorizontal: 8, paddingBottom: bajo ? 0 : 4 }}>
         <Marca tamano={40} />
       </View>
-      <View
-        style={{
+      <Buscador />
+      <Tocable
+        accessibilityRole="button"
+        accessibilityLabel="Registrar movimiento"
+        onPress={() => irA('/registrar')}
+        estilo={{
+          minHeight: 50,
+          borderRadius: t.radio.md,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 8,
-          borderRadius: t.radio.md,
-          paddingHorizontal: 12,
-          minHeight: 42,
-          backgroundColor: t.c.fondo,
+          paddingHorizontal: 14,
+          gap: 10,
+          backgroundColor: t.c.accion,
         }}
       >
-        <Icono nombre="search" tamano={18} color={t.c.textoTenue} />
-        <TextInput
-          value={buscar}
-          onChangeText={setBuscar}
-          placeholder="Buscar movimientos"
-          placeholderTextColor={t.c.textoTenue}
-          accessibilityLabel="Buscar movimientos"
-          returnKeyType="search"
-          onSubmitEditing={() => {
-            router.navigate({
-              pathname: '/movimientos',
-              params: { texto: buscar.trim() },
-            } as never);
-            setBuscar('');
-          }}
-          style={[
-            t.texto('apoyo'),
-            {
-              flex: 1,
-              color: t.c.texto,
-              minHeight: 40,
-              ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as object) : null),
-            },
-          ]}
-        />
-      </View>
-      <Boton etiqueta="Registrar" icono="plus" ancho alPresionar={() => irA('/registrar')} />
+        {inicio.data && !inicio.data.tiene_movimientos ? (
+          <Onda radio={t.radio.md} color={t.c.cinta[2]} />
+        ) : null}
+        <View style={{ zIndex: 1 }}>
+          <Icono nombre="plus" tamano={20} color={t.c.sobreCinta} peso="bold" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Texto rol="cuerpoFuerte" color={t.c.sobreCinta}>
+            Registrar
+          </Texto>
+        </View>
+        <Tecla sobreCinta>N</Tecla>
+      </Tocable>
       {/* En una ventana baja se desplaza: el perfil y Ajustes quedan siempre a mano. */}
       <ScrollView
-        style={{ flex: 1, marginHorizontal: -16 }}
-        contentContainerStyle={{ gap: 16, paddingHorizontal: 16 }}
+        style={{ flex: 1, marginHorizontal: -14 }}
+        contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 4 }}
         showsVerticalScrollIndicator={false}
       >
-        <View accessibilityRole="tablist" style={{ gap: 2 }}>
-          {AREAS.map((a) => {
-            // En la barra lateral Avisos tiene su propio botón: ahí Inicio no se marca a la vez.
-            const activa = a.nombre === area && actual !== 'avisos';
-            return (
-              <Pressable
+        <View>
+          <FichaElegida y={y} alto={RENGLON} />
+          <View accessibilityRole="tablist" style={{ gap: PASO - RENGLON }}>
+            {AREAS.map((a) => (
+              <Renglon
                 key={a.nombre}
-                accessibilityRole="tab"
-                aria-selected={activa}
-                onPress={() => irA(a.ruta)}
-                style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
-                  item(activa),
-                  hovered && !activa && { backgroundColor: t.c.superficieAlt },
-                ]}
-              >
-                <Icono
-                  nombre={a.icono}
-                  tamano={22}
-                  color={activa ? t.c.primario : t.c.textoSuave}
-                />
-                <Texto
-                  rol={activa ? 'cuerpoFuerte' : 'cuerpo'}
-                  color={activa ? t.c.primario : t.c.texto}
-                >
-                  {a.etiqueta}
-                </Texto>
-              </Pressable>
-            );
-          })}
-        </View>
-        <View style={{ height: 1, backgroundColor: t.c.divisor }} />
-        <Pressable
-          onPress={() => irA('/avisos')}
-          accessibilityRole="button"
-          style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
-            item(actual === 'avisos'),
-            hovered && { backgroundColor: t.c.superficieAlt },
-          ]}
-        >
-          <Icono nombre="bell" tamano={22} color={t.c.textoSuave} />
-          <View style={{ flex: 1 }}>
-            <Texto rol="cuerpo">Avisos</Texto>
-          </View>
-          {sinLeer ? (
-            <View
-              style={{
-                minWidth: 22,
-                height: 22,
-                borderRadius: 11,
-                backgroundColor: t.c.primario,
-                alignItems: 'center',
-                justifyContent: 'center',
-                paddingHorizontal: 6,
-              }}
-            >
-              <Texto rol="rotulo" tono="sobrePrimario">
-                {sinLeer > 99 ? '99+' : String(sinLeer)}
-              </Texto>
-            </View>
-          ) : null}
-        </Pressable>
-        <Pressable
-          onPress={() => irA('/ayuda')}
-          accessibilityRole="button"
-          style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
-            item(actual === 'ayuda'),
-            { marginTop: -12 },
-            hovered && { backgroundColor: t.c.superficieAlt },
-          ]}
-        >
-          <Icono nombre="lifebuoy" tamano={22} color={t.c.textoSuave} />
-          <Texto rol="cuerpo">Ayuda</Texto>
-        </Pressable>
-      </ScrollView>
-      {alto < 760 ? null : (
-        <View
-          style={{
-            gap: 8,
-            padding: 12,
-            borderRadius: t.radio.lg,
-            backgroundColor: t.c.fondo,
-          }}
-        >
-          <Texto rol="nota" tono="suave">
-            Vista
-          </Texto>
-          <View
-            style={{
-              flexDirection: 'row',
-              backgroundColor: t.c.control,
-              borderRadius: t.radio.md,
-              padding: 3,
-            }}
-            accessibilityRole="radiogroup"
-            accessibilityLabel="Vista"
-          >
-            {(['sencilla', 'completa'] as const).map((op) => (
-              <Pressable
-                key={op}
-                accessibilityRole="radio"
-                aria-checked={vista === op}
-                onPress={() => cambiarVista(op)}
-                style={{
-                  flex: 1,
-                  minHeight: 34,
-                  borderRadius: t.radio.md - 2,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: vista === op ? t.c.controlActivo : 'transparent',
-                }}
-              >
-                <Texto
-                  rol="etiqueta"
-                  tono={vista === op ? 'normal' : 'suave'}
-                  estilo={{ fontFamily: t.fuente(vista === op ? 'seminegrita' : 'normal') }}
-                >
-                  {op === 'sencilla' ? 'Sencilla' : 'Completa'}
-                </Texto>
-              </Pressable>
+                papel="tab"
+                icono={a.icono}
+                etiqueta={a.etiqueta}
+                activa={a.nombre === area && actual !== 'avisos' && actual !== 'ayuda'}
+                alPresionar={() => irA(a.ruta)}
+              />
             ))}
           </View>
+          <View
+            style={{
+              height: 1,
+              marginVertical: SEPARA,
+              marginHorizontal: 8,
+              backgroundColor: t.c.divisor,
+            }}
+          />
+          <View style={{ gap: PASO - RENGLON }}>
+            <Renglon
+              papel="button"
+              icono="bell"
+              etiqueta="Avisos"
+              lectura={sinLeer ? `Avisos, ${sinLeer} sin leer` : undefined}
+              activa={actual === 'avisos'}
+              alPresionar={() => irA('/avisos')}
+            >
+              {sinLeer ? (
+                <View
+                  style={{
+                    minWidth: 24,
+                    height: 24,
+                    borderRadius: 12,
+                    backgroundColor: t.c.sobreTinta,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    paddingHorizontal: 7,
+                  }}
+                >
+                  <Texto
+                    rol="rotulo"
+                    color={t.c.fondo}
+                    estilo={{ fontFamily: t.fuente('negrita') }}
+                  >
+                    {sinLeer > 99 ? '99+' : String(sinLeer)}
+                  </Texto>
+                </View>
+              ) : null}
+            </Renglon>
+            <Renglon
+              papel="button"
+              icono="lifebuoy"
+              etiqueta="Ayuda"
+              activa={actual === 'ayuda'}
+              alPresionar={() => irA('/ayuda')}
+            />
+          </View>
+        </View>
+      </ScrollView>
+      {bajo ? null : (
+        <View style={{ gap: 8 }}>
+          <View style={{ paddingHorizontal: 8 }}>
+            <Texto rol="nota" tono="suave">
+              Vista
+            </Texto>
+          </View>
+          <Segmentado
+            ancho
+            etiqueta="Vista"
+            opciones={[
+              { valor: 'sencilla', etiqueta: 'Sencilla' },
+              { valor: 'completa', etiqueta: 'Completa' },
+            ]}
+            valor={vista}
+            alCambiar={cambiarVista}
+          />
         </View>
       )}
       <Pressable
@@ -476,17 +481,123 @@ function BarraLateral({ area, actual }: { area: string; actual: string }) {
           hovered && { backgroundColor: t.c.superficieAlt },
         ]}
       >
-        <Avatar nombre={perfil.nombre ?? ''} imagen={imagenDe(perfil.avatar)} tamano={36} />
+        <Avatar nombre={perfil.nombre ?? ''} imagen={imagenDe(perfil.avatar)} tamano={38} />
         <View style={{ flex: 1 }}>
-          <Texto rol="etiqueta" lineas={1}>
+          <Texto rol="etiqueta" lineas={1} estilo={{ fontFamily: t.fuente('seminegrita') }}>
             {perfil.nombre || 'Tu perfil'}
           </Texto>
-          <Texto rol="nota" tono="tenue">
+          <Texto rol="nota" tono="suave">
             Ajustes
           </Texto>
         </View>
-        <Icono nombre="gear" tamano={20} color={t.c.textoTenue} />
+        <Icono nombre="gear" tamano={20} color={t.c.textoSuave} />
       </Pressable>
+    </View>
+  );
+}
+
+function Renglon({
+  papel,
+  icono,
+  etiqueta,
+  lectura,
+  activa,
+  alPresionar,
+  children,
+}: {
+  papel: 'tab' | 'button';
+  icono: NombreIcono;
+  etiqueta: string;
+  /** Lo que se oye, si dice más que la etiqueta. */
+  lectura?: string;
+  activa: boolean;
+  alPresionar: () => void;
+  children?: ReactNode;
+}) {
+  const t = useTema();
+  return (
+    <Pressable
+      accessibilityRole={papel}
+      aria-selected={papel === 'tab' ? activa : undefined}
+      aria-current={papel === 'button' && activa ? 'page' : undefined}
+      accessibilityLabel={lectura ?? etiqueta}
+      onPress={alPresionar}
+      style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [
+        {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          paddingLeft: 7,
+          paddingRight: 11,
+          height: RENGLON,
+          borderRadius: t.radio.md,
+        },
+        hovered && !activa && { backgroundColor: t.c.superficieAlt },
+      ]}
+    >
+      <View style={{ width: 32, alignItems: 'center' }}>
+        <Brinca activo={activa}>
+          <Icono nombre={icono} tamano={22} color={activa ? t.c.texto : t.c.textoTenue} />
+        </Brinca>
+      </View>
+      <View style={{ flex: 1 }}>
+        <Texto rol={activa ? 'cuerpoFuerte' : 'cuerpo'} lineas={1}>
+          {etiqueta}
+        </Texto>
+      </View>
+      {children}
+    </Pressable>
+  );
+}
+
+function Buscador() {
+  const t = useTema();
+  const [buscar, setBuscar] = useState('');
+  const [dentro, setDentro] = useState(false);
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        borderRadius: t.radio.md,
+        paddingLeft: 12,
+        paddingRight: 9,
+        minHeight: 44,
+        backgroundColor: t.c.control,
+        borderWidth: 1,
+        borderColor: dentro ? t.c.foco : t.c.borde,
+      }}
+    >
+      <Icono nombre="search" tamano={18} color={t.c.textoTenue} />
+      <TextInput
+        value={buscar}
+        onChangeText={setBuscar}
+        onFocus={() => setDentro(true)}
+        onBlur={() => setDentro(false)}
+        placeholder="Buscar movimientos"
+        placeholderTextColor={t.c.textoTenue}
+        accessibilityLabel="Buscar movimientos"
+        returnKeyType="search"
+        onSubmitEditing={() => {
+          router.navigate({
+            pathname: '/movimientos',
+            params: { texto: buscar.trim() },
+          } as never);
+          setBuscar('');
+        }}
+        style={[
+          t.texto('apoyo'),
+          {
+            flex: 1,
+            minWidth: 0,
+            color: t.c.texto,
+            minHeight: 40,
+            ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as object) : null),
+          },
+        ]}
+      />
+      {dentro ? null : <Tecla>/</Tecla>}
     </View>
   );
 }

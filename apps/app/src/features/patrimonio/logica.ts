@@ -137,7 +137,7 @@ export const TIPOS: readonly InfoTipo[] = [
   },
   {
     tipo: 'bien',
-    nombre: 'Bien',
+    nombre: 'Propiedad',
     icono: 'house',
     explicacion: 'Casa, carro, solar',
   },
@@ -189,7 +189,12 @@ export const GRUPOS: readonly {
     tipos: ['por_cobrar'],
     nota: 'Lo que prestaste o pagaste por otros.',
   },
-  { clave: 'bienes', titulo: 'Bienes', tipos: ['bien'], nota: 'Casa, vehículo y otros bienes.' },
+  {
+    clave: 'bienes',
+    titulo: 'Propiedades',
+    tipos: ['bien'],
+    nota: 'Casa, carro, solar y otras cosas de valor.',
+  },
 ];
 
 export type Grupo<T> = {
@@ -680,7 +685,7 @@ export function validarCuenta(
   const k = camposDe(f.tipo);
   const nombre = f.nombre.trim();
   if (!nombre) e.nombre = 'Ponle un nombre a la cuenta.';
-  else if (nombre.length > 40) e.nombre = 'Usa 40 letras o menos.';
+  else if (nombre.length > 60) e.nombre = 'Usa 60 letras o menos.';
   const montoOpcional = (campo: keyof FormCuenta, valor: string, texto: string, cero = false) => {
     if (valor.trim() === '') return;
     const m = leerEntrada(valor);
@@ -696,8 +701,7 @@ export function validarCuenta(
       e[campo] = 'Escribe un día del 1 al 31.';
   };
   const fechaOpcional = (campo: keyof FormCuenta, valor: string) => {
-    if (valor.trim() !== '' && !fechas.esFecha(valor.trim()))
-      e[campo] = 'Escribe la fecha como AAAA-MM-DD.';
+    if (valor.trim() !== '' && !fechas.esFecha(valor.trim())) e[campo] = 'Elige una fecha válida.';
   };
   if (opciones.creando) {
     if (f.tipo === 'bien') {
@@ -834,7 +838,7 @@ export function validarValoracion(
   const m = leerEntrada(valor);
   if (valor.trim() === '' || m === null || m.startsWith('-'))
     e.valor = 'Escribe cuánto vale, sin signo.';
-  if (!fechas.esFecha(fecha.trim())) e.fecha = 'Escribe la fecha como AAAA-MM-DD.';
+  if (!fechas.esFecha(fecha.trim())) e.fecha = 'Elige una fecha válida.';
   else if (fecha.trim() > hoy) e.fecha = 'La fecha no puede ser futura.';
   return e;
 }

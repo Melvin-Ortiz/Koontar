@@ -27,8 +27,9 @@ import {
   useGuia,
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
-import { Cabecera, EstadoError, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
+import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { BarrasHorizontales } from '@/ui/graficos';
+import { Parejas } from '@/ui/Parejas';
 import { Icono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
@@ -127,7 +128,22 @@ export default function Cierre() {
   const r = resumen.data;
   const c = cierre.data;
 
-  const estado = (
+  // Quien empezó este mes no tiene nada que cerrar del anterior.
+  const sinNada = !c && terminado && r.movimientos === 0 && r.por_confirmar === 0;
+  const estado = sinNada ? (
+    <Tarjeta>
+      <EstadoVacio
+        compacto
+        icono="calendar"
+        titulo={`Nada que cerrar en ${nombre.toLowerCase()}`}
+        texto="No anotaste movimientos ese mes. Cuando termine uno con movimientos, aquí lo repasas y lo cierras."
+        accion={{
+          etiqueta: `Ir a ${nombrePeriodo(actual).toLowerCase()}`,
+          alPresionar: () => setPeriodo(actual),
+        }}
+      />
+    </Tarjeta>
+  ) : (
     <Tarjeta tono={c ? 'suave' : 'superficie'}>
       <View style={{ gap: t.esp.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.sm }}>
@@ -208,7 +224,7 @@ export default function Cierre() {
                 valor={<Monto valor={r.fijos} moneda={moneda} decimales={false} />}
               />
               <Kpi
-                etiqueta="Gastos variables"
+                etiqueta="Gastos del día a día"
                 valor={<Monto valor={r.flexibles} moneda={moneda} decimales={false} />}
               />
               <Kpi etiqueta="Movimientos" valor={String(r.movimientos)} />
@@ -260,30 +276,37 @@ export default function Cierre() {
     >
       <Cabecera titulo="Cierre de mes" volver />
       {navegador}
-      {v.doble ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 3, gap: t.esp.xl, minWidth: 0 }}>
-            {estado}
-            {numeros}
-            {completa ? <Categorias periodo={periodo} categoriasResumen={r.categorias} /> : null}
-          </View>
-          <View style={{ flex: 2, gap: t.esp.xl, minWidth: 300 }}>
-            {pendientes}
-            {completa ? <MesesCerrados alElegir={setPeriodo} /> : null}
-          </View>
-        </View>
+      {v.doble && !sinNada ? (
+        <Parejas
+          partes={[7, 5]}
+          minimoDerecha={300}
+          izquierda={[
+            estado,
+            numeros,
+            completa ? (
+              <Categorias key="categorias" periodo={periodo} categoriasResumen={r.categorias} />
+            ) : null,
+          ]}
+          derecha={[
+            pendientes,
+            completa ? <MesesCerrados key="cerrados" alElegir={setPeriodo} /> : null,
+          ]}
+        />
       ) : (
         <>
           {estado}
-          {numeros}
-          {pendientes}
-          {completa ? <Categorias periodo={periodo} categoriasResumen={r.categorias} /> : null}
+          {sinNada ? null : numeros}
+          {sinNada ? null : pendientes}
+          {completa && !sinNada ? (
+            <Categorias periodo={periodo} categoriasResumen={r.categorias} />
+          ) : null}
           {completa ? <MesesCerrados alElegir={setPeriodo} /> : null}
         </>
       )}
 
       {confirmar ? (
         <Hoja
+          corta
           visible
           alCerrar={() => setConfirmar(null)}
           titulo={
@@ -381,7 +404,7 @@ function Categorias({
               <Fila
                 icono={porId.get(l.categoria_id)?.icono ?? 'tag'}
                 titulo={porId.get(l.categoria_id)?.nombre ?? 'Categoría'}
-                subtitulo={`Asignaste ${textoMonto(l.planificado, moneda, { decimales: false })} y gastaste ${textoMonto(l.gastado, moneda, { decimales: false })}`}
+                subtitulo={`Pusiste ${textoMonto(l.planificado, moneda, { decimales: false })} y gastaste ${textoMonto(l.gastado, moneda, { decimales: false })}`}
                 valor={
                   <Monto valor={l.disponible} moneda={moneda} decimales={false} tipo="peligro" />
                 }

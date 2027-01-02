@@ -10,6 +10,8 @@ import { useCobros, useQuitarCobro, useRecuperarCobros } from '@/features/cobros
 import { totalAlMes, type CobroFijo } from '@/features/cobros/logica';
 import { useCatalogos } from '@/features/movimientos/FilaMovimiento';
 import { useEspacio } from '@/lib/espacio';
+import { corto } from '@/lib/nombres';
+import { porPaginaDe } from '@/lib/paginas';
 import {
   Aviso,
   Boton,
@@ -23,6 +25,8 @@ import {
 } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
+import { Parejas } from '@/ui/Parejas';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -67,7 +71,7 @@ export default function Cobros() {
 
   const cabecera = (
     <Cabecera
-      titulo="Cobros fijos"
+      titulo="Lo que se cobra solo"
 
       volver={() => (router.canGoBack() ? router.back() : router.replace('/analisis'))}
     />
@@ -111,14 +115,14 @@ export default function Cobros() {
 
   if (q.cobros.length === 0) {
     return (
-      <Pantalla ancho="lectura">
+      <Pantalla ancho={v.grande ? 'completo' : 'lectura'}>
         {cabecera}
         <EstadoVacio
           icono="repeat"
           titulo="Nada que se repita todavía"
-          texto="Importa tus últimos estados y salen de una vez."
+          texto="Trae tus últimos estados de cuenta y salen de una vez."
           accion={{
-            etiqueta: 'Importar del banco',
+            etiqueta: 'Traer del banco',
             icono: 'upload',
             alPresionar: () => router.push('/importar'),
           }}
@@ -158,7 +162,7 @@ export default function Cobros() {
         {[
           `Son ${formato(multiplicar(total, '12'))} al año.`,
           proximo
-            ? `Sigue ${proximo.nombre}, ${fechas.plazo(proximaDe(proximo, hoy), hoy)}.`
+            ? `Sigue ${corto(proximo.nombre)}, ${fechas.plazo(proximaDe(proximo, hoy), hoy)}.`
             : null,
         ]
           .filter(Boolean)
@@ -170,9 +174,12 @@ export default function Cobros() {
   const grupo = (titulo: string, lista: CobroFijo[], pie?: string) =>
     lista.length > 0 ? (
       <Seccion titulo={titulo} pie={pie}>
-        {lista.map((c) => (
-          <FilaCobro key={c.clave} c={c} alAbrir={() => setAbierto(c.clave)} />
-        ))}
+        <ListaPaginas
+          items={lista}
+          porPagina={porPaginaDe(lista.length)}
+          que="cobros"
+          pintar={(c) => <FilaCobro key={c.clave} c={c} alAbrir={() => setAbierto(c.clave)} />}
+        />
       </Seccion>
     ) : null;
 
@@ -182,13 +189,13 @@ export default function Cobros() {
         tono="aviso"
         titulo={
           subieron.length === 1
-            ? `${subieron[0]!.nombre} te cobra más que antes`
+            ? `${corto(subieron[0]!.nombre)} te cobra más que antes`
             : `${subieron.length} te cobran más que antes`
         }
       >
         {subieron.length === 1
           ? `Pasó de ${textoMonto(subieron[0]!.cambio!.antes, moneda)} a ${textoMonto(subieron[0]!.cambio!.ahora, moneda)}.`
-          : `${subieron.map((c) => c.nombre).join(', ')}.`}
+          : `${subieron.map((c) => corto(c.nombre)).join(', ')}.`}
       </Aviso>
     ) : null;
 
@@ -196,18 +203,16 @@ export default function Cobros() {
     <Pantalla>
       {cabecera}
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 5, minWidth: 0, gap: t.esp.xl }}>
-            {heroe}
-            {aviso}
-            {grupo('Ya no llegan', parados, 'Debían llegar y no los vemos.')}
-            {quitados}
-          </View>
-          <View style={{ flex: 6, minWidth: 0, gap: t.esp.xl }}>
-            {grupo('Suscripciones', suscripciones)}
-            {grupo('Servicios y otros pagos', otros)}
-          </View>
-        </View>
+        <Parejas
+          partes={[1, 1]}
+          izquierda={[
+            heroe,
+            aviso,
+            grupo('Ya no llegan', parados, 'Debían llegar y no los vemos.'),
+            quitados,
+          ]}
+          derecha={[grupo('Suscripciones', suscripciones), grupo('Servicios y otros pagos', otros)]}
+        />
       ) : (
         <>
           {heroe}
@@ -311,7 +316,7 @@ function DetalleCobro({
       {
         onSuccess: () => {
           alCerrar();
-          emergente(`${c.nombre} ya no sale en la lista`, {
+          emergente(`${corto(c.nombre)} ya no sale en la lista`, {
             deshacer: () => quitar.mutate({ clave: c.clave, quitar: false }),
           });
         },
@@ -321,6 +326,7 @@ function DetalleCobro({
 
   return (
     <Hoja
+      corta
       visible
       alCerrar={alCerrar}
       titulo={c.nombre}
@@ -364,7 +370,7 @@ function DetalleCobro({
         <Fila
           icono="repeat"
           titulo={c.veces === 1 ? '1 cobro' : `${c.veces} cobros`}
-          subtitulo={`Desde el ${fechas.corta(c.primera, hoy)}${cuenta ? `, de ${cuenta.nombre}` : ''}`}
+          subtitulo={`Desde el ${fechas.corta(c.primera, hoy)}${cuenta ? `, de ${corto(cuenta.nombre)}` : ''}`}
           alPresionar={() => {
             alCerrar();
             router.push({ pathname: '/movimientos', params: { texto: c.nombre } } as never);
@@ -383,7 +389,7 @@ function DetalleCobro({
       {sePuedeQuitar ? (
         <Boton
           variante="fantasma"
-          etiqueta="No es un cobro fijo"
+          etiqueta="Este no se repite"
           icono="x"
           cargando={quitar.isPending}
           alPresionar={sacar}

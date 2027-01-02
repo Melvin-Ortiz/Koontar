@@ -2,7 +2,7 @@
 // VERSION_LEGAL: la app pide aceptarlo de nuevo y guarda la aceptación.
 // Borrador para revisión de un abogado dominicano antes del lanzamiento (capa 6).
 
-export const VERSION_LEGAL = '2026-12';
+export const VERSION_LEGAL = '2027-01-02';
 export const RESPONSABLE = 'Quisoft One';
 export const CORREO_CONTACTO = 'soporte@koontar.com';
 
@@ -49,7 +49,7 @@ export const DOCUMENTOS: Record<string, Documento> = {
   privacidad: {
     clave: 'privacidad',
     titulo: 'Política de privacidad',
-    actualizado: '28 de diciembre de 2026',
+    actualizado: '2 de enero de 2027',
     secciones: [
       {
         titulo: 'Quién es responsable',
@@ -68,12 +68,12 @@ export const DOCUMENTOS: Record<string, Documento> = {
       {
         titulo: 'Dónde se guardan',
         texto:
-          'En servidores de Supabase en Estados Unidos. Al crear tu cuenta autorizas esta transferencia internacional, con las garantías de seguridad del proveedor (cifrado en tránsito y en reposo). En tu equipo queda una copia de lo último que viste, para abrir sin internet; se borra al cerrar sesión.',
+          'En servidores protegidos en Estados Unidos. Al crear tu cuenta autorizas esta transferencia internacional. Tus datos viajan y se guardan cifrados. En tu equipo queda una copia de lo último que viste, para abrir sin internet; se borra al cerrar sesión.',
       },
       {
         titulo: 'Quién más los ve',
         texto:
-          'Nadie más, salvo los proveedores que hacen funcionar el servicio (alojamiento, correo y notificaciones), bajo contrato, o si una autoridad competente lo exige por ley.',
+          'Nadie más, salvo los proveedores que hacen funcionar el servicio (alojamiento, correo y notificaciones), bajo contrato, o si una autoridad competente lo exige por ley. Si lees una factura con código QR de la DGII, consultamos ese código en la página pública de la DGII, sin decirle quién eres.',
       },
       {
         titulo: 'Tus derechos',

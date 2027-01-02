@@ -11,20 +11,10 @@ import { useFormato } from '@/features/analisis/formato';
 import { calcularSueldo, leerParametros } from '@/features/analisis/logica';
 import { useFiscales } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
-import {
-  Aviso,
-  Barra,
-  Boton,
-  Campo,
-  Esqueleto,
-  Kpi,
-  Seccion,
-  Tarjeta,
-  Texto,
-  Reparto,
-} from '@/ui/componentes';
-import { Monto } from '@/ui/dinero';
+import { Barra, Boton, Esqueleto, Kpi, Seccion, Tarjeta, Texto, Reparto } from '@/ui/componentes';
+import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
+import { Apartado, Apartados, DosColumnas, PanelMonto } from '@/ui/formulario';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -96,33 +86,51 @@ export default function CalculadoraSueldo() {
     .find((f) => f.clave === 'isr_escala')
     ?.fuente?.replace(/\s*\([^)]*\)\s*$/, '');
 
-  const formulario = (
-    <View style={{ gap: t.esp.lg }}>
-      <Campo
-        etiqueta="Sueldo bruto mensual"
-        moneda={moneda}
-        obligatorio
-        guia={GUIAS.sueldo}
-        ayuda="Antes de descuentos."
-        value={entrada}
-        onChangeText={setEntrada}
-        placeholder="0.00"
-        error={error}
+  const aRegalia = (
+    <Boton
+      variante="secundario"
+      icono="confetti"
+      etiqueta="Calcular mi regalía"
+      alPresionar={() => router.push('/herramientas/regalia')}
+    />
+  );
+  const nota = (
+    <Texto rol="nota" tono="tenue">
+      {`Cálculo orientativo, sin otros descuentos de tu empresa.${fuente ? ` Fuente: ${fuente}.` : ''}`}
+    </Texto>
+  );
+
+  const guardado = espacio.salario_mensual ? String(espacio.salario_mensual) : null;
+  const monto = (suelto: boolean) => (
+    <PanelMonto
+      suelto={suelto}
+      alto={v.grande ? 236 : undefined}
+      giro={4}
+      titulo="Tu sueldo al mes"
+      valor={entrada}
+      alEscribir={setEntrada}
+      moneda={moneda}
+      error={error}
+      efecto={{
+        texto: r
+          ? `Te descuentan ${formato(r.descuentos, { decimales: true })} al mes.`
+          : 'Lo que dice tu contrato, antes de descuentos.',
+      }}
+    />
+  );
+  const usarGuardado =
+    guardado && bruto !== null && aCentavos(bruto) !== aCentavos(guardado) ? (
+      <Boton
+        variante="fantasma"
+        tamano="sm"
+        etiqueta="Usar mi sueldo guardado"
+        alPresionar={() => setEntrada(guardado)}
       />
-      {espacio.salario_mensual &&
-      bruto !== null &&
-      aCentavos(bruto) !== aCentavos(String(espacio.salario_mensual)) ? (
-        <Boton
-          variante="fantasma"
-          tamano="sm"
-          etiqueta="Usar mi salario guardado"
-          alPresionar={() => setEntrada(String(espacio.salario_mensual))}
-        />
-      ) : null}
-      <Aviso tono="info" titulo={`Tasas de ${anioTasas}`}>
-        {`AFP ${parametros.afp} %, SFS ${parametros.sfs} % e ISR de la DGII${anioTasas < anio ? `, con las tasas de ${anioTasas}` : ''}.`}
-      </Aviso>
-    </View>
+    ) : null;
+  const tasas = (
+    <Texto rol="apoyo" tono="suave">
+      {`Con las tasas de ${anioTasas}: AFP ${parametros.afp} %, SFS ${parametros.sfs} % e ISR de la DGII.`}
+    </Texto>
   );
 
   /** Solo aparece si el sueldo pasa del tope: ahí el descuento deja de subir. */
@@ -133,20 +141,12 @@ export default function CalculadoraSueldo() {
 
   const resultado = r ? (
     <View style={{ gap: t.esp.lg }}>
-      <Tarjeta tono="tinta" estilo={{ gap: t.esp.sm, padding: t.esp.xl }}>
-        <Texto rol="apoyo" tono="sobreTintaSuave">
+      <Tarjeta estilo={{ gap: 4, padding: t.esp.xl }}>
+        <Texto rol="apoyo" tono="suave">
           Te llega al mes
         </Texto>
-        <Monto
-          valor={r.neto}
-          moneda={moneda}
-          rol="cifraHeroe"
-          ajustar
-          estilo={{ color: t.c.sobreTinta }}
-        />
-        <Texto tono="sobreTinta" estilo={{ opacity: 0.9 }}>
-          {`${formato(r.quincena, { decimales: true })} por quincena`}
-        </Texto>
+        <Monto valor={r.neto} moneda={moneda} rol="cifraHeroe" ajustar />
+        <Texto tono="suave">{`${formato(r.quincena, { decimales: true })} por quincena`}</Texto>
       </Tarjeta>
       <Seccion titulo="Descuentos del mes" guia={GUIAS.descuentosSueldo} sinCaja>
         <Tarjeta estilo={{ gap: t.esp.md }}>
@@ -166,14 +166,14 @@ export default function CalculadoraSueldo() {
             nombre="ISR (impuesto sobre la renta)"
             valor={r.isr}
             bruto={r.bruto}
-            nota={aCentavos(r.isr) === 0n ? 'Tu sueldo está exento.' : undefined}
+            nota={aCentavos(r.isr) === 0n ? 'Con tu sueldo no te toca pagarlo.' : undefined}
           />
           <View style={{ borderTopWidth: 1, borderTopColor: t.c.divisor, paddingTop: t.esp.lg }}>
             <Reparto>
               <Kpi
                 etiqueta="Total de descuentos"
                 valor={<Monto valor={r.descuentos} moneda={moneda} />}
-                nota={`${Math.round(proporcion(r.descuentos, r.bruto) * 1000) / 10} % del bruto`}
+                nota={`${Math.round(proporcion(r.descuentos, r.bruto) * 1000) / 10} % de tu sueldo`}
               />
               <Kpi etiqueta="Neto mensual" valor={<Monto valor={r.neto} moneda={moneda} />} />
               <Kpi
@@ -193,42 +193,141 @@ export default function CalculadoraSueldo() {
           </View>
         </Tarjeta>
       </Seccion>
-      <Boton
-        variante="secundario"
-        icono="confetti"
-        etiqueta="Calcular mi regalía"
-        alPresionar={() => router.push('/herramientas/regalia')}
-      />
+      {aRegalia}
     </View>
-  ) : (
-    <Tarjeta>
-      <EstadoVacio
-        compacto
-        icono="calculator"
-        titulo="Escribe tu sueldo bruto"
-        texto="Verás cuánto te llega."
-      />
-    </Tarjeta>
-  );
+  ) : null;
+
+  // En escritorio el desglose está desde el principio: se ve qué se descuenta antes de escribir.
+  const cero = '0.00';
+  const cifras = r ?? {
+    bruto: '1',
+    afp: cero,
+    sfs: cero,
+    isr: cero,
+    neto: cero,
+    quincena: cero,
+    descuentos: cero,
+  };
+  if (v.grande)
+    return (
+      <Pantalla>
+        {cabecera}
+        <DosColumnas
+          izquierda={
+            <Tarjeta relleno={false} estilo={{ flexGrow: 1 }}>
+              {monto(false)}
+              <Apartados>
+                <View style={{ gap: t.esp.lg }}>
+                  <View style={{ flexDirection: 'row', gap: t.esp.lg }}>
+                    <Cifra titulo="Te llega al mes" valor={cifras.neto} grande vacia={!r} />
+                    <Cifra titulo="Por quincena" valor={cifras.quincena} grande vacia={!r} />
+                  </View>
+                  {usarGuardado}
+                </View>
+                <View style={{ gap: t.esp.md }}>
+                  {tasas}
+                  {nota}
+                </View>
+              </Apartados>
+            </Tarjeta>
+          }
+          derecha={
+            <Tarjeta relleno={false} estilo={{ flexGrow: 1 }}>
+              <Apartados>
+                <Apartado titulo="Qué te descuentan" guia={GUIAS.descuentosSueldo}>
+                  <View style={{ gap: t.esp.lg }}>
+                    <Descuento
+                      nombre={`AFP, tu pensión: ${parametros.afp} %`}
+                      valor={cifras.afp}
+                      bruto={cifras.bruto}
+                      nota={
+                        notaTope(parametros.topes.afp) ??
+                        'Se guarda a tu nombre para cuando te retires.'
+                      }
+                    />
+                    <Descuento
+                      nombre={`SFS, tu seguro de salud: ${parametros.sfs} %`}
+                      valor={cifras.sfs}
+                      bruto={cifras.bruto}
+                      nota={notaTope(parametros.topes.sfs) ?? 'Paga tu ARS y la de tu familia.'}
+                    />
+                    <Descuento
+                      nombre="ISR, el impuesto sobre la renta"
+                      valor={cifras.isr}
+                      bruto={cifras.bruto}
+                      nota={
+                        r && aCentavos(r.isr) === 0n
+                          ? 'Con tu sueldo no te toca pagarlo.'
+                          : 'Mientras más ganas, mayor es la parte que pagas.'
+                      }
+                    />
+                  </View>
+                </Apartado>
+                <View style={{ flexDirection: 'row', gap: t.esp.lg }}>
+                  <Cifra
+                    titulo="En total te descuentan"
+                    valor={cifras.descuentos}
+                    nota={
+                      r
+                        ? `${Math.round(proporcion(r.descuentos, r.bruto) * 1000) / 10} % de tu sueldo`
+                        : undefined
+                    }
+                    vacia={!r}
+                  />
+                  <Cifra
+                    titulo="Te llega al año"
+                    valor={multiplicarDoce(cifras.neto)}
+                    nota="Sin contar la regalía"
+                    vacia={!r}
+                  />
+                </View>
+                {aRegalia}
+              </Apartados>
+            </Tarjeta>
+          }
+        />
+      </Pantalla>
+    );
 
   return (
-    <Pantalla ancho={v.grande ? 'completo' : 'formulario'}>
+    <Pantalla ancho="formulario">
       {cabecera}
-      {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 5, minWidth: 0 }}>{formulario}</View>
-          <View style={{ flex: 7, minWidth: 0 }}>{resultado}</View>
-        </View>
-      ) : (
-        <>
-          {formulario}
-          {resultado}
-        </>
-      )}
-      <Texto rol="nota" tono="tenue">
-        {`Cálculo orientativo, sin otros descuentos de tu empresa.${fuente ? ` Fuente: ${fuente}.` : ''}`}
-      </Texto>
+      {monto(true)}
+      {usarGuardado}
+      {resultado}
+      {tasas}
+      {nota}
     </Pantalla>
+  );
+}
+
+function Cifra({
+  titulo,
+  valor,
+  nota,
+  grande,
+  vacia,
+}: {
+  titulo: string;
+  valor: string;
+  nota?: string;
+  grande?: boolean;
+  vacia: boolean;
+}) {
+  return (
+    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+      <Texto rol="apoyo" tono="suave">
+        {titulo}
+      </Texto>
+      <Texto rol={grande ? 'cifraGrande' : 'cifra'} tono={vacia ? 'tenue' : 'normal'}>
+        {textoMonto(valor, 'DOP', { decimales: !grande })}
+      </Texto>
+      {nota ? (
+        <Texto rol="nota" tono="tenue">
+          {nota}
+        </Texto>
+      ) : null}
+    </View>
   );
 }
 

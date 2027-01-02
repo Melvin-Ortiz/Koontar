@@ -15,25 +15,38 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, TextInput, View, type TextStyle } from 'react-native';
 
-import { nombreConMoneda } from '@/features/patrimonio/logica';
+import { useRecientes } from '@/features/historia/recientes';
+import { esPasivo, nombreConMoneda } from '@/features/patrimonio/logica';
+import { comoDictar } from '@/features/anotar/voz';
 import { GUIAS } from '@/features/ayuda/guias';
 import { categoriaPara } from '@/features/anotar/borrador';
 import { useContextoAnotar } from '@/features/anotar/datos';
 import {
   aCuerpo,
   cobroEnCuenta,
-  momentoDe,
-  ordenarPorUso,
   partesGuardadas,
   teclear,
+  fraseRegistro,
+  saldoDespues,
   tipoCategoriaDe,
   validar,
   type Formulario,
   type TipoRegistro,
 } from '@/features/registrar/logica';
+import {
+  BuscarCuenta,
+  ElegirCuenta,
+  hallar,
+  MUCHAS,
+  NadaHallado,
+  PARA_BUSCAR,
+  listaCategorias,
+} from '@/features/patrimonio/ElegirCuenta';
+import { corto } from '@/lib/nombres';
+import { Desplegable, DesplegableVarias } from '@/ui/desplegable';
+import { Apartados, DosColumnas, PanelMonto, PieFormulario } from '@/ui/formulario';
 import { useCambio } from '@/features/ajustes/tasa';
 import { ElegirMoneda } from '@/features/monedas/ElegirMoneda';
-import { almacen } from '@/lib/almacen';
 import { registrar, siEspera } from '@/lib/cola';
 import {
   useCategorias,
@@ -44,7 +57,6 @@ import {
   useViajes,
 } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
-import { primerasCon } from '@/lib/listas';
 import { nuevaSolicitud } from '@/lib/ids';
 import { releerTodo } from '@/lib/consultas';
 import { rpc } from '@/lib/supabase';
@@ -58,10 +70,13 @@ import {
   Esqueleto,
   MensajeError,
   Segmentado,
+  Tarjeta,
   Texto,
   CampoFecha,
   IconoCategoria,
   Etiqueta,
+  Divisor,
+  Seccion,
 } from '@/ui/componentes';
 import { limpiar } from '@/ui/entrada';
 import { simbolo, textoMonto } from '@/ui/dinero';
@@ -69,35 +84,39 @@ import { Pantalla, useEmergente } from '@/ui/estructura';
 import { TecladoNumerico } from '@/ui/teclado';
 import { hapticos } from '@/ui/hapticos';
 import { Icono, type NombreIcono } from '@/ui/iconos';
-import { usePlegable } from '@/ui/plegable';
+import { RejillaPaginas } from '@/ui/paginas';
 import { usePrimeraVista } from '@/ui/primeraVista';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
-
-const USOS = 'koontar.usos.v1';
-const ahora = () => momentoDe(new Date().getHours(), new Date().getDay());
-function leerUsos(): Record<string, number> {
-  try {
-    return JSON.parse(almacen.getItem(USOS) ?? '{}') as Record<string, number>;
-  } catch {
-    return {};
-  }
-}
-function contarUso(id: string) {
-  const u = leerUsos();
-  for (const k of [id, `${id}@${ahora()}`]) u[k] = (u[k] ?? 0) + 1;
-  try {
-    almacen.setItem(USOS, JSON.stringify(u));
-  } catch {
-    // sin almacenamiento: no pasa nada
-  }
-}
 
 const NOMBRES: Record<TipoRegistro, string> = {
   gasto: 'Gasto',
   ingreso: 'Ingreso',
   transferencia: 'Transferencia',
   pago_deuda: 'Pago de deuda',
+};
+
+/** Qué es cada clase de movimiento, para no tener que adivinarlo por el nombre. */
+const QUE_ES: Record<TipoRegistro, string> = {
+  gasto: 'Dinero que sale de tus cuentas',
+  ingreso: 'Dinero que te entra',
+  transferencia: 'Dinero que pasas de una cuenta a otra',
+  pago_deuda: 'Dinero que baja lo que debes',
+};
+
+/** El dibujo del monto cambia de postura con la clase de movimiento. */
+const GIRO: Record<TipoRegistro, number> = {
+  gasto: 0,
+  ingreso: -14,
+  transferencia: 10,
+  pago_deuda: 20,
+};
+
+const DEL: Record<TipoRegistro, string> = {
+  gasto: 'del gasto',
+  ingreso: 'del ingreso',
+  transferencia: 'de la transferencia',
+  pago_deuda: 'del pago',
 };
 
 function iconoCuenta(c: CuentaConSaldo): NombreIcono {
@@ -229,11 +248,14 @@ export default function Registrar() {
   const favoritos = useFavoritos();
   const editando = useMovimiento(params.id ?? '');
   const viajes = useViajes();
+  // Sin esto, las categorías saldrían en un orden y cambiarían de sitio al llegar lo último usado.
+  const recientes = useRecientes();
   const listo =
     cuentas.data &&
     (!params.favorito || favoritos.data) &&
     (!params.id || editando.data !== undefined) &&
-    !viajes.isLoading;
+    !viajes.isLoading &&
+    !recientes.cargando;
   if (!listo) {
     return (
       <Pantalla ancho="formulario">
@@ -273,11 +295,12 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   const [error, setError] = useState<string | null>(null);
   const [mostrarErrores, setMostrarErrores] = useState(false);
   const [mas, setMas] = useState(false);
-  const { caja: cajaCats, abierta: todasCats, cerrar: cerrarCats, alternar } = usePlegable();
+  const [altoPrimero, setAltoPrimero] = useState(ALTO_MONTO);
   const [verFecha, setVerFecha] = useState(false);
   const [eligiendoMoneda, setEligiendoMoneda] = useState(false);
   const [corrigiendo, setCorrigiendo] = useState(!!inicial.montoCuenta);
   const viajes = useViajes();
+  const { ordenar } = useRecientes();
   const [f, setF] = useState<Formulario>(inicial);
   const cambiar = (c: Partial<Formulario>) => setF((x) => ({ ...x, ...c }));
   // Sin categoría elegida, la que la persona suele ponerle a ese comercio.
@@ -303,14 +326,14 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     const lista = (categorias.data ?? []).filter(
       (c) => c.tipo === tipoCat && !c.archivada_en && !c.padre_id && c.sistema !== 'intereses',
     );
-    const orden = ordenarPorUso(lista, leerUsos(), ahora());
+    const orden = ordenar(lista);
     // La sugerida va de primera para que se vea sin buscarla.
     return sugerida
       ? [...orden.filter((c) => c.id === sugerida), ...orden.filter((c) => c.id !== sugerida)]
       : orden;
-  }, [categorias.data, tipoCat, sugerida]);
+  }, [categorias.data, tipoCat, sugerida, ordenar]);
 
-  // Dos filas con las que más usa; el resto, con un toque. La elegida siempre queda a la vista.
+  // Dos filas con las últimas que usó; el resto, con un toque. La elegida siempre queda a la vista.
   const elegidaCat = f.categoriaId ?? sugerida;
 
   // Pago de préstamo: el interés del mes con la tasa de la cuenta, como sugerencia.
@@ -337,8 +360,8 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
     conMoneda && f.divisiones.length === 0 ? cats.length : 0,
     [f.tipo, f.divisiones.length > 0, corrigiendo, !!sugerida, !!cuentas.data].join(),
   );
-  const cortas = v.clase === 'telefono' ? (reparto?.filas ?? 2) * 3 : 8;
-  const catsVisibles = primerasCon(cats, todasCats ? cats.length : cortas, elegidaCat);
+  const columnasCats = v.clase === 'telefono' ? 3 : 4;
+  const cortas = (v.clase === 'telefono' ? (reparto?.filas ?? 2) : 2) * columnasCats;
   const monedaCuenta = cuenta?.moneda ?? moneda;
   const monedaMonto = (conMoneda ? f.moneda : null) ?? monedaCuenta;
   const cobro = cobroEnCuenta(f, cuenta?.moneda, tasaDe);
@@ -399,7 +422,6 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         emergente('Cambios guardados');
       } else {
         const r = await registrar(cuerpo as Parameters<typeof registrar>[0]);
-        if (fEnvio.categoriaId) contarUso(fEnvio.categoriaId);
         const texto = `${f.devolucion ? 'Devolución' : NOMBRES[f.tipo]} de ${textoMonto(leerEntrada(f.monto) ?? '0', monedaMonto)}`;
         if (r.estado === 'en_cola') {
           emergente(`${texto} guardado${siEspera(r)}`);
@@ -430,19 +452,118 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
   const viajesDeEseDia = (viajes.data ?? []).filter(
     (x) => x.id === f.viajeId || (x.desde <= f.fecha && f.fecha <= x.hasta),
   );
-  const origenes = (cuentas.data ?? []).filter(
-    (c) => !['prestamo', 'bien', 'san', 'certificado', 'por_cobrar'].includes(c.tipo),
+  const origenes = ordenar(
+    (cuentas.data ?? []).filter(
+      (c) =>
+        !['prestamo', 'bien', 'san', 'certificado', 'por_cobrar'].includes(c.tipo) &&
+        // Se puede comprar fiado en la tienda, pero de esa deuda no sale dinero.
+        (conMoneda || c.tipo !== 'otra_deuda'),
+    ),
+    f.tipo === 'ingreso' ? 'entra' : 'sale',
   );
-  const destinos =
+  const destinos = ordenar(
     f.tipo === 'pago_deuda'
       ? (cuentas.data ?? []).filter((c) => ['tarjeta', 'prestamo', 'otra_deuda'].includes(c.tipo))
-      : (cuentas.data ?? []).filter((c) => c.id !== f.cuentaId && !['bien'].includes(c.tipo));
+      : (cuentas.data ?? []).filter((c) => c.id !== f.cuentaId && !['bien'].includes(c.tipo)),
+    'entra',
+  );
+  // En PC, a dónde puede ir el dinero va separado: no es lo mismo tu ahorro que lo que te deben.
+  const gruposDestino =
+    f.tipo === 'pago_deuda'
+      ? [{ nombre: '', cuentas: destinos }]
+      : [
+          {
+            nombre: 'Tus cuentas',
+            cuentas: destinos.filter((c) => !esPasivo(c.tipo) && c.tipo !== 'por_cobrar'),
+          },
+          { nombre: 'Lo que debes', cuentas: destinos.filter((c) => esPasivo(c.tipo)) },
+          { nombre: 'Personas', cuentas: destinos.filter((c) => c.tipo === 'por_cobrar') },
+        ].filter((g) => g.cuentas.length > 0);
   const tecladoPropio = Platform.OS !== 'web' || v.clase === 'telefono';
   const montoMostrado = conMiles(f.monto);
   const err = mostrarErrores ? errores : {};
 
-  const dosColumnas =
-    v.grande && (f.tipo === 'gasto' || f.tipo === 'ingreso') && f.divisiones.length === 0;
+  // Con sitio, cada paso va en su tarjeta. En PC son dos: el dinero a la izquierda y en qué fue a
+  // la derecha, todo sin bajar. En tableta van en fila, con el monto encima.
+  const enPc = v.amplia && !tecladoPropio;
+  const dosLados = enPc && v.grande;
+  const rotulo = (texto: string) => (
+    <Texto rol={enPc ? 'cuerpoFuerte' : 'etiqueta'} tono={enPc ? 'normal' : 'suave'}>
+      {texto}
+    </Texto>
+  );
+  const quedara =
+    cuenta && montoReal && !params.id && f.fecha <= hoy
+      ? saldoDespues(cuenta.saldo, montoReal, f.tipo)
+      : null;
+  const efecto = !cuenta
+    ? null
+    : quedara && cuenta.tipo === 'tarjeta' && comparar(quedara, '0') < 0
+      ? `Deberás ${textoMonto(quedara.replace('-', ''), cuenta.moneda)} en ${corto(cuenta.nombre)}`
+      : quedara
+        ? `${corto(cuenta.nombre)} queda en ${textoMonto(quedara, cuenta.moneda)}`
+        : cuenta.tipo === 'tarjeta' && comparar(cuenta.saldo, '0') < 0
+          ? `Debes ${textoMonto(cuenta.saldo.replace('-', ''), cuenta.moneda)} en ${corto(cuenta.nombre)}`
+          : `Tienes ${textoMonto(cuenta.saldo, cuenta.moneda)} en ${corto(cuenta.nombre)}`;
+  // Al pasar dinero o pagar, también se ve cómo queda el otro lado.
+  const llega = destino && quedara ? (leerEntrada(fEnvio.montoDestino) ?? montoReal) : null;
+  const delOtroLado =
+    destino && llega
+      ? (() => {
+          const x = saldoDespues(destino.saldo, llega, 'ingreso');
+          const debe = comparar(x, '0') < 0;
+          return destino.tipo === 'por_cobrar'
+            ? ` · ${corto(destino.nombre)} te deberá ${textoMonto(x, destino.moneda)}`
+            : debe
+              ? ` · Deberás ${textoMonto(x.replace('-', ''), destino.moneda)} en ${corto(destino.nombre)}`
+              : ` · ${corto(destino.nombre)} queda en ${textoMonto(x, destino.moneda)}`;
+        })()
+      : '';
+  const corregirCobro = () => {
+    setCorrigiendo(true);
+    cambiar({ montoCuenta: cobro?.estimado ?? '' });
+  };
+  const campoCobro =
+    cobro && montoLeido && (corrigiendo || !cobro.estimado) ? (
+      <Campo
+        etiqueta={
+          f.tipo === 'ingreso'
+            ? `Cuánto entró en ${monedaCuenta}`
+            : `Cuánto te cobraron en ${monedaCuenta}`
+        }
+        moneda={monedaCuenta}
+        value={f.montoCuenta}
+        onChangeText={(x) => cambiar({ montoCuenta: x })}
+        keyboardType="decimal-pad"
+        placeholder={cobro.estimado ?? '0.00'}
+        error={err.montoCuenta}
+      />
+    ) : null;
+  const montoPc = (
+    <PanelMonto
+      suelto={!dosLados}
+      giro={GIRO[f.tipo]}
+      alto={dosLados ? altoPrimero : undefined}
+      titulo={`Monto ${f.devolucion ? 'de la devolución' : DEL[f.tipo]}`}
+      valor={f.monto}
+      alEscribir={ponerMonto}
+      alEnviar={() => void guardar()}
+      moneda={monedaMonto}
+      alCambiarMoneda={conMoneda ? () => setEligiendoMoneda(true) : undefined}
+      entrada={f.tipo === 'ingreso'}
+      error={err.monto}
+      cobro={
+        cobro?.estimado && !corrigiendo
+          ? {
+              texto: `${textoMonto(cobro.estimado, monedaCuenta)} en ${corto(cuenta?.nombre ?? '')}`,
+              lectura: `En ${corto(cuenta?.nombre ?? '')}: ${textoMonto(cobro.estimado, monedaCuenta)}. Corregir`,
+              alCorregir: corregirCobro,
+            }
+          : undefined
+      }
+      efecto={efecto ? { texto: `${efecto}${delOtroLado}`, alerta: !!quedaria } : null}
+    />
+  );
   const bloqueMonto = (
     <>
       {/* Monto */}
@@ -543,35 +664,18 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         {cobro && !corrigiendo && cobro.estimado ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`En ${cuenta?.nombre}: ${textoMonto(cobro.estimado, monedaCuenta)}. Corregir`}
-            onPress={() => {
-              setCorrigiendo(true);
-              cambiar({ montoCuenta: cobro.estimado ?? '' });
-            }}
+            accessibilityLabel={`En ${corto(cuenta?.nombre ?? '')}: ${textoMonto(cobro.estimado, monedaCuenta)}. Corregir`}
+            onPress={corregirCobro}
             style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}
           >
             <Texto rol="cuerpo" tono="suave">
-              {`${textoMonto(cobro.estimado, monedaCuenta)} en ${cuenta?.nombre}`}
+              {`${textoMonto(cobro.estimado, monedaCuenta)} en ${corto(cuenta?.nombre ?? '')}`}
             </Texto>
             <Icono nombre="pencil" tamano={16} color={t.c.textoTenue} />
           </Pressable>
         ) : null}
       </View>
-      {cobro && montoLeido && (corrigiendo || !cobro.estimado) ? (
-        <Campo
-          etiqueta={
-            f.tipo === 'ingreso'
-              ? `Cuánto entró en ${monedaCuenta}`
-              : `Cuánto te cobraron en ${monedaCuenta}`
-          }
-          moneda={monedaCuenta}
-          value={f.montoCuenta}
-          onChangeText={(x) => cambiar({ montoCuenta: x })}
-          keyboardType="decimal-pad"
-          placeholder={cobro.estimado ?? '0.00'}
-          error={err.montoCuenta}
-        />
-      ) : null}
+      {campoCobro}
       {tecladoPropio ? (
         <View ref={refTeclado}>
           <TecladoNumerico
@@ -582,42 +686,45 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
       ) : null}
     </>
   );
+  const devolucion = (
+    <Chips
+      etiqueta="Qué clase de ingreso"
+      opciones={[
+        {
+          valor: 'devolucion',
+          etiqueta: 'Es la devolución de una compra',
+        },
+      ]}
+      activos={f.devolucion ? ['devolucion'] : []}
+      alCambiar={() => cambiar({ devolucion: !f.devolucion, categoriaId: null })}
+    />
+  );
   const bloqueCategoria = (
     <>
       {/* Categoría (gasto e ingreso) */}
       {(f.tipo === 'gasto' || f.tipo === 'ingreso') && f.divisiones.length === 0 ? (
-        <View ref={cajaCats} style={{ gap: 8 }}>
-          {f.tipo === 'ingreso' ? (
-            <Chips
-              etiqueta="Qué clase de ingreso"
-              opciones={[
-                {
-                  valor: 'devolucion',
-                  etiqueta: 'Es la devolución de una compra',
-                },
-              ]}
-              activos={f.devolucion ? ['devolucion'] : []}
-              alCambiar={() => cambiar({ devolucion: !f.devolucion, categoriaId: null })}
-            />
-          ) : null}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Texto rol="etiqueta" tono="suave">
-                {sugerida ? 'Categoría, elegida por el nombre' : 'Categoría'}
-              </Texto>
-            </View>
-            {cats.length > cortas && !todasCats ? (
-              <Enlace etiqueta={`Ver las ${cats.length}`} alPresionar={alternar} />
-            ) : null}
-          </View>
-          <View
-            ref={refRejilla}
-            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}
-            accessibilityRole="radiogroup"
-            accessibilityLabel="Categoría"
-          >
-            {catsVisibles.map((c) => {
+        <View style={{ gap: 8 }}>
+          {f.tipo === 'ingreso' && !enPc ? devolucion : null}
+          <RejillaPaginas
+            que="categorías"
+            etiqueta="Categoría"
+            refCaja={refRejilla}
+            items={cats}
+            columnas={columnasCats}
+            filas={cortas / columnasCats}
+            elegido={cats.findIndex((c) => c.id === elegidaCat)}
+            encabezar={(pasador) => (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  {rotulo(sugerida ? 'Categoría, elegida por el nombre' : 'Categoría')}
+                </View>
+                {f.tipo === 'ingreso' && enPc ? devolucion : null}
+                {pasador}
+              </View>
+            )}
+            pintar={(c, lado) => {
               const activa = (f.categoriaId ?? sugerida) === c.id;
+              const nombre = nombreEnFicha(c.nombre, lado - 4, t.texto('nota'));
               return (
                 <Pressable
                   key={c.id}
@@ -626,207 +733,284 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
                   onPress={() => {
                     hapticos.toque();
                     cambiar({ categoriaId: f.categoriaId === c.id ? null : c.id });
-                    if (f.categoriaId !== c.id) cerrarCats();
                   }}
-                  style={{
-                    // Tres por fila en teléfono y cuatro en pantallas mayores, llenando el ancho.
-                    width:
-                      v.clase === 'telefono'
-                        ? Platform.OS === 'web'
-                          ? ('calc((100% - 16px) / 3)' as unknown as number)
-                          : '31%'
-                        : Platform.OS === 'web'
-                          ? ('calc((100% - 24px) / 4)' as unknown as number)
-                          : '23%',
+                  style={({ hovered }: { pressed: boolean; hovered?: boolean }) => ({
+                    width: lado,
                     minHeight: reparto?.ficha ?? 88,
                     paddingVertical: 4,
-                    paddingHorizontal: 4,
                     gap: 2,
                     borderRadius: t.radio.md,
                     borderWidth: 2,
                     borderColor: activa ? t.c.primario : 'transparent',
-                    boxShadow: activa ? undefined : t.sombra.control,
-                    backgroundColor: activa ? t.c.primarioSuave : t.c.elevada,
+                    // Dentro de su tarjeta van hundidas; sueltas sobre el fondo, levantadas.
+                    boxShadow: activa || enPc ? undefined : t.sombra.control,
+                    backgroundColor: activa
+                      ? t.c.primarioSuave
+                      : !enPc
+                        ? t.c.elevada
+                        : hovered
+                          ? t.c.superficieAlt
+                          : t.c.fondo,
                     alignItems: 'center',
                     justifyContent: 'center',
-                  }}
+                  })}
                 >
                   <IconoCategoria nombre={c.icono} tamano={26} />
                   <View
                     style={{
-                      height: 2 * Number(t.texto('nota').lineHeight),
+                      minHeight: 2 * Number(t.texto('nota').lineHeight),
+                      alignSelf: 'stretch',
                       justifyContent: 'center',
+                      paddingHorizontal: nombre.aire,
                     }}
                   >
                     <Texto
                       rol="nota"
                       alinear="center"
-                      lineas={2}
+                      lineas={nombre.lineas}
                       tono={activa ? 'primario' : 'normal'}
-                      estilo={cabePalabra(c.nombre, (v.ancho - 48) / 3 - 10, t.texto('nota'))}
+                      estilo={nombre.estilo}
                     >
                       {c.nombre}
                     </Texto>
                   </View>
                 </Pressable>
               );
-            })}
-          </View>
-          {todasCats && cats.length > cortas ? (
-            <Enlace etiqueta="Ver menos" icono="caret-up" alPresionar={alternar} />
-          ) : null}
-        </View>
-      ) : null}
-    </>
-  );
-  const bloqueCuenta = (
-    <>
-      {/* Cuenta de origen */}
-      <View ref={refCuenta} style={{ gap: 8 }}>
-        <Texto rol="etiqueta" tono="suave">
-          {f.tipo === 'ingreso' ? 'Entra a' : 'Sale de'}
-        </Texto>
-        <Chips
-          etiqueta={f.tipo === 'ingreso' ? 'Cuenta donde entra' : 'Cuenta de donde sale'}
-          opciones={origenes.map((c) => ({
-            valor: c.id,
-            etiqueta: nombreConMoneda(c, moneda),
-            icono: iconoCuenta(c),
-          }))}
-          activos={f.cuentaId ? [f.cuentaId] : []}
-          alCambiar={(id) => cambiar({ cuentaId: id })}
-        />
-        {err.cuenta ? (
-          <Texto rol="nota" tono="peligro">
-            {err.cuenta}
-          </Texto>
-        ) : quedaria ? (
-          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
-            <Icono nombre="warning" tamano={16} color={t.c.aviso} />
-            <Texto rol="nota" tono="aviso">
-              {`${cuenta?.nombre} quedaría en ${textoMonto(quedaria, cuenta?.moneda ?? moneda)}.`}
-            </Texto>
-          </View>
-        ) : null}
-      </View>
-
-      {/* Destino */}
-      {f.tipo === 'transferencia' || f.tipo === 'pago_deuda' ? (
-        <View style={{ gap: 8 }}>
-          <Etiqueta guia={f.tipo === 'pago_deuda' ? GUIAS.pagarDeuda : GUIAS.transferir}>
-            {f.tipo === 'pago_deuda' ? 'Qué pagas' : 'Va a'}
-          </Etiqueta>
-          {destinos.length === 0 ? (
-            <Enlace
-              etiqueta={
-                f.tipo === 'pago_deuda' ? 'Agregar una tarjeta o préstamo' : 'Agregar otra cuenta'
-              }
-              alPresionar={() => router.push('/cuenta/nueva')}
-            />
-          ) : (
-            <View ref={refFin}>
-              <Chips
-                etiqueta={f.tipo === 'pago_deuda' ? 'Deuda que pagas' : 'Cuenta destino'}
-                opciones={destinos.map((c) => ({
-                  valor: c.id,
-                  etiqueta: nombreConMoneda(c, moneda),
-                  icono: iconoCuenta(c),
-                }))}
-                activos={f.destinoId ? [f.destinoId] : []}
-                alCambiar={(id) => cambiar({ destinoId: id })}
-              />
-            </View>
-          )}
-          {err.destino ? (
-            <Texto rol="nota" tono="peligro">
-              {err.destino}
-            </Texto>
-          ) : null}
-          {cuenta && destino && cuenta.moneda !== destino.moneda ? (
-            <Campo
-              etiqueta="Cuánto llega"
-              moneda={destino.moneda}
-              obligatorio
-              value={f.montoDestino}
-              onChangeText={(x) => cambiar({ montoDestino: x })}
-              placeholder={estimadoDestino ?? '0.00'}
-              error={err.montoDestino}
-              ayuda={
-                estimadoDestino
-                  ? `Con tu tasa llegan ${textoMonto(estimadoDestino, destino.moneda)}.`
-                  : 'Lo que dice tu banco.'
-              }
-            />
-          ) : null}
-          {f.tipo === 'pago_deuda' ? (
-            <View style={{ marginTop: 8 }}>
-              <Campo
-                etiqueta="De eso, intereses y cargos (opcional)"
-                moneda={moneda}
-                guia={GUIAS.intereses}
-                value={f.interes}
-                onChangeText={(x) => cambiar({ interes: x })}
-                error={err.interes}
-                ayuda={
-                  interesSugerido && !f.interes
-                    ? interesMes && montoLeido && comparar(montoLeido, interesMes) <= 0
-                      ? `No cubre los intereses del mes: ${textoMonto(interesMes, destino?.moneda ?? moneda)}.`
-                      : `Unos ${textoMonto(interesSugerido, destino?.moneda ?? moneda)} según la tasa.`
-                    : 'El resto baja lo que debes.'
-                }
-              />
-            </View>
-          ) : null}
-        </View>
-      ) : null}
-
-      {viajesDeEseDia.length > 0 && tipoCategoriaDe(f) === 'gasto' && conMoneda ? (
-        <View style={{ gap: 8 }}>
-          <Texto rol="etiqueta" tono="suave">
-            Viaje
-          </Texto>
-          <Chips
-            etiqueta="Viaje"
-            opciones={viajesDeEseDia.map((x) => ({
-              valor: x.id,
-              etiqueta: x.nombre,
-              icono: 'airplane' as const,
-            }))}
-            activos={f.viajeId ? [f.viajeId] : []}
-            alCambiar={(id) => cambiar({ viajeId: f.viajeId === id ? null : id })}
+            }}
           />
         </View>
       ) : null}
     </>
   );
+  const [buscaDestino, setBuscaDestino] = useState('');
+  const buscaDestinos = enPc && gruposDestino.length > 1 && destinos.length > PARA_BUSCAR;
+  const gruposVisibles = buscaDestinos
+    ? gruposDestino
+        .map((g) => ({ ...g, cuentas: [...hallar(g.cuentas, buscaDestino)] }))
+        .filter((g) => g.cuentas.length > 0)
+    : gruposDestino;
+  const elegirCuenta = (
+    etiqueta: string,
+    lista: CuentaConSaldo[],
+    elegida: string | null,
+    alElegir: (id: string) => void,
+    // Con varios grupos, el buscador es uno solo, arriba.
+    porGrupos = false,
+  ) =>
+    enPc || lista.length > MUCHAS ? (
+      <ElegirCuenta
+        // En el teléfono, muchas cuentas no se buscan deslizando: un renglón abre la lista.
+        fila={!enPc}
+        caja="hoja"
+        etiqueta={enPc ? etiqueta : 'Cuenta'}
+        cuentas={lista}
+        elegida={elegida}
+        alElegir={alElegir}
+        monedaBase={moneda}
+        porPagina={porGrupos && destinos.length > 12 ? 4 : 8}
+        sinBuscar={porGrupos}
+      />
+    ) : (
+      <Chips
+        etiqueta={etiqueta}
+        opciones={lista.map((c) => ({
+          valor: c.id,
+          etiqueta: nombreConMoneda(c, moneda),
+          icono: iconoCuenta(c),
+        }))}
+        activos={elegida ? [elegida] : []}
+        alCambiar={alElegir}
+      />
+    );
+  // En el teléfono, pasar dinero es un recorrido: de dónde sale y a dónde va, uno debajo del otro.
+  const recorrido = v.clase === 'telefono' && !conMoneda && destinos.length > 0;
+  const deDondeADonde = recorrido ? (
+    <Seccion>
+      <ElegirCuenta
+        fila
+        etiqueta="Sale de"
+        cuentas={origenes}
+        elegida={f.cuentaId}
+        alElegir={(id) => cambiar({ cuentaId: id })}
+        monedaBase={moneda}
+      />
+      <Divisor sangria={50} />
+      <ElegirCuenta
+        fila
+        etiqueta={f.tipo === 'pago_deuda' ? 'Qué pagas' : 'Va a'}
+        cuentas={gruposDestino.flatMap((g) => g.cuentas)}
+        elegida={f.destinoId}
+        alElegir={(id) => cambiar({ destinoId: id })}
+        monedaBase={moneda}
+      />
+    </Seccion>
+  ) : null;
+  const bloqueOrigen = (
+    <View ref={refCuenta} style={{ gap: enPc ? 12 : 8 }}>
+      {deDondeADonde ?? rotulo(f.tipo === 'ingreso' ? 'Entra a' : 'Sale de')}
+      {recorrido
+        ? null
+        : elegirCuenta(
+            f.tipo === 'ingreso' ? 'Cuenta donde entra' : 'Cuenta de donde sale',
+            origenes,
+            f.cuentaId,
+            (id) => cambiar({ cuentaId: id }),
+          )}
+      {err.cuenta ? (
+        <Texto rol="nota" tono="peligro">
+          {err.cuenta}
+        </Texto>
+      ) : quedaria && !enPc ? (
+        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
+          <Icono nombre="warning" tamano={16} color={t.c.aviso} />
+          <Texto rol="nota" tono="aviso">
+            {`${corto(cuenta?.nombre ?? '')} quedaría en ${textoMonto(quedaria, cuenta?.moneda ?? moneda)}.`}
+          </Texto>
+        </View>
+      ) : null}
+    </View>
+  );
+  const bloqueDestino =
+    f.tipo === 'transferencia' || f.tipo === 'pago_deuda' ? (
+      <View style={{ gap: 8 }}>
+        {recorrido ? null : (
+          <Etiqueta
+            apartado={enPc}
+            guia={f.tipo === 'pago_deuda' ? GUIAS.pagarDeuda : GUIAS.transferir}
+          >
+            {f.tipo === 'pago_deuda' ? 'Qué pagas' : 'Va a'}
+          </Etiqueta>
+        )}
+        {recorrido ? null : destinos.length === 0 ? (
+          <View ref={refFin} style={{ gap: t.esp.md, alignItems: 'flex-start' }}>
+            <Texto rol="apoyo" tono="suave">
+              {f.tipo === 'pago_deuda'
+                ? 'Todavía no tienes deudas anotadas.'
+                : 'Para pasar dinero necesitas otra cuenta.'}
+            </Texto>
+            <Boton
+              variante="secundario"
+              icono="plus"
+              etiqueta={f.tipo === 'pago_deuda' ? 'Agregar una deuda' : 'Agregar otra cuenta'}
+              alPresionar={() => router.push('/cuenta/nueva')}
+            />
+          </View>
+        ) : (
+          <View ref={refFin} style={{ gap: t.esp.lg }}>
+            {buscaDestinos ? (
+              <BuscarCuenta value={buscaDestino} onChangeText={setBuscaDestino} />
+            ) : null}
+            {buscaDestinos && gruposVisibles.length === 0 ? <NadaHallado /> : null}
+            {(enPc ? gruposVisibles : [{ nombre: '', cuentas: destinos }]).map((g) => (
+              <View key={g.nombre + buscaDestino} style={{ gap: 8 }}>
+                {g.nombre ? (
+                  <Texto rol="nota" tono="suave">
+                    {g.nombre}
+                  </Texto>
+                ) : null}
+                {elegirCuenta(
+                  f.tipo === 'pago_deuda' ? 'Deuda que pagas' : g.nombre || 'Cuenta destino',
+                  g.cuentas,
+                  f.destinoId,
+                  (id) => cambiar({ destinoId: id }),
+                  enPc && gruposDestino.length > 1,
+                )}
+              </View>
+            ))}
+          </View>
+        )}
+        {err.destino ? (
+          <Texto rol="nota" tono="peligro">
+            {err.destino}
+          </Texto>
+        ) : null}
+        {cuenta && destino && cuenta.moneda !== destino.moneda ? (
+          <Campo
+            etiqueta="Cuánto llega"
+            moneda={destino.moneda}
+            obligatorio
+            value={f.montoDestino}
+            onChangeText={(x) => cambiar({ montoDestino: x })}
+            placeholder={estimadoDestino ?? '0.00'}
+            error={err.montoDestino}
+            ayuda={
+              estimadoDestino
+                ? `Con tu tasa llegan ${textoMonto(estimadoDestino, destino.moneda)}.`
+                : 'Lo que dice tu banco.'
+            }
+          />
+        ) : null}
+        {f.tipo === 'pago_deuda' && destinos.length > 0 ? (
+          <View style={{ marginTop: 8 }}>
+            <Campo
+              etiqueta="De eso, intereses y cargos (opcional)"
+              moneda={moneda}
+              guia={GUIAS.intereses}
+              value={f.interes}
+              onChangeText={(x) => cambiar({ interes: x })}
+              error={err.interes}
+              ayuda={
+                interesSugerido && !f.interes
+                  ? interesMes && montoLeido && comparar(montoLeido, interesMes) <= 0
+                    ? `No cubre los intereses del mes: ${textoMonto(interesMes, destino?.moneda ?? moneda)}.`
+                    : `Unos ${textoMonto(interesSugerido, destino?.moneda ?? moneda)} según la tasa.`
+                  : 'El resto baja lo que debes.'
+              }
+            />
+          </View>
+        ) : null}
+      </View>
+    ) : null;
+  const bloqueViaje =
+    viajesDeEseDia.length > 0 && tipoCategoriaDe(f) === 'gasto' && conMoneda ? (
+      <View style={{ gap: 8 }}>
+        {rotulo('Viaje')}
+        <Chips
+          etiqueta="Viaje"
+          opciones={viajesDeEseDia.map((x) => ({
+            valor: x.id,
+            etiqueta: x.nombre,
+            icono: 'airplane' as const,
+          }))}
+          activos={f.viajeId ? [f.viajeId] : []}
+          alCambiar={(id) => cambiar({ viajeId: f.viajeId === id ? null : id })}
+        />
+      </View>
+    ) : null;
+  const dias = [
+    { valor: hoy, etiqueta: 'Hoy' },
+    { valor: fechas.sumarDias(hoy, -1), etiqueta: 'Ayer' },
+    { valor: fechas.sumarDias(hoy, -2), etiqueta: fechas.corta(fechas.sumarDias(hoy, -2)) },
+    {
+      valor: OTRA_FECHA,
+      etiqueta: fechaPropia ? fechas.corta(f.fecha, hoy) : 'Otra fecha',
+      icono: enPc ? undefined : ('calendar' as NombreIcono),
+    },
+  ];
+  const diaElegido = fechaPropia || verFecha ? OTRA_FECHA : f.fecha;
+  const elegirDia = (x: string) => {
+    if (x === OTRA_FECHA) setVerFecha(true);
+    else {
+      setVerFecha(false);
+      cambiar({ fecha: x });
+    }
+  };
   const bloqueFecha = (
     <>
       {/* Fecha */}
-      <View ref={refFecha} style={{ gap: 8 }}>
-        <Texto rol="etiqueta" tono="suave">
-          Fecha
-        </Texto>
-        <Chips
-          etiqueta="Fecha"
-          opciones={[
-            { valor: hoy, etiqueta: 'Hoy' },
-            { valor: fechas.sumarDias(hoy, -1), etiqueta: 'Ayer' },
-            { valor: fechas.sumarDias(hoy, -2), etiqueta: fechas.corta(fechas.sumarDias(hoy, -2)) },
-            {
-              valor: OTRA_FECHA,
-              etiqueta: fechaPropia ? fechas.corta(f.fecha, hoy) : 'Otra fecha',
-              icono: 'calendar' as NombreIcono,
-            },
-          ]}
-          activos={[fechaPropia || verFecha ? OTRA_FECHA : f.fecha]}
-          alCambiar={(x) => {
-            if (x === OTRA_FECHA) setVerFecha(true);
-            else {
-              setVerFecha(false);
-              cambiar({ fecha: x });
-            }
-          }}
-        />
+      <View ref={refFecha} style={{ gap: enPc ? 12 : 8 }}>
+        {rotulo('Fecha')}
+        {enPc ? (
+          <Segmentado
+            etiqueta="Fecha"
+            ancho
+            opciones={dias}
+            valor={diaElegido}
+            alCambiar={elegirDia}
+          />
+        ) : (
+          <Chips etiqueta="Fecha" opciones={dias} activos={[diaElegido]} alCambiar={elegirDia} />
+        )}
         {verFecha || fechaPropia ? (
           <CampoFecha
             etiqueta="¿Qué día fue?"
@@ -837,6 +1021,35 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
       </View>
     </>
   );
+  const enlaces = [
+    completa || mas ? null : (
+      <Enlace
+        key="mas"
+        etiqueta="Más opciones"
+        alPresionar={() => setMas(true)}
+        icono="caret-down"
+      />
+    ),
+    f.tipo === 'gasto' && !params.id ? (
+      <Enlace
+        key="varios"
+        etiqueta="Pagué por varios"
+        icono="users-three"
+        alPresionar={() =>
+          router.push({
+            pathname: '/me-deben/nuevo',
+            params: {
+              modo: 'dividir',
+              monto: montoReal ?? '',
+              cuenta: f.cuentaId ?? '',
+              categoria: conCategoria.categoriaId ?? '',
+              descripcion: f.descripcion,
+            },
+          } as never)
+        }
+      />
+    ) : null,
+  ].filter(Boolean);
   const bloqueResto = (
     <>
       <Campo
@@ -862,28 +1075,23 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
             maxLength={500}
           />
           {(etiquetas.data ?? []).length > 0 ? (
-            <View style={{ gap: 8 }}>
-              <Texto rol="etiqueta" tono="suave">
-                Etiquetas
-              </Texto>
-              <Chips
-                etiqueta="Etiquetas"
-                opciones={(etiquetas.data ?? []).map((e) => ({
-                  valor: e.id,
-                  etiqueta: e.nombre,
-                  icono: 'hash' as const,
-                }))}
-                varias
-                activos={f.etiquetas}
-                alCambiar={(id) =>
-                  cambiar({
-                    etiquetas: f.etiquetas.includes(id)
-                      ? f.etiquetas.filter((x) => x !== id)
-                      : [...f.etiquetas, id],
-                  })
-                }
-              />
-            </View>
+            <DesplegableVarias
+              etiqueta="Etiquetas"
+              vacio="Ninguna"
+              icono="hash"
+              opciones={ordenar(etiquetas.data ?? []).map((e) => ({
+                valor: e.id,
+                titulo: e.nombre,
+              }))}
+              elegidas={f.etiquetas}
+              alAlternar={(id) =>
+                cambiar({
+                  etiquetas: f.etiquetas.includes(id)
+                    ? f.etiquetas.filter((x) => x !== id)
+                    : [...f.etiquetas, id],
+                })
+              }
+            />
           ) : null}
           {cuenta && cuenta.moneda !== moneda && f.tipo !== 'transferencia' ? (
             <Campo
@@ -892,38 +1100,23 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
               guia={GUIAS.tasaCambio}
               value={f.tasa}
               onChangeText={(x) => cambiar({ tasa: x })}
-              ayuda="Vacía: se usa la de Ajustes."
+              ayuda="Si la dejas vacía, usamos la de Ajustes."
             />
           ) : null}
           {f.tipo === 'gasto' || f.tipo === 'ingreso' ? (
             <Division f={f} moneda={monedaMonto} cambiar={cambiar} error={err.division} />
           ) : null}
         </View>
-      ) : (
-        <Enlace etiqueta="Más opciones" alPresionar={() => setMas(true)} icono="caret-down" />
-      )}
-      {f.tipo === 'gasto' && !params.id ? (
-        <Enlace
-          etiqueta="Pagué por varios"
-          icono="users-three"
-          alPresionar={() =>
-            router.push({
-              pathname: '/me-deben/nuevo',
-              params: {
-                modo: 'dividir',
-                monto: montoReal ?? '',
-                cuenta: f.cuentaId ?? '',
-                categoria: conCategoria.categoriaId ?? '',
-                descripcion: f.descripcion,
-              },
-            } as never)
-          }
-        />
       ) : null}
+      {enlaces.length > 0 && enPc ? (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>{enlaces}</View>
+      ) : (
+        enlaces
+      )}
     </>
   );
 
-  const lugar = `${f.tipo === 'ingreso' ? 'Entra a' : 'Sale de'} ${cuenta?.nombre ?? ''} · ${
+  const lugar = `${f.tipo === 'ingreso' ? 'Entra a' : 'Sale de'} ${corto(cuenta?.nombre ?? '')} · ${
     f.fecha === hoy
       ? 'Hoy'
       : f.fecha === fechas.sumarDias(hoy, -1)
@@ -931,9 +1124,92 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
         : fechas.corta(f.fecha, hoy)
   }`;
 
+  const tipos = (
+    <Segmentado
+      etiqueta="Tipo de movimiento"
+      valor={f.tipo}
+      ancho
+      alCambiar={(tipo) =>
+        cambiar({
+          tipo,
+          categoriaId: null,
+          destinoId: null,
+          divisiones: [],
+          interes: '',
+          montoCuenta: '',
+          devolucion: false,
+        })
+      }
+      opciones={[
+        { valor: 'gasto', etiqueta: 'Gasto' },
+        { valor: 'ingreso', etiqueta: 'Ingreso' },
+        { valor: 'transferencia', etiqueta: 'Transferir' },
+        { valor: 'pago_deuda', etiqueta: 'Pagar deuda' },
+      ]}
+    />
+  );
+  const etiquetaGuardar = params.id
+    ? 'Guardar cambios'
+    : `Guardar ${f.devolucion ? 'devolución' : NOMBRES[f.tipo].toLowerCase()}`;
+  const botonGuardar = (
+    <Boton
+      etiqueta={etiquetaGuardar}
+      ancho
+      tamano="lg"
+      cargando={enviando}
+      alPresionar={() => void guardar()}
+    />
+  );
+  const titulo = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <BotonIcono
+        icono="x"
+        etiqueta="Cerrar"
+        alPresionar={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Texto rol="encabezado" rolAccesible="header">
+          {params.id ? 'Editar movimiento' : 'Registrar'}
+        </Texto>
+        {enPc ? (
+          <Texto rol="nota" tono="suave">
+            {f.devolucion ? 'Te devolvieron una compra' : QUE_ES[f.tipo]}
+          </Texto>
+        ) : null}
+      </View>
+    </View>
+  );
+  const anotalo = params.id ? null : (
+    <Boton
+      variante="secundario"
+      tamano="sm"
+      icono={comoDictar() ? 'microphone' : 'note-pencil'}
+      etiqueta={comoDictar() ? 'Dictarlo' : 'Anótalo'}
+      alPresionar={() => router.replace((comoDictar() ? '/anotar?con=voz' : '/anotar') as never)}
+    />
+  );
+  // Con muchas cuentas a donde transferir, la fecha pasa al otro lado y las dos quedan parejas.
+  const fechaConElDinero = !conMoneda && destinos.length > 4;
+  const frase = fraseRegistro({
+    tipo: f.tipo,
+    devolucion: f.devolucion,
+    monto: montoLeido && comparar(montoLeido, '0') > 0 ? textoMonto(montoLeido, monedaMonto) : null,
+    cuenta: cuenta?.nombre ?? null,
+    destino: destino?.nombre ?? null,
+    categoria: f.divisiones.length
+      ? 'varias categorías'
+      : (cats.find((c) => c.id === elegidaCat)?.nombre ?? null),
+    dia:
+      f.fecha === hoy
+        ? 'Hoy'
+        : f.fecha === fechas.sumarDias(hoy, -1)
+          ? 'Ayer'
+          : fechas.corta(f.fecha, hoy),
+  });
+
   return (
     <Pantalla
-      ancho={dosColumnas ? 'completo' : 'formulario'}
+      ancho={dosLados ? 'completo' : 'formulario'}
       refPie={refPie}
       junta={apretada}
       pie={
@@ -964,83 +1240,96 @@ function FormularioRegistro({ inicial, params }: { inicial: Formulario; params: 
               <Icono nombre="caret-down" tamano={14} color={t.c.textoSuave} />
             </Pressable>
           ) : null}
-          <Boton
-            etiqueta={
-              params.id
-                ? 'Guardar cambios'
-                : `Guardar ${f.devolucion ? 'devolución' : NOMBRES[f.tipo].toLowerCase()}`
-            }
-            ancho
-            tamano="lg"
-            cargando={enviando}
-            alPresionar={() => void guardar()}
-          />
+          {enPc ? (
+            <PieFormulario
+              {...frase}
+              boton={etiquetaGuardar}
+              alGuardar={() => void guardar()}
+              cargando={enviando}
+            />
+          ) : (
+            botonGuardar
+          )}
         </View>
       }
     >
-      <View ref={refInicio} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <BotonIcono
-          icono="x"
-          etiqueta="Cerrar"
-          alPresionar={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      {dosLados ? (
+        <DosColumnas
+          centradas
+          izquierda={titulo}
+          derecha={
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.esp.md }}>
+              <View style={{ flex: 1, minWidth: 0 }}>{tipos}</View>
+              <View>{anotalo}</View>
+            </View>
+          }
         />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Texto rol="encabezado" rolAccesible="header">
-            {params.id ? 'Editar movimiento' : 'Registrar'}
-          </Texto>
+      ) : (
+        <View ref={refInicio} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>{titulo}</View>
+          {anotalo}
         </View>
-        {params.id ? null : (
-          <Boton
-            variante="secundario"
-            tamano="sm"
-            icono="note-pencil"
-            etiqueta="Anótalo"
-            alPresionar={() => router.replace('/anotar' as never)}
-          />
-        )}
-      </View>
+      )}
 
-      <Segmentado
-        etiqueta="Tipo de movimiento"
-        valor={f.tipo}
-        ancho
-        alCambiar={(tipo) =>
-          cambiar({
-            tipo,
-            categoriaId: null,
-            destinoId: null,
-            divisiones: [],
-            interes: '',
-            montoCuenta: '',
-            devolucion: false,
-          })
-        }
-        opciones={[
-          { valor: 'gasto', etiqueta: 'Gasto' },
-          { valor: 'ingreso', etiqueta: 'Ingreso' },
-          { valor: 'transferencia', etiqueta: 'Transferir' },
-          { valor: 'pago_deuda', etiqueta: 'Pagar deuda' },
-        ]}
-      />
+      {dosLados ? null : tipos}
 
-      {dosColumnas ? (
-        // En PC, el dinero a la izquierda y en qué fue a la derecha: todo se ve sin bajar.
-        <View style={{ flexDirection: 'row', gap: t.esp.xxl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 1, minWidth: 0, gap: t.esp.xl }}>
-            {bloqueMonto}
-            {bloqueCuenta}
-            {bloqueFecha}
-          </View>
-          <View style={{ flex: 1, minWidth: 0, gap: t.esp.xl }}>
-            {bloqueCategoria}
-            {bloqueResto}
-          </View>
-        </View>
+      {dosLados ? (
+        <DosColumnas
+          izquierda={
+            <Tarjeta relleno={false} estilo={{ flexGrow: 1 }}>
+              {montoPc}
+              <Apartados>
+                {[campoCobro, bloqueOrigen, bloqueViaje, fechaConElDinero ? bloqueFecha : null]}
+              </Apartados>
+            </Tarjeta>
+          }
+          derecha={
+            <Tarjeta relleno={false} estilo={{ flexGrow: 1 }}>
+              <Apartados
+                alMedirPrimero={(alto) => {
+                  if (alto >= 200 && alto <= 360) setAltoPrimero(Math.round(alto));
+                }}
+              >
+                {[
+                  conMoneda && f.divisiones.length === 0 ? bloqueCategoria : null,
+                  bloqueDestino,
+                  <View key="cuando" style={{ gap: 20 }}>
+                    {fechaConElDinero ? null : bloqueFecha}
+                    {bloqueResto}
+                  </View>,
+                ]}
+              </Apartados>
+            </Tarjeta>
+          }
+        />
+      ) : enPc ? (
+        <>
+          {montoPc}
+          {[
+            conMoneda && f.divisiones.length === 0 ? [bloqueCategoria] : null,
+            [campoCobro, bloqueOrigen, bloqueViaje],
+            bloqueDestino ? [bloqueDestino] : null,
+            [
+              <View key="cuando" style={{ gap: 20 }}>
+                {bloqueFecha}
+                {bloqueResto}
+              </View>,
+            ],
+          ].map((grupo, k) =>
+            grupo ? (
+              <Tarjeta key={k} relleno={false}>
+                <Apartados>{grupo}</Apartados>
+              </Tarjeta>
+            ) : null,
+          )}
+        </>
       ) : (
         <>
           {bloqueMonto}
           {bloqueCategoria}
-          {bloqueCuenta}
+          {bloqueOrigen}
+          {bloqueDestino}
+          {bloqueViaje}
           {bloqueFecha}
           {bloqueResto}
         </>
@@ -1072,8 +1361,11 @@ function Division({
   error?: string;
 }) {
   const categorias = useCategorias();
-  const opciones = (categorias.data ?? []).filter(
-    (c) => c.tipo === tipoCategoriaDe(f) && !c.archivada_en && c.sistema !== 'intereses',
+  const { ordenar } = useRecientes();
+  const opciones = ordenar(
+    (categorias.data ?? []).filter(
+      (c) => c.tipo === tipoCategoriaDe(f) && !c.archivada_en && c.sistema !== 'intereses',
+    ),
   );
   if (f.divisiones.length === 0) {
     return (
@@ -1101,11 +1393,13 @@ function Division({
       </Texto>
       {f.divisiones.map((d, k) => (
         <View key={k} style={{ gap: 8 }}>
-          <Chips
+          <Desplegable
             etiqueta={`Categoría de la parte ${k + 1}`}
-            opciones={opciones.map((c) => ({ valor: c.id, etiqueta: c.nombre }))}
-            activos={[d.categoriaId]}
-            alCambiar={(id) =>
+            vacio="Elige una categoría"
+            icono="tag"
+            opciones={listaCategorias(opciones)}
+            valor={d.categoriaId || null}
+            alElegir={(id) =>
               cambiar({
                 divisiones: f.divisiones.map((x, j) => (j === k ? { ...x, categoriaId: id } : x)),
               })
@@ -1145,11 +1439,53 @@ function Division({
 
 const OTRA_FECHA = 'otra';
 
-/** Con letra grande, la palabra más larga baja lo justo para no salirse de su ficha. */
-function cabePalabra(nombre: string, ancho: number, base: TextStyle) {
-  const larga = Math.max(...nombre.split(' ').map((x) => x.length));
-  const tam = ancho / (larga * 0.53);
-  return tam < Number(base.fontSize) ? { fontSize: Math.max(13, tam) } : undefined;
+/** En PC, lo que mide el monto; con dos filas de categorías al lado, ellas miden casi igual. */
+const ALTO_MONTO = 264;
+
+/** Lo que ocupa cada letra, en proporción a su tamaño. */
+const ANCHO_LETRA = 0.56;
+
+/**
+ * El nombre va en dos renglones; si la ficha es estrecha baja a la letra mínima, y a tres. A una
+ * palabra que por un pelo no cabe se le juntan las letras: «Supermercad-o» no se lee.
+ */
+function nombreEnFicha(nombre: string, interior: number, base: TextStyle) {
+  const palabras = nombre.split(' ');
+  const larga = Math.max(...palabras.map((x) => x.length));
+  const pide = (tam: number) => larga * tam * ANCHO_LETRA;
+  // Con aire a los lados; solo la palabra que lo necesita llega casi hasta el borde.
+  const ancho = pide(13) > interior - 8 ? interior - 2 : interior - 8;
+  const renglones = (tam: number) => {
+    const caben = ancho / (tam * ANCHO_LETRA);
+    let n = 1;
+    let largo = 0;
+    for (const p of palabras) {
+      if (largo > 0 && largo + 1 + p.length > caben) {
+        n++;
+        largo = p.length;
+      } else largo += (largo > 0 ? 1 : 0) + p.length;
+    }
+    return n;
+  };
+  const normal = Number(base.fontSize);
+  const tam = Math.max(
+    13,
+    Math.min(normal, ancho / (larga * ANCHO_LETRA), renglones(normal) > 2 ? 13 : normal),
+  );
+  const lineas = Math.max(2, Math.min(3, renglones(tam)));
+  const falta = (pide(tam) - ancho) / larga;
+  return {
+    lineas,
+    aire: (interior - ancho) / 2,
+    estilo:
+      tam < normal
+        ? {
+            fontSize: tam,
+            lineHeight: lineas > 2 ? 15 : 18,
+            letterSpacing: falta > 0 && falta <= 0.6 ? -falta : undefined,
+          }
+        : undefined,
+  };
 }
 
 /** "6050" -> "6,050" y "1234.5" -> "1,234.5", mientras se escribe con el teclado propio. */

@@ -3,9 +3,11 @@ import { fechas } from '@koontar/core';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { useRecientes } from '@/features/historia/recientes';
 import { useEspacio } from '@/lib/espacio';
 import type { Categoria, CuentaConSaldo, TipoCuenta } from '@/lib/tipos';
 import { Boton, Divisor, Enlace, Insignia, Seccion, Segmentado, Texto } from '@/ui/componentes';
+import { Desplegable } from '@/ui/desplegable';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Hoja } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
@@ -14,7 +16,7 @@ import { usePreferencias } from '@/ui/preferencias';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
-import { Opcion } from './Entrada';
+import { listaCuentas, listaCategorias } from '../patrimonio/ElegirCuenta';
 import type { LineaEstado } from './lectura/tipos';
 import {
   abs,
@@ -24,7 +26,6 @@ import {
   type Eleccion,
   type Trato,
 } from './preparar';
-import { ICONO_CUENTA } from './ResumenEstado';
 import { NOMBRE_TRATO } from './textos';
 
 export type FilaRevision = {
@@ -221,7 +222,7 @@ function FilaLinea({
       : `${sale ? 'sale' : 'entra'} ${textoMonto(abs(l.monto), moneda)}`,
     que.texto,
     f.duplicada ? 'parece que ya está' : null,
-    l.noCuadra ? 'no cuadra con el balance' : null,
+    l.noCuadra ? 'no coincide con el balance' : null,
     f.error,
   ]
     .filter(Boolean)
@@ -326,7 +327,7 @@ function FilaLinea({
                 </View>
               </View>
               {f.duplicada ? <Insignia etiqueta="Ya está" tono="aviso" /> : null}
-              {l.noCuadra ? <Insignia etiqueta="No cuadra aquí" tono="aviso" /> : null}
+              {l.noCuadra ? <Insignia etiqueta="No coincide" tono="aviso" /> : null}
               {l.signoDudoso ? <Insignia etiqueta="¿Entra o sale?" tono="aviso" /> : null}
             </View>
             {telefono ? monto : null}
@@ -366,6 +367,7 @@ function EditarLinea({
 }) {
   const t = useTema();
   const { hoy } = useEspacio();
+  const { ordenar } = useRecientes();
   const [e, setE] = useState<Eleccion>(f.eleccion);
   const l = f.linea;
   const sale = l.monto.startsWith('-');
@@ -393,12 +395,16 @@ function EditarLinea({
         : ['banco', 'ahorro', 'efectivo'].includes(c.tipo)),
   );
   const pideCuenta = e.trato === 'transferencia' || e.trato === 'pago_deuda';
-  const lista = [...categorias.values()]
-    .filter(
-      (c) =>
-        c.tipo === tipoCategoriaTrato(e.trato) && !c.archivada_en && c.sistema !== 'sin_categoria',
-    )
-    .sort((a, b) => a.orden - b.orden);
+  const lista = ordenar(
+    [...categorias.values()]
+      .filter(
+        (c) =>
+          c.tipo === tipoCategoriaTrato(e.trato) &&
+          !c.archivada_en &&
+          c.sistema !== 'sin_categoria',
+      )
+      .sort((a, b) => a.orden - b.orden),
+  );
   const elegirTrato = (trato: Trato) =>
     setE({
       trato,
@@ -427,7 +433,7 @@ function EditarLinea({
         <Texto tono="suave">
           {[
             fechas.larga(l.fecha),
-            l.posteo ? `asentado ${fechas.corta(l.posteo, hoy)}` : null,
+            l.posteo ? `en el banco el ${fechas.corta(l.posteo, hoy)}` : null,
             l.referencia ? `ref. ${l.referencia}` : null,
           ]
             .filter(Boolean)
@@ -440,57 +446,49 @@ function EditarLinea({
           tipo={sale ? 'salida' : 'entrada'}
         />
       </View>
-      <Seccion titulo="Qué es" sinCaja>
-        <Pildoras
-          etiqueta="Qué es este movimiento"
-          opciones={tratosPosibles(cuentaTipo, l.monto).map((x) => ({
-            valor: x,
-            etiqueta: NOMBRE_TRATO[x],
-          }))}
-          activos={[e.trato]}
-          alCambiar={elegirTrato}
-        />
-      </Seccion>
+      <Desplegable
+        etiqueta="Qué es"
+        vacio="Elige qué es"
+        opciones={tratosPosibles(cuentaTipo, l.monto).map((x) => ({
+          valor: x,
+          titulo: NOMBRE_TRATO[x],
+        }))}
+        valor={e.trato}
+        alElegir={elegirTrato}
+      />
       {tipoCategoriaTrato(e.trato) ? (
-        <Seccion titulo="Categoría" sinCaja>
-          <Pildoras
-            etiqueta="Categoría"
-            opciones={lista.map((c) => ({
-              valor: c.id,
-              etiqueta: c.nombre,
-              icono: c.icono as NombreIcono,
-            }))}
-            activos={e.categoriaId ? [e.categoriaId] : []}
-            alCambiar={(id) =>
-              setE((x) => ({ ...x, categoriaId: x.categoriaId === id ? null : id }))
-            }
-          />
-        </Seccion>
+        <Desplegable
+          etiqueta="Categoría"
+          vacio="Sin categoría"
+          icono="tag"
+          opciones={listaCategorias(lista)}
+          valor={e.categoriaId}
+          alElegir={(categoriaId) => setE((x) => ({ ...x, categoriaId }))}
+          quitar={{
+            titulo: 'Sin categoría',
+            alQuitar: () => setE((x) => ({ ...x, categoriaId: null })),
+          }}
+        />
       ) : null}
       {pideCuenta ? (
-        <Seccion titulo={sale ? 'A cuál cuenta va' : 'De cuál cuenta viene'} sinCaja>
-          {sirven.length === 0 ? (
-            <Texto tono="suave">No tienes otra cuenta en esta moneda.</Texto>
-          ) : (
-            <View style={{ gap: t.esp.sm }}>
-              {sirven.map((c) => (
-                <Opcion
-                  key={c.id}
-                  titulo={c.nombre}
-                  icono={ICONO_CUENTA[c.tipo]}
-                  activa={e.otraCuentaId === c.id}
-                  alPresionar={() =>
-                    setE((x) => ({
-                      ...x,
-                      otraCuentaId: c.id,
-                      unirA: c.id === f.eleccion.otraCuentaId ? f.eleccion.unirA : null,
-                    }))
-                  }
-                />
-              ))}
-            </View>
-          )}
-        </Seccion>
+        sirven.length === 0 ? (
+          <Texto tono="suave">No tienes otra cuenta en esta moneda.</Texto>
+        ) : (
+          <Desplegable
+            etiqueta={sale ? 'A cuál cuenta va' : 'De cuál cuenta viene'}
+            vacio="Elige una cuenta"
+            icono="wallet"
+            opciones={listaCuentas(ordenar(sirven, sale ? 'entra' : 'sale'))}
+            valor={e.otraCuentaId}
+            alElegir={(id) =>
+              setE((x) => ({
+                ...x,
+                otraCuentaId: id,
+                unirA: id === f.eleccion.otraCuentaId ? f.eleccion.unirA : null,
+              }))
+            }
+          />
+        )
       ) : null}
       {parecidas.length > 0 ? (
         <Pressable
@@ -514,65 +512,5 @@ function EditarLinea({
         </Pressable>
       ) : null}
     </Hoja>
-  );
-}
-
-/** Opciones que ocupan los renglones que hagan falta: aquí se compara, no se desliza. */
-export function Pildoras<T extends string>({
-  opciones,
-  activos,
-  alCambiar,
-  etiqueta,
-}: {
-  opciones: readonly { valor: T; etiqueta: string; icono?: NombreIcono }[];
-  activos: readonly T[];
-  alCambiar: (x: T) => void;
-  etiqueta: string;
-}) {
-  const t = useTema();
-  return (
-    <View
-      accessibilityRole="radiogroup"
-      accessibilityLabel={etiqueta}
-      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.sm }}
-    >
-      {opciones.map((o) => {
-        const activa = activos.includes(o.valor);
-        return (
-          <Pressable
-            key={o.valor}
-            accessibilityRole="radio"
-            aria-checked={activa}
-            accessibilityLabel={o.etiqueta}
-            onPress={() => {
-              hapticos.toque();
-              alCambiar(o.valor);
-            }}
-            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => ({
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: t.esp.sm,
-              minHeight: 44,
-              paddingHorizontal: t.esp.md,
-              borderRadius: t.radio.pildora,
-              borderWidth: 1,
-              borderColor: activa ? t.c.primario : t.c.borde,
-              backgroundColor: activa
-                ? t.c.primarioSuave
-                : pressed || hovered
-                  ? t.c.superficieAlt
-                  : t.c.superficie,
-            })}
-          >
-            {o.icono ? (
-              <Icono nombre={o.icono} tamano={18} color={activa ? t.c.primario : t.c.textoSuave} />
-            ) : null}
-            <Texto rol="etiqueta" tono={activa ? 'primario' : 'normal'}>
-              {o.etiqueta}
-            </Texto>
-          </Pressable>
-        );
-      })}
-    </View>
   );
 }

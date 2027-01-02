@@ -4,6 +4,8 @@ import {
   claro,
   contraste,
   deuteranopia,
+  fondoLateral,
+  lateral,
   luminancia,
   oscuro,
   tipo,
@@ -68,6 +70,7 @@ function pares(p: Paleta): [string, string, string, string, number][] {
 describe.each([
   ['claro', claro],
   ['oscuro', oscuro],
+  ['panel lateral', lateral],
 ] as const)('paleta %s', (_n, p) => {
   it.each(pares(p))('%s sobre %s cumple AA', (tn, t, fn, f, minimo) => {
     expect(contraste(t, f), `${tn} sobre ${fn}`).toBeGreaterThanOrEqual(minimo);
@@ -95,12 +98,19 @@ describe.each([
       expect(contraste(p.textoTenue, f)).toBeGreaterThanOrEqual(p === oscuro ? 7 : 5.8);
     }
   });
-  it('el fondo no es negro ni blanco puro', () => {
-    expect(luminancia(p.fondo)).toBeGreaterThan(0.014);
-    expect(luminancia(p.fondo)).toBeLessThan(0.92);
-  });
   it('el gasto no es rojo', () => {
     expect(p.salida).toBe(p.texto);
+  });
+});
+
+// El panel lateral no entra aquí: es una franja de color, nunca el fondo de una pantalla.
+describe.each([
+  ['claro', claro],
+  ['oscuro', oscuro],
+])('fondo de pantalla en %s', (_, p) => {
+  it('no es negro ni blanco puro', () => {
+    expect(luminancia(p.fondo)).toBeGreaterThan(0.014);
+    expect(luminancia(p.fondo)).toBeLessThan(0.92);
   });
 });
 

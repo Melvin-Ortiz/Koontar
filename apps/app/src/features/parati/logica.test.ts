@@ -57,6 +57,14 @@ describe('para ti', () => {
     expect(gastadoEntre(h, '2026-12-01', '2026-12-31')).toBe(10000n);
   });
 
+  it('a quien llena el formulario le cuenta que se puede dictar, cuando ya lleva varios', () => {
+    const h = Array.from({ length: 5 }, () => g('2026-12-10', '100.00'));
+    const ids = (x: Partial<DatosParaTi>) => hacerFichas(datos(x)).map((f) => f.id);
+    expect(ids({ historia: h, sinDictar: true })).toContain('dictar');
+    expect(ids({ historia: h.slice(1), sinDictar: true })).not.toContain('dictar');
+    expect(ids({ historia: h })).not.toContain('dictar');
+  });
+
   it('la tarjeta que vence sale con su pago listo; ya pagada, no sale', () => {
     const t = (pagar: string) => ({
       id: 't1',

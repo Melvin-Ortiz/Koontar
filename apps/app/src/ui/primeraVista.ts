@@ -1,5 +1,13 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLayoutEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type RefObject,
+} from 'react';
 import type { View } from 'react-native';
 
 import { repartirHasta, type Reparto } from '@/lib/primeraVista';
@@ -8,6 +16,9 @@ import { useTema } from './tema';
 import { useTeclado, useVentana } from './ventana';
 
 export type RefVista = RefObject<ComponentRef<typeof View> | null>;
+
+/** Lo que mide la banda de «Sin internet» cuando sale encima de la pantalla. */
+export const AltoBanda = createContext(0);
 
 interface Caja {
   top: number;
@@ -30,6 +41,7 @@ export function usePrimeraVista(fichas: number, depende: string) {
   const v = useVentana();
   const ins = useSafeAreaInsets();
   const escribe = useTeclado();
+  const banda = useContext(AltoBanda);
   const telefono = v.clase === 'telefono';
   // El tamaño para el que lo de arriba ya se juntó: con otro tamaño se vuelve a probar.
   const medida = `${v.ancho}x${v.alto}x${t.escalaLetra}`;
@@ -52,7 +64,7 @@ export function usePrimeraVista(fichas: number, depende: string) {
     const d = g ?? medir(refFin);
     if (!a || !b || !d || !f) return;
     // El aire que ya se puso alrededor del monto no cuenta: se vuelve a repartir.
-    const encima = t.esp.lg + ins.top + (b.top - a.top) - aire;
+    const encima = banda + t.esp.lg + ins.top + (b.top - a.top) - aire;
     const nuevo = repartirHasta(
       {
         libre: f.top - encima,
@@ -64,7 +76,7 @@ export function usePrimeraVista(fichas: number, depende: string) {
     );
     setReparto((x) => (JSON.stringify(x) === JSON.stringify(nuevo) ? x : nuevo));
     if (nuevo.corto) setJunta(medida);
-  }, [telefono, escribe, medida, ins.top, ins.bottom, t, fichas, apretada, aire, depende]);
+  }, [telefono, escribe, medida, banda, ins.top, ins.bottom, t, fichas, apretada, aire, depende]);
   return {
     reparto: telefono ? reparto : null,
     apretada,

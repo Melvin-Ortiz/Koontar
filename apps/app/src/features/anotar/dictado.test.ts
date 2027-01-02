@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Equipo } from '@/lib/equipo';
 
-import { comoPermitir, falloDeVoz, modoDictado } from './dictado';
+import { comoOir, comoPermitir, falloDeVoz, modoDictado, sumarDicho } from './dictado';
 
 const e = (x: Partial<Equipo>): Equipo => ({
   sistema: 'android',
@@ -56,6 +56,12 @@ describe('qué pasó cuando falla', () => {
     expect(de('network', { seguidos: 5, conRed: false })).toBe('red');
   });
 
+  it('si el iPhone oye pero no entrega nada, a la segunda lleva al teclado', () => {
+    expect(de('mudo', { sistema: 'ios' })).toBe('silencio');
+    expect(de('mudo', { sistema: 'ios', seguidos: 2 })).toBe('teclado');
+    expect(de('mudo', { sistema: 'android', seguidos: 2 })).toBe('silencio');
+  });
+
   it('sin micrófono y sin voz', () => {
     expect(de('audio-capture')).toBe('microfono');
     expect(de('no-speech')).toBe('silencio');
@@ -66,5 +72,18 @@ describe('qué pasó cuando falla', () => {
     expect(comoPermitir(e({ sistema: 'ios', navegador: 'chrome' }), false)).toMatch(/Ajustes/);
     expect(comoPermitir(e({}), true)).toMatch(/navegador/);
     expect(comoPermitir(e({}), false)).toMatch(/izquierda/);
+  });
+});
+
+describe('dictar una nota larga', () => {
+  it('una pausa no la corta, salvo en el iPhone', () => {
+    expect(comoOir('otro')).toBe('corrido');
+    expect(comoOir('mac')).toBe('corrido');
+    expect(comoOir('android')).toBe('tandas');
+    expect(comoOir('ios')).toBe('una');
+  });
+  it('seguir dictando suma a lo que ya estaba', () => {
+    expect(sumarDicho('', '500 de comida')).toBe('500 de comida');
+    expect(sumarDicho('500 de comida', '200 de pasaje')).toBe('500 de comida\n200 de pasaje');
   });
 });

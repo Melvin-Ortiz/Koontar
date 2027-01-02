@@ -4,6 +4,7 @@ import { aMensaje, fechas } from '@koontar/core';
 import { useMemo, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
+import { corto } from '@/lib/nombres';
 import { Aparece } from '@/ui/movimiento';
 import { GUIAS } from '@/features/ayuda/guias';
 import type { Columnas, FormatoFecha } from '@/features/movimientos/csv';
@@ -23,6 +24,7 @@ import {
   Texto,
 } from '@/ui/componentes';
 import { Hoja, useEmergente } from '@/ui/estructura';
+import { MARCA_COLA_SIEMPRE, MARCA_CRECE, useCrece } from '@/ui/crece';
 import { Icono, type NombreIcono } from '@/ui/iconos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
@@ -49,11 +51,17 @@ export function ZonaArchivos({
 }) {
   const t = useTema();
   const v = useVentana();
+  const crece = useCrece();
   const elegir = () => void elegirArchivos().then((a) => a.length > 0 && alElegir(a));
   return (
-    <View style={{ gap: t.esp.md }}>
+    <View
+      {...(crece ? MARCA_CRECE : null)}
+      style={{ gap: crece ? 0 : t.esp.md, flexGrow: crece ? 1 : 0 }}
+    >
       <View
         style={{
+          flexGrow: crece ? 1 : 0,
+          justifyContent: 'center',
           borderWidth: 2,
           borderStyle: 'dashed',
           borderColor: encima ? t.c.primario : t.c.borde,
@@ -96,15 +104,24 @@ export function ZonaArchivos({
           </Texto>
         ) : null}
       </View>
-      <View style={{ flexDirection: 'row', gap: t.esp.sm, alignItems: 'flex-start' }}>
-        <Icono nombre="lock" tamano={18} color={t.c.textoSuave} />
-        <View style={{ flex: 1 }}>
-          <Texto rol="nota" tono="suave">
-            Se lee en tu equipo. El archivo y su clave no se envían.
-          </Texto>
+      <View
+        {...(crece ? MARCA_COLA_SIEMPRE : null)}
+        style={{ gap: t.esp.md, paddingTop: crece ? t.esp.md : 0 }}
+      >
+        <View style={{ flexDirection: 'row', gap: t.esp.sm, alignItems: 'flex-start' }}>
+          <Icono nombre="lock" tamano={18} color={t.c.textoSuave} />
+          <View style={{ flex: 1 }}>
+            <Texto rol="nota" tono="suave">
+              Se lee en tu equipo. El archivo y su clave no se envían.
+            </Texto>
+          </View>
         </View>
+        <Enlace
+          etiqueta="Pegar texto en vez de un archivo"
+          icono="clipboard"
+          alPresionar={alPegar}
+        />
       </View>
-      <Enlace etiqueta="Pegar texto en vez de un archivo" icono="clipboard" alPresionar={alPegar} />
     </View>
   );
 }
@@ -365,7 +382,7 @@ export function BancosQueLee() {
     <>
       {v.grande ? (
         // En pantalla grande hay lugar para decirlo sin abrir nada.
-        <Tarjeta estilo={{ gap: t.esp.lg }}>
+        <Tarjeta estilo={{ gap: t.esp.lg, justifyContent: 'center' }}>
           <Texto rol="subtitulo" rolAccesible="header">
             Lee cualquier banco dominicano
           </Texto>
@@ -416,7 +433,7 @@ function ComoComprueba() {
   const pruebas: [NombreIcono, string][] = [
     ['trend-up', 'Cada balance tiene que salir del anterior.'],
     ['scales', 'El inicial más los movimientos da el final.'],
-    ['warning', 'Si algo no cuadra, te marcamos la línea.'],
+    ['warning', 'Si algo no coincide, te marcamos la línea.'],
   ];
   return (
     <View style={{ gap: t.esp.md }}>
@@ -447,11 +464,11 @@ export function Anteriores({
   const periodo = (i: Importacion) =>
     i.desde && i.hasta
       ? `${fechas.corta(i.desde, hoy)} al ${fechas.corta(i.hasta, hoy)}`
-      : `Importado ${fechas.corta(i.creado_en.slice(0, 10), hoy)}`;
+      : `Traído el ${fechas.corta(i.creado_en.slice(0, 10), hoy)}`;
   const cuantos = (i: Importacion) =>
     i.creados === 1 ? '1 movimiento' : `${i.creados} movimientos`;
   return (
-    <Seccion titulo="Lo último que importaste">
+    <Seccion titulo="Lo último que trajiste">
       {importaciones.slice(0, 5).map((i, k) => (
         <View key={i.id}>
           {k > 0 ? <Divisor sangria={70} /> : null}
@@ -464,7 +481,7 @@ export function Anteriores({
                 variante="fantasma"
                 tamano="sm"
                 etiqueta="Deshacer"
-                etiquetaAccesible={`Deshacer la importación de ${cuentas.get(i.cuenta_id)?.nombre ?? 'la cuenta'}, ${periodo(i)}`}
+                etiquetaAccesible={`Deshacer lo que trajiste de ${cuentas.get(i.cuenta_id)?.nombre ?? 'la cuenta'}, ${periodo(i)}`}
                 alPresionar={() => setElegida(i)}
               />
             }
@@ -475,7 +492,7 @@ export function Anteriores({
         corta
         visible={elegida !== null}
         alCerrar={() => setElegida(null)}
-        titulo="Deshacer la importación"
+        titulo="Deshacer lo que trajiste"
         pie={
           <Boton
             variante="peligro"
@@ -488,7 +505,7 @@ export function Anteriores({
               deshacer.mutate(elegida.id, {
                 onSuccess: () => {
                   setElegida(null);
-                  emergente('Importación deshecha.');
+                  emergente('Listo, quitamos esos movimientos.');
                 },
                 onError: (e) => emergente(aMensaje(e), { error: true }),
               });
@@ -498,7 +515,7 @@ export function Anteriores({
       >
         <Texto>
           {elegida
-            ? `Van a la papelera ${cuantos(elegida)} de ${cuentas.get(elegida.cuenta_id)?.nombre ?? 'la cuenta'}, también los que hayas editado. Puedes restaurarlos durante 30 días o importar el estado otra vez.`
+            ? `Van a la papelera ${cuantos(elegida)} de ${corto(cuentas.get(elegida.cuenta_id)?.nombre ?? 'la cuenta')}, también los que hayas editado. Puedes restaurarlos durante 30 días o traer el estado otra vez.`
             : ''}
         </Texto>
       </Hoja>

@@ -161,7 +161,11 @@ function monedaEn(p: readonly Palabra[], k: number): { moneda: string; largo: nu
 }
 
 const RE_ANTES_DE_OTRA_COSA =
-  /^(?:el|dia|las|numero|num|no|ref|referencia|kilometro|km|cuota|talla|size|pagina|piso|apto|apartamento|casa|calle|mesa|modelo|version|serie|iphone|galaxy|windows|ruta|placa|turno|codigo|tel|telefono)$/;
+  /^(?:el|dia|las|numero|num|ref|referencia|kilometro|km|modelo|version|serie|iphone|galaxy|windows|placa|turno|codigo)$/;
+/** Estos se numeran, pero también cuestan: "casa 12" es la dirección; "la casa 12,000", el pago. */
+const RE_ANTES_SI_ES_POCO =
+  /^(?:cuota|talla|size|pagina|piso|apto|apartamento|casa|calle|mesa|ruta)$/;
+const RE_DOCUMENTO = /^(?:factura|recibo|cheque|ticket|orden|cuenta|contrato|pedido)$/;
 /** Lo que se cuenta y no es dinero: "10 galones", "2 libras", "3 días". */
 const RE_MEDIDA =
   /^(?:galones|litros|libras|lbs?|kilos|kgs?|gramos|onzas|unidades|docenas|cajas|sacos|fundas|paquetes|pares|personas|veces|dias|semanas|quincenas|meses|anos|horas|minutos|metros|pies|km|kilometros|gigas|gb|am|pm|%)$/;
@@ -262,7 +266,14 @@ export function buscarMontos(s: string): MontoLeido[] {
     // "el 15", "15/12", "a las 3", "10 galones", "cuota 24 de 36": números que no son dinero.
     const deOtraCosa =
       suelta &&
-      ((RE_ANTES_DE_OTRA_COSA.test(antes) && fin === k && n.centavos < 1_000_000n) ||
+      (((RE_ANTES_DE_OTRA_COSA.test(antes) ||
+        (RE_ANTES_SI_ES_POCO.test(antes) && n.centavos <= 10_000n) ||
+        // "factura no. 4521" es un número; "500, no, 600" es una corrección.
+        (antes === 'no' && (s[p[k - 1]!.f - 1] === '.' || RE_DOCUMENTO.test(p[k - 2]?.t ?? ''))) ||
+        // "teléfono 809 555 1234" se marca; "el teléfono 1,500" se paga.
+        (/^tel(?:efono)?$/.test(antes) && /^\d/.test(siguiente))) &&
+        fin === k &&
+        n.centavos < 1_000_000n) ||
         RE_MEDIDA.test(siguiente) ||
         (siguiente === 'por' && p[fin + 2]?.t === 'ciento') ||
         (antes === 'de' && p[k - 3]?.t === 'cuota') ||

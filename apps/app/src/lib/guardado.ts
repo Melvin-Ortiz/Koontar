@@ -48,7 +48,8 @@ for (const k of SE_GUARDAN) clienteConsultas.setQueryDefaults([k], { gcTime: Inf
 export function seGuarda(q: Query): boolean {
   const k = q.queryKey[0];
   if (q.state.status !== 'success' || typeof k !== 'string' || !SE_GUARDAN.has(k)) return false;
-  if (k !== 'movimientos') return true;
+  // Lo último usado ordena Registrar: no compite por sitio con las listas.
+  if (k !== 'movimientos' || q.queryKey[2] === 'ultimos') return true;
   const listas = clienteConsultas
     .getQueryCache()
     .findAll({ queryKey: ['movimientos'] })

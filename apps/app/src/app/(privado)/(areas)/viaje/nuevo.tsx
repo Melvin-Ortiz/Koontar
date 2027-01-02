@@ -1,18 +1,24 @@
 // Crear o cambiar un viaje: nombre, moneda del destino, presupuesto y fechas.
-import { aMensaje, fechas, leerEntrada } from '@koontar/core';
+import { aMensaje, convertir, fechas, leerEntrada } from '@koontar/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { useCambio } from '@/features/ajustes/tasa';
 import { GUIAS } from '@/features/ayuda/guias';
 import { ElegirMoneda } from '@/features/monedas/ElegirMoneda';
+import { rangoFechas } from '@/features/viajes/logica';
+import { PaseViaje } from '@/features/viajes/PaseViaje';
 import { useAccion, useMonedas, useViajes } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { corto, LARGO_NOMBRE } from '@/lib/nombres';
 import { rpc } from '@/lib/supabase';
 import type { Viaje } from '@/lib/tipos';
-import { Boton, Campo, CampoFecha, Esqueleto, Fila, MensajeError, Seccion } from '@/ui/componentes';
-import { simbolo } from '@/ui/dinero';
+import { Campo, CampoFecha, Esqueleto, Segmentado, Tarjeta, Etiqueta } from '@/ui/componentes';
+import { simbolo, textoMonto } from '@/ui/dinero';
 import { Cabecera, Pantalla, useEmergente } from '@/ui/estructura';
+import { Apartado, Apartados, BotonLista, DosColumnas, PieFormulario } from '@/ui/formulario';
+import { Puntos, type Punto } from '@/ui/fichas';
 import { hapticos } from '@/ui/hapticos';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
@@ -36,6 +42,7 @@ function Formulario({ viaje }: { viaje?: Viaje }) {
   const emergente = useEmergente();
   const { espacio, moneda: base, hoy } = useEspacio();
   const catalogo = useMonedas();
+  const { tasaDe } = useCambio();
   const [nombre, setNombre] = useState(viaje?.nombre ?? '');
   const [moneda, setMoneda] = useState(viaje?.moneda ?? (base === 'USD' ? 'EUR' : 'USD'));
   const [presupuesto, setPresupuesto] = useState(viaje?.presupuesto?.replace(/\.00$/, '') ?? '');
@@ -74,7 +81,7 @@ function Formulario({ viaje }: { viaje?: Viaje }) {
         hasta,
       });
       hapticos.exito();
-      emergente(viaje ? 'Viaje actualizado' : `${nombre.trim()} está listo`);
+      emergente(viaje ? 'Viaje actualizado' : `${corto(nombre.trim())} está listo`);
       if (viaje && router.canGoBack()) router.back();
       else router.replace(`/viaje/${id}` as never);
     } catch (e) {
@@ -84,54 +91,50 @@ function Formulario({ viaje }: { viaje?: Viaje }) {
   };
 
   const nombreMoneda = catalogo.data?.find((m) => m.codigo === moneda)?.nombre ?? moneda;
-  return (
-    <Pantalla
-      ancho="formulario"
-      pie={
-        <View style={{ gap: t.esp.sm }}>
-          <MensajeError>{error}</MensajeError>
-          <Boton
-            etiqueta={viaje ? 'Guardar cambios' : 'Crear viaje'}
-            ancho
-            tamano="lg"
-            cargando={guardar.isPending}
-            alPresionar={() => void alGuardar()}
-          />
-        </View>
+  const dias = errores.hasta ? null : fechas.diasEntre(desde, hasta) + 1;
+  const tasa = moneda === base ? null : tasaDe(moneda);
+  const duracion = dias === 3 ? '3' : dias === 7 ? '7' : dias === 15 ? '15' : 'otra';
+
+  const pase = (
+    <PaseViaje
+      nombre={nombre.trim()}
+      desde={desde}
+      hasta={hasta}
+      hoy={hoy}
+      dias={dias}
+      presupuesto={monto}
+      moneda={moneda}
+      enBase={
+        monto && tasa ? textoMonto(convertir(monto, tasa, '1'), base, { decimales: false }) : null
       }
-    >
-      <Cabecera titulo={viaje ? 'Editar viaje' : 'Nuevo viaje'} volver />
-      <Campo
-        etiqueta="A dónde"
-        tipo="titulo"
-        obligatorio
-        value={nombre}
-        onChangeText={setNombre}
-        placeholder="Nueva York"
-        maxLength={40}
-        error={err.nombre}
-      />
-      <Seccion>
-        <Fila
-          icono="coins"
-          titulo="Moneda del destino"
-          subtitulo={nombreMoneda}
-          valor={simbolo(moneda)}
-          alPresionar={() => setEligiendo(true)}
-        />
-      </Seccion>
-      <Campo
-        etiqueta="Presupuesto (opcional)"
-        moneda={moneda}
-        guia={GUIAS.presupuestoViaje}
-        value={presupuesto}
-        onChangeText={(x) => setPresupuesto(x)}
-        placeholder="1,000"
-        error={err.presupuesto}
-      />
+    />
+  );
+  const destino = (
+    <Campo
+      etiqueta="A dónde"
+      tipo="titulo"
+      obligatorio
+      autoFocus={v.grande && !viaje}
+      value={nombre}
+      onChangeText={setNombre}
+      placeholder="Nueva York"
+      maxLength={LARGO_NOMBRE}
+      error={err.nombre}
+    />
+  );
+  const cuando = (
+    <Apartado titulo="Fechas del viaje">
       <View style={{ flexDirection: v.clase === 'telefono' ? 'column' : 'row', gap: t.esp.lg }}>
         <View style={{ flex: v.clase === 'telefono' ? undefined : 1 }}>
-          <CampoFecha etiqueta="Sales" value={desde} onChangeText={setDesde} />
+          <CampoFecha
+            etiqueta="Sales"
+            value={desde}
+            onChangeText={(x) => {
+              setDesde(x);
+              // El regreso se mueve con la salida: el viaje dura lo mismo.
+              if (dias && fechas.esFecha(x)) setHasta(fechas.sumarDias(x, dias - 1));
+            }}
+          />
         </View>
         <View style={{ flex: v.clase === 'telefono' ? undefined : 1 }}>
           <CampoFecha
@@ -143,15 +146,138 @@ function Formulario({ viaje }: { viaje?: Viaje }) {
           />
         </View>
       </View>
-      <ElegirMoneda
-        visible={eligiendo}
-        alCerrar={() => setEligiendo(false)}
-        elegida={moneda}
-        alElegir={(m) => {
-          setMoneda(m);
-          setEligiendo(false);
-        }}
-      />
+      <View style={{ gap: 6 }}>
+        <Etiqueta>¿Cuántos días?</Etiqueta>
+        <Segmentado
+          etiqueta="Cuántos días dura el viaje"
+          ancho
+          valor={duracion}
+          alCambiar={(x) => {
+            if (x !== 'otra') setHasta(fechas.sumarDias(desde, Number(x) - 1));
+          }}
+          opciones={[
+            { valor: '3', etiqueta: '3 días' },
+            { valor: '7', etiqueta: 'Una semana' },
+            { valor: '15', etiqueta: '15 días' },
+            // Lo que dura con las fechas elegidas a mano. Sin eso no hay nada que tocar.
+            ...(duracion === 'otra' && dias
+              ? [{ valor: 'otra' as const, etiqueta: dias === 1 ? '1 día' : `${dias} días` }]
+              : []),
+          ]}
+        />
+      </View>
+    </Apartado>
+  );
+  const dinero = (
+    <Apartado titulo="¿Cuánto piensas gastar?" guia={GUIAS.presupuestoViaje} opcional>
+      <View style={{ flexDirection: v.amplia ? 'row' : 'column', gap: v.amplia ? t.esp.lg : 12 }}>
+        <View style={{ flex: v.amplia ? 1 : undefined }}>
+          <Campo
+            etiqueta="Presupuesto"
+            moneda={moneda}
+            value={presupuesto}
+            onChangeText={(x) => setPresupuesto(x)}
+            placeholder="1,000"
+            error={err.presupuesto}
+          />
+        </View>
+        <View style={{ flex: v.amplia ? 1.4 : undefined, justifyContent: 'flex-end' }}>
+          <BotonLista
+            icono="coins"
+            etiqueta="Moneda del destino"
+            valor={`${nombreMoneda} (${moneda})`}
+            alPresionar={() => setEligiendo(true)}
+          />
+        </View>
+      </View>
+    </Apartado>
+  );
+  const ayudas: Punto[] = [
+    {
+      icono: 'coins',
+      titulo: 'Anotas en su moneda',
+      texto:
+        moneda === base
+          ? 'Y si pagas algo en otra, se convierte solo.'
+          : `Escribes en ${simbolo(moneda)} y lo ves también en ${simbolo(base)}.`,
+    },
+    {
+      icono: 'target',
+      titulo: 'Sabes cuánto queda por día',
+      texto: 'Se ajusta solo con lo que vas gastando.',
+    },
+    {
+      icono: 'chart-bar',
+      titulo: 'Al volver, las cuentas claras',
+      texto: 'En qué se fue y cuánto costó de verdad.',
+    },
+  ];
+  const pie = (
+    <PieFormulario
+      titular={nombre.trim() ? `${corto(nombre.trim())}, ${dias ?? 0} días` : 'Escribe a dónde vas'}
+      detalle={errores.hasta ?? rangoFechas(desde, hasta, hoy)}
+      boton={viaje ? 'Guardar cambios' : 'Crear viaje'}
+      alGuardar={() => void alGuardar()}
+      cargando={guardar.isPending}
+      error={error}
+    />
+  );
+  const cabecera = (
+    <Cabecera
+      titulo={viaje ? 'Editar viaje' : 'Nuevo viaje'}
+      subtitulo={v.amplia ? 'Tu dinero del viaje, aparte del de la casa' : undefined}
+      volver
+    />
+  );
+  const elegirMoneda = (
+    <ElegirMoneda
+      visible={eligiendo}
+      alCerrar={() => setEligiendo(false)}
+      elegida={moneda}
+      alElegir={(m) => {
+        setMoneda(m);
+        setEligiendo(false);
+      }}
+    />
+  );
+
+  if (v.grande)
+    return (
+      <Pantalla pie={pie}>
+        {cabecera}
+        <DosColumnas
+          izquierda={
+            <Tarjeta relleno={false} estilo={{ flexGrow: 1 }}>
+              <Apartados>
+                {destino}
+                {cuando}
+                {dinero}
+              </Apartados>
+            </Tarjeta>
+          }
+          derecha={
+            <Tarjeta relleno={false} estilo={{ flexGrow: 1 }}>
+              {pase}
+              <Apartados>
+                <Puntos puntos={ayudas} />
+              </Apartados>
+            </Tarjeta>
+          }
+        />
+        {elegirMoneda}
+      </Pantalla>
+    );
+
+  return (
+    <Pantalla ancho="formulario" pie={pie}>
+      {cabecera}
+      {pase}
+      <Tarjeta estilo={{ gap: t.esp.xl }}>
+        {destino}
+        {cuando}
+      </Tarjeta>
+      <Tarjeta>{dinero}</Tarjeta>
+      {elegirMoneda}
     </Pantalla>
   );
 }

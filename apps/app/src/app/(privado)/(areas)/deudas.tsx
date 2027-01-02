@@ -39,6 +39,8 @@ import {
 } from '@/features/ruta/logica';
 import { useCuentas, useMetas } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { corto } from '@/lib/nombres';
+import { porPaginaDe } from '@/lib/paginas';
 import {
   Aviso,
   Boton,
@@ -61,17 +63,19 @@ import {
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla, useEmergente } from '@/ui/estructura';
 import { hapticos } from '@/ui/hapticos';
+import { Parejas } from '@/ui/Parejas';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
 const EXPLICACION: Record<Estrategia, string> = {
-  avalancha: 'Primero la que cobra más. Pagas menos intereses.',
-  bola_de_nieve: 'Primero la más pequeña. Saldas una pronto.',
+  avalancha: 'Pagas menos intereses en total.',
+  bola_de_nieve: 'Sales de una deuda más pronto.',
 };
 
 const NOMBRE_ESTRATEGIA: Record<Estrategia, string> = {
-  avalancha: 'Avalancha',
-  bola_de_nieve: 'Bola de nieve',
+  avalancha: 'La que más cobra',
+  bola_de_nieve: 'La más pequeña',
 };
 
 const RAPIDOS = ['0', '1000', '2500', '5000', '10000'];
@@ -417,30 +421,36 @@ export default function Deudas() {
             : 'Lo que va a cada una este mes.'
         } Al saldar una, su pago pasa a la siguiente. Lo que compres nuevo con la tarjeta va aparte.`}
       >
-        {ordenadas.map((x, i) => {
-          const mes = saldadaEn.get(x.id);
-          const pago = pagoDe.get(x.id) ?? '0.00';
-          return (
-            <View key={x.id}>
-              {i > 0 ? <Divisor sangria={70} /> : null}
-              <Fila
-                unaLinea
-                icono={ICONO_TIPO[x.tipo]}
-                titulo={`${i + 1}.\u00A0${x.nombre}`}
-                subtitulo={`Debes ${d(x.saldo)}${x.tasaAnual > 0 ? ` al ${x.tasaAnual}\u00A0%` : ''}`}
-                valor={<Monto valor={pago} moneda={moneda} decimales={false} />}
-                valorSub={mes ? `Hasta ${mesDe(mes)}` : 'No se salda'}
-                etiquetaAccesible={`${i + 1}. ${x.nombre}: debes ${textoMonto(x.saldo, moneda)}, este mes paga ${textoMonto(pago, moneda)}${mes ? `, saldada en ${fechas.nombreMes(fechas.sumarMeses(hoy, mes))}` : ''}`}
-                alPresionar={() => router.push(`/cuenta/${x.id}`)}
-              />
-            </View>
-          );
-        })}
+        <ListaPaginas
+          items={ordenadas}
+          porPagina={porPaginaDe(ordenadas.length)}
+          que="deudas"
+          pintar={(x, primeraFila) => {
+            const i = ordenadas.indexOf(x);
+            const mes = saldadaEn.get(x.id);
+            const pago = pagoDe.get(x.id) ?? '0.00';
+            return (
+              <View key={x.id}>
+                {primeraFila ? null : <Divisor sangria={70} />}
+                <Fila
+                  unaLinea
+                  icono={ICONO_TIPO[x.tipo]}
+                  titulo={`${i + 1}.\u00A0${x.nombre}`}
+                  subtitulo={`Debes ${d(x.saldo)}${x.tasaAnual > 0 ? ` al ${x.tasaAnual}\u00A0%` : ''}`}
+                  valor={<Monto valor={pago} moneda={moneda} decimales={false} />}
+                  valorSub={mes ? `Hasta ${mesDe(mes)}` : 'No se salda'}
+                  etiquetaAccesible={`${i + 1}. ${x.nombre}: debes ${textoMonto(x.saldo, moneda)}, este mes paga ${textoMonto(pago, moneda)}${mes ? `, saldada en ${fechas.nombreMes(fechas.sumarMeses(hoy, mes))}` : ''}`}
+                  alPresionar={() => router.push(`/cuenta/${x.id}`)}
+                />
+              </View>
+            );
+          }}
+        />
       </Seccion>
       <View style={{ gap: t.esp.sm }}>
         {igual && primera ? (
           <Boton
-            etiqueta={`Pagar ${primera.nombre}`}
+            etiqueta={`Pagar ${corto(primera.nombre, 20)}`}
             icono="hand-coins"
             ancho
             alPresionar={() =>
@@ -485,17 +495,17 @@ export default function Deudas() {
           tono="aviso"
           titulo={
             sinTasa.length === 1
-              ? `A ${sinTasa[0]!.nombre} le falta la tasa`
-              : `A ${sinTasa.length} deudas les falta la tasa`
+              ? `A ${corto(sinTasa[0]!.nombre)} le falta el interés`
+              : `A ${sinTasa.length} deudas les falta el interés`
           }
           accion={{
-            etiqueta: 'Poner la tasa',
+            etiqueta: 'Poner el interés',
             alPresionar: () => router.push(`/cuenta/${sinTasa[0]!.id}`),
           }}
         >
           {sinTasa.every((x) => x.tipo === 'tarjeta')
             ? `Mientras, usamos ${TASA_TARJETA_USUAL} %, lo que suele cobrar una tarjeta. La tuya sale en tu estado de cuenta.`
-            : 'Sin la tasa, el plan sale más corto de lo real.'}
+            : 'Sin el interés, el plan sale más corto de lo real.'}
         </Aviso>
       ) : null}
       {sinMinimo.length > 0 ? (
@@ -503,7 +513,7 @@ export default function Deudas() {
           tono="info"
           titulo={
             sinMinimo.length === 1
-              ? `${sinMinimo[0]!.nombre} no tiene pago mensual`
+              ? `${corto(sinMinimo[0]!.nombre)} no tiene pago mensual`
               : `${sinMinimo.length} deudas no tienen pago mensual`
           }
           accion={{
@@ -537,13 +547,12 @@ export default function Deudas() {
     <Pantalla alRefrescar={q.refetch} refrescando={q.isRefetching}>
       {cabecera}
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          <View style={{ flex: 6, minWidth: 0, gap: t.esp.xl }}>
-            {resumen}
-            {controles}
-          </View>
-          <View style={{ flex: 5, minWidth: 320, gap: t.esp.xl }}>{lista}</View>
-        </View>
+        <Parejas
+          partes={[7, 5]}
+          minimoDerecha={320}
+          izquierda={[resumen, controles]}
+          derecha={[lista]}
+        />
       ) : (
         <>
           {resumen}
@@ -579,13 +588,14 @@ function compararEnPalabras(
   const [x, y] = [primeraVictoria(comp.avalancha), primeraVictoria(comp.bola)];
   const antes =
     x !== null && y !== null && y < x
-      ? `Bola de nieve salda tu primera deuda en ${textoMeses(y)}, no en ${textoMeses(x)}.`
+      ? `Empezar por la más pequeña salda tu primera deuda en ${textoMeses(y)}, no en ${textoMeses(x)}.`
       : '';
   // Unos pesos en años de pagos no deciden nada: se cuentan desde el 1 % de los intereses.
   const cuenta =
     !esCero(comp.ahorroAvalancha) &&
     Number(comp.ahorroAvalancha) >= Number(comp.bola.intereses) * 0.01;
-  if (cuenta) return `Avalancha te ahorra ${d(comp.ahorroAvalancha)}. ${antes}`.trim();
+  if (cuenta)
+    return `Empezar por la que más cobra te ahorra ${d(comp.ahorroAvalancha)}. ${antes}`.trim();
   return antes ? `Te cuestan casi lo mismo. ${antes}` : 'Las dos te cuestan casi lo mismo.';
 }
 
@@ -665,22 +675,27 @@ function CostoMinimo() {
       titulo="Si pagas solo el mínimo"
       pie="Estimado con el mínimo que usan los bancos en RD."
     >
-      {tarjetas.map(({ c, deuda, r }, i) => (
-        <View key={c.id}>
-          {i > 0 ? <Divisor sangria={70} /> : null}
-          <Fila
-            icono={r.nunca ? 'warning' : 'hourglass'}
-            titulo={c.nombre}
-            subtitulo={
-              r.nunca
-                ? 'Con el mínimo no terminas nunca.'
-                : `${textoMeses(r.meses)} y ${textoMonto(r.intereses, c.moneda, { decimales: false })} en intereses.`
-            }
-            valor={<Monto valor={deuda} moneda={c.moneda} decimales={false} />}
-            alPresionar={() => router.push(`/cuenta/${c.id}`)}
-          />
-        </View>
-      ))}
+      <ListaPaginas
+        items={tarjetas}
+        porPagina={porPaginaDe(tarjetas.length, 6)}
+        que="tarjetas"
+        pintar={({ c, deuda, r }, primera) => (
+          <View key={c.id}>
+            {primera ? null : <Divisor sangria={70} />}
+            <Fila
+              icono={r.nunca ? 'warning' : 'hourglass'}
+              titulo={c.nombre}
+              subtitulo={
+                r.nunca
+                  ? 'Con el mínimo no terminas nunca.'
+                  : `${textoMeses(r.meses)} y ${textoMonto(r.intereses, c.moneda, { decimales: false })} en intereses.`
+              }
+              valor={<Monto valor={deuda} moneda={c.moneda} decimales={false} />}
+              alPresionar={() => router.push(`/cuenta/${c.id}`)}
+            />
+          </View>
+        )}
+      />
     </Seccion>
   );
 }

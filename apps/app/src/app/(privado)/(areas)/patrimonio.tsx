@@ -23,6 +23,7 @@ import {
 import { usePlanVigente } from '@/features/ruta/datos';
 import { useCuentas, useIndicadores, useInstituciones, usePatrimonio } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
+import { porPaginaDe } from '@/lib/paginas';
 import type { CuentaConSaldo } from '@/lib/tipos';
 import {
   Aviso,
@@ -41,7 +42,9 @@ import {
 import { Monto, simbolo, textoMonto, TituloConOjo } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
 import { GraficoLinea } from '@/ui/graficos';
+import { Parejas } from '@/ui/Parejas';
 import { Icono } from '@/ui/iconos';
+import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -58,7 +61,7 @@ export default function Patrimonio() {
   const nueva = () => router.push('/cuenta/nueva');
   const cabecera = (
     <Cabecera
-      titulo="Patrimonio"
+      titulo="Cuentas"
 
       acciones={
         v.amplia ? (
@@ -105,71 +108,69 @@ export default function Patrimonio() {
     );
   }
 
-  const grupo = (clave: Grupo<CuentaConSaldo>['clave']) => grupos.find((g) => g.clave === clave);
+  // Si todos te pagaron, «Te deben» no tiene nada que enseñar.
+  const grupo = (clave: Grupo<CuentaConSaldo>['clave']) =>
+    grupos.find(
+      (g) =>
+        g.clave === clave &&
+        (clave !== 'te_deben' || g.cuentas.some((c) => !esCero(monto(c.saldo)))),
+    );
   const faltaTasa = grupos.some((g) => g.faltaTasa);
   const refrescar = () => {
     void cuentas.refetch();
     void ind.refetch();
   };
 
-  const izquierda = (
-    <View style={{ gap: t.esp.xl, flex: v.grande ? 7 : undefined, minWidth: 0 }}>
-      <Heroe ind={ind} />
-      <Consejo de="patrimonio" />
-      <Accesos />
-      {faltaTasa ? (
-        <Aviso
-          tono="aviso"
-          titulo="Falta la tasa de una moneda"
-          accion={{ etiqueta: 'Ir a Ajustes', alPresionar: () => router.push('/ajustes' as never) }}
-        >
-          {`Las cuentas en otra moneda sin tasa no se suman al total en ${moneda}.`}
-        </Aviso>
-      ) : null}
-      <Evolucion />
-      {grupo('disponible') ? <BloqueGrupo g={grupo('disponible')!} /> : null}
-      {grupo('ahorro') ? <BloqueGrupo g={grupo('ahorro')!} /> : null}
-      {!v.grande && grupo('te_deben') ? <BloqueGrupo g={grupo('te_deben')!} /> : null}
-      {!v.grande && grupo('deudas') ? <BloqueGrupo g={grupo('deudas')!} /> : null}
-      {!v.grande && grupo('deudas') ? <ResumenPlan /> : null}
-      {!v.grande && grupo('bienes') ? <BloqueGrupo g={grupo('bienes')!} /> : null}
-    </View>
-  );
+  const bloque = (clave: Grupo<CuentaConSaldo>['clave']) =>
+    grupo(clave) ? <BloqueGrupo key={clave} g={grupo(clave)!} /> : null;
+  const plan = grupo('deudas') ? <ResumenPlan key="plan" /> : null;
 
-  const derecha = (
-    <View style={{ gap: t.esp.xl, flex: 5, minWidth: 320 }}>
-      {grupo('deudas') ? (
-        <>
-          <BloqueGrupo g={grupo('deudas')!} />
-          <ResumenPlan />
-        </>
-      ) : (
-        <Seccion titulo="Deudas">
-          <Fila
-            icono="check-circle"
-            titulo="No tienes deudas registradas"
-            subtitulo="Agrega tarjetas y préstamos."
-            alPresionar={() =>
-              router.push({ pathname: '/cuenta/nueva', params: { tipo: 'tarjeta' } })
-            }
-          />
-        </Seccion>
-      )}
-      {grupo('te_deben') ? <BloqueGrupo g={grupo('te_deben')!} /> : null}
-      {grupo('bienes') ? <BloqueGrupo g={grupo('bienes')!} /> : null}
-    </View>
+  const arriba = [
+    <Heroe key="heroe" ind={ind} />,
+    <Consejo key="consejo" de="patrimonio" />,
+    <Accesos key="accesos" />,
+    faltaTasa ? (
+      <Aviso
+        key="tasa"
+        tono="aviso"
+        titulo="Falta a cuánto está una moneda"
+        accion={{ etiqueta: 'Ir a Ajustes', alPresionar: () => router.push('/ajustes' as never) }}
+      >
+        {`Sin su tasa de cambio, esas cuentas no se suman al total en ${moneda}.`}
+      </Aviso>
+    ) : null,
+    <Evolucion key="evolucion" />,
+    bloque('disponible'),
+    bloque('ahorro'),
+  ];
+  const sinDeudas = (
+    <Seccion key="sin-deudas" titulo="Deudas">
+      <Fila
+        icono="check-circle"
+        titulo="No tienes deudas registradas"
+        subtitulo="Agrega tarjetas y préstamos."
+        alPresionar={() => router.push({ pathname: '/cuenta/nueva', params: { tipo: 'tarjeta' } })}
+      />
+    </Seccion>
   );
 
   return (
     <Pantalla alRefrescar={refrescar} refrescando={cuentas.isRefetching}>
       {cabecera}
       {v.grande ? (
-        <View style={{ flexDirection: 'row', gap: t.esp.xl, alignItems: 'flex-start' }}>
-          {izquierda}
-          {derecha}
-        </View>
+        <Parejas
+          minimoDerecha={320}
+          izquierda={arriba}
+          derecha={[bloque('deudas') ?? sinDeudas, plan, bloque('te_deben'), bloque('bienes')]}
+        />
       ) : (
-        izquierda
+        <View style={{ gap: t.esp.xl }}>
+          {arriba}
+          {bloque('te_deben')}
+          {bloque('deudas')}
+          {plan}
+          {bloque('bienes')}
+        </View>
       )}
       {hayArchivadas ? (
         <View style={{ alignItems: 'flex-start' }}>
@@ -207,7 +208,7 @@ function Heroe({ ind }: { ind: ReturnType<typeof useIndicadores> }) {
       panel="patrimonio"
       estilo={{ padding: v.amplia ? t.esp.xxl : t.esp.xl, gap: t.esp.md }}
     >
-      <TituloConOjo guia={GUIAS.patrimonioNeto}>Tu patrimonio neto</TituloConOjo>
+      <TituloConOjo guia={GUIAS.patrimonioNeto}>Tu patrimonio</TituloConOjo>
       <Monto
         valor={neto}
         moneda={moneda}
@@ -319,6 +320,10 @@ function BloqueGrupo({ g }: { g: Grupo<CuentaConSaldo> }) {
   const { moneda } = useEspacio();
   const inst = useInstituciones('DO');
   const deudas = g.clave === 'deudas';
+  // Quien ya te pagó no te debe: sigue en Me deben, al día.
+  const cuentas =
+    g.clave === 'te_deben' ? g.cuentas.filter((c) => !esCero(monto(c.saldo))) : g.cuentas;
+  const unidas = juntarTarjetas(cuentas);
   return (
     <View style={{ gap: t.esp.sm }}>
       <View
@@ -340,51 +345,53 @@ function BloqueGrupo({ g }: { g: Grupo<CuentaConSaldo> }) {
         </View>
       </View>
       <Seccion>
-        {juntarTarjetas(
-          // Quien ya te pagó no te debe: sigue en Me deben, al día.
-          g.clave === 'te_deben' ? g.cuentas.filter((c) => !esCero(monto(c.saldo))) : g.cuentas,
-        ).map(({ cuenta: c, lados }, i) => {
-          const saldo = monto(c.saldo);
-          const valorado = c.tipo === 'bien' || c.tipo === 'inversion';
-          const mostrado = deudas ? abs(saldo) : valorado ? monto(c.valor) : saldo;
-          const base = montoONulo(c.valor_base);
-          const institucion = inst.data?.find((x) => x.id === c.institucion_id)?.nombre;
-          const sub = [
-            // En "Te deben", repetir "Te debe" en cada persona sobra.
-            // En el teléfono cabe una sola cosa: la que distingue a esta cuenta de las demás.
-            c.tipo === 'por_cobrar' ||
-            (!v.amplia && (lados.length || c.nombre === NOMBRE_TIPO[c.tipo]))
-              ? null
-              : NOMBRE_TIPO[c.tipo],
-            c.tipo === 'tarjeta' || !v.amplia ? null : institucion,
-            deudas && !saldo.startsWith('-') && !esCero(saldo) ? 'saldo a favor' : null,
-            lados.length ? [c, ...lados].map((x) => simbolo(x.moneda)).join(' y ') : null,
-          ]
-            .filter(Boolean)
-            .join(' · ');
-          return (
-            <View key={c.id}>
-              {i > 0 ? <Divisor sangria={70} /> : null}
-              <Fila
-                icono={ICONO_TIPO[c.tipo]}
-                titulo={c.nombre}
-                subtitulo={sub || undefined}
-                valor={<Monto valor={mostrado} moneda={c.moneda} />}
-                valorSub={
-                  lados.length
-                    ? lados.map((x) => textoMonto(abs(monto(x.saldo)), x.moneda)).join(' · ')
-                    : c.moneda !== moneda
-                      ? base
-                        ? textoMonto(abs(base), moneda, { decimales: false })
-                        : 'sin tasa'
-                      : undefined
-                }
-                etiquetaAccesible={`${c.nombre}, ${sub}, ${deudas ? 'debes ' : ''}${textoMonto(mostrado, c.moneda)}`}
-                alPresionar={() => router.push(`/cuenta/${c.id}`)}
-              />
-            </View>
-          );
-        })}
+        <ListaPaginas
+          items={unidas}
+          porPagina={porPaginaDe(unidas.length)}
+          que="cuentas"
+          pintar={({ cuenta: c, lados }, primera) => {
+            const saldo = monto(c.saldo);
+            const valorado = c.tipo === 'bien' || c.tipo === 'inversion';
+            const mostrado = deudas ? abs(saldo) : valorado ? monto(c.valor) : saldo;
+            const base = montoONulo(c.valor_base);
+            const institucion = inst.data?.find((x) => x.id === c.institucion_id)?.nombre;
+            const sub = [
+              // En "Te deben", repetir "Te debe" en cada persona sobra.
+              // En el teléfono cabe una sola cosa: la que distingue a esta cuenta de las demás.
+              c.tipo === 'por_cobrar' ||
+              (!v.amplia && (lados.length || c.nombre === NOMBRE_TIPO[c.tipo]))
+                ? null
+                : NOMBRE_TIPO[c.tipo],
+              c.tipo === 'tarjeta' || !v.amplia ? null : institucion,
+              deudas && !saldo.startsWith('-') && !esCero(saldo) ? 'saldo a favor' : null,
+              lados.length ? [c, ...lados].map((x) => simbolo(x.moneda)).join(' y ') : null,
+            ]
+              .filter(Boolean)
+              .join(' · ');
+            return (
+              <View key={c.id}>
+                {primera ? null : <Divisor sangria={70} />}
+                <Fila
+                  icono={ICONO_TIPO[c.tipo]}
+                  titulo={c.nombre}
+                  subtitulo={sub || undefined}
+                  valor={<Monto valor={mostrado} moneda={c.moneda} />}
+                  valorSub={
+                    lados.length
+                      ? lados.map((x) => textoMonto(abs(monto(x.saldo)), x.moneda)).join(' · ')
+                      : c.moneda !== moneda
+                        ? base
+                          ? textoMonto(abs(base), moneda, { decimales: false })
+                          : 'sin tasa'
+                        : undefined
+                  }
+                  etiquetaAccesible={`${c.nombre}, ${sub}, ${deudas ? 'debes ' : ''}${textoMonto(mostrado, c.moneda)}`}
+                  alPresionar={() => router.push(`/cuenta/${c.id}`)}
+                />
+              </View>
+            );
+          }}
+        />
       </Seccion>
     </View>
   );
@@ -427,8 +434,8 @@ function ResumenPlan() {
       {plan.sinTasa > 0 ? (
         <Texto rol="nota" tono="aviso">
           {plan.sinTasa === 1
-            ? 'A una deuda le falta la tasa.'
-            : `A ${plan.sinTasa} deudas les falta la tasa.`}
+            ? 'A una deuda le falta el interés.'
+            : `A ${plan.sinTasa} deudas les falta el interés.`}
         </Texto>
       ) : null}
     </Tarjeta>

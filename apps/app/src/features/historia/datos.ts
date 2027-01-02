@@ -21,6 +21,8 @@ export type Hecho = {
   otraCuentaId: string | null;
   categorias: { id: string; base: TextoMonto }[];
   recurrenteId: string | null;
+  /** Vino de un estado de cuenta: no lo escribió la persona. */
+  delBanco?: boolean;
   /** Un ingreso que baja lo gastado en su categoría. */
   devolucion?: boolean;
 };
@@ -32,6 +34,7 @@ type Fila = {
   descripcion: string | null;
   comercio: string | null;
   recurrente_id: string | null;
+  importacion_id?: string | null;
   partidas: { cuenta_id: string; importe: string; importe_base: string }[];
   movimiento_categorias: { categoria_id: string; importe_base: string }[];
 };
@@ -57,6 +60,7 @@ export function aHecho(f: Fila): Hecho | null {
     otraCuentaId: p[1]?.cuenta_id ?? null,
     categorias: f.movimiento_categorias.map((c) => ({ id: c.categoria_id, base: c.importe_base })),
     recurrenteId: f.recurrente_id,
+    ...(f.importacion_id ? { delBanco: true } : null),
     ...(f.tipo === 'ingreso' && f.movimiento_categorias.some((c) => c.importe_base.startsWith('-'))
       ? { devolucion: true }
       : null),
@@ -76,7 +80,7 @@ export function useHistoria() {
         const { data, error } = await supabase
           .from('movimientos')
           .select(
-            'id, tipo, fecha, descripcion, comercio, recurrente_id, partidas(cuenta_id, importe::text, importe_base::text), movimiento_categorias(categoria_id, importe_base::text)',
+            'id, tipo, fecha, descripcion, comercio, recurrente_id, importacion_id, partidas(cuenta_id, importe::text, importe_base::text), movimiento_categorias(categoria_id, importe_base::text)',
           )
           .eq('espacio_id', espacio.id)
           .eq('estado', 'confirmado')
