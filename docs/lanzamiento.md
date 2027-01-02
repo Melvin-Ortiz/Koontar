@@ -1,24 +1,21 @@
 # Lanzamiento de Koontar
 
 Qué falta para abrirla al público, en orden. Cada paso dice quién lo hace. Ninguna clave se
-escribe en el chat ni en el repositorio. Estado al 29 de diciembre de 2026.
+escribe en el chat ni en el repositorio. Estado al 2 de enero de 2027.
 
 ## 1. Abrir la web
 
-| Paso                                                                          | Quién   | Guía                                         |
-| ----------------------------------------------------------------------------- | ------- | -------------------------------------------- |
-| Comprar `koontar.com` en Vercel (US$11.90 al año)                             | Melvin  | [correo-y-dominio.md](correo-y-dominio.md) 1 |
-| Conectarlo a la app                                                           | Técnico | 2                                            |
-| Crear la cuenta de Resend y pegar su clave en Supabase                        | Melvin  | 3 y 4                                        |
-| Poner los siete correos en español. Supabase no deja antes de tener Resend    | Técnico | 5                                            |
-| Direcciones de la app en Supabase                                             | Técnico | 6                                            |
-| Endurecer las contraseñas en Supabase                                         | Técnico | Abajo                                        |
-| Pasar Supabase a Pro (US$25 al mes)                                           | Melvin  | [decisiones.md](decisiones.md) 20            |
-| Vercel Pro (US$20 al mes) o mudar la web a Cloudflare (gratis)                | Melvin  | [decisiones.md](decisiones.md) 20            |
-| Que `soporte@koontar.com` reciba                                              | Melvin  | 7                                            |
-| Cambiar el dominio en `apps/app/public/index.html` y en `notificar/logica.ts` | Técnico | Buscar `koontar.vercel.app`                  |
-| Revisar términos y privacidad con un abogado dominicano                       | Melvin  | `apps/app/src/features/legal/documentos.ts`  |
-| Probarla con cuentas nuevas en teléfonos de verdad                            | Los dos | 8                                            |
+Ya abre en `koontar.com`, desde Cloudflare ([cloudflare.md](cloudflare.md)).
+
+| Paso                                                                       | Quién   | Guía                                        |
+| -------------------------------------------------------------------------- | ------- | ------------------------------------------- |
+| Crear la cuenta de Resend y pegar su clave en Supabase                     | Melvin  | 3 y 4                                       |
+| Poner los siete correos en español. Supabase no deja antes de tener Resend | Técnico | 5                                           |
+| Endurecer las contraseñas en Supabase                                      | Técnico | Abajo                                       |
+| Pasar Supabase a Pro (US$25 al mes)                                        | Melvin  | [decisiones.md](decisiones.md) 20           |
+| Que `soporte@koontar.com` reciba                                           | Melvin  | 7                                           |
+| Revisar términos y privacidad con un abogado dominicano                    | Melvin  | `apps/app/src/features/legal/documentos.ts` |
+| Probarla con cuentas nuevas en teléfonos de verdad                         | Los dos | 8                                           |
 
 Hasta el paso de los correos, crear una cuenta casi nunca funciona: Supabase manda muy pocos
 correos por hora y suelen caer en spam.

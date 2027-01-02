@@ -411,3 +411,41 @@ entiende.
   página, pide sesión y no guarda ni registra nada. Si no responde, vale lo que trae el código.
 - **Costo:** unos 20 MB que se bajan la primera vez que se lee una foto y quedan en el equipo. Donde las
   redes no corren (iPhone con iOS 16.3 o anterior) se usa tesseract.
+
+## 38. La web se muda a Cloudflare; el backend se queda en Supabase (29 de diciembre de 2026)
+
+Lo que faltaba confirmar en la 20: las condiciones de Cloudflare no limitan su plan gratis a uso
+personal; las de Vercel, sí. Precios vistos ese día en la página de cada proveedor.
+
+|                         | Vercel                               | Cloudflare                                                     |
+| ----------------------- | ------------------------------------ | -------------------------------------------------------------- |
+| Uso comercial gratis    | No                                   | Sí                                                             |
+| Costo con uso comercial | US$20 al mes por persona que publica | US$0; US$5 al mes si la función pasa de 100,000 pedidos al día |
+| Visitas y descarga      | Se cobran aparte según el uso        | Los archivos, sin tope ni cobro                                |
+| Centro de datos en RD   | Su página no lo dice                 | Santo Domingo                                                  |
+| Dominio                 | US$11.90 al año                      | Al costo del registro, sin recargo: unos US$11.17              |
+
+El precio de los .com lo pone Verisign y puede subir hasta 7 % en cuatro de cada seis años; subió
+el 1 de noviembre de 2026. Cloudflare no le suma nada, pero esa subida sí llega.
+
+Un límite de sus condiciones: en el plan gratis no se pueden recibir datos de tarjetas. Koontar no
+los pide. Si algún día cobra una suscripción, el pago va en la página del procesador.
+
+**Por qué no se muda también la base.** La de Cloudflare (D1) es SQLite, sin permisos por fila ni
+las funciones de Postgres donde vive la contabilidad de Koontar. Habría que rehacer la seguridad,
+el libro y el acceso, y volver a probarlo todo. Los datos están en Postgres normal: si un día hay
+que irse de Supabase, se llevan con una copia.
+
+**Cuánta gente a la vez.** Medido el 29 de diciembre de 2026 en una máquina de prueba de 4 núcleos,
+con las mismas consultas que hace la app: 680 aperturas de Inicio por segundo con la cuenta de
+muestra, 1,000 gastos anotados por segundo, y 41 milésimas para abrir una cuenta con 20,000
+movimientos. No es el servidor de Supabase: el más pequeño de Pro es bastante menor, y conviene
+repetir la medida ahí antes de una campaña grande.
+
+| Etapa       | Personas al mes  | Qué se usa                                            | Costo mensual                                               |
+| ----------- | ---------------- | ----------------------------------------------------- | ----------------------------------------------------------- |
+| Lanzamiento | Hasta unos miles | Supabase Pro con su servidor incluido                 | US$25                                                       |
+| Crecimiento | Hasta 100,000    | El mismo Pro con un servidor mayor (de Small a Large) | US$30 a US$125                                              |
+| Muy grande  | Más de 100,000   | Servidor con núcleos propios y copias de solo lectura | Desde unos US$225, más US$3.25 por cada mil personas de más |
+
+Subir de tamaño es cambiar una opción en el panel, con un reinicio corto: no se reescribe nada.
