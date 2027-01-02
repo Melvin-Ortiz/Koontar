@@ -19,13 +19,16 @@ Para verla igual que en Cloudflare: `npm run web:cloudflare` y `npx wrangler dev
 
 Vercel sigue publicando hasta el último paso, así que se puede volver atrás en cualquier momento.
 
-1. **Melvin:** crear la cuenta en cloudflare.com, con verificación en dos pasos, y comprar
+1. **Melvin:** crear la cuenta en cloudflare.com (hecha el 2 de enero de 2027, con el correo de
+   Koontar), poner la verificación en dos pasos y comprar
    `koontar.com` en Domain Registration. La renovación automática viene encendida: cobra unos 30
    días antes de vencer y no hay devolución.
 2. **Técnico:** Workers & Pages > Create > Import a repository > `Koontar`. Comando para compilar
    `npm run web:cloudflare`; para publicar, `npx wrangler deploy`. En las variables para compilar,
    `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, las mismas de Vercel. Las
    dos son públicas: van dentro de la app. También `NODE_VERSION` en `22`, la misma de la CI.
+   Mientras esta rama no esté en `main`, la rama de producción (Settings > Builds) es
+   `funciones/cloudflare` y las vistas previas de otras ramas van apagadas; al fusionar, `main`.
 3. **Técnico:** probar la dirección `workers.dev`: entrar, `/api/tasa`, abrir sin internet, leer
    una foto (los archivos `.mjs`, `.wasm` y `.onnx` de `/lector/letras/`) y las cabeceras.
 4. **Técnico:** Worker > Settings > Domains & Routes: `koontar.com`. `www.koontar.com` no va al
