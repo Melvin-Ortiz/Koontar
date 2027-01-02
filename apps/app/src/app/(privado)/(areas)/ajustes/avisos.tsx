@@ -3,6 +3,7 @@
 // tipo, si además llega como notificación al teléfono.
 import { aMensaje } from '@koontar/core';
 import { router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { GUIAS } from '@/features/ayuda/guias';
@@ -189,62 +190,69 @@ export default function PreferenciasAvisos() {
     </>
   );
 
-  const tipos = prefs.isPending ? (
-    <Esqueleto alto={420} radio={t.radio.lg} />
-  ) : prefs.isError ? (
-    <EstadoError error={prefs.error} enLinea alReintentar={() => void prefs.refetch()} />
-  ) : (
-    <>
-      {GRUPOS_AVISO.map((g) => (
-        <Seccion key={g.titulo} titulo={g.titulo}>
-          {g.tipos.map((x, k) => {
-            const p = pref(x.tipo);
-            // El recordatorio también se guarda en el perfil: los dos dicen siempre lo mismo.
-            const diario = x.tipo === 'recordatorio';
-            const activo = p.activo && (!diario || perfil.recordatorio_diario);
-            return (
-              <View key={x.tipo}>
-                {k > 0 ? <Divisor sangria={70} /> : null}
-                <FilaInterruptor
-                  icono={ICONO_AVISO[x.tipo]}
-                  titulo={x.nombre}
-                  subtitulo={x.descripcion}
-                  valor={activo}
-                  alCambiar={(si) => {
-                    cambiarTipo({ ...p, activo: si });
-                    if (diario) void guardarPerfil({ recordatorio_diario: si });
-                  }}
-                />
-                {completa && activo && recibe ? (
-                  <View style={{ paddingLeft: t.esp.xl }}>
-                    <FilaInterruptor
-                      titulo="También como notificación"
+  const grupos: ReactNode[] = prefs.isPending
+    ? [<Esqueleto key="esqueleto" alto={420} radio={t.radio.lg} />]
+    : prefs.isError
+      ? [
+          <EstadoError
+            key="error"
+            error={prefs.error}
+            enLinea
+            alReintentar={() => void prefs.refetch()}
+          />,
+        ]
+      : GRUPOS_AVISO.map((g) => (
+          <Seccion key={g.titulo} titulo={g.titulo}>
+            {g.tipos.map((x, k) => {
+              const p = pref(x.tipo);
+              // El recordatorio también se guarda en el perfil: los dos dicen siempre lo mismo.
+              const diario = x.tipo === 'recordatorio';
+              const activo = p.activo && (!diario || perfil.recordatorio_diario);
+              return (
+                <View key={x.tipo}>
+                  {k > 0 ? <Divisor sangria={70} /> : null}
+                  <FilaInterruptor
+                    icono={ICONO_AVISO[x.tipo]}
+                    titulo={x.nombre}
+                    subtitulo={x.descripcion}
+                    valor={activo}
+                    alCambiar={(si) => {
+                      cambiarTipo({ ...p, activo: si });
+                      if (diario) void guardarPerfil({ recordatorio_diario: si });
+                    }}
+                  />
+                  {completa && activo && recibe ? (
+                    <View style={{ paddingLeft: t.esp.xl }}>
+                      <FilaInterruptor
+                        titulo="También como notificación"
 
-                      valor={p.push}
-                      alCambiar={(push) => cambiarTipo({ ...p, push })}
-                    />
-                  </View>
-                ) : null}
-              </View>
-            );
-          })}
-        </Seccion>
-      ))}
-    </>
-  );
+                        valor={p.push}
+                        alCambiar={(push) => cambiarTipo({ ...p, push })}
+                      />
+                    </View>
+                  ) : null}
+                </View>
+              );
+            })}
+          </Seccion>
+        ));
 
   return (
     <Pantalla ancho={v.grande ? 'completo' : 'formulario'}>
       <Cabecera titulo="Avisos" volver />
       {v.grande ? (
-        <Parejas partes={[1, 1]} izquierda={[cuando]} derecha={[tipos]} />
+        <Parejas
+          partes={[1, 1]}
+          izquierda={[cuando, ...grupos.slice(1, 2)]}
+          derecha={[grupos[0], ...grupos.slice(2)]}
+        />
       ) : (
         <>
           <View style={{ gap: t.esp.xl }}>{cuando}</View>
           <Texto rol="subtitulo" rolAccesible="header">
             Qué avisos quieres
           </Texto>
-          <View style={{ gap: t.esp.xl }}>{tipos}</View>
+          <View style={{ gap: t.esp.xl }}>{grupos}</View>
         </>
       )}
     </Pantalla>

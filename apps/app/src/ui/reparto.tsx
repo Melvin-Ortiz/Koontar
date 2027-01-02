@@ -53,6 +53,9 @@ export function useCorto(
   return ctx?.corto ? acortarMonto(texto) : texto;
 }
 
+/** Con menos de esto, cuatro cifras no caben cómodas en una fila. */
+const CUATRO = 520;
+
 /**
  * Cifras una al lado de la otra, en columnas iguales que llenan la tarjeta. Una cifra nunca se
  * parte ni se sale: se acorta y, si ni así cabe, baja a otra fila.
@@ -70,9 +73,10 @@ export function Reparto({
 }) {
   const t = useTema();
   const hijos = Children.toArray(children);
-  const n = Math.min(hijos.length, 4);
   const hueco = separa ?? t.esp.lg;
   const [ancho, setAncho] = useState(0);
+  // Cuatro que no caben en una fila van de dos en dos: tres y una sola se ven descuadradas.
+  const n = hijos.length === 4 && ancho > 0 && ancho < CUATRO ? 2 : Math.min(hijos.length, 4);
   const [piden, setPiden] = useState<Readonly<Record<string, number>>>({});
   const [enteros, setEnteros] = useState(false);
   const anchos = Object.values(piden);

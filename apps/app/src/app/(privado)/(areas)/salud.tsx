@@ -155,20 +155,21 @@ export default function SaludFinanciera() {
           style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.esp.lg }}
           onLayout={(e) => setAncho(e.nativeEvent.layout.width)}
         >
-          {orden.map((dim, k) => (
+          {orden.map((dim) => (
             <View
               key={dim.clave}
-              // Si queda una sola en la última fila, la llena.
               style={{
-                width:
-                  columnas > 1 && ancho > 0 && !(k === orden.length - 1 && k % columnas === 0)
-                    ? celda
-                    : '100%',
+                width: columnas > 1 && ancho > 0 ? celda : '100%',
               }}
             >
               <TarjetaDimension d={dim} />
             </View>
           ))}
+          {columnas > 1 && ancho > 0 && orden.length % columnas !== 0 ? (
+            <View style={{ width: celda }}>
+              <PorGanar puntaje={s.score} dimensiones={orden} />
+            </View>
+          ) : null}
         </View>
       )}
 
@@ -215,6 +216,36 @@ export default function SaludFinanciera() {
         Es una guía, no una evaluación de crédito.
       </Texto>
     </Pantalla>
+  );
+}
+
+/** A cuánto llega el puntaje con cada cosa que falta, de la que más suma a la que menos. */
+function PorGanar({ puntaje, dimensiones }: { puntaje: number; dimensiones: Dimension[] }) {
+  const t = useTema();
+  const faltan = dimensiones.filter((d) => d.maximo > d.puntos).slice(0, 3);
+  return (
+    <Tarjeta estilo={{ gap: t.esp.md, height: '100%', justifyContent: 'space-between' }}>
+      <Texto rol="cuerpoFuerte" rolAccesible="header">
+        {faltan.length ? 'Hasta dónde puedes llegar' : 'Tienes todos los puntos'}
+      </Texto>
+      {faltan.map((d, k) => {
+        const llega = puntaje + faltan.slice(0, k + 1).reduce((n, x) => n + x.maximo - x.puntos, 0);
+        return (
+          <View key={d.clave} style={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: t.esp.md }}>
+              <Texto rol="apoyo">{k ? `Y con ${d.nombre}` : `Con ${d.nombre}`}</Texto>
+              <Texto rol="cifra">{String(llega)}</Texto>
+            </View>
+            <Barra
+              valor={llega / 100}
+              tono="exito"
+              alto={6}
+              etiqueta={`Llegas a ${llega} de 100`}
+            />
+          </View>
+        );
+      })}
+    </Tarjeta>
   );
 }
 

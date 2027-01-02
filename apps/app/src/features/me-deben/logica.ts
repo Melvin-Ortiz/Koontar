@@ -101,3 +101,24 @@ export function fraseMeDeben(x: {
     detalle: x.dividir ? [`Total ${x.total}`, detalle].filter(Boolean).join(' · ') : detalle,
   };
 }
+
+/** Un recordatorio amable, para mandarlo por donde la persona quiera. */
+export function recordatorio(x: {
+  nombre: string;
+  monto: string;
+  /** El día en que quedó en pagar. */
+  fecha: Fecha | null;
+  hoy: Fecha;
+}): string {
+  const primero = x.nombre.trim().split(/\s+/)[0] ?? x.nombre;
+  const cuando = !x.fecha
+    ? ''
+    : x.fecha < x.hoy
+      ? `, que eran para el ${fechas.corta(x.fecha, x.hoy)}`
+      : x.fecha === x.hoy
+        ? ' para hoy'
+        : ` para el ${fechas.corta(x.fecha, x.hoy)}`;
+  const pide =
+    x.fecha && x.fecha >= x.hoy ? '¿Todo bien con eso?' : '¿Me los puedes pasar esta semana?';
+  return `Hola, ${primero}. Te recuerdo los ${x.monto} que tenemos pendientes${cuando}. ${pide} Gracias.`;
+}

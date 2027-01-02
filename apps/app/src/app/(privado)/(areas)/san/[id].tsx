@@ -49,6 +49,7 @@ import { ListaPaginas } from '@/ui/paginas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
+import { EstaRonda } from '@/features/plan/EstaRonda';
 import {
   misRondas,
   montoOrganizador,
@@ -323,31 +324,49 @@ export default function DetalleSan() {
           subtitulo="Nadie tiene cuotas vencidas sin pagar."
         />
       ) : (
-        debe.map((d, i) => (
-          <View key={d.turno}>
-            {i > 0 ? <Divisor sangria={70} /> : null}
-            <Fila
-              icono="warning"
-              titulo={nombre(d.turno)}
-              subtitulo={`${d.rondas.length === 1 ? 'Ronda' : 'Rondas'} ${d.rondas.join(', ')}`}
-              valor={
-                <Monto
-                  valor={multiplicar(san.cuota, String(d.rondas.length))}
-                  moneda={moneda}
-                  decimales={false}
-                />
-              }
-              alPresionar={() =>
-                d.turno === san.mi_turno
-                  ? setHoja({ tipo: 'pagar', ronda: d.rondas[0] ?? null })
-                  : setHoja({ tipo: 'ronda', ronda: d.rondas[0]! })
-              }
-            />
-          </View>
-        ))
+        <ListaPaginas
+          que="personas"
+          items={debe}
+          porPagina={6}
+          pintar={(d, primero) => (
+            <View key={d.turno}>
+              {primero ? null : <Divisor sangria={70} />}
+              <Fila
+                icono="warning"
+                titulo={nombre(d.turno)}
+                subtitulo={`${d.rondas.length === 1 ? 'Ronda' : 'Rondas'} ${d.rondas.join(', ')}`}
+                valor={
+                  <Monto
+                    valor={multiplicar(san.cuota, String(d.rondas.length))}
+                    moneda={moneda}
+                    decimales={false}
+                  />
+                }
+                alPresionar={() =>
+                  d.turno === san.mi_turno
+                    ? setHoja({ tipo: 'pagar', ronda: d.rondas[0] ?? null })
+                    : setHoja({ tipo: 'ronda', ronda: d.rondas[0]! })
+                }
+              />
+            </View>
+          )}
+        />
       )}
     </Seccion>
   );
+
+  // La que se está recogiendo: la última que ya llegó o, antes de empezar, la primera.
+  const enCurso = [...rondas].reverse().find((r) => r.fecha <= hoy) ?? rondas[0];
+  const estaRonda =
+    enCurso && !san.terminado_en ? (
+      <EstaRonda
+        san={san}
+        ronda={enCurso}
+        pagos={pagos}
+        nombre={nombre}
+        alAbrir={() => setHoja({ tipo: 'ronda', ronda: enCurso.ronda })}
+      />
+    ) : null;
 
   const turnos = (
     <Seccion titulo="Calendario de turnos" pie="Toca una ronda para marcar quién pagó.">
@@ -402,10 +421,11 @@ export default function DetalleSan() {
         </Aviso>
       ) : null}
       {v.doble ? (
-        <Parejas partes={[1, 1]} izquierda={[resumen, deudores]} derecha={[turnos]} />
+        <Parejas partes={[1, 1]} izquierda={[resumen, deudores]} derecha={[estaRonda, turnos]} />
       ) : (
         <>
           {resumen}
+          {estaRonda}
           {deudores}
           {turnos}
         </>

@@ -57,11 +57,21 @@ import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
 import { useMeta, type Aporte } from '@/features/plan/datos';
-import { aporteMensual, ESTADO_META, fechaLimite, validarMeta } from '@/features/plan/logica';
-import { fechaLarga, iconoCuenta, SelectorIcono } from '@/features/plan/ui';
+import { ApartarSolo } from '@/features/plan/ApartarSolo';
+import { hitosMeta, sugerencia } from '@/features/plan/camino';
+import { Hitos } from '@/features/plan/Hitos';
+import {
+  aporteMensual,
+  ESTADO_META,
+  fechaLimite,
+  TIPOS_META,
+  validarMeta,
+} from '@/features/plan/logica';
+import { TuCamino } from '@/features/plan/TuCamino';
+import { SelectorIcono } from '@/features/plan/ui';
 import { AlcanceMeta } from '@/features/ruta/AlcanceMeta';
 
-type FilaMeta = Omit<Meta, 'apartado'>;
+type DatosMeta = Omit<Meta, 'apartado'>;
 
 export default function DetalleMeta() {
   const t = useTema();
@@ -71,6 +81,9 @@ export default function DetalleMeta() {
   const { completa, hoy, moneda } = useEspacio();
   const q = useMeta(id);
   const cuentas = useCuentas(true);
+  const todas = useMetas();
+  /** Lo que se está probando en "Tu camino"; nada se guarda hasta que se elige la fecha. */
+  const [elegido, setElegido] = useState<string | null>(null);
   const [hoja, setHoja] = useState<null | 'apartar' | 'retirar' | 'mover' | 'editar'>(null);
 
   const archivar = useAccion(async (x: { archivada: boolean }) => {
@@ -183,9 +196,14 @@ export default function DetalleMeta() {
     }
   }
 
+  // Sin fecha no hay un monto que pedir: se parte de llegar en un año.
+  const partida = e.aportePorPeriodo ?? sugerencia(e.falta);
+  const alMes = elegido ?? partida;
+  const falta = comparar(e.falta, '0') > 0;
+
   const heroe = (
     <Tarjeta>
-      <View style={{ gap: t.esp.md }}>
+      <View style={{ gap: t.esp.md, flexGrow: 1, justifyContent: 'space-between' }}>
         <View
           style={{
             flexDirection: 'row',
@@ -213,6 +231,13 @@ export default function DetalleMeta() {
           motiva
           etiqueta={`Progreso: ${Math.round(p * 100)} %`}
         />
+        {e.estado === 'completada' ? null : (
+          <Hitos
+            hitos={hitosMeta({ aportes, apartado, objetivo: meta.objetivo, alMes, hoy })}
+            moneda={moneda}
+            hoy={hoy}
+          />
+        )}
         <Reparto>
           <Kpi
             etiqueta="Te falta"
@@ -230,6 +255,16 @@ export default function DetalleMeta() {
               }
             />
           ) : null}
+          <Kpi
+            etiqueta="Fecha límite"
+            valor={meta.fecha_objetivo ? fechas.corta(meta.fecha_objetivo, hoy) : 'Sin fecha'}
+            nota={meta.fecha_objetivo ? undefined : 'Ponla en Tu camino'}
+          />
+          <Kpi
+            etiqueta="Dónde se guarda"
+            valor={cuenta ? corto(cuenta.nombre) : 'En tus cuentas'}
+            nota={cuenta ? undefined : 'Reservado'}
+          />
         </Reparto>
         {e.estado === 'en_riesgo' ? (
           <Texto rol="apoyo" tono="aviso">
@@ -269,26 +304,57 @@ export default function DetalleMeta() {
     </Tarjeta>
   );
 
-  const detalles = (
-    <Seccion titulo="Detalles">
-      <Fila
-        icono="calendar"
-        titulo="Fecha límite"
-        subtitulo={meta.fecha_objetivo ? `${fechaLarga(meta.fecha_objetivo)}` : 'Sin fecha límite'}
+  const camino =
+    falta && !archivada ? (
+      <TuCamino
+        aportes={aportes}
+        apartado={apartado}
+        objetivo={meta.objetivo}
+        falta={e.falta}
+        partida={partida}
+        alMes={alMes}
+        alMover={setElegido}
+        fecha={meta.fecha_objetivo}
+        alPonerFecha={(f) => {
+          void moverFecha(f);
+          setElegido(null);
+        }}
       />
-      <Divisor sangria={70} />
-      <Fila
-        icono={cuenta ? iconoCuenta(cuenta) : 'wallet'}
-        titulo="Dónde se guarda"
-        subtitulo={cuenta ? cuenta.nombre : 'En tus cuentas, reservado'}
-        alPresionar={cuenta ? () => router.push(`/cuenta/${cuenta.id}`) : undefined}
+    ) : null;
+  const solo =
+    falta && !archivada ? <ApartarSolo meta={meta} apartado={apartado} sugerido={alMes} /> : null;
+  const otras = (todas.data ?? []).filter((x) => x.id !== meta.id);
+  const otrasMetas = !v.doble ? null : otras.length > 0 ? (
+    <Seccion
+      titulo={otras.length === 1 ? 'Tu otra meta' : 'Tus otras metas'}
+      accion={{ etiqueta: 'Nueva meta', alPresionar: () => router.push('/meta/nueva') }}
+    >
+      <ListaPaginas
+        que="metas"
+        items={otras}
+        porPagina={4}
+        pintar={(x, primero) => (
+          <View key={x.id}>
+            {primero ? null : <Divisor sangria={70} />}
+            <FilaMeta meta={x} moneda={moneda} />
+          </View>
+        )}
       />
-      {completa ? (
-        <>
-          <Divisor sangria={70} />
-          <Fila icono="clock" titulo="Creada" subtitulo={fechaLarga(meta.creado_en.slice(0, 10))} />
-        </>
-      ) : null}
+    </Seccion>
+  ) : (
+    <Seccion titulo="¿Qué más quieres lograr?">
+      {TIPOS_META.filter((x) => x.valor !== 'otro' && x.db !== meta.tipo)
+        .slice(0, 3)
+        .map((x, k) => (
+          <View key={x.valor}>
+            {k ? <Divisor sangria={70} /> : null}
+            <Fila
+              icono={x.icono}
+              titulo={x.etiqueta}
+              alPresionar={() => router.push(`/meta/nueva?tipo=${x.valor}`)}
+            />
+          </View>
+        ))}
     </Seccion>
   );
 
@@ -301,6 +367,12 @@ export default function DetalleMeta() {
         alCambiarFecha={(f) => void moverFecha(f)}
       />
     ) : null;
+
+  const quedaba = new Map<string, string>();
+  aportes.reduce((va, a) => {
+    quedaba.set(a.id, va);
+    return restar(va, a.monto);
+  }, apartado);
 
   const historial =
     aportes.length === 0 ? (
@@ -332,7 +404,7 @@ export default function DetalleMeta() {
           pintar={(a, primero) => (
             <View key={a.id}>
               {primero ? null : <Divisor sangria={70} />}
-              <FilaAporte a={a} moneda={moneda} hoy={hoy} />
+              <FilaAporte a={a} queda={quedaba.get(a.id)} moneda={moneda} hoy={hoy} />
             </View>
           )}
         />
@@ -375,13 +447,14 @@ export default function DetalleMeta() {
           partes={[7, 5]}
           minimoDerecha={280}
           izquierda={[heroe, alcanza, historial]}
-          derecha={[detalles]}
+          derecha={[camino, solo, otrasMetas]}
         />
       ) : (
         <>
           {heroe}
+          {camino}
           {alcanza}
-          {detalles}
+          {solo}
           {historial}
         </>
       )}
@@ -404,7 +477,41 @@ export default function DetalleMeta() {
   );
 }
 
-function FilaAporte({ a, moneda, hoy }: { a: Aporte; moneda: string; hoy: string }) {
+function FilaMeta({ meta, moneda }: { meta: Meta; moneda: string }) {
+  const t = useTema();
+  const pct = Math.round(proporcion(meta.apartado, meta.objetivo) * 100);
+  return (
+    <View>
+      <Fila
+        icono={meta.icono}
+        titulo={meta.nombre}
+        subtitulo={`${textoMonto(meta.apartado, moneda, { decimales: false })} de ${textoMonto(meta.objetivo, moneda, { decimales: false })}`}
+        valor={`${pct} %`}
+        alPresionar={() => router.push(`/meta/${meta.id}`)}
+      />
+      <View style={{ paddingLeft: 70, paddingRight: t.esp.lg, paddingBottom: t.esp.md }}>
+        <Barra
+          valor={proporcion(meta.apartado, meta.objetivo)}
+          tono="entrada"
+          etiqueta={`Progreso de ${meta.nombre}: ${pct} %`}
+        />
+      </View>
+    </View>
+  );
+}
+
+function FilaAporte({
+  a,
+  queda,
+  moneda,
+  hoy,
+}: {
+  a: Aporte;
+  /** Lo apartado justo después. */
+  queda?: string;
+  moneda: string;
+  hoy: string;
+}) {
   const entra = comparar(a.monto, '0') > 0;
   return (
     <Fila
@@ -418,6 +525,7 @@ function FilaAporte({ a, moneda, hoy }: { a: Aporte; moneda: string; hoy: string
           tipo={entra ? 'entrada' : 'salida'}
         />
       }
+      valorSub={queda ? `Quedó en ${textoMonto(queda, moneda, { decimales: false })}` : undefined}
       etiquetaAccesible={`${entra ? 'Apartaste' : 'Retiraste'} ${textoMonto(entra ? a.monto : negar(a.monto), moneda)}, ${fechas.relativa(a.fecha, hoy)}${a.nota ? `, ${a.nota}` : ''}`}
     />
   );
@@ -430,7 +538,7 @@ function HojaMover({
   modoInicial,
   alCerrar,
 }: {
-  meta: FilaMeta;
+  meta: DatosMeta;
   apartado: string;
   modoInicial: 'apartar' | 'retirar';
   alCerrar: () => void;
@@ -581,7 +689,7 @@ function HojaEntreMetas({
   apartado,
   alCerrar,
 }: {
-  meta: FilaMeta;
+  meta: DatosMeta;
   apartado: string;
   alCerrar: () => void;
 }) {
@@ -720,7 +828,7 @@ function HojaEditar({
   apartado,
   alCerrar,
 }: {
-  meta: FilaMeta;
+  meta: DatosMeta;
   apartado: string;
   alCerrar: () => void;
 }) {

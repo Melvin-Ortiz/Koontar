@@ -11,9 +11,10 @@ import { dejarDeRecibir } from '@/features/ajustes/notificaciones';
 import { AjusteBloqueo } from '@/features/bloqueo/AjusteBloqueo';
 import { useSesion } from '@/lib/sesion';
 import { supabase } from '@/lib/supabase';
-import { Aviso, Boton, Campo, Fila, MensajeError, Seccion, Texto } from '@/ui/componentes';
+import { Aviso, Boton, Campo, Divisor, Fila, MensajeError, Seccion, Texto } from '@/ui/componentes';
 import { Cabecera, Hoja, Pantalla, useEmergente } from '@/ui/estructura';
 import { Puntos } from '@/ui/fichas';
+import { EnDos } from '@/ui/paginas';
 import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
@@ -137,21 +138,25 @@ export default function Seguridad() {
 
   const sesionSeccion = (
     <Seccion titulo="Sesión">
-      <Fila
-        icono="sign-out"
-        titulo="Cerrar sesión"
-
-        alPresionar={() => abrir('salir')}
-        destructiva
-      />
-      {v.grande ? (
+      <EnDos>
         <Fila
-          icono="device-mobile"
-          titulo="¿Perdiste un teléfono?"
-          subtitulo="Cierra la sesión en todos tus dispositivos."
+          icono="sign-out"
+          titulo="Cerrar sesión"
           alPresionar={() => abrir('salir')}
+          destructiva
         />
-      ) : null}
+        {v.grande ? (
+          <View>
+            <Divisor sangria={70} />
+            <Fila
+              icono="device-mobile"
+              titulo="¿Perdiste un teléfono?"
+              subtitulo="Cierra la sesión en todos tus dispositivos."
+              alPresionar={() => abrir('salir')}
+            />
+          </View>
+        ) : null}
+      </EnDos>
     </Seccion>
   );
 

@@ -160,6 +160,7 @@ export function GraficoBarras({
   alElegir,
   seleccion,
   diferencia,
+  cada: periodo = 'mes',
 }: {
   etiquetas: string[];
   /** El nombre completo de cada periodo, para la lectura de arriba. */
@@ -172,6 +173,8 @@ export function GraficoBarras({
   alElegir?: (i: number) => void;
   seleccion?: number;
   /** Con dos series: lo que quedó de la primera menos la segunda. */
+  /** Qué es cada barra, para decir el promedio. */
+  cada?: 'mes' | 'día';
   diferencia?: { positiva: string; negativa: string };
 }) {
   const t = useTema();
@@ -357,7 +360,7 @@ export function GraficoBarras({
             ))}
           </View>
           <Texto rol="nota" tono="suave">
-            {`Promedio: ${formato(media.toFixed(2))} al mes`}
+            {`Promedio: ${formato(media.toFixed(2))} ${periodo === 'día' ? 'por día' : 'al mes'}`}
           </Texto>
         </View>
       ) : null}

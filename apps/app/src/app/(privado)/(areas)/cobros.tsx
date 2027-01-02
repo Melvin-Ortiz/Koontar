@@ -7,7 +7,9 @@ import { View } from 'react-native';
 
 import { useFormato } from '@/features/analisis/formato';
 import { useCobros, useQuitarCobro, useRecuperarCobros } from '@/features/cobros/datos';
+import { CalendarioPagos } from '@/features/cobros/CalendarioPagos';
 import { totalAlMes, type CobroFijo } from '@/features/cobros/logica';
+import { SiLosDejas } from '@/features/cobros/SiLosDejas';
 import { useCatalogos } from '@/features/movimientos/FilaMovimiento';
 import { useEspacio } from '@/lib/espacio';
 import { corto } from '@/lib/nombres';
@@ -42,6 +44,11 @@ const AL_ANIO: Record<CobroFijo['frecuencia'], string> = {
   mensual: '12',
   anual: '1',
 };
+
+/** Lo que cobra cada vez, en la moneda principal. */
+function cadaVez(c: CobroFijo): string {
+  return deCentavos((aCentavos(c.alMes) * 12n) / BigInt(AL_ANIO[c.frecuencia]));
+}
 
 /** Sin el año: el próximo cobro mensual nunca cae a más de unas semanas. */
 const cuando = (f: string, hoy: string) =>
@@ -199,6 +206,22 @@ export default function Cobros() {
       </Aviso>
     ) : null;
 
+  const calendario = (
+    <CalendarioPagos
+      pagos={activos.map((c) => ({
+        id: c.clave,
+        nombre: c.nombre,
+        // El calendario suma en la moneda principal: de lo que pesa al mes se vuelve a cada vez.
+        monto: cadaVez(c),
+        entra: false,
+        frecuencia: c.frecuencia,
+        proxima: proximaDe(c, hoy),
+      }))}
+      alAbrir={setAbierto}
+    />
+  );
+  const dejar = <SiLosDejas cobros={activos} />;
+
   return (
     <Pantalla>
       {cabecera}
@@ -208,10 +231,15 @@ export default function Cobros() {
           izquierda={[
             heroe,
             aviso,
+            calendario,
             grupo('Ya no llegan', parados, 'Debían llegar y no los vemos.'),
             quitados,
           ]}
-          derecha={[grupo('Suscripciones', suscripciones), grupo('Servicios y otros pagos', otros)]}
+          derecha={[
+            grupo('Suscripciones', suscripciones),
+            grupo('Servicios y otros pagos', otros),
+            dejar,
+          ]}
         />
       ) : (
         <>
@@ -219,6 +247,8 @@ export default function Cobros() {
           {aviso}
           {grupo('Suscripciones', suscripciones)}
           {grupo('Servicios y otros pagos', otros)}
+          {calendario}
+          {dejar}
           {grupo('Ya no llegan', parados, 'Debían llegar y no los vemos.')}
           {quitados}
         </>

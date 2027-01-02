@@ -9,12 +9,15 @@ import { View } from 'react-native';
 import { GUIAS } from '@/features/ayuda/guias';
 import { useFormato } from '@/features/analisis/formato';
 import { calcularSueldo, leerParametros } from '@/features/analisis/logica';
+import { HorasExtra } from '@/features/analisis/HorasExtra';
+import { Repartirlo } from '@/features/analisis/Repartirlo';
 import { useFiscales } from '@/lib/datos';
 import { useEspacio } from '@/lib/espacio';
 import { Barra, Boton, Esqueleto, Kpi, Seccion, Tarjeta, Texto, Reparto } from '@/ui/componentes';
 import { Monto, textoMonto } from '@/ui/dinero';
 import { Cabecera, EstadoError, EstadoVacio, Pantalla } from '@/ui/estructura';
 import { Apartado, Apartados, DosColumnas, PanelMonto } from '@/ui/formulario';
+import { Parejas } from '@/ui/Parejas';
 import { useTema } from '@/ui/tema';
 import { useVentana } from '@/ui/ventana';
 
@@ -286,6 +289,11 @@ export default function CalculadoraSueldo() {
             </Tarjeta>
           }
         />
+        <Parejas
+          partes={[1, 1]}
+          izquierda={[<HorasExtra key="horas" bruto={r ? r.bruto : null} />]}
+          derecha={[<Repartirlo key="repartir" neto={r ? r.neto : null} />]}
+        />
       </Pantalla>
     );
 
@@ -295,6 +303,8 @@ export default function CalculadoraSueldo() {
       {monto(true)}
       {usarGuardado}
       {resultado}
+      {r ? <HorasExtra bruto={r.bruto} /> : null}
+      {r ? <Repartirlo neto={r.neto} /> : null}
       {tasas}
       {nota}
     </Pantalla>
