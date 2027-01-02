@@ -188,6 +188,7 @@ export function ListaPaginas<T>({
   alPedirMas,
   estilo,
   enCaja = true,
+  tabla,
   pintar,
   juntos,
 }: {
@@ -203,6 +204,8 @@ export function ListaPaginas<T>({
   estilo?: StyleProp<ViewStyle>;
   /** Va en una sección, de borde a borde: las flechas llevan su margen y su línea. */
   enCaja?: boolean;
+  /** Con columnas propias: nunca va de dos en dos. */
+  tabla?: boolean;
   /** `primero` y `ultimo`, de los que se ven: el de arriba no lleva línea encima. */
   pintar?: (x: T, primero: boolean, ultimo: boolean) => ReactNode;
   /** Si la página se pinta entera (unas fichas en rejilla) en vez de renglón a renglón. */
@@ -220,7 +223,7 @@ export function ListaPaginas<T>({
   const pagDe = (xs: readonly T[]) =>
     juntos ? (
       juntos(xs)
-    ) : v.grande && enCaja && !estilo && xs.length > 1 ? (
+    ) : v.grande && enCaja && !tabla && !estilo && xs.length > 1 ? (
       <EnDos>{xs.map((x, k) => pintar?.(x, false, k === xs.length - 1))}</EnDos>
     ) : (
       xs.map((x, k) => pintar?.(x, k === 0, k === xs.length - 1))

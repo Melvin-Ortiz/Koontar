@@ -83,6 +83,8 @@ export default function Viajes() {
     );
   };
   const ajenas = [...new Set(vivos.map((x) => x.moneda))].filter((m) => m !== moneda && tasaDe(m));
+  // Sin un viaje a la vista, el dólar: sirve para ir haciendo cuentas.
+  const monedas = ajenas.length ? ajenas : [moneda === 'USD' ? 'EUR' : 'USD'];
   const pasados = q.data.filter((x) => x.hasta < hoy);
   return (
     <Pantalla
@@ -101,16 +103,21 @@ export default function Viajes() {
       ) : (
         enFila(vivos)
       )}
-      {v.grande && ajenas.length > 0 ? (
+      {v.grande ? (
         <Parejas
           partes={[1, 1]}
           izquierda={[
-            <MonedasDeViaje key="tasas" codigos={ajenas} />,
-            <Equivalencias key="vistazo" monedas={ajenas} cuantos={4} />,
+            ajenas.length ? <MonedasDeViaje key="tasas" codigos={ajenas} /> : null,
+            <Equivalencias key="vistazo" monedas={monedas} cuantos={4} />,
           ]}
-          derecha={[<Convertidor key="convertidor" primera={ajenas[0]} />]}
+          derecha={[<Convertidor key="convertidor" primera={monedas[0]} />]}
         />
-      ) : null}
+      ) : (
+        <>
+          <Equivalencias monedas={monedas} />
+          <Convertidor primera={monedas[0]} />
+        </>
+      )}
       {pasados.length > 0 ? (
         <Seccion titulo="Pasados">
           <ListaPaginas

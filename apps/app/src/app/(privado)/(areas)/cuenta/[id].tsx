@@ -662,6 +662,7 @@ function BloquePrestamo({
             />
             <ListaPaginas
               que="cuotas"
+              tabla
               items={filas}
               porPagina={porPagina}
               inicial={proxima}
@@ -691,6 +692,7 @@ function BloquePrestamo({
         ) : (
           <ListaPaginas
             que="cuotas"
+            tabla
             items={filas}
             porPagina={porPagina}
             inicial={proxima}

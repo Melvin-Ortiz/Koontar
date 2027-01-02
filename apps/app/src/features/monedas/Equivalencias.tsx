@@ -8,6 +8,7 @@ import { useEspacio } from '@/lib/espacio';
 import { Divisor, Seccion, Segmentado, Texto } from '@/ui/componentes';
 import { simbolo, textoMonto } from '@/ui/dinero';
 import { useTema } from '@/ui/tema';
+import { useVentana } from '@/ui/ventana';
 
 import { useCambio } from '../ajustes/tasa';
 import { redondosPara } from './logica';
@@ -20,6 +21,9 @@ export function Equivalencias({
   cuantos?: number;
 }) {
   const t = useTema();
+  // En el teléfono van uno debajo del otro: los montos largos no caben a la par.
+  const lado = useVentana().amplia;
+  const tope = lado ? cuantos : 4;
   const { moneda: base } = useEspacio();
   const { tasaDe } = useCambio();
   const otras = [...new Set(monedas)].filter((m) => m !== base && tasaDe(m)).slice(0, 4);
@@ -27,17 +31,19 @@ export function Equivalencias({
   const m = otras.find((x) => x === elegida) ?? otras[0];
   if (!m) return null;
   const tasa = tasaDe(m)!;
+  // De una moneda que vale poco, como el peso colombiano, lo útil son los miles.
+  const porUno = Number(tasa) < 0.5 ? convertir('10', '1', tasa) : '1';
   const lados = [
     {
       de: m,
       a: base,
-      montos: redondosPara('1').slice(-cuantos),
+      montos: redondosPara(porUno).slice(-tope),
       conv: (x: string) => convertir(x, tasa, '1'),
     },
     {
       de: base,
       a: m,
-      montos: redondosPara(tasa).slice(0, cuantos),
+      montos: redondosPara(tasa).slice(0, tope),
       conv: (x: string) => convertir(x, '1', tasa),
     },
   ];
@@ -54,15 +60,22 @@ export function Equivalencias({
           />
         </View>
       ) : null}
-      <View style={{ flexDirection: 'row', padding: t.esp.lg, gap: t.esp.lg, flexGrow: 1 }}>
+      <View
+        style={{
+          flexDirection: lado ? 'row' : 'column',
+          padding: t.esp.lg,
+          gap: t.esp.lg,
+          flexGrow: 1,
+        }}
+      >
         {lados.map((l, n) => (
           <View
             key={l.de}
             style={{
-              flex: 1,
+              flex: lado ? 1 : undefined,
               minWidth: 0,
               justifyContent: 'space-between',
-              ...(n
+              ...(n && lado
                 ? { borderLeftWidth: 1, borderLeftColor: t.c.divisor, paddingLeft: t.esp.lg }
                 : null),
             }}
